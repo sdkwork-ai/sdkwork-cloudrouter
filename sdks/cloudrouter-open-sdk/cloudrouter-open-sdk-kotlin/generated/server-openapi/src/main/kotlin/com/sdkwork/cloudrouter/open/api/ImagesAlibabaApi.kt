@@ -9,14 +9,14 @@ import com.sdkwork.cloudrouter.open.http.HttpClient
 class ImagesAlibabaApi(private val client: HttpClient) {
 
     /** Alibaba Wanx image generation */
-    suspend fun createApiV1ServicesAigcText2imageImageSynthesi(body: AlibabaImageGenerationRequest, xDashScopeAsync: String): AlibabaImageGenerationResponse? {
+    suspend fun createImageSynthesi(body: AlibabaImageGenerationRequest, xDashScopeAsync: String): AlibabaImageGenerationResponse? {
         val requestHeaders = buildRequestHeaders(
             mapOf(
                 "X-DashScope-Async" to HeaderParameterSpec(xDashScopeAsync, "simple", false, null),
             ),
             emptyMap()
         )
-        val raw = client.post("/alibaba/api/v1/services/aigc/text2image/image-synthesis", body, null, requestHeaders, "application/json")
+        val raw = client.post("/api/v1/services/aigc/text2image/image-synthesis", body, null, requestHeaders, "application/json")
         return client.convertValue(raw, object : TypeReference<AlibabaImageGenerationResponse>() {})
     }
 

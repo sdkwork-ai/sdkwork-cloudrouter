@@ -11,7 +11,7 @@ class AudioBytedanceApi {
   AudioBytedanceApi(this._client);
 
   /// ByteDance Seed TTS speech synthesis
-  Future<BytedanceSpeechChunk?> createApiV3TtsUnidirectional(BytedanceSpeechRequest body, String xApiResourceId, String xApiRequestId) async {
+  Future<BytedanceSpeechChunk?> createUnidirectional(BytedanceSpeechRequest body, String xApiResourceId, String xApiRequestId) async {
     final requestHeaders = buildRequestHeaders(
       <String, HeaderParameterSpec>{
         'X-Api-Resource-Id': HeaderParameterSpec(xApiResourceId, 'simple', false, null),
@@ -20,7 +20,7 @@ class AudioBytedanceApi {
       <String, HeaderParameterSpec>{},
     );
     final payload = body.toJson();
-    final response = await _client.post('/bytedance/api/v3/tts/unidirectional', body: payload, headers: requestHeaders, contentType: 'application/json');
+    final response = await _client.post('/api/v3/tts/unidirectional', body: payload, headers: requestHeaders, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : BytedanceSpeechChunk.fromJson(map);

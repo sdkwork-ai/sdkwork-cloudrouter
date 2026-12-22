@@ -12,12 +12,12 @@ class FilesGoogleApi {
   FilesGoogleApi(this._client);
 
   /// Google Gemini list files
-  Future<GoogleFileListResponse?> listV1betaFiles([int? pageSize, String? pageToken]) async {
+  Future<GoogleFileListResponse?> listFile([int? pageSize, String? pageToken]) async {
     final query = buildQueryString([
       QueryParameterSpec('pageSize', pageSize, 'form', true, false, null),
       QueryParameterSpec('pageToken', pageToken, 'form', true, false, null)
     ]);
-    final response = await _client.get(ApiPaths.appendQueryString('/google/v1beta/files', query));
+    final response = await _client.get(ApiPaths.appendQueryString('/v1beta/files', query));
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : GoogleFileListResponse.fromJson(map);
@@ -25,9 +25,9 @@ class FilesGoogleApi {
   }
 
   /// Google Gemini upload file
-  Future<GoogleFile?> createV1betaFile(GoogleFileUploadMultipartRequest body) async {
+  Future<GoogleFile?> createFile(GoogleFileUploadMultipartRequest body) async {
     final payload = body.toJson();
-    final response = await _client.post('/google/v1beta/files', body: payload, contentType: 'multipart/form-data');
+    final response = await _client.post('/v1beta/files', body: payload, contentType: 'multipart/form-data');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : GoogleFile.fromJson(map);
@@ -35,11 +35,20 @@ class FilesGoogleApi {
   }
 
   /// Google Gemini delete file
-  Future<GoogleEmptyResponse?> deleteV1betaFiles(String fileId) async {
-    final response = await _client.delete('/google/v1beta/files/${serializePathParameter(fileId, const PathParameterSpec('file_id', 'simple', false))}');
+  Future<GoogleEmptyResponse?> deleteFile(String fileId) async {
+    final response = await _client.delete('/v1beta/files/${serializePathParameter(fileId, const PathParameterSpec('file_id', 'simple', false))}');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : GoogleEmptyResponse.fromJson(map);
+    })();
+  }
+
+  /// Google Gemini retrieve file
+  Future<GoogleFile?> retrieveFile(String fileId) async {
+    final response = await _client.get('/v1beta/files/${serializePathParameter(fileId, const PathParameterSpec('file_id', 'simple', false))}');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : GoogleFile.fromJson(map);
     })();
   }
 }

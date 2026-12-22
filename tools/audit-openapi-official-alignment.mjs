@@ -129,13 +129,18 @@ function loadContract() {
   const document = readJson(CONTRACT);
   const operations = new Map(); // normalized "METHOD path" -> published path
   const exactPaths = new Set();
+  const legacyPaths = new Set();
   for (const [pathKey, item] of Object.entries(document.paths ?? {})) {
     exactPaths.add(pathKey);
     for (const method of METHODS) {
-      if (item[method]) operations.set(`${method.toUpperCase()} ${pathKey}`, pathKey);
+      if (item[method]) {
+        operations.set(`${method.toUpperCase()} ${pathKey}`, pathKey);
+        const legacyPath = item[method]["x-sdkwork-legacy-contract-path"];
+        if (typeof legacyPath === "string") legacyPaths.add(legacyPath);
+      }
     }
   }
-  return { document, operations, exactPaths };
+  return { document, operations, exactPaths, legacyPaths };
 }
 
 function loadRegistry() {
@@ -210,7 +215,7 @@ function pathPatternMatches(pattern, actual) {
 }
 
 function main() {
-  const { document, operations, exactPaths } = loadContract();
+  const { document, operations, exactPaths, legacyPaths } = loadContract();
   const { items: registryItems, byVendorMethodPath } = loadRegistry();
   const catalog = loadCatalog();
   const officialVendorPaths = loadOfficialVendorPaths();
@@ -228,25 +233,31 @@ function main() {
   const declaredNonOfficialDoors = [];
 
   const publishedVendorOps = [];
-  for (const [operationKey, pathKey] of operations) {
-    const [method] = operationKey.split(" ");
-    const segments = pathKey.split("/").filter(Boolean);
-    if (segments.length === 0 || segments[0] === "v1") continue;
-    const namespace = segments[0];
-    const relativePath = `/${segments.slice(1).join("/")}`;
-    // Rows retained for generated-SDK compatibility that the runtime rewrites
-    // to the vendor's official path before dispatch. The audit compares the
-    // official path, not the legacy contract alias.
-    const officialRelativePath =
-      CONTRACT_ALIAS_OFFICIAL_RELATIVE_PATHS[pathKey] ?? relativePath;
+  for (const [pathKey, pathItem] of Object.entries(document.paths ?? {})) {
+    for (const method of METHODS) {
+      const operation = pathItem[method];
+      if (!operation) continue;
+      const namespace =
+        operation["x-sdkwork-vendor-namespace"] ??
+        pathItem["x-sdkwork-vendor-namespace"];
+      if (!namespace) continue;
+      const legacyPath =
+        operation["x-sdkwork-legacy-contract-path"] ?? pathKey;
+      const officialRelativePath =
+        operation["x-sdkwork-official-path"] ??
+        operation["x-sdkwork-official-path-candidate"] ??
+        CONTRACT_ALIAS_OFFICIAL_RELATIVE_PATHS[legacyPath] ??
+        `/${legacyPath.split("/").filter(Boolean).slice(1).join("/")}`;
     publishedVendorOps.push({
-      method,
+      method: method.toUpperCase(),
       namespace,
       path: pathKey,
-      relativePath,
+      legacyPath,
+      relativePath: officialRelativePath,
       normalizedRelativePath: normalize(officialRelativePath),
-      registryKey: `${namespace} ${method} ${normalize(officialRelativePath)}`,
+      registryKey: `${namespace} ${method.toUpperCase()} ${normalize(officialRelativePath)}`,
     });
+    }
   }
 
   // One registry entry represents an endpoint family, not one HTTP operation:
@@ -337,6 +348,12 @@ function main() {
       const basePath = (base?.pathPrefix ?? "").replace(/\/+$/, "");
       const officialPath = `${basePath}${suffix}` || suffix;
       const canonicalPath = canonicalOfficialPath(officialPath);
+      const namespace = CATALOG_TO_NAMESPACE[entry.vendor] ?? entry.vendor;
+      const officialPaths = officialVendorPaths.get(namespace) ?? [];
+      const servedByOfficialView = officialPaths.some(
+        (candidate) =>
+          candidate === officialPath || pathPatternMatches(candidate, officialPath),
+      );
       baseUrlRows.push({
         vendor: entry.vendor,
         region: entry.region,
@@ -344,10 +361,17 @@ function main() {
         officialBase: `https://${base?.host ?? ""}${basePath}`,
         officialPath,
         servedDirect: exactPaths.has(officialPath),
-        servedViaAlias: canonicalPath !== officialPath && exactPaths.has(canonicalPath),
+        servedViaLegacy: legacyPaths.has(officialPath),
+        servedViaAlias:
+          canonicalPath !== officialPath &&
+          (exactPaths.has(canonicalPath) || legacyPaths.has(canonicalPath)),
+        servedByOfficialView,
         canonicalPath,
         served: exactPaths.has(officialPath) ||
-          (canonicalPath !== officialPath && exactPaths.has(canonicalPath)),
+          legacyPaths.has(officialPath) ||
+          (canonicalPath !== officialPath &&
+            (exactPaths.has(canonicalPath) || legacyPaths.has(canonicalPath))) ||
+          servedByOfficialView,
       });
     }
   }
@@ -372,6 +396,15 @@ function main() {
       served: baseUrlRows.length - baseUrlFailures.length,
       servedDirect: baseUrlRows.filter((row) => row.servedDirect).length,
       servedViaAlias: baseUrlRows.filter((row) => row.servedViaAlias).length,
+      servedViaLegacy: baseUrlRows.filter((row) => row.servedViaLegacy).length,
+      servedByOfficialViewAll: baseUrlRows.filter((row) => row.servedByOfficialView).length,
+      servedByOfficialView: baseUrlRows.filter(
+        (row) =>
+          row.servedByOfficialView &&
+          !row.servedDirect &&
+          !row.servedViaLegacy &&
+          !row.servedViaAlias,
+      ).length,
       notServed: baseUrlFailures.length,
       byVendor,
       failures: baseUrlFailures,

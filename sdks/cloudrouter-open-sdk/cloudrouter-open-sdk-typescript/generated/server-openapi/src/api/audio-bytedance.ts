@@ -3,12 +3,12 @@ import type { ApiRequestOptions, HttpClient } from '../http/client';
 import type { BytedanceSpeechChunk, BytedanceSpeechRequest } from '../types';
 
 
-export interface AudioBytedanceApiV3TtsUnidirectionalCreateParams {
+export interface AudioBytedanceV3TtsUnidirectionalCreateParams {
   xApiResourceId: 'seed-tts-2.0';
   xApiRequestId: string;
 }
 
-export class AudioBytedanceApiV3TtsUnidirectionalApi {
+export class AudioBytedanceV3TtsUnidirectionalApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -17,7 +17,7 @@ export class AudioBytedanceApiV3TtsUnidirectionalApi {
 
 
 /** ByteDance Seed TTS speech synthesis */
-  async create(body: BytedanceSpeechRequest, params: AudioBytedanceApiV3TtsUnidirectionalCreateParams, requestOptions?: ApiRequestOptions): Promise<BytedanceSpeechChunk> {
+  async create(body: BytedanceSpeechRequest, params: AudioBytedanceV3TtsUnidirectionalCreateParams, requestOptions?: ApiRequestOptions): Promise<BytedanceSpeechChunk> {
     const requestHeaders = buildRequestHeaders(
       {
         'X-Api-Resource-Id': { value: params.xApiResourceId, style: 'simple', explode: false },
@@ -25,42 +25,33 @@ export class AudioBytedanceApiV3TtsUnidirectionalApi {
       },
       {}
     );
-    return this.client.request<BytedanceSpeechChunk>(`/bytedance/api/v3/tts/unidirectional`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
+    return this.client.request<BytedanceSpeechChunk>(`/api/v3/tts/unidirectional`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
   }
 }
 
-export class AudioBytedanceApiV3TtsApi {
-  public readonly unidirectional: AudioBytedanceApiV3TtsUnidirectionalApi;
+export class AudioBytedanceV3TtsApi {
+  public readonly unidirectional: AudioBytedanceV3TtsUnidirectionalApi;
 
   constructor(client: HttpClient) {
-    this.unidirectional = new AudioBytedanceApiV3TtsUnidirectionalApi(client);
-  }
-
-}
-
-export class AudioBytedanceApiV3Api {
-  public readonly tts: AudioBytedanceApiV3TtsApi;
-
-  constructor(client: HttpClient) {
-    this.tts = new AudioBytedanceApiV3TtsApi(client);
+    this.unidirectional = new AudioBytedanceV3TtsUnidirectionalApi(client);
   }
 
 }
 
-export class AudioBytedanceApiApi {
-  public readonly v3: AudioBytedanceApiV3Api;
+export class AudioBytedanceV3Api {
+  public readonly tts: AudioBytedanceV3TtsApi;
 
   constructor(client: HttpClient) {
-    this.v3 = new AudioBytedanceApiV3Api(client);
+    this.tts = new AudioBytedanceV3TtsApi(client);
   }
 
 }
 
 export class AudioBytedanceApi {
-  public readonly api: AudioBytedanceApiApi;
+  public readonly v3: AudioBytedanceV3Api;
 
   constructor(client: HttpClient) {
-    this.api = new AudioBytedanceApiApi(client);
+    this.v3 = new AudioBytedanceV3Api(client);
   }
 
 }

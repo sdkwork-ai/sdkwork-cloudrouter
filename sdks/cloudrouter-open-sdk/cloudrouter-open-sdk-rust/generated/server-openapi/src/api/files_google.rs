@@ -15,25 +15,31 @@ impl FilesGoogleApi {
     }
 
     /// Google Gemini list files
-    pub async fn list_v1beta_files(&self, page_size: Option<i64>, page_token: Option<&str>) -> Result<GoogleFileListResponse, SdkworkError> {
+    pub async fn list_files(&self, page_size: Option<i64>, page_token: Option<&str>) -> Result<GoogleFileListResponse, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("pageSize", page_size, "form", true, false, None),
             QueryParameterSpec::new("pageToken", page_token, "form", true, false, None),
         ]);
-        let path = append_query_string("/google/v1beta/files".to_string(), &query);
+        let path = append_query_string("/v1beta/files".to_string(), &query);
         self.client.get(&path, None, None).await
     }
 
     /// Google Gemini upload file
-    pub async fn create_v1beta_file(&self, body: &GoogleFileUploadMultipartRequest) -> Result<GoogleFile, SdkworkError> {
-        let path = "/google/v1beta/files".to_string();
+    pub async fn create_files(&self, body: &GoogleFileUploadMultipartRequest) -> Result<GoogleFile, SdkworkError> {
+        let path = "/v1beta/files".to_string();
         self.client.post(&path, Some(body), None, None, Some("multipart/form-data")).await
     }
 
     /// Google Gemini delete file
-    pub async fn delete_v1beta_files(&self, file_id: &str) -> Result<GoogleEmptyResponse, SdkworkError> {
-        let path = format!("/google/v1beta/files/{}", serialize_path_parameter(file_id, PathParameterSpec::new("file_id", "simple", false)));
+    pub async fn delete_files(&self, file_id: &str) -> Result<GoogleEmptyResponse, SdkworkError> {
+        let path = format!("/v1beta/files/{}", serialize_path_parameter(file_id, PathParameterSpec::new("file_id", "simple", false)));
         self.client.delete(&path, None, None).await
+    }
+
+    /// Google Gemini retrieve file
+    pub async fn retrieve_files(&self, file_id: &str) -> Result<GoogleFile, SdkworkError> {
+        let path = format!("/v1beta/files/{}", serialize_path_parameter(file_id, PathParameterSpec::new("file_id", "simple", false)));
+        self.client.get(&path, None, None).await
     }
 
 }

@@ -15,8 +15,8 @@ impl VideosAlibabaApi {
     }
 
     /// Alibaba Wan and HappyWan video generation
-    pub async fn create_api_v1_services_aigc_video_generation_video_synthesi(&self, body: &AlibabaVideoGenerationRequest, x_dash_scope_async: &str) -> Result<AlibabaVideoGenerationResponse, SdkworkError> {
-        let path = "/alibaba/api/v1/services/aigc/video-generation/video-synthesis".to_string();
+    pub async fn create_video_synthesis(&self, body: &AlibabaVideoGenerationRequest, x_dash_scope_async: &str) -> Result<AlibabaVideoGenerationResponse, SdkworkError> {
+        let path = "/api/v1/services/aigc/video-generation/video-synthesis".to_string();
         let headers = build_request_headers(
             &[
                 ("X-DashScope-Async", HeaderParameterSpec::new(x_dash_scope_async, "simple", false, None)),
@@ -27,8 +27,8 @@ impl VideosAlibabaApi {
     }
 
     /// Alibaba Wan retrieve video generation task
-    pub async fn list_api_v1_tasks(&self, task_id: &str) -> Result<AlibabaVideoGenerationTask, SdkworkError> {
-        let path = format!("/alibaba/api/v1/tasks/{}", serialize_path_parameter(task_id, PathParameterSpec::new("task_id", "simple", false)));
+    pub async fn retrieve_tasks(&self, task_id: &str) -> Result<AlibabaVideoGenerationTask, SdkworkError> {
+        let path = format!("/api/v1/tasks/{}", serialize_path_parameter(task_id, PathParameterSpec::new("task_id", "simple", false)));
         self.client.get(&path, None, None).await
     }
 

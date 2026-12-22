@@ -8,8 +8,8 @@ public class AudioVolcengineApi {
     }
 
     /// Volcengine create speech
-    public func createApiV3AudioSpeech(body: OpenAiSpeechCreateRequest) async throws -> String? {
-        return try await client.post("/volcengine/api/v3/audio/speech", body: body, params: nil, headers: nil, contentType: "application/json", responseType: String.self)
+    public func createSpeech(body: OpenAiSpeechCreateRequest) async throws -> String? {
+        return try await client.post("/api/v3/audio/speech", body: body, params: nil, headers: nil, contentType: "application/json", responseType: String.self)
     }
 
 

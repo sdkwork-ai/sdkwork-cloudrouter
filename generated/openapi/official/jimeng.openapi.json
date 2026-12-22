@@ -310,6 +310,9 @@
           "Videos/jimeng"
         ],
         "x-sdkwork-external-protocol-id": "jimeng-v1",
+        "x-sdkwork-official-path-candidate": "/v1/tasks/{task_id}",
+        "x-sdkwork-official-path-collision": true,
+        "x-sdkwork-vendor-namespace": "jimeng",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -615,6 +618,9 @@
           "Videos/jimeng"
         ],
         "x-sdkwork-external-protocol-id": "jimeng-v1",
+        "x-sdkwork-official-path-candidate": "/v1/videos/generations",
+        "x-sdkwork-official-path-collision": true,
+        "x-sdkwork-vendor-namespace": "jimeng",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",

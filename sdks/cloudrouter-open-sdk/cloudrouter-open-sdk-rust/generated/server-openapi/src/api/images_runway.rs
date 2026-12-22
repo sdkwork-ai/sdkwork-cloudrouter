@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use crate::api::base::{RequestHeaders};
 use crate::http::{SdkworkError, SdkworkHttpClient};
-use crate::models::{RunwayTask, RunwayTaskAccepted, RunwayTextToImageRequest};
+use crate::models::{RunwayTask};
 
 #[derive(Clone)]
 pub struct ImagesRunwayApi {
@@ -24,18 +24,6 @@ impl ImagesRunwayApi {
             &[],
         );
         self.client.get(&path, None, headers.as_ref()).await
-    }
-
-    /// Runway image generation
-    pub async fn create_v1_text_to_image(&self, body: &RunwayTextToImageRequest, x_runway_version: &str) -> Result<RunwayTaskAccepted, SdkworkError> {
-        let path = "/runway/v1/text_to_image".to_string();
-        let headers = build_request_headers(
-            &[
-                ("X-Runway-Version", HeaderParameterSpec::new(x_runway_version, "simple", false, None)),
-            ],
-            &[],
-        );
-        self.client.post(&path, Some(body), None, headers.as_ref(), Some("application/json")).await
     }
 
 }

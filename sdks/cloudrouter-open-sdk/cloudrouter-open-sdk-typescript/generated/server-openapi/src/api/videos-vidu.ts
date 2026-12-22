@@ -3,7 +3,7 @@ import type { ApiRequestOptions, HttpClient } from '../http/client';
 import type { ViduImageToVideoRequest, ViduReferenceToVideoRequest, ViduStartEndToVideoRequest, ViduTaskCreationsResponse, ViduTemplateRequest, ViduTemplateTask, ViduTextToVideoRequest, ViduVideoGenerationTask } from '../types';
 
 
-export class VideosViduEntV2Text2videoApi {
+export class VideosViduV2Text2videoApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -13,11 +13,11 @@ export class VideosViduEntV2Text2videoApi {
 
 /** Vidu text to video */
   async create(body: ViduTextToVideoRequest, requestOptions?: ApiRequestOptions): Promise<ViduVideoGenerationTask> {
-    return this.client.request<ViduVideoGenerationTask>(`/vidu/ent/v2/text2video`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+    return this.client.request<ViduVideoGenerationTask>(`/ent/v2/text2video`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
-export class VideosViduEntV2TemplateApi {
+export class VideosViduV2TemplateApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -27,11 +27,11 @@ export class VideosViduEntV2TemplateApi {
 
 /** Vidu create template video */
   async create(body: ViduTemplateRequest, requestOptions?: ApiRequestOptions): Promise<ViduTemplateTask> {
-    return this.client.request<ViduTemplateTask>(`/vidu/ent/v2/template`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+    return this.client.request<ViduTemplateTask>(`/ent/v2/template`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
-export class VideosViduEntV2TasksCreationsApi {
+export class VideosViduV2TasksCreationsApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -41,20 +41,20 @@ export class VideosViduEntV2TasksCreationsApi {
 
 /** Vidu get task creations */
   async list(taskId: string, requestOptions?: ApiRequestOptions): Promise<ViduTaskCreationsResponse> {
-    return this.client.request<ViduTaskCreationsResponse>(`/vidu/ent/v2/tasks/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}/creations`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+    return this.client.request<ViduTaskCreationsResponse>(`/ent/v2/tasks/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}/creations`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
   }
 }
 
-export class VideosViduEntV2TasksApi {
-  public readonly creations: VideosViduEntV2TasksCreationsApi;
+export class VideosViduV2TasksApi {
+  public readonly creations: VideosViduV2TasksCreationsApi;
 
   constructor(client: HttpClient) {
-    this.creations = new VideosViduEntV2TasksCreationsApi(client);
+    this.creations = new VideosViduV2TasksCreationsApi(client);
   }
 
 }
 
-export class VideosViduEntV2StartEnd2videoApi {
+export class VideosViduV2StartEnd2videoApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -64,11 +64,11 @@ export class VideosViduEntV2StartEnd2videoApi {
 
 /** Vidu start-end to video */
   async create(body: ViduStartEndToVideoRequest, requestOptions?: ApiRequestOptions): Promise<ViduVideoGenerationTask> {
-    return this.client.request<ViduVideoGenerationTask>(`/vidu/ent/v2/start-end2video`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+    return this.client.request<ViduVideoGenerationTask>(`/ent/v2/start-end2video`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
-export class VideosViduEntV2Reference2videoApi {
+export class VideosViduV2Reference2videoApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -78,11 +78,11 @@ export class VideosViduEntV2Reference2videoApi {
 
 /** Vidu reference to video */
   async create(body: ViduReferenceToVideoRequest, requestOptions?: ApiRequestOptions): Promise<ViduVideoGenerationTask> {
-    return this.client.request<ViduVideoGenerationTask>(`/vidu/ent/v2/reference2video`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+    return this.client.request<ViduVideoGenerationTask>(`/ent/v2/reference2video`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
-export class VideosViduEntV2Img2videoApi {
+export class VideosViduV2Img2videoApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -92,43 +92,34 @@ export class VideosViduEntV2Img2videoApi {
 
 /** Vidu image to video */
   async create(body: ViduImageToVideoRequest, requestOptions?: ApiRequestOptions): Promise<ViduVideoGenerationTask> {
-    return this.client.request<ViduVideoGenerationTask>(`/vidu/ent/v2/img2video`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+    return this.client.request<ViduVideoGenerationTask>(`/ent/v2/img2video`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
-export class VideosViduEntV2Api {
-  public readonly img2video: VideosViduEntV2Img2videoApi;
-  public readonly reference2video: VideosViduEntV2Reference2videoApi;
-  public readonly startEnd2video: VideosViduEntV2StartEnd2videoApi;
-  public readonly tasks: VideosViduEntV2TasksApi;
-  public readonly template: VideosViduEntV2TemplateApi;
-  public readonly text2video: VideosViduEntV2Text2videoApi;
+export class VideosViduV2Api {
+  public readonly img2video: VideosViduV2Img2videoApi;
+  public readonly reference2video: VideosViduV2Reference2videoApi;
+  public readonly startEnd2video: VideosViduV2StartEnd2videoApi;
+  public readonly tasks: VideosViduV2TasksApi;
+  public readonly template: VideosViduV2TemplateApi;
+  public readonly text2video: VideosViduV2Text2videoApi;
 
   constructor(client: HttpClient) {
-    this.img2video = new VideosViduEntV2Img2videoApi(client);
-    this.reference2video = new VideosViduEntV2Reference2videoApi(client);
-    this.startEnd2video = new VideosViduEntV2StartEnd2videoApi(client);
-    this.tasks = new VideosViduEntV2TasksApi(client);
-    this.template = new VideosViduEntV2TemplateApi(client);
-    this.text2video = new VideosViduEntV2Text2videoApi(client);
-  }
-
-}
-
-export class VideosViduEntApi {
-  public readonly v2: VideosViduEntV2Api;
-
-  constructor(client: HttpClient) {
-    this.v2 = new VideosViduEntV2Api(client);
+    this.img2video = new VideosViduV2Img2videoApi(client);
+    this.reference2video = new VideosViduV2Reference2videoApi(client);
+    this.startEnd2video = new VideosViduV2StartEnd2videoApi(client);
+    this.tasks = new VideosViduV2TasksApi(client);
+    this.template = new VideosViduV2TemplateApi(client);
+    this.text2video = new VideosViduV2Text2videoApi(client);
   }
 
 }
 
 export class VideosViduApi {
-  public readonly ent: VideosViduEntApi;
+  public readonly v2: VideosViduV2Api;
 
   constructor(client: HttpClient) {
-    this.ent = new VideosViduEntApi(client);
+    this.v2 = new VideosViduV2Api(client);
   }
 
 }

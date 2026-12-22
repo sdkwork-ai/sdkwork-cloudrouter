@@ -8,13 +8,13 @@ public class VideosZhipuApi {
     }
 
     /// Zhipu retrieve video generation task
-    public func listApiPaasV4AsyncResult(taskId: String) async throws -> ZhipuVideoGenerationTask? {
-        return try await client.get("/zhipu/api/paas/v4/async-result/\(serializePathParameter(taskId, PathParameterSpec(name: "task_id", style: "simple", explode: false)))", responseType: ZhipuVideoGenerationTask.self)
+    public func retrieveAsyncResult(taskId: String) async throws -> ZhipuVideoGenerationTask? {
+        return try await client.get("/api/paas/v4/async-result/\(serializePathParameter(taskId, PathParameterSpec(name: "task_id", style: "simple", explode: false)))", responseType: ZhipuVideoGenerationTask.self)
     }
 
     /// Zhipu CogVideoX video generation
-    public func createApiPaasV4VideosGeneration(body: ZhipuVideoGenerationRequest) async throws -> ZhipuVideoGenerationTask? {
-        return try await client.post("/zhipu/api/paas/v4/videos/generations", body: body, params: nil, headers: nil, contentType: "application/json", responseType: ZhipuVideoGenerationTask.self)
+    public func createGeneration(body: ZhipuVideoGenerationRequest) async throws -> ZhipuVideoGenerationTask? {
+        return try await client.post("/api/paas/v4/videos/generations", body: body, params: nil, headers: nil, contentType: "application/json", responseType: ZhipuVideoGenerationTask.self)
     }
 
     private struct PathParameterSpec {

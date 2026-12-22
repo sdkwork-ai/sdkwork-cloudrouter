@@ -3,7 +3,7 @@ import type { ApiRequestOptions, HttpClient } from '../http/client';
 import type { GeminiVideoGenerationRequest, GeminiVideoOperation } from '../types';
 
 
-export class VideosGoogleV1betaModelsModelGenerateVideosApi {
+export class VideosGoogleModelsModelPredictLongRunningApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -13,11 +13,11 @@ export class VideosGoogleV1betaModelsModelGenerateVideosApi {
 
 /** Google Gemini video generation (Veo) */
   async create(model: string, body: GeminiVideoGenerationRequest, requestOptions?: ApiRequestOptions): Promise<GeminiVideoOperation> {
-    return this.client.request<GeminiVideoOperation>(`/google/v1beta/models/${serializePathParameter(model, { name: 'model', style: 'simple', explode: false })}:generateVideos`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+    return this.client.request<GeminiVideoOperation>(`/v1beta/models/${serializePathParameter(model, { name: 'model', style: 'simple', explode: false })}:predictLongRunning`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
-export class VideosGoogleV1betaModelsOperationsApi {
+export class VideosGoogleModelsOperationsApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -27,35 +27,26 @@ export class VideosGoogleV1betaModelsOperationsApi {
 
 /** Google Gemini retrieve video operation (Veo) */
   async retrieve(model: string, operationId: string, requestOptions?: ApiRequestOptions): Promise<GeminiVideoOperation> {
-    return this.client.request<GeminiVideoOperation>(`/google/v1beta/models/${serializePathParameter(model, { name: 'model', style: 'simple', explode: false })}/operations/${serializePathParameter(operationId, { name: 'operation_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+    return this.client.request<GeminiVideoOperation>(`/v1beta/models/${serializePathParameter(model, { name: 'model', style: 'simple', explode: false })}/operations/${serializePathParameter(operationId, { name: 'operation_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
   }
 }
 
-export class VideosGoogleV1betaModelsApi {
-  public readonly operations: VideosGoogleV1betaModelsOperationsApi;
-  public readonly modelGenerateVideos: VideosGoogleV1betaModelsModelGenerateVideosApi;
+export class VideosGoogleModelsApi {
+  public readonly operations: VideosGoogleModelsOperationsApi;
+  public readonly modelPredictLongRunning: VideosGoogleModelsModelPredictLongRunningApi;
 
   constructor(client: HttpClient) {
-    this.operations = new VideosGoogleV1betaModelsOperationsApi(client);
-    this.modelGenerateVideos = new VideosGoogleV1betaModelsModelGenerateVideosApi(client);
-  }
-
-}
-
-export class VideosGoogleV1betaApi {
-  public readonly models: VideosGoogleV1betaModelsApi;
-
-  constructor(client: HttpClient) {
-    this.models = new VideosGoogleV1betaModelsApi(client);
+    this.operations = new VideosGoogleModelsOperationsApi(client);
+    this.modelPredictLongRunning = new VideosGoogleModelsModelPredictLongRunningApi(client);
   }
 
 }
 
 export class VideosGoogleApi {
-  public readonly v1beta: VideosGoogleV1betaApi;
+  public readonly models: VideosGoogleModelsApi;
 
   constructor(client: HttpClient) {
-    this.v1beta = new VideosGoogleV1betaApi(client);
+    this.models = new VideosGoogleModelsApi(client);
   }
 
 }

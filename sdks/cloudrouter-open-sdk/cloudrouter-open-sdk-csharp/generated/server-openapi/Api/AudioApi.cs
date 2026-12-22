@@ -24,6 +24,22 @@ namespace Sdkwork.CloudRouter.Open.Api
         }
 
         /// <summary>
+        /// Kling text to audio
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Open.Models.KlingAudioTask?> CreateTextToAudioAsync(Sdkwork.CloudRouter.Open.Models.KlingSoundGenerationRequest body)
+        {
+            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.KlingAudioTask>(ApiPaths.AiPath("/audio/text-to-audio"), body, null, null, "application/json");
+        }
+
+        /// <summary>
+        /// Kling retrieve text to audio task
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Open.Models.KlingAudioTask?> ListTextToAudioAsync(string taskId)
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Open.Models.KlingAudioTask>(ApiPaths.AiPath($"/audio/text-to-audio/{SerializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false))}"));
+        }
+
+        /// <summary>
         /// Create transcription
         /// </summary>
         public async Task<Sdkwork.CloudRouter.Open.Models.OpenAiAudioTranscription?> CreateTranscriptionAsync(Sdkwork.CloudRouter.Open.Models.OpenAiAudioTranscriptionRequest body)
@@ -37,6 +53,14 @@ namespace Sdkwork.CloudRouter.Open.Api
         public async Task<Sdkwork.CloudRouter.Open.Models.OpenAiAudioTranslation?> CreateTranslationAsync(Sdkwork.CloudRouter.Open.Models.OpenAiAudioTranslationRequest body)
         {
             return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.OpenAiAudioTranslation>(ApiPaths.AiPath("/audio/translations"), body, null, null, "application/json");
+        }
+
+        /// <summary>
+        /// Kling video to audio
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Open.Models.KlingAudioTask?> CreateVideoToAudioAsync(Sdkwork.CloudRouter.Open.Models.KlingVideoToAudioRequest body)
+        {
+            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.KlingAudioTask>(ApiPaths.AiPath("/audio/video-to-audio"), body, null, null, "application/json");
         }
 
         /// <summary>

@@ -36,7 +36,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "9acfd8063ba54f11b44d199ba37d86a4d836a4f9f18e5e6ce5ed7d33985474d3"
+      "sha256": "b21033964c46049aba7b29b66a9dfb5651339130bedeba097ede63129674ed14"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -44,7 +44,7 @@
     },
     {
       "path": "Sources/API/API.swift",
-      "sha256": "cdad3356f0ea634f3537e6e0cc52ba43c2c18d6ca762ea5eede18d587242ded1"
+      "sha256": "c14c080a46ad059d79d8d024af0a78890c2f0effad3d61876de14d7b4314e149"
     },
     {
       "path": "Sources/API/ApiPaths.swift",
@@ -56,51 +56,31 @@
     },
     {
       "path": "Sources/API/AudioAlibabaApi.swift",
-      "sha256": "066588efac7cc57a072c48364972c3ac17cc3cb300aeeb19db8a9c41f5030507"
+      "sha256": "359fac1eeffb3731e07c6ff1c55abfaf90c0c666fa0cbfe4d59d937a86b16b6d"
     },
     {
       "path": "Sources/API/AudioApi.swift",
-      "sha256": "fe732a1cbddfd6437fab60ab8b37b4ef90d3371e616c7718e880c8a04754f56f"
+      "sha256": "d575c06deef86dd2040b965eaf9483e23522395e9e45482d6584c8188a3014d4"
     },
     {
       "path": "Sources/API/AudioBytedanceApi.swift",
-      "sha256": "f00a6d986032eaf8338d6f059419686a658e87b8ec418c5a61f2d2c8fcabdebf"
-    },
-    {
-      "path": "Sources/API/AudioElevenlabsApi.swift",
-      "sha256": "f17ee3c5ea04d8615000f759fd45a4498590ac3b75074acbbea2559842cd42ec"
-    },
-    {
-      "path": "Sources/API/AudioKlingApi.swift",
-      "sha256": "73195449ea11246e79e8a71bc492cfcd2204c06d80a5abae7e385e8e9cbc0c9e"
-    },
-    {
-      "path": "Sources/API/AudioMinimaxApi.swift",
-      "sha256": "7cd9a94925f7a5e8199a3c6e9b16109b2abdf26d4da898eb7691018f88dc7b61"
+      "sha256": "417594dd3c222ed23564f0cd8bf00dda1f49003b45b8bbc64d51a4e7bf5c63ce"
     },
     {
       "path": "Sources/API/AudioStabilityAiApi.swift",
-      "sha256": "7e0b43dd4190fc4840b62c207309a359dec937104bba6a64ff794cac267cad43"
+      "sha256": "b6cbcaa48ae0b9735546fd28dc70533fa17393ee5676229b0723eef2dd3caaa6"
     },
     {
       "path": "Sources/API/AudioViduApi.swift",
-      "sha256": "61b86e6c2db23103c2d861561d882853ff807f22923ad606bc52cc9af14d14b2"
+      "sha256": "788c02ae853b07d5c9a2aab703f0016aa6f110a06fd38b9c407355c22dd4e411"
     },
     {
       "path": "Sources/API/AudioVolcengineApi.swift",
-      "sha256": "07da72d7a28cdddfcecfe65eea16308ad29fb90f2cc5493331b023d0b4109ba4"
-    },
-    {
-      "path": "Sources/API/BatchesAnthropicApi.swift",
-      "sha256": "af11e68deecb63f83e2ae8bc99b33330889ca54b82511352aacb9a620fb3fd81"
+      "sha256": "04579a793b85d8578b5ec75a4b25c3345f3c466aee88631b7536a6750b2de4a0"
     },
     {
       "path": "Sources/API/BatchesApi.swift",
       "sha256": "73c42d65bd4d07a093c36efb196859a7f51560a68ce44dbfc1eff6658facd4d3"
-    },
-    {
-      "path": "Sources/API/ChatAnthropicApi.swift",
-      "sha256": "92ef51b0c2526a44a2eb15537e87f3a4f285efa3e7093ae15f7391ba70ec791b"
     },
     {
       "path": "Sources/API/ChatApi.swift",
@@ -108,11 +88,7 @@
     },
     {
       "path": "Sources/API/ChatGoogleApi.swift",
-      "sha256": "7672aff7fbea8ed81725df4467f3f2a5910dd85cfb824894c20521b8f3ed873e"
-    },
-    {
-      "path": "Sources/API/ChatTypesafeApi.swift",
-      "sha256": "fd567ed735ce9cc9009ada9cb114b7f049914b9c08e3b3e39f33bafa496575b5"
+      "sha256": "7137fc2b246fe6ffcb4f5e229c833f056b9cb80931214a9c4e78077384678218"
     },
     {
       "path": "Sources/API/CompletionApi.swift",
@@ -132,7 +108,7 @@
     },
     {
       "path": "Sources/API/EmbeddingsGoogleApi.swift",
-      "sha256": "27b60b462ecbcf919b19096b1c24f5c48a0500e5e9af29fbcea4ad408001a7cd"
+      "sha256": "4d0c6d4c4dcf0556c349e3a8874f8b883a1ecd51bab773d55f425a269696cd44"
     },
     {
       "path": "Sources/API/FilesAnthropicApi.swift",
@@ -140,23 +116,31 @@
     },
     {
       "path": "Sources/API/FilesApi.swift",
-      "sha256": "062a0f90569473f8363899687ffb3de00577698fbc07bae4875e288fed3dc0fd"
+      "sha256": "eff92e4a509cd4c93361d940b9acee24c6d5513f5a4cffb31f815b9bc0fafb5f"
     },
     {
       "path": "Sources/API/FilesGoogleApi.swift",
-      "sha256": "63a6ffd9a6211885771e37ee4a5dcc3dcdfda3deffd297d5acc45c203b91fb0e"
+      "sha256": "c4e48fe11688d1bdb1a1ba4d8e6968a4df8835e74ff8c97eb8cfe53f847642a4"
+    },
+    {
+      "path": "Sources/API/Flux3VideoApi.swift",
+      "sha256": "ae953b83a458b33b3c3ba4f286f6ec19a192113523b694baacfbdeb51716a849"
+    },
+    {
+      "path": "Sources/API/FluxModelApi.swift",
+      "sha256": "d3f7600ad5daa8da884ce734166884a2c7383152944bb8c937051f31ed2699dc"
+    },
+    {
+      "path": "Sources/API/GetResultApi.swift",
+      "sha256": "31f8298daa29a6ce1aeac13b5f63ee00f0fedb01dc844ee5704f6ab780276096"
     },
     {
       "path": "Sources/API/ImagesAlibabaApi.swift",
-      "sha256": "86ba735344d499f74b855b0618493ea47f8966452039587b586d2bf077ddb2b0"
+      "sha256": "a60dde5d86e38f64180f290d37f7abe3c0a26e4b8c656101a614e2a232c3c7c3"
     },
     {
       "path": "Sources/API/ImagesApi.swift",
-      "sha256": "f53fa648ea4613782f069649f0e9c4c2e1422c17c71a800fe2e2755294d7fcc0"
-    },
-    {
-      "path": "Sources/API/ImagesBlackForestLabsApi.swift",
-      "sha256": "51a9bcad9a2d68056fb90da78a446149f1d78f0c83616a94518d8810d5df01a2"
+      "sha256": "9abc71392673414b154f98bf824256508cdd9de238b865f310522c05c1d93179"
     },
     {
       "path": "Sources/API/ImagesBytedanceApi.swift",
@@ -164,11 +148,11 @@
     },
     {
       "path": "Sources/API/ImagesGoogleApi.swift",
-      "sha256": "058fbdde701f2416e1ae2230e3f1f460c8acb2a545fd06f49036928caa9635b3"
+      "sha256": "5f717edae7cc99919404dce03d817be7dc4372e0f3c1a63d69027be8587d49ea"
     },
     {
       "path": "Sources/API/ImagesKlingApi.swift",
-      "sha256": "43dc6bcdb2fd0ae1e33d8a6c852a510169bcfbbdf1dc9a74c168ba39c1fc3af8"
+      "sha256": "e17e089dc4ae9fd33db246d52377e2f9926e31d59d62a9e9959b97b2e72d1970"
     },
     {
       "path": "Sources/API/ImagesMinimaxApi.swift",
@@ -176,15 +160,15 @@
     },
     {
       "path": "Sources/API/ImagesRunwayApi.swift",
-      "sha256": "c544f578fc606b0a66110e6ff5a0c0cc2fe23e71feadf285ec518ff07ce2d107"
+      "sha256": "7524bfb20154b4a0bcb5fcc1f4bdab6cab3c7cc8945f5607e5597fff315142bf"
     },
     {
       "path": "Sources/API/ImagesStabilityAiApi.swift",
-      "sha256": "978855e95e86c0839c9be103f3546ac42ee21fd3e692143350d8f024cafd0bae"
+      "sha256": "edf22a36168aab27699f079906aa1117b4798c80d3c44446cbcac61e4738f7aa"
     },
     {
       "path": "Sources/API/ImagesViduApi.swift",
-      "sha256": "f734bae681d5bf8ad05f68f442b4aa1391fea49bffe7e44b29d22dbd8e9cd144"
+      "sha256": "6ebc863e7fa519a57050e87c50b5ca4f0cab8bc9aa14d4812d80f87963c7d373"
     },
     {
       "path": "Sources/API/ImagesVolcengineApi.swift",
@@ -192,11 +176,19 @@
     },
     {
       "path": "Sources/API/ImagesXaiApi.swift",
-      "sha256": "244ac1371afa82c0cff80a5c3a0a1ed62d750acbb33711e114636eb8a7d29192"
+      "sha256": "3e722f7d594b825c2c6b6016b8e8a6256f656e9f2a3f04df6f6790f7be2c28b7"
     },
     {
       "path": "Sources/API/ImagesZhipuApi.swift",
-      "sha256": "eaef79a29c5a3411a656b55083a0f0cd546f6c5f92896caa65fad191c7fd5d8c"
+      "sha256": "e2afc143afac7ffafa8f73d38c59e26b4355390c28a3e4af9712846db4f65766"
+    },
+    {
+      "path": "Sources/API/ImageToVideoApi.swift",
+      "sha256": "e998fcee04e624a168972e25552510cd299217f5d41fcb46afecf1a3d53b2531"
+    },
+    {
+      "path": "Sources/API/MessageApi.swift",
+      "sha256": "42bc153676a896fae0cee0bec0bf19c2a1cf772d3331c39d319dc964708c2bcd"
     },
     {
       "path": "Sources/API/ModelsApi.swift",
@@ -207,20 +199,16 @@
       "sha256": "660e798bba3961acdd4d2e272495cfc44c66a4b6a360f2e82213ade271c90661"
     },
     {
-      "path": "Sources/API/MusicElevenlabsApi.swift",
-      "sha256": "1b466fbca5208b8c18f31f55620c00ee5d85e7799e704d3a97cc3bbe44e520aa"
+      "path": "Sources/API/MusicApi.swift",
+      "sha256": "783aa78e581548ee5e7fb610919ee3167610f1e2d43662f7d4224919572944e9"
     },
     {
-      "path": "Sources/API/MusicMinimaxApi.swift",
-      "sha256": "f7ad1b34333d7a80de5dcd543d9dec424b6b78b5a240c775bf6923d420376e50"
+      "path": "Sources/API/MusicGenerationApi.swift",
+      "sha256": "d011f3850261309d3ebd042c8f46311b4a564f2672ec0fbf2cf7375875cdf4d0"
     },
     {
-      "path": "Sources/API/MusicMurekaApi.swift",
-      "sha256": "0c49a37bcda104d06a168f4ac29b07d3950c439d2acd50ff0fb84f16b5313513"
-    },
-    {
-      "path": "Sources/API/MusicSunoApi.swift",
-      "sha256": "7bf06441bc44d615cdf16a49a72cf6ae33de59186c6333234a1a6a50d747b485"
+      "path": "Sources/API/QueryApi.swift",
+      "sha256": "9b42c76754fdc4e30b170d3bf18f34a1276feda9463699bd7d4af38cf10dc80a"
     },
     {
       "path": "Sources/API/RealtimeApi.swift",
@@ -236,7 +224,35 @@
     },
     {
       "path": "Sources/API/ResponsesGoogleApi.swift",
-      "sha256": "8315d3b560eb39765c583b632c136d71ec85dfd95adedd6fec9b92ae7eb4dd71"
+      "sha256": "0c331494cb32a1d21ef41986352dfdde020c92b7084ab2aedfc7acb59a360b83"
+    },
+    {
+      "path": "Sources/API/SongApi.swift",
+      "sha256": "ceaf14182bda3056e3e13cf150f47ba4c7be5a11504a6055162f8bb2cf0d6e9c"
+    },
+    {
+      "path": "Sources/API/SoundGenerationApi.swift",
+      "sha256": "69d7ad8993e1ed0dbdcecc0956602eef8f74606efd70933049bea10c10fc3ee8"
+    },
+    {
+      "path": "Sources/API/SystemoneApi.swift",
+      "sha256": "1910bd3e5fb023f294d5ab0fd0c091d865d3789084288fd7bf0e95effeb5cb03"
+    },
+    {
+      "path": "Sources/API/T2aV2Api.swift",
+      "sha256": "08e55f0370fc8ddbbf04b2cefb43c27c9488300522ffcce0f9515f0c4e006236"
+    },
+    {
+      "path": "Sources/API/TextToImageApi.swift",
+      "sha256": "73ea64c7468ebb6f8ac7c9458847f2c1e618365bdf74ce60ba6e9212f9914f06"
+    },
+    {
+      "path": "Sources/API/TextToSpeechApi.swift",
+      "sha256": "954364e085a5b616dea546d13ca88a11238999efa256fb27074bb94a6d4a06f3"
+    },
+    {
+      "path": "Sources/API/TextToVideoApi.swift",
+      "sha256": "83771ed28c8903994c862e29049d823ada19064e76e49b558c0f2f25b3bc07b7"
     },
     {
       "path": "Sources/API/ThreadsApi.swift",
@@ -256,15 +272,15 @@
     },
     {
       "path": "Sources/API/VideoApi.swift",
-      "sha256": "af01e26480585c4660c8501326067a13a8fd1ba44e5eb8d39d327cfcb9769c5d"
+      "sha256": "59b51cb16049c51b183baa9955d04dbc11a625fe6231c272276ccc643aed7589"
+    },
+    {
+      "path": "Sources/API/VideoGenerationApi.swift",
+      "sha256": "12f921bbbe304b68c74721df4c41c0ffe449c8b2d26d135e51b84a37e9462b56"
     },
     {
       "path": "Sources/API/VideosAlibabaApi.swift",
-      "sha256": "da91adbb1e0dac7e1c00a0965824a1db9d231294245fd6d2fbdcbecb15c1f029"
-    },
-    {
-      "path": "Sources/API/VideosBlackForestLabsApi.swift",
-      "sha256": "172d43754cdfc5f765fd7441c9796ae5575080958ce6a2720431f2ed642a70a1"
+      "sha256": "739a22bff21b44f0754517daea129eb5bdb90baa24b9c463153661d4045e494f"
     },
     {
       "path": "Sources/API/VideosBytedanceApi.swift",
@@ -272,7 +288,7 @@
     },
     {
       "path": "Sources/API/VideosGoogleApi.swift",
-      "sha256": "b9277742061b9cc7e566949e7d264e4604320369c67f54cd78d085eb53d34574"
+      "sha256": "4d01ea43878af9fc5ed1f86bf77cac7e009c2d9a0fab9cef9b74edc9a37899f6"
     },
     {
       "path": "Sources/API/VideosJimengApi.swift",
@@ -280,27 +296,19 @@
     },
     {
       "path": "Sources/API/VideosKlingApi.swift",
-      "sha256": "c2b535fb430ead51bc1149ac49c51e8624cdf3061102df2fcc0e5c3ed7d09599"
+      "sha256": "8070b59ca35dd1b1697e24396b66821b8de182a8097edc1c6cb009d6ee2be8c6"
     },
     {
       "path": "Sources/API/VideosLumaAiApi.swift",
-      "sha256": "731e445edabcf873a4bbe0ce9aadbf905104fda05eb253697476e98ff0ca36a7"
-    },
-    {
-      "path": "Sources/API/VideosMinimaxApi.swift",
-      "sha256": "48383db336dd7327776852f220f3c8beba846fa1c51a826e6ac6047c0195082a"
+      "sha256": "6e9909eec021889ee14f73677ce1bef2790e097d1996b412780bd3e3615f8550"
     },
     {
       "path": "Sources/API/VideosPixverseApi.swift",
-      "sha256": "da577c37a9c974f64d38dee646bb7c23ff5b1f0a23087356ef05b462f10ae5c2"
-    },
-    {
-      "path": "Sources/API/VideosRunwayApi.swift",
-      "sha256": "31ad203084b5650c008df33069f1a41fa2b9ed1a7f035a9e9864518188f245c8"
+      "sha256": "56d7f1e48d3977c6a63bbdebe3e78fedb073108369ace34b57f8b0265ebb926a"
     },
     {
       "path": "Sources/API/VideosViduApi.swift",
-      "sha256": "87e7c90129471533c827a50afcc6bdc5a1a77fc1183a718587b106da857ee103"
+      "sha256": "56baa03d43f772e5552c87d0f9cf48b93b50dfd4b98dd62b84b01586570f8945"
     },
     {
       "path": "Sources/API/VideosVolcengineApi.swift",
@@ -312,7 +320,11 @@
     },
     {
       "path": "Sources/API/VideosZhipuApi.swift",
-      "sha256": "0a614f9d7e04f13be435993f92c38d4a90a46279204ab3a160eccd86da854fa5"
+      "sha256": "cee487c45ae121c3ebaf04d42e6f31d758de4e1fba95d27c094de804df234d65"
+    },
+    {
+      "path": "Sources/API/VoiceApi.swift",
+      "sha256": "f923939efcc0cf541e38343e6afebc736102d95c1eee4d3fd17a9ceabd1a6634"
     },
     {
       "path": "Sources/HTTP/HttpClient.swift",
@@ -324,7 +336,7 @@
     },
     {
       "path": "Sources/SdkworkAiClient.swift",
-      "sha256": "709d8814eddb494b43ed7feb70f149aa09d4a89ec1082a773b8af77fde7a77c8"
+      "sha256": "5fbc3b9e7ac976db16360111b378ec3f2ffaf7f0487843e67a220d0a0e0272c3"
     }
   ],
   "scaffoldFiles": [

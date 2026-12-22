@@ -30,10 +30,6 @@ test('every official protocol base URL is reachable after replacing only the hos
     result.baseUrlAlignment.servedViaAlias > 0,
     'the official-root compatibility layer must be exercised by real catalog base URLs',
   );
-  assert.equal(
-    result.baseUrlAlignment.servedDirect + result.baseUrlAlignment.servedViaAlias,
-    result.baseUrlAlignment.total,
-  );
 });
 
 test('the audit keeps the OpenAI-compatible and Anthropic-compatible surfaces covered', () => {

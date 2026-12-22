@@ -71,42 +71,26 @@ val client = SdkworkAiClient(config)
 
 ## API Modules
 
+- `client.filesAnthropic` - files_anthropic API
+- `client.videosZhipu` - videos_zhipu API
+- `client.imagesZhipu` - images_zhipu API
+- `client.audioAlibaba` - audio_alibaba API
 - `client.imagesAlibaba` - images_alibaba API
 - `client.videosAlibaba` - videos_alibaba API
-- `client.audioAlibaba` - audio_alibaba API
-- `client.filesAnthropic` - files_anthropic API
-- `client.chatAnthropic` - chat_anthropic API
-- `client.batchesAnthropic` - batches_anthropic API
-- `client.videosBlackForestLabs` - videos_black_forest_labs API
-- `client.imagesBlackForestLabs` - images_black_forest_labs API
+- `client.audioVolcengine` - audio_volcengine API
+- `client.audioBytedance` - audio_bytedance API
 - `client.videosBytedance` - videos_bytedance API
 - `client.imagesBytedance` - images_bytedance API
-- `client.audioBytedance` - audio_bytedance API
-- `client.musicElevenlabs` - music_elevenlabs API
-- `client.audioElevenlabs` - audio_elevenlabs API
-- `client.responsesGoogle` - responses_google API
-- `client.filesGoogle` - files_google API
-- `client.videosGoogle` - videos_google API
-- `client.embeddingsGoogle` - embeddings_google API
-- `client.chatGoogle` - chat_google API
-- `client.imagesGoogle` - images_google API
-- `client.videosJimeng` - videos_jimeng API
-- `client.audioKling` - audio_kling API
-- `client.imagesKling` - images_kling API
-- `client.videosKling` - videos_kling API
 - `client.videosLumaAi` - videos_luma_ai API
-- `client.videosMinimax` - videos_minimax API
+- `client.videosVidu` - videos_vidu API
+- `client.imagesVidu` - images_vidu API
+- `client.audioVidu` - audio_vidu API
+- `client.videosJimeng` - videos_jimeng API
+- `client.imagesKling` - images_kling API
 - `client.imagesMinimax` - images_minimax API
-- `client.musicMinimax` - music_minimax API
-- `client.audioMinimax` - audio_minimax API
-- `client.musicMureka` - music_mureka API
+- `client.videosKling` - videos_kling API
 - `client.videosPixverse` - videos_pixverse API
-- `client.videosRunway` - videos_runway API
 - `client.imagesRunway` - images_runway API
-- `client.audioStabilityAi` - audio_stability_ai API
-- `client.imagesStabilityAi` - images_stability_ai API
-- `client.musicSuno` - music_suno API
-- `client.chatTypesafe` - chat_typesafe API
 - `client.assistants` - assistant API
 - `client.audio` - audio API
 - `client.batches` - batch API
@@ -116,59 +100,85 @@ val client = SdkworkAiClient(config)
 - `client.conversation` - conversation API
 - `client.embeddings` - embedding API
 - `client.files` - file API
+- `client.flux3Video` - flux_3_video API
+- `client.fluxModel` - flux_model API
+- `client.getResult` - get_result API
+- `client.imageToVideo` - image_to_video API
 - `client.images` - image API
+- `client.message` - message API
 - `client.models` - model API
 - `client.moderations` - moderation API
+- `client.music` - music API
+- `client.musicGeneration` - music_generation API
+- `client.query` - query API
 - `client.realtime` - realtime API
 - `client.recharge` - recharge API
 - `client.responses` - response API
+- `client.song` - song API
+- `client.soundGeneration` - sound_generation API
+- `client.systemone` - systemone API
+- `client.t2aV2` - t2a_v2 API
+- `client.textToSpeech` - text_to_speech API
+- `client.textToImage` - text_to_image API
+- `client.textToVideo` - text_to_video API
 - `client.threads` - thread API
 - `client.tool` - tool API
 - `client.uploads` - upload API
 - `client.vectorStores` - vector_store API
+- `client.videoGeneration` - video_generation API
 - `client.video` - video API
-- `client.videosVidu` - videos_vidu API
-- `client.imagesVidu` - images_vidu API
-- `client.audioVidu` - audio_vidu API
-- `client.audioVolcengine` - audio_volcengine API
+- `client.voice` - voice API
+- `client.responsesGoogle` - responses_google API
+- `client.filesGoogle` - files_google API
+- `client.videosGoogle` - videos_google API
+- `client.embeddingsGoogle` - embeddings_google API
+- `client.chatGoogle` - chat_google API
+- `client.imagesGoogle` - images_google API
+- `client.audioStabilityAi` - audio_stability_ai API
+- `client.imagesStabilityAi` - images_stability_ai API
 - `client.videosVolcengine` - videos_volcengine API
 - `client.imagesVolcengine` - images_volcengine API
 - `client.imagesXai` - images_xai API
 - `client.videosXai` - videos_xai API
-- `client.videosZhipu` - videos_zhipu API
-- `client.imagesZhipu` - images_zhipu API
 
 ## Usage Examples
 
-### images_alibaba
+### files_anthropic
 
 ```kotlin
-// Alibaba Wanx image generation
-val body = AlibabaImageGenerationRequest(
-    input = linkedMapOf<String, Any>(
-    "negative_prompt" to "negative-prompt",
-    "prompt" to "prompt"
-),
-    model = "model",
-    parameters = linkedMapOf<String, Any>(
-    "n" to 1,
-    "prompt_extend" to false,
-    "seed" to 3,
-    "size" to "size",
-    "watermark" to true
+// Anthropic list files
+val params = linkedMapOf<String, Any>(
+    "before_id" to "1",
+    "after_id" to "1",
+    "limit" to 3
 )
-)
-val xDashScopeAsync = "enable"
-val result = client.imagesAlibaba.createApiV1ServicesAigcText2imageImageSynthesi(body, xDashScopeAsync)
+val anthropicVersion = "anthropic-version"
+val result = client.filesAnthropic.getListV1Files(params, anthropicVersion)
 println(result)
 ```
 
-### videos_alibaba
+### videos_zhipu
 
 ```kotlin
-// Alibaba Wan retrieve video generation task
+// Zhipu retrieve video generation task
 val taskId = "1"
-val result = client.videosAlibaba.listApiV1Tasks(taskId)
+val result = client.videosZhipu.retrieveAsyncResult(taskId)
+println(result)
+```
+
+### images_zhipu
+
+```kotlin
+// Zhipu CogView image generation
+val body = ZhipuImageGenerationRequest(
+    model = "glm-image",
+    prompt = "prompt",
+    quality = "hd",
+    size = "size",
+    userId = "1",
+    watermarkEnabled = false
+)
+val result = client.imagesZhipu.createGeneration(body)
 println(result)
 ```
 
@@ -189,160 +199,85 @@ val body = AlibabaSpeechRequest(
     "value" to "value"
 )
 )
-val result = client.audioAlibaba.createApiV1ServicesAudioTtsSpeechSynthesizer(body)
+val result = client.audioAlibaba.createGeneration(body)
 println(result)
 ```
 
-### files_anthropic
+### images_alibaba
 
 ```kotlin
-// Anthropic list files
-val params = linkedMapOf<String, Any>(
-    "before_id" to "1",
-    "after_id" to "1",
-    "limit" to 3
-)
-val anthropicVersion = "anthropic-version"
-val result = client.filesAnthropic.getListV1Files(params, anthropicVersion)
-println(result)
-```
-
-### chat_anthropic
-
-```kotlin
-// Anthropic Claude message
-val body = AnthropicMessageCreateRequest(
-    cacheControl = linkedMapOf<String, Any>(
-    "ttl" to "5m",
-    "type" to "ephemeral"
-),
-    container = linkedMapOf<String, Any>(
-    "id" to "1",
-    "skills" to listOf(AnthropicSkill())
-),
-    diagnostics = linkedMapOf<String, Any>(
-    "previous_message_id" to "1"
-),
-    inferenceGeo = "inference-geo",
-    maxTokens = 5,
-    messages = listOf(AnthropicMessageParam()),
-    metadata = linkedMapOf<String, Any>(
-    "user_id" to "1"
+// Alibaba Wanx image generation
+val body = AlibabaImageGenerationRequest(
+    input = linkedMapOf<String, Any>(
+    "negative_prompt" to "negative-prompt",
+    "prompt" to "prompt"
 ),
     model = "model",
-    outputConfig = linkedMapOf<String, Any>(
-    "effort" to "low",
-    "format" to linkedMapOf<String, Any>(
-    "schema" to linkedMapOf<String, Any>(
-    "additionalProperties" to true,
-    "description" to "description",
-    "enum" to listOf("enum"),
-    "items" to "items",
-    "properties" to linkedMapOf<String, Any>(
-    "value" to "value"
-),
-    "required" to listOf("required"),
-    "type" to "type"
-),
-    "type" to "json_schema"
+    parameters = linkedMapOf<String, Any>(
+    "n" to 1,
+    "prompt_extend" to false,
+    "seed" to 3,
+    "size" to "size",
+    "watermark" to true
 )
-),
-    serviceTier = "auto",
-    speed = "standard",
-    stopSequences = listOf("stop-sequences"),
-    stream = true,
-    system = "system",
-    temperature = 15,
-    thinking = linkedMapOf<String, Any>(
-    "budget_tokens" to 1,
-    "display" to "summarized",
-    "type" to "enabled"
-),
-    toolChoice = linkedMapOf<String, Any>(
-    "disable_parallel_tool_use" to true,
-    "name" to "name",
-    "type" to "auto"
-),
-    tools = listOf(linkedMapOf<String, Any>(
-    "allowed_callers" to listOf("direct"),
-    "cache_control" to linkedMapOf<String, Any>(
-    "ttl" to "5m",
-    "type" to "ephemeral"
-),
-    "defer_loading" to true,
-    "description" to "description",
-    "eager_input_streaming" to true,
-    "input_examples" to listOf(linkedMapOf<String, Any>(
-    "value" to "value"
-)),
-    "input_schema" to linkedMapOf<String, Any>(
-    "additionalProperties" to true,
-    "description" to "description",
-    "enum" to listOf("enum"),
-    "items" to "items",
-    "properties" to linkedMapOf<String, Any>(
-    "value" to "value"
-),
-    "required" to listOf("required"),
-    "type" to "type"
-),
-    "name" to "name",
-    "strict" to true,
-    "type" to "custom"
-)),
-    topK = 19,
-    topP = 20
 )
-val anthropicVersion = "anthropic-version"
-val result = client.chatAnthropic.createV1Message(body, anthropicVersion)
+val xDashScopeAsync = "enable"
+val result = client.imagesAlibaba.createImageSynthesi(body, xDashScopeAsync)
 println(result)
 ```
 
-### batches_anthropic
+### videos_alibaba
 
 ```kotlin
-// Anthropic list message batches
-val params = linkedMapOf<String, Any>(
-    "before_id" to "1",
-    "after_id" to "1",
-    "limit" to 3
-)
-val anthropicVersion = "anthropic-version"
-val result = client.batchesAnthropic.getListV1MessagesBatches(params, anthropicVersion)
+// Alibaba Wan retrieve video generation task
+val taskId = "1"
+val result = client.videosAlibaba.retrieveTask(taskId)
 println(result)
 ```
 
-### videos_black_forest_labs
+### audio_volcengine
 
 ```kotlin
-// Black Forest Labs FLUX 3 video generation
-val body = BlackForestLabsVideoGenerationRequest(
-    aspectRatio = "21:9",
-    draft = false,
-    draftCache = "draft-cache",
-    duration = 4,
-    generateAudio = true,
-    keyframes = "keyframes",
-    mode = "t2v",
-    prompt = "prompt",
-    resolution = "hd",
-    safetyTolerance = 10,
-    startVideo = "start-video",
-    user = "user",
-    version = "version"
+// Volcengine create speech
+val body = OpenAiSpeechCreateRequest(
+    input = "input",
+    instructions = "instructions",
+    model = "model",
+    responseFormat = "mp3",
+    speed = 5,
+    streamFormat = "sse",
+    voice = "voice"
 )
-val result = client.videosBlackForestLabs.createFlux3Video(body)
+val result = client.audioVolcengine.createSpeech(body)
 println(result)
 ```
 
-### images_black_forest_labs
+### audio_bytedance
 
 ```kotlin
-// Black Forest Labs retrieve generation result
-val params = linkedMapOf<String, Any>(
-    "id" to "1"
+// ByteDance Seed TTS speech synthesis
+val body = BytedanceSpeechRequest(
+    reqParams = linkedMapOf<String, Any>(
+    "additions" to "additions",
+    "audio_params" to linkedMapOf<String, Any>(
+    "format" to "mp3",
+    "loudness_rate" to 2,
+    "sample_rate" to 3,
+    "speech_rate" to 4
+),
+    "model" to "model",
+    "pronunciation_dict" to linkedMapOf<String, Any>(
+    "value" to "value"
+),
+    "speaker" to "speaker",
+    "ssml" to "ssml",
+    "text" to "text",
+    "tone" to listOf("tone")
 )
-val result = client.imagesBlackForestLabs.listGetResult(params)
+)
+val xApiResourceId = "seed-tts-2.0"
+val xApiRequestId = "X-Api-Request-Id"
+val result = client.audioBytedance.createUnidirectional(body, xApiResourceId, xApiRequestId)
 println(result)
 ```
 
@@ -404,242 +339,97 @@ val result = client.imagesBytedance.createApiV3ImagesGeneration(body)
 println(result)
 ```
 
-### audio_bytedance
+### videos_luma_ai
 
 ```kotlin
-// ByteDance Seed TTS speech synthesis
-val body = BytedanceSpeechRequest(
-    reqParams = linkedMapOf<String, Any>(
-    "additions" to "additions",
-    "audio_params" to linkedMapOf<String, Any>(
-    "format" to "mp3",
-    "loudness_rate" to 2,
-    "sample_rate" to 3,
-    "speech_rate" to 4
+// Luma Dream Machine video generation
+val body = LumaVideoGenerationRequest(
+    aspectRatio = "1:1",
+    callbackUrl = "https://example.com",
+    concepts = listOf(LumaConcept()),
+    duration = "duration",
+    generationType = "video",
+    keyframes = linkedMapOf<String, Any>(
+    "frame0" to linkedMapOf<String, Any>(
+    "id" to "00000000-0000-0000-0000-000000000001",
+    "type" to "image",
+    "url" to "https://example.com"
 ),
-    "model" to "model",
-    "pronunciation_dict" to linkedMapOf<String, Any>(
-    "value" to "value"
-),
-    "speaker" to "speaker",
-    "ssml" to "ssml",
-    "text" to "text",
-    "tone" to listOf("tone")
+    "frame1" to linkedMapOf<String, Any>(
+    "id" to "00000000-0000-0000-0000-000000000001",
+    "type" to "image",
+    "url" to "https://example.com"
 )
-)
-val xApiResourceId = "seed-tts-2.0"
-val xApiRequestId = "X-Api-Request-Id"
-val result = client.audioBytedance.createApiV3TtsUnidirectional(body, xApiResourceId, xApiRequestId)
-println(result)
-```
-
-### music_elevenlabs
-
-```kotlin
-// ElevenLabs music generation
-val body = ElevenLabsMusicGenerationRequest(
-    compositionPlan = linkedMapOf<String, Any>(
-    "negative_global_styles" to listOf("negative-global-styles"),
-    "positive_global_styles" to listOf("positive-global-styles"),
-    "sections" to listOf(linkedMapOf<String, Any>(
-    "value" to "value"
-))
 ),
-    finetuneId = "1",
-    finetuneStrength = 3,
-    forceInstrumental = false,
-    generationMode = "track",
-    lyricsText = "lyrics-text",
-    modelId = "music_v1",
-    musicLengthMs = 8,
-    musicPrompt = linkedMapOf<String, Any>(
-    "negative_global_styles" to listOf("negative-global-styles"),
-    "positive_global_styles" to listOf("positive-global-styles"),
-    "sections" to listOf(linkedMapOf<String, Any>(
-    "value" to "value"
-))
-),
+    loop = true,
+    model = "ray-2",
     prompt = "prompt",
-    respectSectionsDurations = true,
+    resolution = "resolution"
+)
+val result = client.videosLumaAi.createVideo(body)
+println(result)
+```
+
+### videos_vidu
+
+```kotlin
+// Vidu image to video
+val body = ViduImageToVideoRequest(
+    audio = true,
+    callbackUrl = "callback-url",
+    duration = 3,
+    images = listOf("images"),
+    isRec = true,
+    metaData = "meta-data",
+    model = "model",
+    offPeak = false,
+    payload = "payload",
+    prompt = "prompt",
+    resolution = "resolution",
     seed = 12,
-    signWithC2pa = true,
-    storeForInpainting = false,
-    usePhoneticNames = true
+    watermark = true,
+    wmPosition = 14,
+    wmUrl = "wm-url"
 )
-val params = linkedMapOf<String, Any>(
-    "output_format" to "output-format"
-)
-val result = client.musicElevenlabs.createV1Music(body, params)
+val result = client.videosVidu.createImg2video(body)
 println(result)
 ```
 
-### audio_elevenlabs
+### images_vidu
 
 ```kotlin
-// Create an instant voice clone
-val body = ElevenLabsVoiceAddRequest(
-    description = "description",
-    files = listOf("files"),
-    labels = linkedMapOf<String, Any>(
-    "value" to "value"
-),
-    name = "name",
-    removeBackgroundNoise = true
+// Vidu reference to image
+val body = ViduReferenceToImageRequest(
+    aspectRatio = "aspect-ratio",
+    bgm = false,
+    callbackUrl = "callback-url",
+    images = listOf("images"),
+    model = "model",
+    offPeak = false,
+    payload = "payload",
+    prompt = "prompt",
+    resolution = "resolution",
+    seed = 10
 )
-val result = client.audioElevenlabs.createV1VoicesAdd(body)
+val result = client.imagesVidu.createReference2image(body)
 println(result)
 ```
 
-### responses_google
+### audio_vidu
 
 ```kotlin
-// Google Gemini list cached contents
-val params = linkedMapOf<String, Any>(
-    "pageSize" to 1,
-    "pageToken" to "token"
+// Vidu text to audio
+val body = ViduTextToAudioRequest(
+    bgm = true,
+    callbackUrl = "callback-url",
+    duration = 3,
+    model = "model",
+    offPeak = true,
+    payload = "payload",
+    prompt = "prompt",
+    seed = 8
 )
-val result = client.responsesGoogle.getListV1betaCachedContents(params)
-println(result)
-```
-
-### files_google
-
-```kotlin
-// Google Gemini list files
-val params = linkedMapOf<String, Any>(
-    "pageSize" to 1,
-    "pageToken" to "token"
-)
-val result = client.filesGoogle.getListV1betaFiles(params)
-println(result)
-```
-
-### videos_google
-
-```kotlin
-// Google Gemini retrieve video operation (Veo)
-val model = "model"
-val operationId = "1"
-val result = client.videosGoogle.listV1betaModelsOperations(model, operationId)
-println(result)
-```
-
-### embeddings_google
-
-```kotlin
-// Google Gemini batch embed contents
-val model = "model"
-val body = GoogleBatchEmbedContentsRequest(
-    requests = listOf(GoogleEmbedContentRequest())
-)
-val result = client.embeddingsGoogle.createV1betaModelsModelBatchEmbedContent(model, body)
-println(result)
-```
-
-### chat_google
-
-```kotlin
-// Google Gemini count tokens
-val model = "model"
-val body = GoogleCountTokensRequest(
-    contents = listOf(GoogleContent()),
-    generateContentRequest = linkedMapOf<String, Any>(
-    "cachedContent" to "cachedcontent",
-    "contents" to listOf(GoogleContent()),
-    "continuationToken" to "token",
-    "generationConfig" to linkedMapOf<String, Any>(
-    "audioTranscriptionConfig" to linkedMapOf<String, Any>(
-    "value" to "value"
-),
-    "candidateCount" to 2,
-    "enableAffectiveDialog" to true,
-    "enableEnhancedCivicAnswers" to false,
-    "frequencyPenalty" to 5,
-    "imageConfig" to linkedMapOf<String, Any>(
-    "value" to "value"
-),
-    "logprobs" to 7,
-    "maxOutputTokens" to 8,
-    "mediaResolution" to "MEDIA_RESOLUTION_UNSPECIFIED",
-    "presencePenalty" to 10,
-    "responseFormat" to linkedMapOf<String, Any>(
-    "value" to "value"
-),
-    "responseJsonSchema" to "responsejsonschema",
-    "responseLogprobs" to true,
-    "responseMimeType" to "responsemimetype",
-    "responseModalities" to listOf("responsemodalities"),
-    "responseSchema" to linkedMapOf<String, Any>(
-    "description" to "description",
-    "enum" to listOf("enum"),
-    "format" to "format",
-    "items" to "items",
-    "nullable" to true,
-    "properties" to linkedMapOf<String, Any>(
-    "value" to "value"
-),
-    "required" to listOf("required"),
-    "type" to "type"
-),
-    "seed" to 17,
-    "speechConfig" to linkedMapOf<String, Any>(
-    "value" to "value"
-),
-    "stopSequences" to listOf("stopsequences"),
-    "temperature" to 20,
-    "thinkingConfig" to linkedMapOf<String, Any>(
-    "includeThoughts" to true,
-    "thinkingBudget" to 2
-),
-    "topK" to 22,
-    "topP" to 23,
-    "translationConfig" to linkedMapOf<String, Any>(
-    "value" to "value"
-)
-),
-    "labels" to linkedMapOf<String, Any>(
-    "value" to "value"
-),
-    "model" to "model",
-    "safetySettings" to listOf(GoogleSafetySetting()),
-    "serviceTier" to "unspecified",
-    "store" to true,
-    "systemInstruction" to linkedMapOf<String, Any>(
-    "parts" to listOf(GooglePart()),
-    "role" to "role"
-),
-    "toolConfig" to linkedMapOf<String, Any>(
-    "functionCallingConfig" to linkedMapOf<String, Any>(
-    "allowedFunctionNames" to listOf("name"),
-    "mode" to "mode"
-)
-),
-    "tools" to listOf(GoogleTool())
-)
-)
-val result = client.chatGoogle.createV1betaModelsModelCountToken(model, body)
-println(result)
-```
-
-### images_google
-
-```kotlin
-// Google Gemini image generation
-val model = "model"
-val body = GeminiImageGenerationRequest(
-    instances = listOf(linkedMapOf<String, Any>(
-    "image" to linkedMapOf<String, Any>(
-    "value" to "value"
-),
-    "prompt" to "prompt"
-)),
-    parameters = linkedMapOf<String, Any>(
-    "aspectRatio" to "aspectratio",
-    "personGeneration" to "persongeneration",
-    "sampleCount" to 3
-)
-)
-val result = client.imagesGoogle.createV1betaModelsModelGenerateImage(model, body)
+val result = client.audioVidu.createText2audio(body)
 println(result)
 ```
 
@@ -649,20 +439,6 @@ println(result)
 // Jimeng retrieve video generation task
 val taskId = "1"
 val result = client.videosJimeng.listV1Tasks(taskId)
-println(result)
-```
-
-### audio_kling
-
-```kotlin
-// Kling text to audio
-val body = KlingSoundGenerationRequest(
-    callbackUrl = "callback-url",
-    duration = 2,
-    externalTaskId = "1",
-    prompt = "prompt"
-)
-val result = client.audioKling.createV1AudioTextToAudio(body)
 println(result)
 ```
 
@@ -692,67 +468,6 @@ val result = client.imagesKling.createV1ImagesGeneration(body)
 println(result)
 ```
 
-### videos_kling
-
-```kotlin
-// Kling create avatar video
-val body = KlingAvatarCreateRequest(
-    audioUrl = "audio-url",
-    callbackUrl = "callback-url",
-    humanImage = "human-image",
-    modelName = "name",
-    prompt = "prompt",
-    text = "text",
-    voiceId = "1",
-    voiceLanguage = "voice-language",
-    voiceMode = "voice-mode"
-)
-val result = client.videosKling.createV1VideosAvatar(body)
-println(result)
-```
-
-### videos_luma_ai
-
-```kotlin
-// Luma Dream Machine video generation
-val body = LumaVideoGenerationRequest(
-    aspectRatio = "1:1",
-    callbackUrl = "https://example.com",
-    concepts = listOf(LumaConcept()),
-    duration = "duration",
-    generationType = "video",
-    keyframes = linkedMapOf<String, Any>(
-    "frame0" to linkedMapOf<String, Any>(
-    "id" to "00000000-0000-0000-0000-000000000001",
-    "type" to "image",
-    "url" to "https://example.com"
-),
-    "frame1" to linkedMapOf<String, Any>(
-    "id" to "00000000-0000-0000-0000-000000000001",
-    "type" to "image",
-    "url" to "https://example.com"
-)
-),
-    loop = true,
-    model = "ray-2",
-    prompt = "prompt",
-    resolution = "resolution"
-)
-val result = client.videosLumaAi.createGeneration(body)
-println(result)
-```
-
-### videos_minimax
-
-```kotlin
-// MiniMax retrieve video file
-val params = linkedMapOf<String, Any>(
-    "file_id" to "1"
-)
-val result = client.videosMinimax.listV1FilesRetrieve(params)
-println(result)
-```
-
 ### images_minimax
 
 ```kotlin
@@ -775,83 +490,18 @@ val result = client.imagesMinimax.createV1ImageGeneration(body)
 println(result)
 ```
 
-### music_minimax
+### videos_kling
 
 ```kotlin
-// Minimax create music generation
-val body = MiniMaxMusicGenerationRequest(
-    audioBase64 = "audio-base64",
-    audioSetting = linkedMapOf<String, Any>(
-    "bitrate" to 32000,
-    "format" to "mp3",
-    "sample_rate" to 16000
-),
-    audioUrl = "audio-url",
-    coverFeatureId = "1",
-    isInstrumental = true,
-    lyrics = "lyrics",
-    lyricsOptimizer = true,
-    model = "music-3.0",
-    outputFormat = "url",
-    prompt = "prompt",
-    stream = true
-)
-val result = client.musicMinimax.createV1MusicGeneration(body)
-println(result)
-```
-
-### audio_minimax
-
-```kotlin
-// MiniMax speech synthesis
-val body = MinimaxTextToSpeechRequest(
-    audioSetting = linkedMapOf<String, Any>(
-    "value" to "value"
-),
-    languageBoost = "language-boost",
-    model = "speech-2.8-hd",
-    outputFormat = "url",
-    pronunciationDict = linkedMapOf<String, Any>(
-    "value" to "value"
-),
-    stream = false,
-    streamOptions = linkedMapOf<String, Any>(
-    "exclude_aggregated_audio" to true
-),
-    subtitleEnable = false,
-    subtitleType = "sentence",
-    text = "text",
-    textNormalizationMode = "basic",
-    timbreWeights = listOf(MinimaxTimbreWeight()),
-    voiceModify = linkedMapOf<String, Any>(
-    "intensity" to 1,
-    "pitch" to 2,
-    "sound_effects" to "spacious_echo",
-    "timbre" to 4
-),
-    voiceSetting = linkedMapOf<String, Any>(
-    "value" to "value"
-)
-)
-val result = client.audioMinimax.createV1T2aV(body)
-println(result)
-```
-
-### music_mureka
-
-```kotlin
-// Mureka song generation
-val body = MurekaMusicGenerationRequest(
+// Kling create motion control video
+val body = KlingMotionControlRequest(
     callbackUrl = "callback-url",
-    duration = 2,
-    lyrics = "lyrics",
-    model = "model",
+    image = "image",
+    modelName = "name",
     prompt = "prompt",
-    referenceAudioUrl = "reference-audio-url",
-    tags = listOf("tags"),
-    title = "title"
+    video = "video"
 )
-val result = client.musicMureka.createV1SongGenerate(body)
+val result = client.videosKling.createKling(body)
 println(result)
 ```
 
@@ -861,48 +511,7 @@ println(result)
 // PixVerse retrieve video generation
 val videoId = "1"
 val aiTraceId = "Ai-trace-id"
-val result = client.videosPixverse.listOpenapiV2VideoResult(videoId, aiTraceId)
-println(result)
-```
-
-### videos_runway
-
-```kotlin
-// Runway image to video
-val body = RunwayImageToVideoRequest(
-    audio = true,
-    bitrate = "standard",
-    cfgScale = 3,
-    contentModeration = linkedMapOf<String, Any>(
-    "value" to "value"
-),
-    draft = true,
-    duration = 6,
-    model = "model",
-    negativePrompt = "negativeprompt",
-    outputFormat = "mp4",
-    promptExpansionMode = "disabled",
-    promptImage = "promptimage",
-    promptText = "prompttext",
-    proresProfile = "422",
-    providerSettings = linkedMapOf<String, Any>(
-    "value" to "value"
-),
-    ratio = "ratio",
-    referenceAudio = listOf(linkedMapOf<String, Any>(
-    "value" to "value"
-)),
-    referenceVideos = listOf(linkedMapOf<String, Any>(
-    "value" to "value"
-)),
-    references = listOf(linkedMapOf<String, Any>(
-    "value" to "value"
-)),
-    resolution = "480p",
-    seed = 20
-)
-val xRunwayVersion = "2024-11-06"
-val result = client.videosRunway.createV1ImageToVideo(body, xRunwayVersion)
+val result = client.videosPixverse.retrieveResult(videoId, aiTraceId)
 println(result)
 ```
 
@@ -913,82 +522,6 @@ println(result)
 val taskId = "1"
 val xRunwayVersion = "2024-11-06"
 val result = client.imagesRunway.listV1Tasks(taskId, xRunwayVersion)
-println(result)
-```
-
-### audio_stability_ai
-
-```kotlin
-// Stability AI text-to-audio (music and sound effects)
-val body = StabilityAudioRequest(
-    cfgScale = 1,
-    duration = 2,
-    model = "stable-audio-2",
-    outputFormat = "mp3",
-    prompt = "prompt",
-    seed = 6,
-    steps = 7
-)
-val result = client.audioStabilityAi.createTextToAudio(body)
-println(result)
-```
-
-### images_stability_ai
-
-```kotlin
-// Stability AI image generation
-val mode = "mode"
-val body = StabilityImageGenerationRequest(
-    aspectRatio = "21:9",
-    cfgScale = 2,
-    image = "image",
-    mode = "text-to-image",
-    model = "sd3.5-large",
-    negativePrompt = "negative-prompt",
-    outputFormat = "png",
-    prompt = "prompt",
-    seed = 9,
-    strength = 10,
-    stylePreset = "style-preset"
-)
-val accept = "application/json"
-val result = client.imagesStabilityAi.createGenerate(mode, body, accept)
-println(result)
-```
-
-### music_suno
-
-```kotlin
-// Suno music generation
-val body = SunoMusicGenerationRequest(
-    callbackUrl = "callback-url",
-    duration = 2,
-    model = "model",
-    negativeTags = "negative-tags",
-    prompt = "prompt",
-    tags = "tags",
-    title = "title"
-)
-val result = client.musicSuno.createV1MusicGeneration(body)
-println(result)
-```
-
-### chat_typesafe
-
-```kotlin
-// TypeSafe AI System One decision
-val body = TypeSafeSystemOneRequest(
-    model = "model",
-    questions = linkedMapOf<String, Any>(
-    "value" to linkedMapOf<String, Any>(
-    "criteria" to "criteria",
-    "instructions" to "instructions",
-    "type" to "choice"
-)
-),
-    state = "state"
-)
-val result = client.chatTypesafe.createV1Systemone(body)
 println(result)
 ```
 
@@ -1128,14 +661,142 @@ println(result)
 ### file
 
 ```kotlin
-// List files
+// MiniMax retrieve video file
 val params = linkedMapOf<String, Any>(
-    "limit" to 1,
-    "order" to "asc",
-    "after" to "after",
-    "before" to "before"
+    "file_id" to "1"
 )
-val result = client.files.list(params)
+val result = client.files.listRetrieve(params)
+println(result)
+```
+
+### flux_3_video
+
+```kotlin
+// Black Forest Labs FLUX 3 video generation
+val body = BlackForestLabsVideoGenerationRequest(
+    aspectRatio = "21:9",
+    draft = false,
+    draftCache = "draft-cache",
+    duration = 4,
+    generateAudio = true,
+    keyframes = "keyframes",
+    mode = "t2v",
+    prompt = "prompt",
+    resolution = "hd",
+    safetyTolerance = 10,
+    startVideo = "start-video",
+    user = "user",
+    version = "version"
+)
+val result = client.flux3Video.createFlux3Video(body)
+println(result)
+```
+
+### flux_model
+
+```kotlin
+// Black Forest Labs FLUX image generation
+val model = "model"
+val body = BlackForestLabsImageGenerationRequest(
+    aspectRatio = "aspect-ratio",
+    autoCrop = false,
+    bottom = 3,
+    dilatePixels = 4,
+    disablePup = true,
+    finetuneId = "1",
+    finetuneStrength = 7,
+    garment = "garment",
+    grounding = true,
+    guidance = 10,
+    height = 11,
+    image = "image",
+    imagePrompt = "image-prompt",
+    imagePromptStrength = 14,
+    images = "images",
+    inputImage = "input-image",
+    inputImage2 = "input-image-2",
+    inputImage3 = "input-image-3",
+    inputImage4 = "input-image-4",
+    inputImage5 = "input-image-5",
+    inputImage6 = "input-image-6",
+    inputImage7 = "input-image-7",
+    inputImage8 = "input-image-8",
+    inputImageBlobPath = "input-image-blob-path",
+    left = 25,
+    mask = "mask",
+    mode = "high",
+    outputFormat = "jpeg",
+    person = "person",
+    prompt = "prompt",
+    promptUpsampling = true,
+    raw = false,
+    referenceOffsetX = 33,
+    referenceOffsetY = 34,
+    resolution = "768sq",
+    right = 36,
+    safetyTolerance = 37,
+    seed = 38,
+    steps = 39,
+    top = 40,
+    user = "user",
+    version = "version",
+    webhookSecret = "webhook-secret",
+    webhookUrl = "https://example.com",
+    width = 45
+)
+val result = client.fluxModel.createFluxModel(model, body)
+println(result)
+```
+
+### get_result
+
+```kotlin
+// Black Forest Labs retrieve generation result
+val params = linkedMapOf<String, Any>(
+    "id" to "1"
+)
+val result = client.getResult.listGetResult(params)
+println(result)
+```
+
+### image_to_video
+
+```kotlin
+// Runway image to video
+val body = RunwayImageToVideoRequest(
+    audio = true,
+    bitrate = "standard",
+    cfgScale = 3,
+    contentModeration = linkedMapOf<String, Any>(
+    "value" to "value"
+),
+    draft = true,
+    duration = 6,
+    model = "model",
+    negativePrompt = "negativeprompt",
+    outputFormat = "mp4",
+    promptExpansionMode = "disabled",
+    promptImage = "promptimage",
+    promptText = "prompttext",
+    proresProfile = "422",
+    providerSettings = linkedMapOf<String, Any>(
+    "value" to "value"
+),
+    ratio = "ratio",
+    referenceAudio = listOf(linkedMapOf<String, Any>(
+    "value" to "value"
+)),
+    referenceVideos = listOf(linkedMapOf<String, Any>(
+    "value" to "value"
+)),
+    references = listOf(linkedMapOf<String, Any>(
+    "value" to "value"
+)),
+    resolution = "480p",
+    seed = 20
+)
+val xRunwayVersion = "2024-11-06"
+val result = client.imageToVideo.createImageToVideo(body, xRunwayVersion)
 println(result)
 ```
 
@@ -1176,6 +837,20 @@ val result = client.images.createEdit(body)
 println(result)
 ```
 
+### message
+
+```kotlin
+// Anthropic list message batches
+val params = linkedMapOf<String, Any>(
+    "before_id" to "1",
+    "after_id" to "1",
+    "limit" to 3
+)
+val anthropicVersion = "anthropic-version"
+val result = client.message.getListBatches(params, anthropicVersion)
+println(result)
+```
+
 ### model
 
 ```kotlin
@@ -1196,6 +871,59 @@ val body = OpenAiModerationCreateRequest(
     model = "model"
 )
 val result = client.moderations.create(body)
+println(result)
+```
+
+### music
+
+```kotlin
+// Suno music generation
+val body = SunoMusicGenerationRequest(
+    callbackUrl = "callback-url",
+    duration = 2,
+    model = "model",
+    negativeTags = "negative-tags",
+    prompt = "prompt",
+    tags = "tags",
+    title = "title"
+)
+val result = client.music.createGeneration(body)
+println(result)
+```
+
+### music_generation
+
+```kotlin
+// Minimax create music generation
+val body = MiniMaxMusicGenerationRequest(
+    audioBase64 = "audio-base64",
+    audioSetting = linkedMapOf<String, Any>(
+    "bitrate" to 32000,
+    "format" to "mp3",
+    "sample_rate" to 16000
+),
+    audioUrl = "audio-url",
+    coverFeatureId = "1",
+    isInstrumental = true,
+    lyrics = "lyrics",
+    lyricsOptimizer = true,
+    model = "music-3.0",
+    outputFormat = "url",
+    prompt = "prompt",
+    stream = true
+)
+val result = client.musicGeneration.createMusicGeneration(body)
+println(result)
+```
+
+### query
+
+```kotlin
+// MiniMax retrieve video generation task
+val params = linkedMapOf<String, Any>(
+    "task_id" to "1"
+)
+val result = client.query.listVideoGeneration(params)
 println(result)
 ```
 
@@ -1288,6 +1016,213 @@ val result = client.responses.create(body)
 println(result)
 ```
 
+### song
+
+```kotlin
+// Mureka song generation
+val body = MurekaMusicGenerationRequest(
+    callbackUrl = "callback-url",
+    duration = 2,
+    lyrics = "lyrics",
+    model = "model",
+    prompt = "prompt",
+    referenceAudioUrl = "reference-audio-url",
+    tags = listOf("tags"),
+    title = "title"
+)
+val result = client.song.createGenerate(body)
+println(result)
+```
+
+### sound_generation
+
+```kotlin
+// Generate sound effect
+val body = ElevenLabsSoundGenerationRequest(
+    durationSeconds = 1,
+    loop = false,
+    modelId = "eleven_text_to_sound_v2",
+    promptInfluence = 4,
+    text = "text"
+)
+val params = linkedMapOf<String, Any>(
+    "output_format" to "output-format"
+)
+val result = client.soundGeneration.createSoundGeneration(body, params)
+println(result)
+```
+
+### systemone
+
+```kotlin
+// TypeSafe AI System One decision
+val body = TypeSafeSystemOneRequest(
+    model = "model",
+    questions = linkedMapOf<String, Any>(
+    "value" to linkedMapOf<String, Any>(
+    "criteria" to "criteria",
+    "instructions" to "instructions",
+    "type" to "choice"
+)
+),
+    state = "state"
+)
+val result = client.systemone.create(body)
+println(result)
+```
+
+### t2a_v2
+
+```kotlin
+// MiniMax speech synthesis
+val body = MinimaxTextToSpeechRequest(
+    audioSetting = linkedMapOf<String, Any>(
+    "value" to "value"
+),
+    languageBoost = "language-boost",
+    model = "speech-2.8-hd",
+    outputFormat = "url",
+    pronunciationDict = linkedMapOf<String, Any>(
+    "value" to "value"
+),
+    stream = false,
+    streamOptions = linkedMapOf<String, Any>(
+    "exclude_aggregated_audio" to true
+),
+    subtitleEnable = false,
+    subtitleType = "sentence",
+    text = "text",
+    textNormalizationMode = "basic",
+    timbreWeights = listOf(MinimaxTimbreWeight()),
+    voiceModify = linkedMapOf<String, Any>(
+    "intensity" to 1,
+    "pitch" to 2,
+    "sound_effects" to "spacious_echo",
+    "timbre" to 4
+),
+    voiceSetting = linkedMapOf<String, Any>(
+    "value" to "value"
+)
+)
+val result = client.t2aV2.createT2aV(body)
+println(result)
+```
+
+### text_to_speech
+
+```kotlin
+// Synthesize speech
+val voiceId = "1"
+val body = ElevenLabsTextToSpeechRequest(
+    applyLanguageTextNormalization = true,
+    applyTextNormalization = "auto",
+    audioEffects = linkedMapOf<String, Any>(
+    "background_noise_id" to "1",
+    "distance" to 2,
+    "environment_id" to "1",
+    "filter_preset_id" to "1",
+    "pan" to 5,
+    "send_level" to 6
+),
+    languageCode = "ok",
+    modelId = "1",
+    nextRequestIds = listOf("next-request-ids"),
+    nextText = "next-text",
+    previousRequestIds = listOf("previous-request-ids"),
+    previousText = "previous-text",
+    pronunciationDictionaryLocators = listOf(ElevenLabsPronunciationDictionaryLocator()),
+    seed = 11,
+    text = "text",
+    usePvcAsIvc = true,
+    voiceSettings = linkedMapOf<String, Any>(
+    "clone_strength" to 1,
+    "similarity_boost" to 2,
+    "speed" to 3,
+    "stability" to 4,
+    "style" to 5,
+    "use_speaker_boost" to false
+)
+)
+val params = linkedMapOf<String, Any>(
+    "output_format" to "output-format"
+)
+val result = client.textToSpeech.createTextToSpeech(voiceId, body, params)
+println(result)
+```
+
+### text_to_image
+
+```kotlin
+// Runway image generation
+val body = RunwayTextToImageRequest(
+    background = "transparent",
+    backgroundColor = "backgroundcolor",
+    colors = listOf("colors"),
+    contentModeration = linkedMapOf<String, Any>(
+    "value" to "value"
+),
+    edit = true,
+    grounding = false,
+    maskUri = "maskuri",
+    model = "model",
+    outputCount = 9,
+    outputFormat = "webp",
+    preciseEdit = true,
+    promptText = "prompttext",
+    quality = "low",
+    ratio = "ratio",
+    referenceImages = listOf(linkedMapOf<String, Any>(
+    "value" to "value"
+)),
+    seed = 16,
+    thinkingLevel = "minimal"
+)
+val xRunwayVersion = "2024-11-06"
+val result = client.textToImage.createTextToImage(body, xRunwayVersion)
+println(result)
+```
+
+### text_to_video
+
+```kotlin
+// Runway text to video
+val body = RunwayTextToVideoRequest(
+    audio = true,
+    bitrate = "standard",
+    cfgScale = 3,
+    contentModeration = linkedMapOf<String, Any>(
+    "value" to "value"
+),
+    draft = true,
+    draftTaskId = "1",
+    duration = 7,
+    model = "model",
+    negativePrompt = "negativeprompt",
+    outputFormat = "mp4",
+    promptExpansionMode = "disabled",
+    promptText = "prompttext",
+    proresProfile = "422",
+    providerSettings = linkedMapOf<String, Any>(
+    "value" to "value"
+),
+    ratio = "ratio",
+    referenceAudio = listOf(linkedMapOf<String, Any>(
+    "value" to "value"
+)),
+    referenceVideos = listOf(linkedMapOf<String, Any>(
+    "value" to "value"
+)),
+    references = listOf(linkedMapOf<String, Any>(
+    "value" to "value"
+)),
+    resolution = "480p",
+    seed = 20
+)
+val xRunwayVersion = "2024-11-06"
+val result = client.textToVideo.createTextToVideo(body, xRunwayVersion)
+println(result)
+```
+
 ### thread
 
 ```kotlin
@@ -1345,6 +1280,25 @@ val result = client.vectorStores.listVectorStore(params)
 println(result)
 ```
 
+### video_generation
+
+```kotlin
+// MiniMax video generation
+val body = MinimaxVideoGenerationRequest(
+    callbackUrl = "callback-url",
+    duration = 2,
+    fastPretreatment = true,
+    firstFrameImage = "first-frame-image",
+    lastFrameImage = "last-frame-image",
+    model = "MiniMax-Hailuo-2.3",
+    prompt = "prompt",
+    promptOptimizer = false,
+    resolution = "720P"
+)
+val result = client.videoGeneration.createVideoGeneration(body)
+println(result)
+```
+
 ### video
 
 ```kotlin
@@ -1359,83 +1313,213 @@ val result = client.video.list(params)
 println(result)
 ```
 
-### videos_vidu
+### voice
 
 ```kotlin
-// Vidu image to video
-val body = ViduImageToVideoRequest(
-    audio = true,
-    callbackUrl = "callback-url",
-    duration = 3,
-    images = listOf("images"),
-    isRec = true,
-    metaData = "meta-data",
-    model = "model",
-    offPeak = false,
-    payload = "payload",
-    prompt = "prompt",
-    resolution = "resolution",
-    seed = 12,
-    watermark = true,
-    wmPosition = 14,
-    wmUrl = "wm-url"
+// Create an instant voice clone
+val body = ElevenLabsVoiceAddRequest(
+    description = "description",
+    files = listOf("files"),
+    labels = linkedMapOf<String, Any>(
+    "value" to "value"
+),
+    name = "name",
+    removeBackgroundNoise = true
 )
-val result = client.videosVidu.createEntV2Img2video(body)
+val result = client.voice.createAdd(body)
 println(result)
 ```
 
-### images_vidu
+### responses_google
 
 ```kotlin
-// Vidu reference to image
-val body = ViduReferenceToImageRequest(
-    aspectRatio = "aspect-ratio",
-    bgm = false,
-    callbackUrl = "callback-url",
-    images = listOf("images"),
-    model = "model",
-    offPeak = false,
-    payload = "payload",
-    prompt = "prompt",
-    resolution = "resolution",
-    seed = 10
+// Google Gemini list cached contents
+val params = linkedMapOf<String, Any>(
+    "pageSize" to 1,
+    "pageToken" to "token"
 )
-val result = client.imagesVidu.createEntV2Reference2image(body)
+val result = client.responsesGoogle.listCachedContent(params)
 println(result)
 ```
 
-### audio_vidu
+### files_google
 
 ```kotlin
-// Vidu text to audio
-val body = ViduTextToAudioRequest(
-    bgm = true,
-    callbackUrl = "callback-url",
-    duration = 3,
-    model = "model",
-    offPeak = true,
-    payload = "payload",
-    prompt = "prompt",
-    seed = 8
+// Google Gemini list files
+val params = linkedMapOf<String, Any>(
+    "pageSize" to 1,
+    "pageToken" to "token"
 )
-val result = client.audioVidu.createEntV2Text2audio(body)
+val result = client.filesGoogle.listFile(params)
 println(result)
 ```
 
-### audio_volcengine
+### videos_google
 
 ```kotlin
-// Volcengine create speech
-val body = OpenAiSpeechCreateRequest(
-    input = "input",
-    instructions = "instructions",
-    model = "model",
-    responseFormat = "mp3",
-    speed = 5,
-    streamFormat = "sse",
-    voice = "voice"
+// Google Gemini retrieve video operation (Veo)
+val model = "model"
+val operationId = "1"
+val result = client.videosGoogle.retrieveOperation(model, operationId)
+println(result)
+```
+
+### embeddings_google
+
+```kotlin
+// Google Gemini batch embed contents
+val model = "model"
+val body = GoogleBatchEmbedContentsRequest(
+    requests = listOf(GoogleEmbedContentRequest())
 )
-val result = client.audioVolcengine.createApiV3AudioSpeech(body)
+val result = client.embeddingsGoogle.createModelBatchEmbedContent(model, body)
+println(result)
+```
+
+### chat_google
+
+```kotlin
+// Google Gemini count tokens
+val model = "model"
+val body = GoogleCountTokensRequest(
+    contents = listOf(GoogleContent()),
+    generateContentRequest = linkedMapOf<String, Any>(
+    "cachedContent" to "cachedcontent",
+    "contents" to listOf(GoogleContent()),
+    "continuationToken" to "token",
+    "generationConfig" to linkedMapOf<String, Any>(
+    "audioTranscriptionConfig" to linkedMapOf<String, Any>(
+    "value" to "value"
+),
+    "candidateCount" to 2,
+    "enableAffectiveDialog" to true,
+    "enableEnhancedCivicAnswers" to false,
+    "frequencyPenalty" to 5,
+    "imageConfig" to linkedMapOf<String, Any>(
+    "value" to "value"
+),
+    "logprobs" to 7,
+    "maxOutputTokens" to 8,
+    "mediaResolution" to "MEDIA_RESOLUTION_UNSPECIFIED",
+    "presencePenalty" to 10,
+    "responseFormat" to linkedMapOf<String, Any>(
+    "value" to "value"
+),
+    "responseJsonSchema" to "responsejsonschema",
+    "responseLogprobs" to true,
+    "responseMimeType" to "responsemimetype",
+    "responseModalities" to listOf("responsemodalities"),
+    "responseSchema" to linkedMapOf<String, Any>(
+    "description" to "description",
+    "enum" to listOf("enum"),
+    "format" to "format",
+    "items" to "items",
+    "nullable" to true,
+    "properties" to linkedMapOf<String, Any>(
+    "value" to "value"
+),
+    "required" to listOf("required"),
+    "type" to "type"
+),
+    "seed" to 17,
+    "speechConfig" to linkedMapOf<String, Any>(
+    "value" to "value"
+),
+    "stopSequences" to listOf("stopsequences"),
+    "temperature" to 20,
+    "thinkingConfig" to linkedMapOf<String, Any>(
+    "includeThoughts" to true,
+    "thinkingBudget" to 2
+),
+    "topK" to 22,
+    "topP" to 23,
+    "translationConfig" to linkedMapOf<String, Any>(
+    "value" to "value"
+)
+),
+    "labels" to linkedMapOf<String, Any>(
+    "value" to "value"
+),
+    "model" to "model",
+    "safetySettings" to listOf(GoogleSafetySetting()),
+    "serviceTier" to "unspecified",
+    "store" to true,
+    "systemInstruction" to linkedMapOf<String, Any>(
+    "parts" to listOf(GooglePart()),
+    "role" to "role"
+),
+    "toolConfig" to linkedMapOf<String, Any>(
+    "functionCallingConfig" to linkedMapOf<String, Any>(
+    "allowedFunctionNames" to listOf("name"),
+    "mode" to "mode"
+)
+),
+    "tools" to listOf(GoogleTool())
+)
+)
+val result = client.chatGoogle.createModelCountToken(model, body)
+println(result)
+```
+
+### images_google
+
+```kotlin
+// Google Gemini image generation
+val model = "model"
+val body = GeminiImageGenerationRequest(
+    instances = listOf(linkedMapOf<String, Any>(
+    "image" to linkedMapOf<String, Any>(
+    "value" to "value"
+),
+    "prompt" to "prompt"
+)),
+    parameters = linkedMapOf<String, Any>(
+    "aspectRatio" to "aspectratio",
+    "personGeneration" to "persongeneration",
+    "sampleCount" to 3
+)
+)
+val result = client.imagesGoogle.createModelPredict(model, body)
+println(result)
+```
+
+### audio_stability_ai
+
+```kotlin
+// Stability AI text-to-audio (music and sound effects)
+val body = StabilityAudioRequest(
+    cfgScale = 1,
+    duration = 2,
+    model = "stable-audio-2",
+    outputFormat = "mp3",
+    prompt = "prompt",
+    seed = 6,
+    steps = 7
+)
+val result = client.audioStabilityAi.createTextToAudio(body)
+println(result)
+```
+
+### images_stability_ai
+
+```kotlin
+// Stability AI image generation
+val mode = "mode"
+val body = StabilityImageGenerationRequest(
+    aspectRatio = "21:9",
+    cfgScale = 2,
+    image = "image",
+    mode = "text-to-image",
+    model = "sd3.5-large",
+    negativePrompt = "negative-prompt",
+    outputFormat = "png",
+    prompt = "prompt",
+    seed = 9,
+    strength = 10,
+    stylePreset = "style-preset"
+)
+val accept = "application/json"
+val result = client.imagesStabilityAi.createGenerate(mode, body, accept)
 println(result)
 ```
 
@@ -1546,31 +1630,6 @@ val body = XaiVideoEditRequest(
 )
 )
 val result = client.videosXai.createV1VideosEdit(body)
-println(result)
-```
-
-### videos_zhipu
-
-```kotlin
-// Zhipu retrieve video generation task
-val taskId = "1"
-val result = client.videosZhipu.listApiPaasV4AsyncResult(taskId)
-println(result)
-```
-
-### images_zhipu
-
-```kotlin
-// Zhipu CogView image generation
-val body = ZhipuImageGenerationRequest(
-    model = "glm-image",
-    prompt = "prompt",
-    quality = "hd",
-    size = "size",
-    userId = "1",
-    watermarkEnabled = false
-)
-val result = client.imagesZhipu.createApiPaasV4ImagesGeneration(body)
 println(result)
 ```
 

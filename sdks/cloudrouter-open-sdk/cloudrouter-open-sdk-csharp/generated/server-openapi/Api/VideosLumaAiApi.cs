@@ -18,9 +18,9 @@ namespace Sdkwork.CloudRouter.Open.Api
         /// <summary>
         /// Luma Dream Machine video generation
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.LumaVideoGenerationTask?> CreateGenerationAsync(Sdkwork.CloudRouter.Open.Models.LumaVideoGenerationRequest body)
+        public async Task<Sdkwork.CloudRouter.Open.Models.LumaVideoGenerationTask?> CreateVideoAsync(Sdkwork.CloudRouter.Open.Models.LumaVideoGenerationRequest body)
         {
-            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.LumaVideoGenerationTask>("/luma_ai/dream-machine/v1/generations", body, null, null, "application/json");
+            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.LumaVideoGenerationTask>("/dream-machine/v1/generations/video", body, null, null, "application/json");
         }
 
         /// <summary>
@@ -28,7 +28,7 @@ namespace Sdkwork.CloudRouter.Open.Api
         /// </summary>
         public async Task<Sdkwork.CloudRouter.Open.Models.LumaVideoGenerationTask?> RetrieveGenerationAsync(string generationId)
         {
-            return await _client.GetAsync<Sdkwork.CloudRouter.Open.Models.LumaVideoGenerationTask>($"/luma_ai/dream-machine/v1/generations/{SerializePathParameter(generationId, new PathParameterSpec("generation_id", "simple", false))}");
+            return await _client.GetAsync<Sdkwork.CloudRouter.Open.Models.LumaVideoGenerationTask>($"/dream-machine/v1/generations/{SerializePathParameter(generationId, new PathParameterSpec("generation_id", "simple", false))}");
         }
 
         private sealed record PathParameterSpec(string Name, string Style, bool Explode);

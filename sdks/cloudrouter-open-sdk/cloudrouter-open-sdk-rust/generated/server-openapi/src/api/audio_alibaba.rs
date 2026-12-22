@@ -14,8 +14,8 @@ impl AudioAlibabaApi {
     }
 
     /// Alibaba Qwen TTS speech synthesis
-    pub async fn create_api_v1_services_audio_tts_speech_synthesizer(&self, body: &AlibabaSpeechRequest) -> Result<AlibabaSpeechResponse, SdkworkError> {
-        let path = "/alibaba/api/v1/services/audio/tts/SpeechSynthesizer".to_string();
+    pub async fn create_generation(&self, body: &AlibabaSpeechRequest) -> Result<AlibabaSpeechResponse, SdkworkError> {
+        let path = "/api/v1/services/aigc/multimodal-generation/generation".to_string();
         self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 

@@ -36,6 +36,18 @@ class FilesApi {
     })();
   }
 
+  /// MiniMax retrieve video file
+  Future<MinimaxFileRetrieveResponse?> listRetrieve([String? fileId]) async {
+    final query = buildQueryString([
+      QueryParameterSpec('file_id', fileId, 'form', true, false, null)
+    ]);
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.aiPath('/files/retrieve'), query));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : MinimaxFileRetrieveResponse.fromJson(map);
+    })();
+  }
+
   /// Delete file
   Future<DeleteResult?> delete(String fileId) async {
     final response = await _client.delete(ApiPaths.aiPath('/files/${serializePathParameter(fileId, const PathParameterSpec('file_id', 'simple', false))}'));

@@ -14,6 +14,6 @@ func NewAudioVolcengineApi(client *sdkhttp.Client) *AudioVolcengineApi {
 }
 
 // Volcengine create speech
-func (a *AudioVolcengineApi) CreateApiV3AudioSpeech(body sdktypes.OpenAiSpeechCreateRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", "/volcengine/api/v3/audio/speech", body, nil, nil, "application/json", false, false)
+func (a *AudioVolcengineApi) CreateSpeech(body sdktypes.OpenAiSpeechCreateRequest) ([]byte, error) {
+    return a.client.RequestBytes("POST", "/api/v3/audio/speech", body, nil, nil, "application/json", false, false)
 }

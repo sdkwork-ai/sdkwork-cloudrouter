@@ -8,13 +8,13 @@ public class VideosGoogleApi {
     }
 
     /// Google Gemini retrieve video operation (Veo)
-    public func listV1betaModelsOperations(model: String, operationId: String) async throws -> GeminiVideoOperation? {
-        return try await client.get("/google/v1beta/models/\(serializePathParameter(model, PathParameterSpec(name: "model", style: "simple", explode: false)))/operations/\(serializePathParameter(operationId, PathParameterSpec(name: "operation_id", style: "simple", explode: false)))", responseType: GeminiVideoOperation.self)
+    public func retrieveOperation(model: String, operationId: String) async throws -> GeminiVideoOperation? {
+        return try await client.get("/v1beta/models/\(serializePathParameter(model, PathParameterSpec(name: "model", style: "simple", explode: false)))/operations/\(serializePathParameter(operationId, PathParameterSpec(name: "operation_id", style: "simple", explode: false)))", responseType: GeminiVideoOperation.self)
     }
 
     /// Google Gemini video generation (Veo)
-    public func createV1betaModelsModelGenerateVideo(model: String, body: GeminiVideoGenerationRequest) async throws -> GeminiVideoOperation? {
-        return try await client.post("/google/v1beta/models/\(serializePathParameter(model, PathParameterSpec(name: "model", style: "simple", explode: false))):generateVideos", body: body, params: nil, headers: nil, contentType: "application/json", responseType: GeminiVideoOperation.self)
+    public func createModelPredictLongRunning(model: String, body: GeminiVideoGenerationRequest) async throws -> GeminiVideoOperation? {
+        return try await client.post("/v1beta/models/\(serializePathParameter(model, PathParameterSpec(name: "model", style: "simple", explode: false))):predictLongRunning", body: body, params: nil, headers: nil, contentType: "application/json", responseType: GeminiVideoOperation.self)
     }
 
     private struct PathParameterSpec {

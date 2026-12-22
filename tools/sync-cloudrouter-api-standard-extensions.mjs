@@ -79,8 +79,10 @@ function parseArgs(argv) {
   };
 }
 
-function inferExternalProtocolId(routePath) {
-  const normalized = String(routePath ?? "").replace(/\\/g, "/");
+function inferExternalProtocolId(routePath, operation) {
+  const normalized = String(
+    operation?.["x-sdkwork-legacy-contract-path"] ?? routePath ?? "",
+  ).replace(/\\/g, "/");
   if (normalized.startsWith("/v1/")) {
     return "openai-v1";
   }
@@ -165,8 +167,10 @@ function inferExternalProtocolId(routePath) {
 /// Whether a route is a genuine vendor-compatible external wire protocol
 /// surface. Every gateway `/v1` route (except the SDKWork-owned recharge
 /// operations) and partner relay prefix is external wire protocol.
-function isExternalWireProtocolRoute(routePath) {
-  const normalized = String(routePath ?? "").replace(/\\/g, "/");
+function isExternalWireProtocolRoute(routePath, operation) {
+  const normalized = String(
+    operation?.["x-sdkwork-legacy-contract-path"] ?? routePath ?? "",
+  ).replace(/\\/g, "/");
   // SDKWork-owned relay recharge operations live under `/v1` for parity with
   // the rest of the gateway, but they answer the standard `SdkWorkApiResponse`
   // envelope and `application/problem+json` failures. They are business
@@ -381,7 +385,7 @@ function stampOpenApiExtensions(document, target) {
         // protocol: the open-api surface is the OpenAI-compatible gateway
         // facade (including SDKWork-owned endpoints such as
         // `/v1/user/balance`, which use the OpenAI-compatible payload style).
-        const isExternalProtocol = isExternalWireProtocolRoute(routePath);
+        const isExternalProtocol = isExternalWireProtocolRoute(routePath, operation);
         if (operation["x-sdkwork-wire-protocol"] !== (isExternalProtocol ? "external" : undefined)) {
           if (isExternalProtocol) {
             operation["x-sdkwork-wire-protocol"] = "external";
@@ -392,7 +396,7 @@ function stampOpenApiExtensions(document, target) {
           changed += 1;
         }
         if (isExternalProtocol) {
-          const externalProtocolId = inferExternalProtocolId(routePath);
+          const externalProtocolId = inferExternalProtocolId(routePath, operation);
           if (operation["x-sdkwork-external-protocol-id"] !== externalProtocolId) {
             operation["x-sdkwork-external-protocol-id"] = externalProtocolId;
             changed += 1;
@@ -424,11 +428,12 @@ function buildRouteEntries(document, target) {
         path: routePath,
         operationId: operation.operationId ?? null,
         tags: Array.isArray(operation.tags) ? operation.tags : [],
-        ...(target.apiSurface === "open-api" && isExternalWireProtocolRoute(routePath)
+        ...(target.apiSurface === "open-api" && isExternalWireProtocolRoute(routePath, operation)
           ? {
               "x-sdkwork-wire-protocol": "external",
               "x-sdkwork-external-protocol-id":
-                operation["x-sdkwork-external-protocol-id"] ?? inferExternalProtocolId(routePath),
+                operation["x-sdkwork-external-protocol-id"] ??
+                inferExternalProtocolId(routePath, operation),
             }
           : {}),
         auth: inferAuth(operation),

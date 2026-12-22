@@ -311,16 +311,17 @@
           "Chat/typesafe"
         ],
         "x-sdkwork-external-protocol-id": "typesafe-v1",
+        "x-sdkwork-legacy-contract-path": "/typesafe/v1/systemone",
+        "x-sdkwork-official-path": "/v1/systemone",
+        "x-sdkwork-vendor-namespace": "typesafe",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/typesafe/v1/systemone",
-        "x-sdkwork-official-path": "/v1/systemone"
+        "x-sdkwork-wire-protocol": "external"
       }
     }
   },

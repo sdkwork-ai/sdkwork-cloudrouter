@@ -81,6 +81,6 @@ class ImagesGoogleApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_v1beta_models_model_generate_image(self, model: str, body: GeminiImageGenerationRequest) -> GeminiImageGenerationResponse:
+    def create_model_predict(self, model: str, body: GeminiImageGenerationRequest) -> GeminiImageGenerationResponse:
         """Google Gemini image generation"""
-        return self._client.post(f"/google/v1beta/models/{serialize_path_parameter(model, {'name': 'model', 'style': 'simple', 'explode': False})}:generateImages", json=body)
+        return self._client.post(f"/v1beta/models/{serialize_path_parameter(model, {'name': 'model', 'style': 'simple', 'explode': False})}:predict", json=body)

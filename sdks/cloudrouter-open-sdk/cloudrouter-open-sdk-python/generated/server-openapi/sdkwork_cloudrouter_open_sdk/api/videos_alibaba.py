@@ -134,7 +134,7 @@ class VideosAlibabaApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_api_v1_services_aigc_video_generation_video_synthesi(self, body: AlibabaVideoGenerationRequest, x_dash_scope_async: str) -> AlibabaVideoGenerationResponse:
+    def create_video_synthesis(self, body: AlibabaVideoGenerationRequest, x_dash_scope_async: str) -> AlibabaVideoGenerationResponse:
         """Alibaba Wan and HappyWan video generation"""
         request_headers = build_request_headers(
             {
@@ -142,8 +142,8 @@ class VideosAlibabaApi:
             },
             {}
         )
-        return self._client.post(f"/alibaba/api/v1/services/aigc/video-generation/video-synthesis", json=body, headers=request_headers)
+        return self._client.post(f"/api/v1/services/aigc/video-generation/video-synthesis", json=body, headers=request_headers)
 
-    def list_api_v1_tasks(self, task_id: str) -> AlibabaVideoGenerationTask:
+    def retrieve_tasks(self, task_id: str) -> AlibabaVideoGenerationTask:
         """Alibaba Wan retrieve video generation task"""
-        return self._client.get(f"/alibaba/api/v1/tasks/{serialize_path_parameter(task_id, {'name': 'task_id', 'style': 'simple', 'explode': False})}")
+        return self._client.get(f"/api/v1/tasks/{serialize_path_parameter(task_id, {'name': 'task_id', 'style': 'simple', 'explode': False})}")

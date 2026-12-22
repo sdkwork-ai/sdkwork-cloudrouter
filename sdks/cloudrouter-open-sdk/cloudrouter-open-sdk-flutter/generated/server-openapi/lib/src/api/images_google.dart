@@ -10,9 +10,9 @@ class ImagesGoogleApi {
   ImagesGoogleApi(this._client);
 
   /// Google Gemini image generation
-  Future<GeminiImageGenerationResponse?> createV1betaModelsModelGenerateImage(String model, GeminiImageGenerationRequest body) async {
+  Future<GeminiImageGenerationResponse?> createModelPredict(String model, GeminiImageGenerationRequest body) async {
     final payload = body.toJson();
-    final response = await _client.post('/google/v1beta/models/${serializePathParameter(model, const PathParameterSpec('model', 'simple', false))}:generateImages', body: payload, contentType: 'application/json');
+    final response = await _client.post('/v1beta/models/${serializePathParameter(model, const PathParameterSpec('model', 'simple', false))}:predict', body: payload, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : GeminiImageGenerationResponse.fromJson(map);

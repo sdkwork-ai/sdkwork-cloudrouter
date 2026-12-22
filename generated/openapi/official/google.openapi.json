@@ -321,16 +321,17 @@
           "Responses/google"
         ],
         "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+        "x-sdkwork-legacy-contract-path": "/google/v1beta/cachedContents",
+        "x-sdkwork-official-path": "/v1beta/cachedContents",
+        "x-sdkwork-vendor-namespace": "google",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/google/v1beta/cachedContents",
-        "x-sdkwork-official-path": "/v1beta/cachedContents"
+        "x-sdkwork-wire-protocol": "external"
       },
       "post": {
         "description": "Creates Google Gemini cached content using the configured Google provider account.",
@@ -624,16 +625,17 @@
           "Responses/google"
         ],
         "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+        "x-sdkwork-legacy-contract-path": "/google/v1beta/cachedContents",
+        "x-sdkwork-official-path": "/v1beta/cachedContents",
+        "x-sdkwork-vendor-namespace": "google",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/google/v1beta/cachedContents",
-        "x-sdkwork-official-path": "/v1beta/cachedContents"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/v1beta/cachedContents/{cached_content_id}": {
@@ -928,16 +930,17 @@
           "Responses/google"
         ],
         "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+        "x-sdkwork-legacy-contract-path": "/google/v1beta/cachedContents/{cached_content_id}",
+        "x-sdkwork-official-path": "/v1beta/cachedContents/{cached_content_id}",
+        "x-sdkwork-vendor-namespace": "google",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/google/v1beta/cachedContents/{cached_content_id}",
-        "x-sdkwork-official-path": "/v1beta/cachedContents/{cached_content_id}"
+        "x-sdkwork-wire-protocol": "external"
       },
       "delete": {
         "description": "Deletes Google Gemini cached content using the configured Google provider account.",
@@ -1230,16 +1233,17 @@
           "Responses/google"
         ],
         "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+        "x-sdkwork-legacy-contract-path": "/google/v1beta/cachedContents/{cached_content_id}",
+        "x-sdkwork-official-path": "/v1beta/cachedContents/{cached_content_id}",
+        "x-sdkwork-vendor-namespace": "google",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/google/v1beta/cachedContents/{cached_content_id}",
-        "x-sdkwork-official-path": "/v1beta/cachedContents/{cached_content_id}"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/v1beta/files": {
@@ -1545,16 +1549,17 @@
           "Files/google"
         ],
         "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+        "x-sdkwork-legacy-contract-path": "/google/v1beta/files",
+        "x-sdkwork-official-path": "/v1beta/files",
+        "x-sdkwork-vendor-namespace": "google",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/google/v1beta/files",
-        "x-sdkwork-official-path": "/v1beta/files"
+        "x-sdkwork-wire-protocol": "external"
       },
       "post": {
         "description": "Uploads a Google Gemini file using the configured Google provider account.",
@@ -1848,16 +1853,17 @@
           "Files/google"
         ],
         "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+        "x-sdkwork-legacy-contract-path": "/google/v1beta/files",
+        "x-sdkwork-official-path": "/v1beta/files",
+        "x-sdkwork-vendor-namespace": "google",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/google/v1beta/files",
-        "x-sdkwork-official-path": "/v1beta/files"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/v1beta/files/{file_id}": {
@@ -2152,16 +2158,17 @@
           "Files/google"
         ],
         "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+        "x-sdkwork-legacy-contract-path": "/google/v1beta/files/{file_id}",
+        "x-sdkwork-official-path": "/v1beta/files/{file_id}",
+        "x-sdkwork-vendor-namespace": "google",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/google/v1beta/files/{file_id}",
-        "x-sdkwork-official-path": "/v1beta/files/{file_id}"
+        "x-sdkwork-wire-protocol": "external"
       },
       "delete": {
         "description": "Deletes Google Gemini file metadata using the configured Google provider account.",
@@ -2454,16 +2461,17 @@
           "Files/google"
         ],
         "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+        "x-sdkwork-legacy-contract-path": "/google/v1beta/files/{file_id}",
+        "x-sdkwork-official-path": "/v1beta/files/{file_id}",
+        "x-sdkwork-vendor-namespace": "google",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/google/v1beta/files/{file_id}",
-        "x-sdkwork-official-path": "/v1beta/files/{file_id}"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/v1beta/models/{model}/operations/{operation_id}": {
@@ -2767,16 +2775,17 @@
           "Videos/google"
         ],
         "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+        "x-sdkwork-legacy-contract-path": "/google/v1beta/models/{model}/operations/{operation_id}",
+        "x-sdkwork-official-path": "/v1beta/models/{model}/operations/{operation_id}",
+        "x-sdkwork-vendor-namespace": "google",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/google/v1beta/models/{model}/operations/{operation_id}",
-        "x-sdkwork-official-path": "/v1beta/models/{model}/operations/{operation_id}"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/v1beta/models/{model}:batchEmbedContents": {
@@ -3082,16 +3091,17 @@
           "Embeddings/google"
         ],
         "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+        "x-sdkwork-legacy-contract-path": "/google/v1beta/models/{model}:batchEmbedContents",
+        "x-sdkwork-official-path": "/v1beta/models/{model}:batchEmbedContents",
+        "x-sdkwork-vendor-namespace": "google",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/google/v1beta/models/{model}:batchEmbedContents",
-        "x-sdkwork-official-path": "/v1beta/models/{model}:batchEmbedContents"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/v1beta/models/{model}:countTokens": {
@@ -3397,16 +3407,17 @@
           "Chat/google"
         ],
         "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+        "x-sdkwork-legacy-contract-path": "/google/v1beta/models/{model}:countTokens",
+        "x-sdkwork-official-path": "/v1beta/models/{model}:countTokens",
+        "x-sdkwork-vendor-namespace": "google",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/google/v1beta/models/{model}:countTokens",
-        "x-sdkwork-official-path": "/v1beta/models/{model}:countTokens"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/v1beta/models/{model}:embedContent": {
@@ -3712,16 +3723,17 @@
           "Embeddings/google"
         ],
         "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+        "x-sdkwork-legacy-contract-path": "/google/v1beta/models/{model}:embedContent",
+        "x-sdkwork-official-path": "/v1beta/models/{model}:embedContent",
+        "x-sdkwork-vendor-namespace": "google",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/google/v1beta/models/{model}:embedContent",
-        "x-sdkwork-official-path": "/v1beta/models/{model}:embedContent"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/v1beta/models/{model}:generateContent": {
@@ -4027,16 +4039,17 @@
           "Chat/google"
         ],
         "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+        "x-sdkwork-legacy-contract-path": "/google/v1beta/models/{model}:generateContent",
+        "x-sdkwork-official-path": "/v1beta/models/{model}:generateContent",
+        "x-sdkwork-vendor-namespace": "google",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/google/v1beta/models/{model}:generateContent",
-        "x-sdkwork-official-path": "/v1beta/models/{model}:generateContent"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/v1beta/models/{model}:predict": {
@@ -4342,16 +4355,17 @@
           "Images/google"
         ],
         "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+        "x-sdkwork-legacy-contract-path": "/google/v1beta/models/{model}:generateImages",
+        "x-sdkwork-official-path": "/v1beta/models/{model}:predict",
+        "x-sdkwork-vendor-namespace": "google",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/google/v1beta/models/{model}:generateImages",
-        "x-sdkwork-official-path": "/v1beta/models/{model}:predict"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/v1beta/models/{model}:predictLongRunning": {
@@ -4657,16 +4671,17 @@
           "Videos/google"
         ],
         "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+        "x-sdkwork-legacy-contract-path": "/google/v1beta/models/{model}:generateVideos",
+        "x-sdkwork-official-path": "/v1beta/models/{model}:predictLongRunning",
+        "x-sdkwork-vendor-namespace": "google",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/google/v1beta/models/{model}:generateVideos",
-        "x-sdkwork-official-path": "/v1beta/models/{model}:predictLongRunning"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/v1beta/models/{model}:streamGenerateContent": {
@@ -4972,16 +4987,17 @@
           "Chat/google"
         ],
         "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+        "x-sdkwork-legacy-contract-path": "/google/v1beta/models/{model}:streamGenerateContent",
+        "x-sdkwork-official-path": "/v1beta/models/{model}:streamGenerateContent",
+        "x-sdkwork-vendor-namespace": "google",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/google/v1beta/models/{model}:streamGenerateContent",
-        "x-sdkwork-official-path": "/v1beta/models/{model}:streamGenerateContent"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/v1beta/openai/audio/speech": {

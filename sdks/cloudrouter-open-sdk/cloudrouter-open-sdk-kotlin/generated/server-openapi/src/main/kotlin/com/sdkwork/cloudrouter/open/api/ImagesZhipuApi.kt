@@ -9,8 +9,8 @@ import com.sdkwork.cloudrouter.open.http.HttpClient
 class ImagesZhipuApi(private val client: HttpClient) {
 
     /** Zhipu CogView image generation */
-    suspend fun createApiPaasV4ImagesGeneration(body: ZhipuImageGenerationRequest): ZhipuImageGenerationResponse? {
-        val raw = client.post("/zhipu/api/paas/v4/images/generations", body, null, null, "application/json")
+    suspend fun createGeneration(body: ZhipuImageGenerationRequest): ZhipuImageGenerationResponse? {
+        val raw = client.post("/api/paas/v4/images/generations", body, null, null, "application/json")
         return client.convertValue(raw, object : TypeReference<ZhipuImageGenerationResponse>() {})
     }
 

@@ -9,9 +9,9 @@ class AudioVolcengineApi {
   AudioVolcengineApi(this._client);
 
   /// Volcengine create speech
-  Future<String?> createApiV3AudioSpeech(OpenAiSpeechCreateRequest body) async {
+  Future<String?> createSpeech(OpenAiSpeechCreateRequest body) async {
     final payload = body.toJson();
-    final response = await _client.post('/volcengine/api/v3/audio/speech', body: payload, contentType: 'application/json');
+    final response = await _client.post('/api/v3/audio/speech', body: payload, contentType: 'application/json');
     return response;
   }
 }

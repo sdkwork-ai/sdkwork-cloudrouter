@@ -22,4 +22,4 @@ class AudioStabilityAiApi:
 
     def create_text_to_audio(self, body: StabilityAudioRequest) -> bytes:
         """Stability AI text-to-audio (music and sound effects)"""
-        return self._client.request_bytes('POST', f"/stability_ai/v2beta/audio/stable-audio-2/text-to-audio", data=body)
+        return self._client.request_bytes('POST', f"/v2beta/audio/stable-audio-2/text-to-audio", data=body)

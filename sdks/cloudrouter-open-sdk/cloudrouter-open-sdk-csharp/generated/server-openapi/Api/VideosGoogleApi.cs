@@ -18,17 +18,17 @@ namespace Sdkwork.CloudRouter.Open.Api
         /// <summary>
         /// Google Gemini retrieve video operation (Veo)
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.GeminiVideoOperation?> ListV1betaModelsOperationsAsync(string model, string operationId)
+        public async Task<Sdkwork.CloudRouter.Open.Models.GeminiVideoOperation?> RetrieveOperationAsync(string model, string operationId)
         {
-            return await _client.GetAsync<Sdkwork.CloudRouter.Open.Models.GeminiVideoOperation>($"/google/v1beta/models/{SerializePathParameter(model, new PathParameterSpec("model", "simple", false))}/operations/{SerializePathParameter(operationId, new PathParameterSpec("operation_id", "simple", false))}");
+            return await _client.GetAsync<Sdkwork.CloudRouter.Open.Models.GeminiVideoOperation>($"/v1beta/models/{SerializePathParameter(model, new PathParameterSpec("model", "simple", false))}/operations/{SerializePathParameter(operationId, new PathParameterSpec("operation_id", "simple", false))}");
         }
 
         /// <summary>
         /// Google Gemini video generation (Veo)
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.GeminiVideoOperation?> CreateV1betaModelsModelGenerateVideoAsync(string model, Sdkwork.CloudRouter.Open.Models.GeminiVideoGenerationRequest body)
+        public async Task<Sdkwork.CloudRouter.Open.Models.GeminiVideoOperation?> CreateModelPredictLongRunningAsync(string model, Sdkwork.CloudRouter.Open.Models.GeminiVideoGenerationRequest body)
         {
-            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.GeminiVideoOperation>($"/google/v1beta/models/{SerializePathParameter(model, new PathParameterSpec("model", "simple", false))}:generateVideos", body, null, null, "application/json");
+            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.GeminiVideoOperation>($"/v1beta/models/{SerializePathParameter(model, new PathParameterSpec("model", "simple", false))}:predictLongRunning", body, null, null, "application/json");
         }
 
         private sealed record PathParameterSpec(string Name, string Style, bool Explode);

@@ -18,9 +18,9 @@ namespace Sdkwork.CloudRouter.Open.Api
         /// <summary>
         /// Alibaba Qwen TTS speech synthesis
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.AlibabaSpeechResponse?> CreateApiV1ServicesAudioTtsSpeechSynthesizerAsync(Sdkwork.CloudRouter.Open.Models.AlibabaSpeechRequest body)
+        public async Task<Sdkwork.CloudRouter.Open.Models.AlibabaSpeechResponse?> CreateGenerationAsync(Sdkwork.CloudRouter.Open.Models.AlibabaSpeechRequest body)
         {
-            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.AlibabaSpeechResponse>("/alibaba/api/v1/services/audio/tts/SpeechSynthesizer", body, null, null, "application/json");
+            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.AlibabaSpeechResponse>("/api/v1/services/aigc/multimodal-generation/generation", body, null, null, "application/json");
         }
 
 

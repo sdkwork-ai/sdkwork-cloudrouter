@@ -14,14 +14,14 @@ public class VideosGoogleApi {
     }
 
     /** Google Gemini retrieve video operation (Veo) */
-    public GeminiVideoOperation listV1betaModelsOperations(String model, String operationId) throws Exception {
-        Object raw = client.get("/google/v1beta/models/" + serializePathParameter(model, new PathParameterSpec("model", "simple", false)) + "/operations/" + serializePathParameter(operationId, new PathParameterSpec("operation_id", "simple", false)) + "");
+    public GeminiVideoOperation retrieveOperation(String model, String operationId) throws Exception {
+        Object raw = client.get("/v1beta/models/" + serializePathParameter(model, new PathParameterSpec("model", "simple", false)) + "/operations/" + serializePathParameter(operationId, new PathParameterSpec("operation_id", "simple", false)) + "");
         return client.convertValue(raw, new TypeReference<GeminiVideoOperation>() {});
     }
 
     /** Google Gemini video generation (Veo) */
-    public GeminiVideoOperation createV1betaModelsModelGenerateVideo(String model, GeminiVideoGenerationRequest body) throws Exception {
-        Object raw = client.post("/google/v1beta/models/" + serializePathParameter(model, new PathParameterSpec("model", "simple", false)) + ":generateVideos", body, null, null, "application/json");
+    public GeminiVideoOperation createModelPredictLongRunning(String model, GeminiVideoGenerationRequest body) throws Exception {
+        Object raw = client.post("/v1beta/models/" + serializePathParameter(model, new PathParameterSpec("model", "simple", false)) + ":predictLongRunning", body, null, null, "application/json");
         return client.convertValue(raw, new TypeReference<GeminiVideoOperation>() {});
     }
 

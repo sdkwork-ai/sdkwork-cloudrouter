@@ -18,7 +18,7 @@ namespace Sdkwork.CloudRouter.Open.Api
         /// <summary>
         /// Alibaba Wan and HappyWan video generation
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.AlibabaVideoGenerationResponse?> CreateApiV1ServicesAigcVideoGenerationVideoSynthesiAsync(Sdkwork.CloudRouter.Open.Models.AlibabaVideoGenerationRequest body, string xDashScopeAsync)
+        public async Task<Sdkwork.CloudRouter.Open.Models.AlibabaVideoGenerationResponse?> CreateVideoSynthesiAsync(Sdkwork.CloudRouter.Open.Models.AlibabaVideoGenerationRequest body, string xDashScopeAsync)
         {
             var requestHeaders = BuildRequestHeaders(
                 new Dictionary<string, HeaderParameterSpec>
@@ -27,15 +27,15 @@ namespace Sdkwork.CloudRouter.Open.Api
                 },
                 new Dictionary<string, HeaderParameterSpec>()
             );
-            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.AlibabaVideoGenerationResponse>("/alibaba/api/v1/services/aigc/video-generation/video-synthesis", body, null, requestHeaders, "application/json");
+            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.AlibabaVideoGenerationResponse>("/api/v1/services/aigc/video-generation/video-synthesis", body, null, requestHeaders, "application/json");
         }
 
         /// <summary>
         /// Alibaba Wan retrieve video generation task
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.AlibabaVideoGenerationTask?> ListApiV1TasksAsync(string taskId)
+        public async Task<Sdkwork.CloudRouter.Open.Models.AlibabaVideoGenerationTask?> RetrieveTaskAsync(string taskId)
         {
-            return await _client.GetAsync<Sdkwork.CloudRouter.Open.Models.AlibabaVideoGenerationTask>($"/alibaba/api/v1/tasks/{SerializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false))}");
+            return await _client.GetAsync<Sdkwork.CloudRouter.Open.Models.AlibabaVideoGenerationTask>($"/api/v1/tasks/{SerializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false))}");
         }
 
         private sealed record PathParameterSpec(string Name, string Style, bool Explode);

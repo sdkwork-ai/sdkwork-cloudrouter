@@ -177,7 +177,7 @@
       "modalityCode": "image",
       "apiCode": "gemini.image_generation",
       "method": "POST",
-      "pathTemplate": "/v1beta/models/{model}:generateImages",
+      "pathTemplate": "/v1beta/models/{model}:predict",
       "capability": "image",
       "capabilities": [
         "image"
@@ -207,7 +207,7 @@
       "modalityCode": "video",
       "apiCode": "gemini.video_generation",
       "method": "POST",
-      "pathTemplate": "/v1beta/models/{model}:generateVideos",
+      "pathTemplate": "/v1beta/models/{model}:predictLongRunning",
       "capability": "video",
       "capabilities": [
         "video"
@@ -351,7 +351,7 @@
       "modalityCode": "video",
       "apiCode": "kling.motion_control",
       "method": "POST",
-      "pathTemplate": "/v1/videos/motion-control",
+      "pathTemplate": "/motion-control/kling-2.6",
       "capability": "video",
       "capabilities": [
         "video"
@@ -567,7 +567,7 @@
       "modalityCode": "image",
       "apiCode": "minimax.image_generation",
       "method": "POST",
-      "pathTemplate": "/v1/image_generation",
+      "pathTemplate": "/v1/images/generations",
       "capability": "image",
       "capabilities": [
         "image"
@@ -1445,7 +1445,7 @@
       "modalityCode": "video",
       "apiCode": "luma_ai.video_generation",
       "method": "POST",
-      "pathTemplate": "/dream-machine/v1/generations",
+      "pathTemplate": "/dream-machine/v1/generations/video",
       "capability": "video",
       "capabilities": [
         "video"
@@ -1568,7 +1568,7 @@
       "modalityCode": "audio",
       "apiCode": "alibaba.speech",
       "method": "POST",
-      "pathTemplate": "/api/v1/services/audio/tts/speechsynthesizer",
+      "pathTemplate": "/api/v1/services/aigc/multimodal-generation/generation",
       "capability": "audio",
       "capabilities": [
         "audio",

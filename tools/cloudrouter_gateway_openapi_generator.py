@@ -1,11 +1,17 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+from tools.cloudrouter_official_vendor_openapi import (
+    namespace_of as official_namespace_of,
+    official_contract_path as official_contract_path_for,
+)
 
 
 @dataclass(frozen=True)
@@ -166,11 +172,22 @@ def audit_vendor_schema_quality(
     for path, path_item in spec.get("paths", {}).items():
         if not isinstance(path, str) or not isinstance(path_item, dict):
             continue
-        if path.startswith("/v1/") or path == "/v1":
+        vendor_namespace = path_item.get("x-sdkwork-vendor-namespace")
+        if not isinstance(vendor_namespace, str):
+            vendor_namespace = next(
+                (
+                    operation.get("x-sdkwork-vendor-namespace")
+                    for operation in path_item.values()
+                    if isinstance(operation, dict)
+                    and isinstance(operation.get("x-sdkwork-vendor-namespace"), str)
+                ),
+                None,
+            )
+        if vendor_namespace is None and (path.startswith("/v1/") or path == "/v1"):
             continue
         path_segments = path.split("/")
         provider_prefix = path_segments[1] if len(path_segments) > 1 else ""
-        if provider_prefix not in provider_prefixes:
+        if vendor_namespace is None and provider_prefix not in provider_prefixes:
             unregistered_vendor_paths.append(path)
             continue
 
@@ -325,6 +342,8 @@ def audit_public_payload_schema_quality(spec: dict[str, Any]) -> PublicPayloadSc
 
     for path, path_item in spec.get("paths", {}).items():
         if not isinstance(path, str) or not isinstance(path_item, dict):
+            continue
+        if path_item.get("x-sdkwork-vendor-namespace"):
             continue
         if path != "/v1" and not path.startswith("/v1/"):
             continue
@@ -650,6 +669,7 @@ class CloudRouterGatewayOpenApiGenerator:
         components = self._components()
         self._normalize_component_schema_descriptions(components)
         paths = self._paths()
+        self._canonicalize_official_primary_paths(paths)
         self._complete_external_error_responses(paths, components)
         spec = {
             "openapi": "3.1.2",
@@ -701,6 +721,86 @@ class CloudRouterGatewayOpenApiGenerator:
         self._normalize_vendor_object_component_closure(spec)
         self._prune_unreachable_schemas(spec)
         return spec
+
+    @staticmethod
+    def _path_template_key(path: str) -> str:
+        """Compare OpenAPI templates independent of placeholder spelling."""
+        output: list[str] = []
+        index = 0
+        while index < len(path):
+            if path[index] == "{":
+                end = path.find("}", index)
+                if end != -1:
+                    output.append("{}")
+                    index = end + 1
+                    continue
+            output.append(path[index])
+            index += 1
+        return "".join(output)
+
+    def _canonicalize_official_primary_paths(self, paths: dict[str, Any]) -> None:
+        """Publish official root paths as primary rows when they are unambiguous.
+
+        The aggregate contract historically namespaced every vendor-native path
+        (`/<vendor>/...`). Official vendor SDKs only replace the host, so a
+        non-colliding vendor operation must be reachable through its official
+        path as the primary OpenAPI/SDK path. Colliding official paths (OpenAI
+        `/v1/files` vs Anthropic `/v1/files`, shared `/v1/images/generations`,
+        etc.) stay namespaced in the aggregate document because one
+        `(path, method)` row cannot describe two different vendor contracts;
+        those rows carry `x-sdkwork-official-path-candidate` metadata instead.
+
+        The legacy namespaced path is never lost: moved rows record it in
+        `x-sdkwork-legacy-contract-path`, and the runtime keeps accepting it.
+        """
+        root_keys: set[str] = set()
+        for path in paths:
+            if official_namespace_of(path) is None:
+                root_keys.add(self._path_template_key(path))
+
+        candidates: dict[str, tuple[str, str]] = {}
+        official_key_counts: dict[str, int] = {}
+        for path in paths:
+            namespace = official_namespace_of(path)
+            if namespace is None:
+                continue
+            official_path = official_contract_path_for(path)
+            key = self._path_template_key(official_path)
+            official_key_counts[key] = official_key_counts.get(key, 0) + 1
+            candidates[path] = (namespace, official_path)
+
+        rebuilt: dict[str, Any] = {}
+        for path, item in paths.items():
+            candidate = candidates.get(path)
+            if candidate is None:
+                rebuilt[path] = item
+                continue
+            namespace, official_path = candidate
+            key = self._path_template_key(official_path)
+            collides = key in root_keys or official_key_counts.get(key, 0) > 1
+            target_path = path if collides else official_path
+            target_item = item if collides else copy.deepcopy(item)
+            target_item["x-sdkwork-vendor-namespace"] = namespace
+            for method in ("get", "post", "put", "patch", "delete", "options", "head"):
+                operation = target_item.get(method)
+                if not isinstance(operation, dict):
+                    continue
+                operation["x-sdkwork-vendor-namespace"] = namespace
+                if collides:
+                    operation["x-sdkwork-official-path-candidate"] = official_path
+                    operation["x-sdkwork-official-path-collision"] = True
+                else:
+                    operation["x-sdkwork-official-path"] = official_path
+                    operation["x-sdkwork-legacy-contract-path"] = path
+            if target_path in rebuilt:
+                # Two distinct legacy namespaces collapsed to one path but the
+                # collision check above should have kept them namespaced.
+                raise ValueError(
+                    f"official primary path collision after canonicalization: {target_path}"
+                )
+            rebuilt[target_path] = target_item
+        paths.clear()
+        paths.update(rebuilt)
 
     @staticmethod
     def _complete_external_error_responses(
@@ -863,17 +963,28 @@ class CloudRouterGatewayOpenApiGenerator:
             # provider error envelopes must not be injected into them.
             if path.startswith("/v1/recharge/"):
                 continue
-            protocol_id = next(
-                (protocol for prefix, protocol in protocol_prefixes if path.startswith(prefix)),
-                None,
-            )
-            if protocol_id is None:
-                continue
-            schema_name = schema_by_protocol.get(protocol_id, "ExternalProviderErrorEnvelope")
-            schema_ref = f"#/components/schemas/{schema_name}"
             for method, operation in path_item.items():
                 if method.startswith("x-") or not isinstance(operation, dict):
                     continue
+                # A vendor operation may have been promoted from its legacy
+                # `/<vendor>/...` row to the official root path. Its wire
+                # protocol is still the vendor's, so derive it from the legacy
+                # row recorded on the operation rather than the new path.
+                legacy_path = operation.get("x-sdkwork-legacy-contract-path", path)
+                protocol_id = next(
+                    (
+                        protocol
+                        for prefix, protocol in protocol_prefixes
+                        if legacy_path.startswith(prefix)
+                    ),
+                    None,
+                )
+                if protocol_id is None:
+                    continue
+                schema_name = schema_by_protocol.get(
+                    protocol_id, "ExternalProviderErrorEnvelope"
+                )
+                schema_ref = f"#/components/schemas/{schema_name}"
                 # Keep the generator self-contained. The post-generation
                 # extension synchronizer also infers these ids, but the
                 # canonical OpenAPI authority must carry the same protocol
@@ -881,9 +992,9 @@ class CloudRouterGatewayOpenApiGenerator:
                 # Volcengine Ark share a URL prefix with other vendor routes
                 # while exposing different error wires.
                 inferred_protocol_id = protocol_id
-                if path.startswith("/bytedance/api/v3/tts/unidirectional"):
+                if legacy_path.startswith("/bytedance/api/v3/tts/unidirectional"):
                     inferred_protocol_id = "bytedance-tts-v1"
-                elif path.startswith("/volcengine/api/v3/") and path != "/volcengine/api/v3/audio/speech":
+                elif legacy_path.startswith("/volcengine/api/v3/") and legacy_path != "/volcengine/api/v3/audio/speech":
                     inferred_protocol_id = "volcengine-ark-v3"
                 operation["x-sdkwork-external-protocol-id"] = inferred_protocol_id
                 operation_schema_name = schema_by_protocol.get(
@@ -1408,6 +1519,11 @@ class CloudRouterGatewayOpenApiGenerator:
 
         for path, path_item in paths.items():
             if not isinstance(path, str) or not isinstance(path_item, dict) or not self._is_public_v1_path(path):
+                continue
+            if path_item.get("x-sdkwork-vendor-namespace"):
+                # Vendor operations promoted to official `/v1/...` roots are
+                # still vendor wire contracts, not the OpenAI-compatible
+                # public surface that needs generic payload materialization.
                 continue
             for method, operation in path_item.items():
                 if method.startswith("x-") or not isinstance(operation, dict):
@@ -4410,10 +4526,13 @@ class CloudRouterGatewayOpenApiGenerator:
 
         def declare(prefix: str, parameter: dict[str, Any]) -> None:
             for route_path, path_item in paths.items():
-                if not route_path.startswith(prefix):
-                    continue
                 for operation in path_item.values():
                     if not isinstance(operation, dict) or "operationId" not in operation:
+                        continue
+                    legacy_path = operation.get("x-sdkwork-legacy-contract-path", route_path)
+                    if not (
+                        route_path.startswith(prefix) or legacy_path.startswith(prefix)
+                    ):
                         continue
                     parameters = operation.setdefault("parameters", [])
                     if not any(
@@ -4423,12 +4542,12 @@ class CloudRouterGatewayOpenApiGenerator:
                         parameters.append(dict(parameter))
 
         def declare_paths(route_paths: set[str], parameter: dict[str, Any]) -> None:
-            for route_path in route_paths:
-                path_item = paths.get(route_path)
-                if not isinstance(path_item, dict):
-                    continue
+            for route_path, path_item in paths.items():
                 for operation in path_item.values():
                     if not isinstance(operation, dict) or "operationId" not in operation:
+                        continue
+                    legacy_path = operation.get("x-sdkwork-legacy-contract-path", route_path)
+                    if route_path not in route_paths and legacy_path not in route_paths:
                         continue
                     parameters = operation.setdefault("parameters", [])
                     if not any(

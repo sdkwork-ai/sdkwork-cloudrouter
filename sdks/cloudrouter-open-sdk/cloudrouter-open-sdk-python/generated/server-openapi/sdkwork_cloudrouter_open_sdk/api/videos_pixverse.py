@@ -134,7 +134,7 @@ class VideosPixverseApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def list_openapi_v2_video_result(self, video_id: str, ai_trace_id: str) -> PixverseVideoGenerationTask:
+    def retrieve_result(self, video_id: str, ai_trace_id: str) -> PixverseVideoGenerationTask:
         """PixVerse retrieve video generation"""
         request_headers = build_request_headers(
             {
@@ -142,9 +142,9 @@ class VideosPixverseApi:
             },
             {}
         )
-        return self._client.get(f"/pixverse/openapi/v2/video/result/{serialize_path_parameter(video_id, {'name': 'video_id', 'style': 'simple', 'explode': False})}", headers=request_headers)
+        return self._client.get(f"/openapi/v2/video/result/{serialize_path_parameter(video_id, {'name': 'video_id', 'style': 'simple', 'explode': False})}", headers=request_headers)
 
-    def create_openapi_v2_video_text_generate(self, body: PixverseVideoGenerationRequest, ai_trace_id: str) -> PixverseVideoGenerationResponse:
+    def create_generate(self, body: PixverseVideoGenerationRequest, ai_trace_id: str) -> PixverseVideoGenerationResponse:
         """PixVerse text to video generation"""
         request_headers = build_request_headers(
             {
@@ -152,4 +152,4 @@ class VideosPixverseApi:
             },
             {}
         )
-        return self._client.post(f"/pixverse/openapi/v2/video/text/generate", json=body, headers=request_headers)
+        return self._client.post(f"/openapi/v2/video/text/generate", json=body, headers=request_headers)

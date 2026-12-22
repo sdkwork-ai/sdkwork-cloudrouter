@@ -9,7 +9,7 @@ public class AudioStabilityAiApi {
 
     /// Stability AI text-to-audio (music and sound effects)
     public func createTextToAudio(body: StabilityAudioRequest) async throws -> String? {
-        return try await client.post("/stability_ai/v2beta/audio/stable-audio-2/text-to-audio", body: body, params: nil, headers: nil, contentType: "multipart/form-data", responseType: String.self)
+        return try await client.post("/v2beta/audio/stable-audio-2/text-to-audio", body: body, params: nil, headers: nil, contentType: "multipart/form-data", responseType: String.self)
     }
 
 

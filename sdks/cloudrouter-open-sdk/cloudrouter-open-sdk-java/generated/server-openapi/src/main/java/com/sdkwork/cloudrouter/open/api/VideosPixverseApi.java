@@ -14,22 +14,22 @@ public class VideosPixverseApi {
     }
 
     /** PixVerse retrieve video generation */
-    public PixverseVideoGenerationTask listOpenapiV2VideoResult(String videoId, String aiTraceId) throws Exception {
+    public PixverseVideoGenerationTask retrieveResult(String videoId, String aiTraceId) throws Exception {
         Map<String, String> requestHeaders = buildRequestHeaders(
                 Map.of("Ai-trace-id", new HeaderParameterSpec(aiTraceId, "simple", false, null)),
                 Map.of()
         );
-        Object raw = client.get("/pixverse/openapi/v2/video/result/" + serializePathParameter(videoId, new PathParameterSpec("video_id", "simple", false)) + "", null, requestHeaders);
+        Object raw = client.get("/openapi/v2/video/result/" + serializePathParameter(videoId, new PathParameterSpec("video_id", "simple", false)) + "", null, requestHeaders);
         return client.convertValue(raw, new TypeReference<PixverseVideoGenerationTask>() {});
     }
 
     /** PixVerse text to video generation */
-    public PixverseVideoGenerationResponse createOpenapiV2VideoTextGenerate(PixverseVideoGenerationRequest body, String aiTraceId) throws Exception {
+    public PixverseVideoGenerationResponse createGenerate(PixverseVideoGenerationRequest body, String aiTraceId) throws Exception {
         Map<String, String> requestHeaders = buildRequestHeaders(
                 Map.of("Ai-trace-id", new HeaderParameterSpec(aiTraceId, "simple", false, null)),
                 Map.of()
         );
-        Object raw = client.post("/pixverse/openapi/v2/video/text/generate", body, null, requestHeaders, "application/json");
+        Object raw = client.post("/openapi/v2/video/text/generate", body, null, requestHeaders, "application/json");
         return client.convertValue(raw, new TypeReference<PixverseVideoGenerationResponse>() {});
     }
 

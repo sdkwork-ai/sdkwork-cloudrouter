@@ -18,6 +18,25 @@ class AudioApi {
     return response;
   }
 
+  /// Kling text to audio
+  Future<KlingAudioTask?> createTextToAudio(KlingSoundGenerationRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.post(ApiPaths.aiPath('/audio/text-to-audio'), body: payload, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : KlingAudioTask.fromJson(map);
+    })();
+  }
+
+  /// Kling retrieve text to audio task
+  Future<KlingAudioTask?> listTextToAudio(String taskId) async {
+    final response = await _client.get(ApiPaths.aiPath('/audio/text-to-audio/${serializePathParameter(taskId, const PathParameterSpec('task_id', 'simple', false))}'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : KlingAudioTask.fromJson(map);
+    })();
+  }
+
   /// Create transcription
   Future<OpenAiAudioTranscription?> createTranscription(OpenAiAudioTranscriptionRequest body) async {
     final payload = body.toJson();
@@ -35,6 +54,16 @@ class AudioApi {
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : OpenAiAudioTranslation.fromJson(map);
+    })();
+  }
+
+  /// Kling video to audio
+  Future<KlingAudioTask?> createVideoToAudio(KlingVideoToAudioRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.post(ApiPaths.aiPath('/audio/video-to-audio'), body: payload, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : KlingAudioTask.fromJson(map);
     })();
   }
 

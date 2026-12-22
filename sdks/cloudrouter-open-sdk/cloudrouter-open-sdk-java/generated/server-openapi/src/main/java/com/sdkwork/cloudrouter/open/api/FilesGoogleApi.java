@@ -14,25 +14,31 @@ public class FilesGoogleApi {
     }
 
     /** Google Gemini list files */
-    public GoogleFileListResponse listV1betaFiles(Integer pageSize, String pageToken) throws Exception {
+    public GoogleFileListResponse listFile(Integer pageSize, String pageToken) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("pageSize", pageSize, "form", true, false, null),
             new QueryParameterSpec("pageToken", pageToken, "form", true, false, null)
         ));
-        Object raw = client.get(ApiPaths.appendQueryString("/google/v1beta/files", query));
+        Object raw = client.get(ApiPaths.appendQueryString("/v1beta/files", query));
         return client.convertValue(raw, new TypeReference<GoogleFileListResponse>() {});
     }
 
     /** Google Gemini upload file */
-    public GoogleFile createV1betaFile(GoogleFileUploadMultipartRequest body) throws Exception {
-        Object raw = client.post("/google/v1beta/files", body, null, null, "multipart/form-data");
+    public GoogleFile createFile(GoogleFileUploadMultipartRequest body) throws Exception {
+        Object raw = client.post("/v1beta/files", body, null, null, "multipart/form-data");
         return client.convertValue(raw, new TypeReference<GoogleFile>() {});
     }
 
     /** Google Gemini delete file */
-    public GoogleEmptyResponse deleteV1betaFiles(String fileId) throws Exception {
-        Object raw = client.delete("/google/v1beta/files/" + serializePathParameter(fileId, new PathParameterSpec("file_id", "simple", false)) + "");
+    public GoogleEmptyResponse deleteFile(String fileId) throws Exception {
+        Object raw = client.delete("/v1beta/files/" + serializePathParameter(fileId, new PathParameterSpec("file_id", "simple", false)) + "");
         return client.convertValue(raw, new TypeReference<GoogleEmptyResponse>() {});
+    }
+
+    /** Google Gemini retrieve file */
+    public GoogleFile retrieveFile(String fileId) throws Exception {
+        Object raw = client.get("/v1beta/files/" + serializePathParameter(fileId, new PathParameterSpec("file_id", "simple", false)) + "");
+        return client.convertValue(raw, new TypeReference<GoogleFile>() {});
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

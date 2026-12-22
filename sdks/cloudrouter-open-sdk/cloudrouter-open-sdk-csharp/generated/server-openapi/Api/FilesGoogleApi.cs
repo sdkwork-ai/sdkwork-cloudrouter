@@ -18,30 +18,38 @@ namespace Sdkwork.CloudRouter.Open.Api
         /// <summary>
         /// Google Gemini list files
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.GoogleFileListResponse?> ListV1betaFilesAsync(int? pageSize = null, string? pageToken = null)
+        public async Task<Sdkwork.CloudRouter.Open.Models.GoogleFileListResponse?> ListFileAsync(int? pageSize = null, string? pageToken = null)
         {
             var queryString = BuildQueryString(new[]
             {
                 new QueryParameterSpec("pageSize", pageSize, "form", true, false, null),
                 new QueryParameterSpec("pageToken", pageToken, "form", true, false, null),
             });
-            return await _client.GetAsync<Sdkwork.CloudRouter.Open.Models.GoogleFileListResponse>(ApiPaths.AppendQueryString("/google/v1beta/files", queryString));
+            return await _client.GetAsync<Sdkwork.CloudRouter.Open.Models.GoogleFileListResponse>(ApiPaths.AppendQueryString("/v1beta/files", queryString));
         }
 
         /// <summary>
         /// Google Gemini upload file
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.GoogleFile?> CreateV1betaFileAsync(Sdkwork.CloudRouter.Open.Models.GoogleFileUploadMultipartRequest body)
+        public async Task<Sdkwork.CloudRouter.Open.Models.GoogleFile?> CreateFileAsync(Sdkwork.CloudRouter.Open.Models.GoogleFileUploadMultipartRequest body)
         {
-            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.GoogleFile>("/google/v1beta/files", body, null, null, "multipart/form-data");
+            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.GoogleFile>("/v1beta/files", body, null, null, "multipart/form-data");
         }
 
         /// <summary>
         /// Google Gemini delete file
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.GoogleEmptyResponse?> DeleteV1betaFilesAsync(string fileId)
+        public async Task<Sdkwork.CloudRouter.Open.Models.GoogleEmptyResponse?> DeleteFileAsync(string fileId)
         {
-            return await _client.DeleteAsync<Sdkwork.CloudRouter.Open.Models.GoogleEmptyResponse>($"/google/v1beta/files/{SerializePathParameter(fileId, new PathParameterSpec("file_id", "simple", false))}");
+            return await _client.DeleteAsync<Sdkwork.CloudRouter.Open.Models.GoogleEmptyResponse>($"/v1beta/files/{SerializePathParameter(fileId, new PathParameterSpec("file_id", "simple", false))}");
+        }
+
+        /// <summary>
+        /// Google Gemini retrieve file
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Open.Models.GoogleFile?> RetrieveFileAsync(string fileId)
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Open.Models.GoogleFile>($"/v1beta/files/{SerializePathParameter(fileId, new PathParameterSpec("file_id", "simple", false))}");
         }
 
         private sealed record PathParameterSpec(string Name, string Style, bool Explode);

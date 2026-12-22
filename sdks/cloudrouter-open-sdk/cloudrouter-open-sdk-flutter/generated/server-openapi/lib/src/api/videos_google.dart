@@ -10,8 +10,8 @@ class VideosGoogleApi {
   VideosGoogleApi(this._client);
 
   /// Google Gemini retrieve video operation (Veo)
-  Future<GeminiVideoOperation?> listV1betaModelsOperations(String model, String operationId) async {
-    final response = await _client.get('/google/v1beta/models/${serializePathParameter(model, const PathParameterSpec('model', 'simple', false))}/operations/${serializePathParameter(operationId, const PathParameterSpec('operation_id', 'simple', false))}');
+  Future<GeminiVideoOperation?> retrieveOperation(String model, String operationId) async {
+    final response = await _client.get('/v1beta/models/${serializePathParameter(model, const PathParameterSpec('model', 'simple', false))}/operations/${serializePathParameter(operationId, const PathParameterSpec('operation_id', 'simple', false))}');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : GeminiVideoOperation.fromJson(map);
@@ -19,9 +19,9 @@ class VideosGoogleApi {
   }
 
   /// Google Gemini video generation (Veo)
-  Future<GeminiVideoOperation?> createV1betaModelsModelGenerateVideo(String model, GeminiVideoGenerationRequest body) async {
+  Future<GeminiVideoOperation?> createModelPredictLongRunning(String model, GeminiVideoGenerationRequest body) async {
     final payload = body.toJson();
-    final response = await _client.post('/google/v1beta/models/${serializePathParameter(model, const PathParameterSpec('model', 'simple', false))}:generateVideos', body: payload, contentType: 'application/json');
+    final response = await _client.post('/v1beta/models/${serializePathParameter(model, const PathParameterSpec('model', 'simple', false))}:predictLongRunning', body: payload, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : GeminiVideoOperation.fromJson(map);

@@ -3,7 +3,7 @@ import type { ApiRequestOptions, HttpClient } from '../http/client';
 import type { ZhipuVideoGenerationRequest, ZhipuVideoGenerationTask } from '../types';
 
 
-export class VideosZhipuApiPaasV4VideosGenerationsApi {
+export class VideosZhipuPaasV4VideosGenerationsApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -13,20 +13,20 @@ export class VideosZhipuApiPaasV4VideosGenerationsApi {
 
 /** Zhipu CogVideoX video generation */
   async create(body: ZhipuVideoGenerationRequest, requestOptions?: ApiRequestOptions): Promise<ZhipuVideoGenerationTask> {
-    return this.client.request<ZhipuVideoGenerationTask>(`/zhipu/api/paas/v4/videos/generations`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+    return this.client.request<ZhipuVideoGenerationTask>(`/api/paas/v4/videos/generations`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
-export class VideosZhipuApiPaasV4VideosApi {
-  public readonly generations: VideosZhipuApiPaasV4VideosGenerationsApi;
+export class VideosZhipuPaasV4VideosApi {
+  public readonly generations: VideosZhipuPaasV4VideosGenerationsApi;
 
   constructor(client: HttpClient) {
-    this.generations = new VideosZhipuApiPaasV4VideosGenerationsApi(client);
+    this.generations = new VideosZhipuPaasV4VideosGenerationsApi(client);
   }
 
 }
 
-export class VideosZhipuApiPaasV4AsyncResultApi {
+export class VideosZhipuPaasV4AsyncResultApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -36,44 +36,35 @@ export class VideosZhipuApiPaasV4AsyncResultApi {
 
 /** Zhipu retrieve video generation task */
   async retrieve(taskId: string, requestOptions?: ApiRequestOptions): Promise<ZhipuVideoGenerationTask> {
-    return this.client.request<ZhipuVideoGenerationTask>(`/zhipu/api/paas/v4/async-result/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+    return this.client.request<ZhipuVideoGenerationTask>(`/api/paas/v4/async-result/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
   }
 }
 
-export class VideosZhipuApiPaasV4Api {
-  public readonly asyncResult: VideosZhipuApiPaasV4AsyncResultApi;
-  public readonly videos: VideosZhipuApiPaasV4VideosApi;
+export class VideosZhipuPaasV4Api {
+  public readonly asyncResult: VideosZhipuPaasV4AsyncResultApi;
+  public readonly videos: VideosZhipuPaasV4VideosApi;
 
   constructor(client: HttpClient) {
-    this.asyncResult = new VideosZhipuApiPaasV4AsyncResultApi(client);
-    this.videos = new VideosZhipuApiPaasV4VideosApi(client);
-  }
-
-}
-
-export class VideosZhipuApiPaasApi {
-  public readonly v4: VideosZhipuApiPaasV4Api;
-
-  constructor(client: HttpClient) {
-    this.v4 = new VideosZhipuApiPaasV4Api(client);
+    this.asyncResult = new VideosZhipuPaasV4AsyncResultApi(client);
+    this.videos = new VideosZhipuPaasV4VideosApi(client);
   }
 
 }
 
-export class VideosZhipuApiApi {
-  public readonly paas: VideosZhipuApiPaasApi;
+export class VideosZhipuPaasApi {
+  public readonly v4: VideosZhipuPaasV4Api;
 
   constructor(client: HttpClient) {
-    this.paas = new VideosZhipuApiPaasApi(client);
+    this.v4 = new VideosZhipuPaasV4Api(client);
   }
 
 }
 
 export class VideosZhipuApi {
-  public readonly api: VideosZhipuApiApi;
+  public readonly paas: VideosZhipuPaasApi;
 
   constructor(client: HttpClient) {
-    this.api = new VideosZhipuApiApi(client);
+    this.paas = new VideosZhipuPaasApi(client);
   }
 
 }

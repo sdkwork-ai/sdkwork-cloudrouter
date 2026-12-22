@@ -30,21 +30,6 @@ namespace Sdkwork.CloudRouter.Open.Api
             return await _client.GetAsync<Sdkwork.CloudRouter.Open.Models.RunwayTask>($"/runway/v1/tasks/{SerializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false))}", null, requestHeaders);
         }
 
-        /// <summary>
-        /// Runway image generation
-        /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.RunwayTaskAccepted?> CreateV1TextToImageAsync(Sdkwork.CloudRouter.Open.Models.RunwayTextToImageRequest body, string xRunwayVersion)
-        {
-            var requestHeaders = BuildRequestHeaders(
-                new Dictionary<string, HeaderParameterSpec>
-                {
-                    ["X-Runway-Version"] = new HeaderParameterSpec(xRunwayVersion, "simple", false, null),
-                },
-                new Dictionary<string, HeaderParameterSpec>()
-            );
-            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.RunwayTaskAccepted>("/runway/v1/text_to_image", body, null, requestHeaders, "application/json");
-        }
-
         private sealed record PathParameterSpec(string Name, string Style, bool Explode);
 
         private static string SerializePathParameter(object? value, PathParameterSpec spec)

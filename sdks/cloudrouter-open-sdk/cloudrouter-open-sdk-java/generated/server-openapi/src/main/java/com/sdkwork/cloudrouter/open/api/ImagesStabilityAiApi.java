@@ -19,7 +19,7 @@ public class ImagesStabilityAiApi {
                 Map.of("Accept", new HeaderParameterSpec(accept, "simple", false, null)),
                 Map.of()
         );
-        Object raw = client.post("/stability_ai/v2beta/stable-image/generate/" + serializePathParameter(mode, new PathParameterSpec("mode", "simple", false)) + "", body, null, requestHeaders, "multipart/form-data");
+        Object raw = client.post("/v2beta/stable-image/generate/" + serializePathParameter(mode, new PathParameterSpec("mode", "simple", false)) + "", body, null, requestHeaders, "multipart/form-data");
         return client.convertValue(raw, new TypeReference<StabilityImageGenerationResponse>() {});
     }
 

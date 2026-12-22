@@ -18,17 +18,17 @@ namespace Sdkwork.CloudRouter.Open.Api
         /// <summary>
         /// Vidu text to audio
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.ViduAudioGenerationTask?> CreateEntV2Text2audioAsync(Sdkwork.CloudRouter.Open.Models.ViduTextToAudioRequest body)
+        public async Task<Sdkwork.CloudRouter.Open.Models.ViduAudioGenerationTask?> CreateText2audioAsync(Sdkwork.CloudRouter.Open.Models.ViduTextToAudioRequest body)
         {
-            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.ViduAudioGenerationTask>("/vidu/ent/v2/text2audio", body, null, null, "application/json");
+            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.ViduAudioGenerationTask>("/ent/v2/text2audio", body, null, null, "application/json");
         }
 
         /// <summary>
         /// Vidu timing to audio
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.ViduAudioGenerationTask?> CreateEntV2Timing2audioAsync(Sdkwork.CloudRouter.Open.Models.ViduTimingToAudioRequest body)
+        public async Task<Sdkwork.CloudRouter.Open.Models.ViduAudioGenerationTask?> CreateTiming2audioAsync(Sdkwork.CloudRouter.Open.Models.ViduTimingToAudioRequest body)
         {
-            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.ViduAudioGenerationTask>("/vidu/ent/v2/timing2audio", body, null, null, "application/json");
+            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.ViduAudioGenerationTask>("/ent/v2/timing2audio", body, null, null, "application/json");
         }
 
 

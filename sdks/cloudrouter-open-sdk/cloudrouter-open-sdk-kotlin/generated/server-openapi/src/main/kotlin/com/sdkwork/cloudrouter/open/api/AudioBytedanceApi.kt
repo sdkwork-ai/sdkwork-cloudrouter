@@ -9,7 +9,7 @@ import com.sdkwork.cloudrouter.open.http.HttpClient
 class AudioBytedanceApi(private val client: HttpClient) {
 
     /** ByteDance Seed TTS speech synthesis */
-    suspend fun createApiV3TtsUnidirectional(body: BytedanceSpeechRequest, xApiResourceId: String, xApiRequestId: String): BytedanceSpeechChunk? {
+    suspend fun createUnidirectional(body: BytedanceSpeechRequest, xApiResourceId: String, xApiRequestId: String): BytedanceSpeechChunk? {
         val requestHeaders = buildRequestHeaders(
             mapOf(
                 "X-Api-Resource-Id" to HeaderParameterSpec(xApiResourceId, "simple", false, null),
@@ -17,7 +17,7 @@ class AudioBytedanceApi(private val client: HttpClient) {
             ),
             emptyMap()
         )
-        val raw = client.post("/bytedance/api/v3/tts/unidirectional", body, null, requestHeaders, "application/json")
+        val raw = client.post("/api/v3/tts/unidirectional", body, null, requestHeaders, "application/json")
         return client.convertValue(raw, object : TypeReference<BytedanceSpeechChunk>() {})
     }
 

@@ -23,16 +23,6 @@ public class ImagesRunwayApi {
         return client.convertValue(raw, new TypeReference<RunwayTask>() {});
     }
 
-    /** Runway image generation */
-    public RunwayTaskAccepted createV1TextToImage(RunwayTextToImageRequest body, String xRunwayVersion) throws Exception {
-        Map<String, String> requestHeaders = buildRequestHeaders(
-                Map.of("X-Runway-Version", new HeaderParameterSpec(xRunwayVersion, "simple", false, null)),
-                Map.of()
-        );
-        Object raw = client.post("/runway/v1/text_to_image", body, null, requestHeaders, "application/json");
-        return client.convertValue(raw, new TypeReference<RunwayTaskAccepted>() {});
-    }
-
     private record PathParameterSpec(String name, String style, boolean explode) {}
 
     private static String serializePathParameter(Object value, PathParameterSpec spec) {

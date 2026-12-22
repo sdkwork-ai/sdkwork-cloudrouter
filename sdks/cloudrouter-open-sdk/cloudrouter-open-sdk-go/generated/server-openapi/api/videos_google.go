@@ -17,8 +17,8 @@ func NewVideosGoogleApi(client *sdkhttp.Client) *VideosGoogleApi {
 }
 
 // Google Gemini retrieve video operation (Veo)
-func (a *VideosGoogleApi) ListV1betaModelsOperations(model string, operationId string) (sdktypes.GeminiVideoOperation, error) {
-    raw, err := a.client.Get(fmt.Sprintf("/google/v1beta/models/%s/operations/%s", SerializePathParameter(model, PathParameterSpec{Name: "model", Style: "simple", Explode: false}), SerializePathParameter(operationId, PathParameterSpec{Name: "operation_id", Style: "simple", Explode: false})), nil, nil)
+func (a *VideosGoogleApi) RetrieveOperation(model string, operationId string) (sdktypes.GeminiVideoOperation, error) {
+    raw, err := a.client.Get(fmt.Sprintf("/v1beta/models/%s/operations/%s", SerializePathParameter(model, PathParameterSpec{Name: "model", Style: "simple", Explode: false}), SerializePathParameter(operationId, PathParameterSpec{Name: "operation_id", Style: "simple", Explode: false})), nil, nil)
     if err != nil {
         var zero sdktypes.GeminiVideoOperation
         return zero, err
@@ -27,8 +27,8 @@ func (a *VideosGoogleApi) ListV1betaModelsOperations(model string, operationId s
 }
 
 // Google Gemini video generation (Veo)
-func (a *VideosGoogleApi) CreateV1betaModelsModelGenerateVideo(model string, body sdktypes.GeminiVideoGenerationRequest) (sdktypes.GeminiVideoOperation, error) {
-    raw, err := a.client.Post(fmt.Sprintf("/google/v1beta/models/%s:generateVideos", SerializePathParameter(model, PathParameterSpec{Name: "model", Style: "simple", Explode: false})), body, nil, nil, "application/json")
+func (a *VideosGoogleApi) CreateModelPredictLongRunning(model string, body sdktypes.GeminiVideoGenerationRequest) (sdktypes.GeminiVideoOperation, error) {
+    raw, err := a.client.Post(fmt.Sprintf("/v1beta/models/%s:predictLongRunning", SerializePathParameter(model, PathParameterSpec{Name: "model", Style: "simple", Explode: false})), body, nil, nil, "application/json")
     if err != nil {
         var zero sdktypes.GeminiVideoOperation
         return zero, err

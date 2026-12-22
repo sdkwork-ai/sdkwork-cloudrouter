@@ -778,12 +778,12 @@ mod tests {
         }
 
         for (path, supplier) in [
-            ("/kling/v1/videos/generations/task_1", "kling"),
-            ("/vidu/ent/v2/tasks/task_1/creations", "vidu"),
+            ("/v1/videos/text2video/task_1", "kling"),
+            ("/ent/v2/tasks/task_1/creations", "vidu"),
             ("/runway/v1/tasks/task_1", "runway"),
-            ("/luma_ai/dream-machine/v1/generations/gen_1", "luma_ai"),
-            ("/pixverse/openapi/v2/video/result/video_1", "pixverse"),
-            ("/minimax/v1/query/video_generation", "minimax"),
+            ("/dream-machine/v1/generations/gen_1", "luma_ai"),
+            ("/openapi/v2/video/result/video_1", "pixverse"),
+            ("/v1/query/video_generation", "minimax"),
             (
                 "/bytedance/api/v3/contents/generations/tasks/task_1",
                 "bytedance",
@@ -888,7 +888,7 @@ mod tests {
             .respond(
                 &sdkwork_cloudrouter_mock_vendor::MockRequest::new(
                     "GET",
-                    "/anthropic/v1/messages/batches/batch_1",
+                    "/v1/messages/batches/batch_1",
                 )
                 .with_account("anthropic", 3001),
             )
@@ -921,7 +921,7 @@ mod tests {
         let poll = executor
             .poll(&task_polling(
                 AsyncUsageTaskKind::AnthropicBatch,
-                "/anthropic/v1/messages/batches/batch_1",
+                "/v1/messages/batches/batch_1",
             ))
             .await
             .expect("poll mock Anthropic batch");

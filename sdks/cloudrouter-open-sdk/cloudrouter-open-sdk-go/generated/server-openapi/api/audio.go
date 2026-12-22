@@ -22,6 +22,26 @@ func (a *AudioApi) CreateSpeech(body sdktypes.OpenAiSpeechCreateRequest) ([]byte
     return a.client.RequestBytes("POST", AiApiPath("/audio/speech"), body, nil, nil, "application/json", false, false)
 }
 
+// Kling text to audio
+func (a *AudioApi) CreateTextToAudio(body sdktypes.KlingSoundGenerationRequest) (sdktypes.KlingAudioTask, error) {
+    raw, err := a.client.Post(AiApiPath("/audio/text-to-audio"), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.KlingAudioTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.KlingAudioTask](raw)
+}
+
+// Kling retrieve text to audio task
+func (a *AudioApi) ListTextToAudio(taskId string) (sdktypes.KlingAudioTask, error) {
+    raw, err := a.client.Get(AiApiPath(fmt.Sprintf("/audio/text-to-audio/%s", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero sdktypes.KlingAudioTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.KlingAudioTask](raw)
+}
+
 // Create transcription
 func (a *AudioApi) CreateTranscription(body sdktypes.OpenAiAudioTranscriptionRequest) (sdktypes.OpenAiAudioTranscription, error) {
     raw, err := a.client.Post(AiApiPath("/audio/transcriptions"), body, nil, nil, "application/json")
@@ -40,6 +60,16 @@ func (a *AudioApi) CreateTranslation(body sdktypes.OpenAiAudioTranslationRequest
         return zero, err
     }
     return decodeResult[sdktypes.OpenAiAudioTranslation](raw)
+}
+
+// Kling video to audio
+func (a *AudioApi) CreateVideoToAudio(body sdktypes.KlingVideoToAudioRequest) (sdktypes.KlingAudioTask, error) {
+    raw, err := a.client.Post(AiApiPath("/audio/video-to-audio"), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.KlingAudioTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.KlingAudioTask](raw)
 }
 
 // List voice consents

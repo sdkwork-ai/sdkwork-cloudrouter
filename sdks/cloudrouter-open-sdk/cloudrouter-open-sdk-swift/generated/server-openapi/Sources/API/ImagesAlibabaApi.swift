@@ -8,14 +8,14 @@ public class ImagesAlibabaApi {
     }
 
     /// Alibaba Wanx image generation
-    public func createApiV1ServicesAigcText2imageImageSynthesi(body: AlibabaImageGenerationRequest, xDashScopeAsync: String) async throws -> AlibabaImageGenerationResponse? {
+    public func createImageSynthesi(body: AlibabaImageGenerationRequest, xDashScopeAsync: String) async throws -> AlibabaImageGenerationResponse? {
         let requestHeaders = buildRequestHeaders(
             [
                 "X-DashScope-Async": HeaderParameterSpec(value: xDashScopeAsync, style: "simple", explode: false, contentType: nil),
             ],
             [:]
         )
-        return try await client.post("/alibaba/api/v1/services/aigc/text2image/image-synthesis", body: body, params: nil, headers: requestHeaders, contentType: "application/json", responseType: AlibabaImageGenerationResponse.self)
+        return try await client.post("/api/v1/services/aigc/text2image/image-synthesis", body: body, params: nil, headers: requestHeaders, contentType: "application/json", responseType: AlibabaImageGenerationResponse.self)
     }
 
 

@@ -9,20 +9,20 @@ import com.sdkwork.cloudrouter.open.http.HttpClient
 class VideosAlibabaApi(private val client: HttpClient) {
 
     /** Alibaba Wan and HappyWan video generation */
-    suspend fun createApiV1ServicesAigcVideoGenerationVideoSynthesi(body: AlibabaVideoGenerationRequest, xDashScopeAsync: String): AlibabaVideoGenerationResponse? {
+    suspend fun createVideoSynthesi(body: AlibabaVideoGenerationRequest, xDashScopeAsync: String): AlibabaVideoGenerationResponse? {
         val requestHeaders = buildRequestHeaders(
             mapOf(
                 "X-DashScope-Async" to HeaderParameterSpec(xDashScopeAsync, "simple", false, null),
             ),
             emptyMap()
         )
-        val raw = client.post("/alibaba/api/v1/services/aigc/video-generation/video-synthesis", body, null, requestHeaders, "application/json")
+        val raw = client.post("/api/v1/services/aigc/video-generation/video-synthesis", body, null, requestHeaders, "application/json")
         return client.convertValue(raw, object : TypeReference<AlibabaVideoGenerationResponse>() {})
     }
 
     /** Alibaba Wan retrieve video generation task */
-    suspend fun listApiV1Tasks(taskId: String): AlibabaVideoGenerationTask? {
-        val raw = client.get("/alibaba/api/v1/tasks/${serializePathParameter(taskId, PathParameterSpec("task_id", "simple", false))}")
+    suspend fun retrieveTask(taskId: String): AlibabaVideoGenerationTask? {
+        val raw = client.get("/api/v1/tasks/${serializePathParameter(taskId, PathParameterSpec("task_id", "simple", false))}")
         return client.convertValue(raw, object : TypeReference<AlibabaVideoGenerationTask>() {})
     }
 

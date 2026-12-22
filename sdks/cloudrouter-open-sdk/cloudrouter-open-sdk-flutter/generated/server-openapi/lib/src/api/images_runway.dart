@@ -24,22 +24,6 @@ class ImagesRunwayApi {
       return map == null ? null : RunwayTask.fromJson(map);
     })();
   }
-
-  /// Runway image generation
-  Future<RunwayTaskAccepted?> createV1TextToImage(RunwayTextToImageRequest body, String xRunwayVersion) async {
-    final requestHeaders = buildRequestHeaders(
-      <String, HeaderParameterSpec>{
-        'X-Runway-Version': HeaderParameterSpec(xRunwayVersion, 'simple', false, null),
-      },
-      <String, HeaderParameterSpec>{},
-    );
-    final payload = body.toJson();
-    final response = await _client.post('/runway/v1/text_to_image', body: payload, headers: requestHeaders, contentType: 'application/json');
-    return (() {
-      final map = sdkworkResponseAsMap(response);
-      return map == null ? null : RunwayTaskAccepted.fromJson(map);
-    })();
-  }
 }
 
 class PathParameterSpec {

@@ -18,920 +18,6 @@
     }
   ],
   "paths": {
-    "/api/v3/contents/generations/tasks": {
-      "post": {
-        "description": "Creates a ByteDance Ark Seedance video generation task through the official `/api/v3/contents/generations/tasks` contract using the configured ByteDance provider account.",
-        "operationId": "bytedanceCreateVideoGeneration",
-        "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BytedanceVideoGenerationRequest"
-              }
-            }
-          },
-          "description": "Typed request payload for the bytedance create video generation operation.",
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BytedanceVideoGenerationTask"
-                }
-              }
-            },
-            "description": "Successful response from Cloud Router or the selected upstream provider."
-          },
-          "400": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "Invalid request."
-          },
-          "401": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "Authentication failed."
-          },
-          "402": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "Gateway rejected the request because the caller has insufficient balance."
-          },
-          "403": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "Gateway rejected the caller or the provider denied the request."
-          },
-          "404": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "Resource or route target not found."
-          },
-          "408": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "The request or upstream response timed out."
-          },
-          "409": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "The request conflicted with a prior operation or provider state."
-          },
-          "413": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "The request body exceeds a configured size limit."
-          },
-          "422": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "The gateway or provider could not process the request content."
-          },
-          "429": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "The caller or provider exceeded a rate limit."
-          },
-          "501": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "Route is declared but no upstream provider account is configured."
-          },
-          "502": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "Upstream provider relay failed."
-          },
-          "503": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "No callable upstream route is currently available."
-          },
-          "504": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "The upstream provider did not respond before its deadline."
-          },
-          "default": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unlisted upstream provider error status and response body."
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "ByteDance Seedance video generation",
-        "tags": [
-          "Videos/bytedance"
-        ],
-        "x-sdkwork-external-protocol-id": "bytedance-ark-v3",
-        "x-sdkwork-owner": "sdkwork-cloudrouter",
-        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
-        "x-sdkwork-auth-mode": "api-key-or-dual-token",
-        "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/bytedance/api/v3/contents/generations/tasks",
-        "x-sdkwork-official-path": "/api/v3/contents/generations/tasks"
-      }
-    },
-    "/api/v3/contents/generations/tasks/{task_id}": {
-      "get": {
-        "description": "Retrieves a ByteDance Ark Seedance video generation task through the official `/api/v3/contents/generations/tasks/{task_id}` contract using the configured ByteDance provider account.",
-        "operationId": "bytedanceRetrieveVideoGeneration",
-        "parameters": [
-          {
-            "description": "ByteDance content generation task identifier.",
-            "in": "path",
-            "name": "task_id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BytedanceVideoGenerationTask"
-                }
-              }
-            },
-            "description": "Successful response from Cloud Router or the selected upstream provider."
-          },
-          "400": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "Invalid request."
-          },
-          "401": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "Authentication failed."
-          },
-          "402": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "Gateway rejected the request because the caller has insufficient balance."
-          },
-          "403": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "Gateway rejected the caller or the provider denied the request."
-          },
-          "404": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "Resource or route target not found."
-          },
-          "408": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "The request or upstream response timed out."
-          },
-          "409": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "The request conflicted with a prior operation or provider state."
-          },
-          "413": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "The request body exceeds a configured size limit."
-          },
-          "422": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "The gateway or provider could not process the request content."
-          },
-          "429": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "The caller or provider exceeded a rate limit."
-          },
-          "501": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "Route is declared but no upstream provider account is configured."
-          },
-          "502": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "Upstream provider relay failed."
-          },
-          "503": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "No callable upstream route is currently available."
-          },
-          "504": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "The upstream provider did not respond before its deadline."
-          },
-          "default": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unlisted upstream provider error status and response body."
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "ByteDance retrieve video generation task",
-        "tags": [
-          "Videos/bytedance"
-        ],
-        "x-sdkwork-external-protocol-id": "bytedance-ark-v3",
-        "x-sdkwork-owner": "sdkwork-cloudrouter",
-        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
-        "x-sdkwork-auth-mode": "api-key-or-dual-token",
-        "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/bytedance/api/v3/contents/generations/tasks/{task_id}",
-        "x-sdkwork-official-path": "/api/v3/contents/generations/tasks/{task_id}"
-      }
-    },
-    "/api/v3/images/generations": {
-      "post": {
-        "description": "Creates a ByteDance Ark Seedream image generation through the official `/api/v3/images/generations` contract using the configured ByteDance provider account.",
-        "operationId": "bytedanceCreateImageGeneration",
-        "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BytedanceImageGenerationRequest"
-              }
-            }
-          },
-          "description": "Typed request payload for the bytedance create image generation operation.",
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BytedanceImageGenerationResponse"
-                }
-              }
-            },
-            "description": "Successful response from Cloud Router or the selected upstream provider."
-          },
-          "400": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "Invalid request."
-          },
-          "401": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "Authentication failed."
-          },
-          "402": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "Gateway rejected the request because the caller has insufficient balance."
-          },
-          "403": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "Gateway rejected the caller or the provider denied the request."
-          },
-          "404": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "Resource or route target not found."
-          },
-          "408": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "The request or upstream response timed out."
-          },
-          "409": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "The request conflicted with a prior operation or provider state."
-          },
-          "413": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "The request body exceeds a configured size limit."
-          },
-          "422": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "The gateway or provider could not process the request content."
-          },
-          "429": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "The caller or provider exceeded a rate limit."
-          },
-          "501": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "Route is declared but no upstream provider account is configured."
-          },
-          "502": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "Upstream provider relay failed."
-          },
-          "503": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "No callable upstream route is currently available."
-          },
-          "504": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "The upstream provider did not respond before its deadline."
-          },
-          "default": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArkErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unlisted upstream provider error status and response body."
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "ByteDance Seedream image generation",
-        "tags": [
-          "Images/bytedance"
-        ],
-        "x-sdkwork-external-protocol-id": "bytedance-ark-v3",
-        "x-sdkwork-owner": "sdkwork-cloudrouter",
-        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
-        "x-sdkwork-auth-mode": "api-key-or-dual-token",
-        "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/bytedance/api/v3/images/generations",
-        "x-sdkwork-official-path": "/api/v3/images/generations"
-      }
-    },
     "/api/v3/tts/unidirectional": {
       "post": {
         "description": "Synthesizes speech through ByteDance Seed TTS 2.0 on the openspeech surface. The vendor requires the `X-Api-Resource-Id` and `X-Api-Request-Id` headers and streams audio frames.",
@@ -1249,6 +335,315 @@
           "Audio/bytedance"
         ],
         "x-sdkwork-external-protocol-id": "bytedance-tts-v1",
+        "x-sdkwork-legacy-contract-path": "/bytedance/api/v3/tts/unidirectional",
+        "x-sdkwork-official-path": "/api/v3/tts/unidirectional",
+        "x-sdkwork-vendor-namespace": "bytedance",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external"
+      }
+    },
+    "/api/v3/contents/generations/tasks": {
+      "post": {
+        "description": "Creates a ByteDance Ark Seedance video generation task through the official `/api/v3/contents/generations/tasks` contract using the configured ByteDance provider account.",
+        "operationId": "bytedanceCreateVideoGeneration",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BytedanceVideoGenerationRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for the bytedance create video generation operation.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BytedanceVideoGenerationTask"
+                }
+              }
+            },
+            "description": "Successful response from Cloud Router or the selected upstream provider."
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authentication failed."
+          },
+          "402": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the request because the caller has insufficient balance."
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the caller or the provider denied the request."
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource or route target not found."
+          },
+          "408": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request or upstream response timed out."
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request conflicted with a prior operation or provider state."
+          },
+          "413": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request body exceeds a configured size limit."
+          },
+          "422": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The gateway or provider could not process the request content."
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The caller or provider exceeded a rate limit."
+          },
+          "501": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Route is declared but no upstream provider account is configured."
+          },
+          "502": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Upstream provider relay failed."
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "No callable upstream route is currently available."
+          },
+          "504": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The upstream provider did not respond before its deadline."
+          },
+          "default": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unlisted upstream provider error status and response body."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "ByteDance Seedance video generation",
+        "tags": [
+          "Videos/bytedance"
+        ],
+        "x-sdkwork-external-protocol-id": "bytedance-ark-v3",
+        "x-sdkwork-official-path-candidate": "/api/v3/contents/generations/tasks",
+        "x-sdkwork-official-path-collision": true,
+        "x-sdkwork-vendor-namespace": "bytedance",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -1257,8 +652,623 @@
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
         "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/bytedance/api/v3/tts/unidirectional",
-        "x-sdkwork-official-path": "/api/v3/tts/unidirectional"
+        "x-sdkwork-legacy-contract-path": "/bytedance/api/v3/contents/generations/tasks",
+        "x-sdkwork-official-path": "/api/v3/contents/generations/tasks"
+      }
+    },
+    "/api/v3/contents/generations/tasks/{task_id}": {
+      "get": {
+        "description": "Retrieves a ByteDance Ark Seedance video generation task through the official `/api/v3/contents/generations/tasks/{task_id}` contract using the configured ByteDance provider account.",
+        "operationId": "bytedanceRetrieveVideoGeneration",
+        "parameters": [
+          {
+            "description": "ByteDance content generation task identifier.",
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BytedanceVideoGenerationTask"
+                }
+              }
+            },
+            "description": "Successful response from Cloud Router or the selected upstream provider."
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authentication failed."
+          },
+          "402": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the request because the caller has insufficient balance."
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the caller or the provider denied the request."
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource or route target not found."
+          },
+          "408": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request or upstream response timed out."
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request conflicted with a prior operation or provider state."
+          },
+          "413": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request body exceeds a configured size limit."
+          },
+          "422": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The gateway or provider could not process the request content."
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The caller or provider exceeded a rate limit."
+          },
+          "501": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Route is declared but no upstream provider account is configured."
+          },
+          "502": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Upstream provider relay failed."
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "No callable upstream route is currently available."
+          },
+          "504": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The upstream provider did not respond before its deadline."
+          },
+          "default": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unlisted upstream provider error status and response body."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "ByteDance retrieve video generation task",
+        "tags": [
+          "Videos/bytedance"
+        ],
+        "x-sdkwork-external-protocol-id": "bytedance-ark-v3",
+        "x-sdkwork-official-path-candidate": "/api/v3/contents/generations/tasks/{task_id}",
+        "x-sdkwork-official-path-collision": true,
+        "x-sdkwork-vendor-namespace": "bytedance",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-legacy-contract-path": "/bytedance/api/v3/contents/generations/tasks/{task_id}",
+        "x-sdkwork-official-path": "/api/v3/contents/generations/tasks/{task_id}"
+      }
+    },
+    "/api/v3/images/generations": {
+      "post": {
+        "description": "Creates a ByteDance Ark Seedream image generation through the official `/api/v3/images/generations` contract using the configured ByteDance provider account.",
+        "operationId": "bytedanceCreateImageGeneration",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BytedanceImageGenerationRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for the bytedance create image generation operation.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BytedanceImageGenerationResponse"
+                }
+              }
+            },
+            "description": "Successful response from Cloud Router or the selected upstream provider."
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authentication failed."
+          },
+          "402": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the request because the caller has insufficient balance."
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the caller or the provider denied the request."
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource or route target not found."
+          },
+          "408": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request or upstream response timed out."
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request conflicted with a prior operation or provider state."
+          },
+          "413": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request body exceeds a configured size limit."
+          },
+          "422": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The gateway or provider could not process the request content."
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The caller or provider exceeded a rate limit."
+          },
+          "501": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Route is declared but no upstream provider account is configured."
+          },
+          "502": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Upstream provider relay failed."
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "No callable upstream route is currently available."
+          },
+          "504": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "The upstream provider did not respond before its deadline."
+          },
+          "default": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unlisted upstream provider error status and response body."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "ByteDance Seedream image generation",
+        "tags": [
+          "Images/bytedance"
+        ],
+        "x-sdkwork-external-protocol-id": "bytedance-ark-v3",
+        "x-sdkwork-official-path-candidate": "/api/v3/images/generations",
+        "x-sdkwork-official-path-collision": true,
+        "x-sdkwork-vendor-namespace": "bytedance",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-legacy-contract-path": "/bytedance/api/v3/images/generations",
+        "x-sdkwork-official-path": "/api/v3/images/generations"
       }
     },
     "/api/compatible/v1/messages": {
@@ -1565,16 +1575,17 @@
           "Chat/anthropic"
         ],
         "x-sdkwork-external-protocol-id": "anthropic-messages",
+        "x-sdkwork-legacy-contract-path": "/v1/messages",
+        "x-sdkwork-official-path": "/api/compatible/v1/messages",
+        "x-sdkwork-vendor-namespace": "anthropic",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
         "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/anthropic/v1/messages",
-        "x-sdkwork-official-path": "/api/compatible/v1/messages",
         "x-sdkwork-path-projection": "protocol:anthropic_messages"
       }
     },
@@ -1900,16 +1911,17 @@
           "Batches/anthropic"
         ],
         "x-sdkwork-external-protocol-id": "anthropic-messages",
+        "x-sdkwork-legacy-contract-path": "/v1/messages/batches",
+        "x-sdkwork-official-path": "/api/compatible/v1/messages/batches",
+        "x-sdkwork-vendor-namespace": "anthropic",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
         "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/anthropic/v1/messages/batches",
-        "x-sdkwork-official-path": "/api/compatible/v1/messages/batches",
         "x-sdkwork-path-projection": "protocol:anthropic_messages"
       },
       "post": {
@@ -2215,16 +2227,17 @@
           "Batches/anthropic"
         ],
         "x-sdkwork-external-protocol-id": "anthropic-messages",
+        "x-sdkwork-legacy-contract-path": "/v1/messages/batches",
+        "x-sdkwork-official-path": "/api/compatible/v1/messages/batches",
+        "x-sdkwork-vendor-namespace": "anthropic",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
         "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/anthropic/v1/messages/batches",
-        "x-sdkwork-official-path": "/api/compatible/v1/messages/batches",
         "x-sdkwork-path-projection": "protocol:anthropic_messages"
       }
     },
@@ -2530,16 +2543,17 @@
           "Batches/anthropic"
         ],
         "x-sdkwork-external-protocol-id": "anthropic-messages",
+        "x-sdkwork-legacy-contract-path": "/v1/messages/batches/{batch_id}",
+        "x-sdkwork-official-path": "/api/compatible/v1/messages/batches/{batch_id}",
+        "x-sdkwork-vendor-namespace": "anthropic",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
         "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/anthropic/v1/messages/batches/{batch_id}",
-        "x-sdkwork-official-path": "/api/compatible/v1/messages/batches/{batch_id}",
         "x-sdkwork-path-projection": "protocol:anthropic_messages"
       }
     },
@@ -2845,16 +2859,17 @@
           "Batches/anthropic"
         ],
         "x-sdkwork-external-protocol-id": "anthropic-messages",
+        "x-sdkwork-legacy-contract-path": "/v1/messages/batches/{batch_id}/cancel",
+        "x-sdkwork-official-path": "/api/compatible/v1/messages/batches/{batch_id}/cancel",
+        "x-sdkwork-vendor-namespace": "anthropic",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
         "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/anthropic/v1/messages/batches/{batch_id}/cancel",
-        "x-sdkwork-official-path": "/api/compatible/v1/messages/batches/{batch_id}/cancel",
         "x-sdkwork-path-projection": "protocol:anthropic_messages"
       }
     },
@@ -3162,16 +3177,17 @@
           "Chat/anthropic"
         ],
         "x-sdkwork-external-protocol-id": "anthropic-messages",
+        "x-sdkwork-legacy-contract-path": "/v1/messages/count_tokens",
+        "x-sdkwork-official-path": "/api/compatible/v1/messages/count_tokens",
+        "x-sdkwork-vendor-namespace": "anthropic",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
         "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/anthropic/v1/messages/count_tokens",
-        "x-sdkwork-official-path": "/api/compatible/v1/messages/count_tokens",
         "x-sdkwork-path-projection": "protocol:anthropic_messages"
       }
     },
@@ -15020,15 +15036,15 @@
   "x-sdkwork-official-vendor": "bytedance",
   "x-sdkwork-contract-source": "apis/open-api/cloudrouter/cloudrouter-open-api.openapi.json",
   "x-sdkwork-legacy-contract-paths": {
+    "/api/v3/tts/unidirectional": "/bytedance/api/v3/tts/unidirectional",
     "/api/v3/contents/generations/tasks": "/bytedance/api/v3/contents/generations/tasks",
     "/api/v3/contents/generations/tasks/{task_id}": "/bytedance/api/v3/contents/generations/tasks/{task_id}",
     "/api/v3/images/generations": "/bytedance/api/v3/images/generations",
-    "/api/v3/tts/unidirectional": "/bytedance/api/v3/tts/unidirectional",
-    "/api/compatible/v1/messages": "/anthropic/v1/messages",
-    "/api/compatible/v1/messages/batches": "/anthropic/v1/messages/batches",
-    "/api/compatible/v1/messages/batches/{batch_id}": "/anthropic/v1/messages/batches/{batch_id}",
-    "/api/compatible/v1/messages/batches/{batch_id}/cancel": "/anthropic/v1/messages/batches/{batch_id}/cancel",
-    "/api/compatible/v1/messages/count_tokens": "/anthropic/v1/messages/count_tokens",
+    "/api/compatible/v1/messages": "/v1/messages",
+    "/api/compatible/v1/messages/batches": "/v1/messages/batches",
+    "/api/compatible/v1/messages/batches/{batch_id}": "/v1/messages/batches/{batch_id}",
+    "/api/compatible/v1/messages/batches/{batch_id}/cancel": "/v1/messages/batches/{batch_id}/cancel",
+    "/api/compatible/v1/messages/count_tokens": "/v1/messages/count_tokens",
     "/api/v3/audio/speech": "/v1/audio/speech",
     "/api/v3/audio/transcriptions": "/v1/audio/transcriptions",
     "/api/v3/audio/translations": "/v1/audio/translations",

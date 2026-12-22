@@ -18,17 +18,6 @@ public class ImagesRunwayApi {
         return try await client.get("/runway/v1/tasks/\(serializePathParameter(taskId, PathParameterSpec(name: "task_id", style: "simple", explode: false)))", params: nil, headers: requestHeaders, responseType: RunwayTask.self)
     }
 
-    /// Runway image generation
-    public func createV1TextToImage(body: RunwayTextToImageRequest, xRunwayVersion: String) async throws -> RunwayTaskAccepted? {
-        let requestHeaders = buildRequestHeaders(
-            [
-                "X-Runway-Version": HeaderParameterSpec(value: xRunwayVersion, style: "simple", explode: false, contentType: nil),
-            ],
-            [:]
-        )
-        return try await client.post("/runway/v1/text_to_image", body: body, params: nil, headers: requestHeaders, contentType: "application/json", responseType: RunwayTaskAccepted.self)
-    }
-
     private struct PathParameterSpec {
         let name: String
         let style: String

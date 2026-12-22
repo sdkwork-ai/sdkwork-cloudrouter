@@ -5,7 +5,7 @@ use reqwest::Method;
 use crate::api::paths::ai_path;
 use crate::api::paths::append_query_string;
 use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{DeleteResult, OpenAiAudioTranscription, OpenAiAudioTranscriptionRequest, OpenAiAudioTranslation, OpenAiAudioTranslationRequest, OpenAiSpeechCreateRequest, OpenAiVoice, OpenAiVoiceConsent, OpenAiVoiceConsentCreateRequest, OpenAiVoiceConsentList, OpenAiVoiceCreateRequest, OpenAiVoiceList};
+use crate::models::{DeleteResult, KlingAudioTask, KlingSoundGenerationRequest, KlingVideoToAudioRequest, OpenAiAudioTranscription, OpenAiAudioTranscriptionRequest, OpenAiAudioTranslation, OpenAiAudioTranslationRequest, OpenAiSpeechCreateRequest, OpenAiVoice, OpenAiVoiceConsent, OpenAiVoiceConsentCreateRequest, OpenAiVoiceConsentList, OpenAiVoiceCreateRequest, OpenAiVoiceList};
 
 #[derive(Clone)]
 pub struct AudioApi {
@@ -30,6 +30,18 @@ impl AudioApi {
         self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
     }
 
+    /// Kling text to audio
+    pub async fn create_text_to_audio(&self, body: &KlingSoundGenerationRequest) -> Result<KlingAudioTask, SdkworkError> {
+        let path = ai_path(&"/audio/text-to-audio".to_string());
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
+    }
+
+    /// Kling retrieve text to audio task
+    pub async fn list_text_to_audio(&self, task_id: &str) -> Result<KlingAudioTask, SdkworkError> {
+        let path = ai_path(&format!("/audio/text-to-audio/{}", serialize_path_parameter(task_id, PathParameterSpec::new("task_id", "simple", false))));
+        self.client.get(&path, None, None).await
+    }
+
     /// Create transcription
     pub async fn create_transcription(&self, body: &OpenAiAudioTranscriptionRequest) -> Result<OpenAiAudioTranscription, SdkworkError> {
         let path = ai_path(&"/audio/transcriptions".to_string());
@@ -39,6 +51,12 @@ impl AudioApi {
     /// Create translation
     pub async fn create_translation(&self, body: &OpenAiAudioTranslationRequest) -> Result<OpenAiAudioTranslation, SdkworkError> {
         let path = ai_path(&"/audio/translations".to_string());
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
+    }
+
+    /// Kling video to audio
+    pub async fn create_video_to_audio(&self, body: &KlingVideoToAudioRequest) -> Result<KlingAudioTask, SdkworkError> {
+        let path = ai_path(&"/audio/video-to-audio".to_string());
         self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 

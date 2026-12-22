@@ -20,10 +20,10 @@ class AudioViduApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_ent_v2_text2audio(self, body: ViduTextToAudioRequest) -> ViduAudioGenerationTask:
+    def create_text2audio(self, body: ViduTextToAudioRequest) -> ViduAudioGenerationTask:
         """Vidu text to audio"""
-        return self._client.post(f"/vidu/ent/v2/text2audio", json=body)
+        return self._client.post(f"/ent/v2/text2audio", json=body)
 
-    def create_ent_v2_timing2audio(self, body: ViduTimingToAudioRequest) -> ViduAudioGenerationTask:
+    def create_timing2audio(self, body: ViduTimingToAudioRequest) -> ViduAudioGenerationTask:
         """Vidu timing to audio"""
-        return self._client.post(f"/vidu/ent/v2/timing2audio", json=body)
+        return self._client.post(f"/ent/v2/timing2audio", json=body)

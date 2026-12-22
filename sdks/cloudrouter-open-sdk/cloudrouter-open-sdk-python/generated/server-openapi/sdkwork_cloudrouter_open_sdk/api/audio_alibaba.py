@@ -20,6 +20,6 @@ class AudioAlibabaApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_api_v1_services_audio_tts_speech_synthesizer(self, body: AlibabaSpeechRequest) -> AlibabaSpeechResponse:
+    def create_generation(self, body: AlibabaSpeechRequest) -> AlibabaSpeechResponse:
         """Alibaba Qwen TTS speech synthesis"""
-        return self._client.post(f"/alibaba/api/v1/services/audio/tts/SpeechSynthesizer", json=body)
+        return self._client.post(f"/api/v1/services/aigc/multimodal-generation/generation", json=body)

@@ -14,14 +14,14 @@ public class AudioViduApi {
     }
 
     /** Vidu text to audio */
-    public ViduAudioGenerationTask createEntV2Text2audio(ViduTextToAudioRequest body) throws Exception {
-        Object raw = client.post("/vidu/ent/v2/text2audio", body, null, null, "application/json");
+    public ViduAudioGenerationTask createText2audio(ViduTextToAudioRequest body) throws Exception {
+        Object raw = client.post("/ent/v2/text2audio", body, null, null, "application/json");
         return client.convertValue(raw, new TypeReference<ViduAudioGenerationTask>() {});
     }
 
     /** Vidu timing to audio */
-    public ViduAudioGenerationTask createEntV2Timing2audio(ViduTimingToAudioRequest body) throws Exception {
-        Object raw = client.post("/vidu/ent/v2/timing2audio", body, null, null, "application/json");
+    public ViduAudioGenerationTask createTiming2audio(ViduTimingToAudioRequest body) throws Exception {
+        Object raw = client.post("/ent/v2/timing2audio", body, null, null, "application/json");
         return client.convertValue(raw, new TypeReference<ViduAudioGenerationTask>() {});
     }
 

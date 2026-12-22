@@ -320,6 +320,9 @@
           "Videos/pixverse"
         ],
         "x-sdkwork-external-protocol-id": "pixverse-openapi-v2",
+        "x-sdkwork-legacy-contract-path": "/pixverse/openapi/v2/video/result/{video_id}",
+        "x-sdkwork-official-path": "/openapi/v2/video/result/{video_id}",
+        "x-sdkwork-vendor-namespace": "pixverse",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -327,9 +330,7 @@
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/pixverse/openapi/v2/video/result/{video_id}",
-        "x-sdkwork-official-path": "/openapi/v2/video/result/{video_id}"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/openapi/v2/video/text/generate": {
@@ -636,6 +637,9 @@
           "Videos/pixverse"
         ],
         "x-sdkwork-external-protocol-id": "pixverse-openapi-v2",
+        "x-sdkwork-legacy-contract-path": "/pixverse/openapi/v2/video/text/generate",
+        "x-sdkwork-official-path": "/openapi/v2/video/text/generate",
+        "x-sdkwork-vendor-namespace": "pixverse",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -643,9 +647,7 @@
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/pixverse/openapi/v2/video/text/generate",
-        "x-sdkwork-official-path": "/openapi/v2/video/text/generate"
+        "x-sdkwork-wire-protocol": "external"
       }
     }
   },

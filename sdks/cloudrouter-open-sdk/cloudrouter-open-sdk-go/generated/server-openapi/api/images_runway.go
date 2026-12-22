@@ -31,20 +31,6 @@ func (a *ImagesRunwayApi) ListV1Tasks(taskId string, xRunwayVersion string) (sdk
     return decodeResult[sdktypes.RunwayTask](raw)
 }
 
-// Runway image generation
-func (a *ImagesRunwayApi) CreateV1TextToImage(body sdktypes.RunwayTextToImageRequest, xRunwayVersion string) (sdktypes.RunwayTaskAccepted, error) {
-    headers := BuildRequestHeaders(
-        map[string]ParameterSpec{"X-Runway-Version": ParameterSpec{Value: xRunwayVersion, Style: "simple", Explode: false},},
-        map[string]ParameterSpec{},
-    )
-    raw, err := a.client.Post("/runway/v1/text_to_image", body, nil, headers, "application/json")
-    if err != nil {
-        var zero sdktypes.RunwayTaskAccepted
-        return zero, err
-    }
-    return decodeResult[sdktypes.RunwayTaskAccepted](raw)
-}
-
 type PathParameterSpec struct {
     Name    string
     Style   string

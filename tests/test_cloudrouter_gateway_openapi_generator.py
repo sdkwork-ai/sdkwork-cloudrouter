@@ -11,7 +11,75 @@ from tools.cloudrouter_gateway_openapi_generator import (
 )
 
 
+class LegacyResolvingPaths:
+    """Test-only path map that resolves historical vendor rows to their primary path.
+
+    The public contract now publishes official root paths for non-colliding
+    vendor operations. Existing generator tests address those operations by
+    their legacy `/<vendor>/...` key; the contract records that key in
+    `x-sdkwork-legacy-contract-path`, so the test view resolves it without
+    weakening the production contract.
+    """
+
+    def __init__(self, paths: dict) -> None:
+        self._paths = paths
+
+    def _resolve(self, key: str) -> str:
+        if key in self._paths:
+            return key
+        for actual, item in self._paths.items():
+            if not isinstance(item, dict):
+                continue
+            for operation in item.values():
+                if (
+                    isinstance(operation, dict)
+                    and operation.get("x-sdkwork-legacy-contract-path") == key
+                ):
+                    return actual
+        return key
+
+    def __getitem__(self, key: str):
+        return self._paths[self._resolve(key)]
+
+    def __setitem__(self, key: str, value) -> None:
+        self._paths[self._resolve(key)] = value
+
+    def __delitem__(self, key: str) -> None:
+        del self._paths[self._resolve(key)]
+
+    def __contains__(self, key: object) -> bool:
+        if not isinstance(key, str):
+            return False
+        return key in self._paths or self._resolve(key) in self._paths
+
+    def get(self, key: str, default=None):
+        if key in self:
+            return self[key]
+        return default
+
+    def items(self):
+        return self._paths.items()
+
+    def keys(self):
+        return self._paths.keys()
+
+    def values(self):
+        return self._paths.values()
+
+    def __iter__(self):
+        return iter(self._paths)
+
+    def __len__(self):
+        return len(self._paths)
+
+    def __eq__(self, other):
+        return self._paths == other
+
+
 class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
+    def contract_paths(self, spec: dict) -> LegacyResolvingPaths:
+        return LegacyResolvingPaths(spec.get("paths", {}))
+
     def assertSchemaRef(self, schema: dict[str, object], expected_ref: str) -> None:
         self.assertEqual({"$ref": expected_ref}, schema)
 
@@ -107,7 +175,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
                 "/vidu/ent/v2/reference2image",
                 "/vidu/ent/v2/tasks/{task_id}/creations",
             ]:
-                self.assertIn(path, spec["paths"])
+                self.assertIn(path, self.contract_paths(spec))
 
             # Vendor-absent namespaces must not be published: Midjourney has no
             # public API and nano-banana's official ingress is the Gemini
@@ -116,19 +184,19 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
                 "/midjourney/v1/images/generations",
                 "/nano-banana/v1/images/generations",
             ):
-                self.assertNotIn(absent, spec["paths"])
+                self.assertNotIn(absent, self.contract_paths(spec))
 
-            self.assertNotIn("delete", spec["paths"]["/v1/models/{model}"])
+            self.assertNotIn("delete", self.contract_paths(spec)["/v1/models/{model}"])
 
-            operation = spec["paths"]["/google/v1beta/models/{model}:generateContent"]["post"]
+            operation = self.contract_paths(spec)["/google/v1beta/models/{model}:generateContent"]["post"]
             self.assertEqual(["Chat/google"], operation["tags"])
             self.assertEqual(
                 ["Chat/google"],
-                spec["paths"]["/google/v1beta/models/{model}:streamGenerateContent"]["post"]["tags"],
+                self.contract_paths(spec)["/google/v1beta/models/{model}:streamGenerateContent"]["post"]["tags"],
             )
             self.assertEqual(
                 ["Chat/google"],
-                spec["paths"]["/google/v1beta/models/{model}:countTokens"]["post"]["tags"],
+                self.contract_paths(spec)["/google/v1beta/models/{model}:countTokens"]["post"]["tags"],
             )
             self.assertNotIn("x-provider", operation)
             self.assertNotIn("x-passthrough", operation)
@@ -138,8 +206,8 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
             )
             self.assertIn("default", operation["responses"])
             self.assertIn("429", operation["responses"])
-            self.assertNotIn("/google/{path}", spec["paths"])
-            self.assertNotIn("/vidu/{path}", spec["paths"])
+            self.assertNotIn("/google/{path}", self.contract_paths(spec))
+            self.assertNotIn("/vidu/{path}", self.contract_paths(spec))
 
     def test_vendor_error_contracts_follow_each_protocol_family(self) -> None:
         spec = CloudRouterGatewayOpenApiGenerator(root=Path.cwd()).generate()
@@ -153,7 +221,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
             ("/volcengine/api/v3/images/generations", "ArkErrorEnvelope"),
             ("/kling/v1/videos/generations", "ExternalProviderErrorEnvelope"),
         ]:
-            operation = next(iter(spec["paths"][path].values()))
+            operation = next(iter(self.contract_paths(spec)[path].values()))
             expected_protocol = {
                 "/bytedance/api/v3/tts/unidirectional": "bytedance-tts-v1",
                 "/bytedance/api/v3/images/generations": "bytedance-ark-v3",
@@ -214,17 +282,22 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
         # demand vendor envelopes for an SDKWork-owned surface.
         sdkwork_owned_path_prefixes = ("/v1/recharge/",)
 
-        for path, path_item in spec["paths"].items():
-            schema_name = next(
-                (schema for prefix, schema in protocol_prefixes.items() if path.startswith(prefix)),
-                None,
-            )
-            if schema_name is None:
-                continue
-            if path.startswith(sdkwork_owned_path_prefixes):
-                continue
+        for path, path_item in self.contract_paths(spec).items():
             for method, operation in path_item.items():
                 if method.startswith("x-"):
+                    continue
+                protocol_path = operation.get("x-sdkwork-legacy-contract-path", path)
+                if protocol_path.startswith(sdkwork_owned_path_prefixes):
+                    continue
+                schema_name = next(
+                    (
+                        schema
+                        for prefix, schema in protocol_prefixes.items()
+                        if protocol_path.startswith(prefix)
+                    ),
+                    None,
+                )
+                if schema_name is None:
                     continue
                 external_operation_count += 1
                 responses = operation["responses"]
@@ -271,7 +344,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
                 "/v1/evals",
                 "/v1/skills",
             }
-            self.assertEqual(set(), forbidden_paths.intersection(spec["paths"]))
+            self.assertEqual(set(), forbidden_paths.intersection(self.contract_paths(spec)))
             self.assertNotIn("Administration", {tag["name"] for tag in spec["tags"]})
             forbidden_schemas = {
                 "OpenAiOrganizationAdminApiKey",
@@ -299,7 +372,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
             }
             actual_operations = {
                 (method, path)
-                for path, path_item in spec["paths"].items()
+                for path, path_item in self.contract_paths(spec).items()
                 for method in path_item
                 if method in {"get", "post", "put", "patch", "delete"}
             }
@@ -330,7 +403,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
                 ("/v1/containers", "get"),
                 ("/v1/containers/{container_id}/files", "get"),
             ]:
-                operation = spec["paths"][path][method]
+                operation = self.contract_paths(spec)[path][method]
                 parameter_names = {parameter["name"] for parameter in operation["parameters"]}
                 self.assertTrue(
                     {"limit", "order", "after", "before"}.issubset(parameter_names),
@@ -341,7 +414,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             spec = CloudRouterGatewayOpenApiGenerator(root=Path(tmp)).generate()
 
-            chat_collection = spec["paths"]["/v1/chat/completions"]
+            chat_collection = self.contract_paths(spec)["/v1/chat/completions"]
             self.assertIn("post", chat_collection)
             self.assertIn("get", chat_collection)
             self.assertEqual(
@@ -359,7 +432,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
                 )
             )
 
-            chat_item = spec["paths"]["/v1/chat/completions/{completion_id}"]
+            chat_item = self.contract_paths(spec)["/v1/chat/completions/{completion_id}"]
             self.assertEqual({"get", "post", "delete"}, set(chat_item.keys()))
             self.assertEqual(
                 "retrieveChatCompletion",
@@ -374,7 +447,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
                 chat_item["delete"]["operationId"],
             )
 
-            messages = spec["paths"]["/v1/chat/completions/{completion_id}/messages"]["get"]
+            messages = self.contract_paths(spec)["/v1/chat/completions/{completion_id}/messages"]["get"]
             self.assertEqual("listChatCompletionMessages", messages["operationId"])
             path_parameter_names = {
                 parameter["name"]
@@ -393,7 +466,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
             ]:
                 query_parameters = {
                     parameter["name"]: parameter
-                    for parameter in spec["paths"][path][method]["parameters"]
+                    for parameter in self.contract_paths(spec)[path][method]["parameters"]
                     if parameter["in"] == "query"
                 }
                 self.assertIn("include[]", query_parameters, f"{method.upper()} {path}")
@@ -419,10 +492,10 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
             ]:
                 self.assertIn(schema_name, schemas)
 
-            list_operation = spec["paths"]["/v1/conversations"]["get"]
-            create_operation = spec["paths"]["/v1/conversations"]["post"]
-            retrieve_operation = spec["paths"]["/v1/conversations/{conversation_id}"]["get"]
-            create_item_operation = spec["paths"]["/v1/conversations/{conversation_id}/items"]["post"]
+            list_operation = self.contract_paths(spec)["/v1/conversations"]["get"]
+            create_operation = self.contract_paths(spec)["/v1/conversations"]["post"]
+            retrieve_operation = self.contract_paths(spec)["/v1/conversations/{conversation_id}"]["get"]
+            create_item_operation = self.contract_paths(spec)["/v1/conversations/{conversation_id}/items"]["post"]
 
             self.assertEqual(
                 {"$ref": "#/components/schemas/OpenAiConversationList"},
@@ -467,20 +540,20 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
                 ("/v1/uploads/{upload_id}/parts", "post"): "OpenAiUploadPartMultipartRequest",
             }
             for (path, method), schema_name in expected_multipart_refs.items():
-                content = spec["paths"][path][method]["requestBody"]["content"]
+                content = self.contract_paths(spec)[path][method]["requestBody"]["content"]
                 self.assertIn("multipart/form-data", content, f"{method.upper()} {path}")
                 self.assertEqual(
                     {"$ref": f"#/components/schemas/{schema_name}"},
                     content["multipart/form-data"]["schema"],
                 )
 
-            google_upload = spec["paths"]["/google/v1beta/files"]["post"]["requestBody"]["content"]
+            google_upload = self.contract_paths(spec)["/google/v1beta/files"]["post"]["requestBody"]["content"]
             self.assertEqual(
                 {"$ref": "#/components/schemas/GoogleFileUploadMultipartRequest"},
                 google_upload["multipart/form-data"]["schema"],
             )
 
-            anthropic_upload = spec["paths"]["/anthropic/v1/files"]["post"]["requestBody"]["content"]
+            anthropic_upload = self.contract_paths(spec)["/anthropic/v1/files"]["post"]["requestBody"]["content"]
             self.assertEqual(
                 {"$ref": "#/components/schemas/AnthropicFileUploadMultipartRequest"},
                 anthropic_upload["multipart/form-data"]["schema"],
@@ -513,19 +586,19 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
                 ("/v1/vector_stores/{vector_store_id}/files/{file_id}", "post"): "modifyVectorStoreFile",
             }
             for (path, method), operation_id in expected_methods.items():
-                self.assertIn(path, spec["paths"], path)
-                self.assertIn(method, spec["paths"][path], f"{method.upper()} {path}")
-                self.assertEqual(operation_id, spec["paths"][path][method]["operationId"])
+                self.assertIn(path, self.contract_paths(spec), path)
+                self.assertIn(method, self.contract_paths(spec)[path], f"{method.upper()} {path}")
+                self.assertEqual(operation_id, self.contract_paths(spec)[path][method]["operationId"])
 
-            self.assertNotIn("post", spec["paths"]["/v1/batches/{batch_id}"])
+            self.assertNotIn("post", self.contract_paths(spec)["/v1/batches/{batch_id}"])
             self.assertNotIn(
                 "post",
-                spec["paths"]["/v1/vector_stores/{vector_store_id}/file_batches/{batch_id}"],
+                self.contract_paths(spec)["/v1/vector_stores/{vector_store_id}/file_batches/{batch_id}"],
             )
-            self.assertNotIn("/v1/uploads/{upload_id}", spec["paths"])
+            self.assertNotIn("/v1/uploads/{upload_id}", self.contract_paths(spec))
             consent_path_parameters = {
                 parameter["name"]
-                for parameter in spec["paths"]["/v1/audio/voice_consents/{consent_id}"]["get"]["parameters"]
+                for parameter in self.contract_paths(spec)["/v1/audio/voice_consents/{consent_id}"]["get"]["parameters"]
                 if parameter["in"] == "path"
             }
             self.assertEqual({"consent_id"}, consent_path_parameters)
@@ -534,7 +607,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             spec = CloudRouterGatewayOpenApiGenerator(root=Path(tmp)).generate()
 
-            operation = spec["paths"]["/v1/realtime/calls"]["post"]
+            operation = self.contract_paths(spec)["/v1/realtime/calls"]["post"]
             self.assertEqual("createRealtimeCall", operation["operationId"])
             request_content = operation["requestBody"]["content"]
             self.assertIn("multipart/form-data", request_content)
@@ -568,9 +641,9 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
                 "/kling/v1/videos/generations/{task_id}",
                 "/vidu/ent/v2/tasks/{task_id}/creations",
             ]:
-                self.assertIn(path, spec["paths"])
+                self.assertIn(path, self.contract_paths(spec))
 
-            anthropic_files = spec["paths"]["/anthropic/v1/files"]["post"]
+            anthropic_files = self.contract_paths(spec)["/anthropic/v1/files"]["post"]
             self.assertNotIn("x-provider", anthropic_files)
             self.assertNotIn("x-passthrough", anthropic_files)
             self.assertIn("multipart/form-data", anthropic_files["requestBody"]["content"])
@@ -581,7 +654,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
 
             google_list_files = {
                 parameter["name"]: parameter
-                for parameter in spec["paths"]["/google/v1beta/files"]["get"]["parameters"]
+                for parameter in self.contract_paths(spec)["/google/v1beta/files"]["get"]["parameters"]
                 if parameter["in"] == "query"
             }
             self.assertEqual({"pageSize", "pageToken"}, set(google_list_files))
@@ -590,14 +663,14 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
 
             google_cached_contents = {
                 parameter["name"]: parameter
-                for parameter in spec["paths"]["/google/v1beta/cachedContents"]["get"]["parameters"]
+                for parameter in self.contract_paths(spec)["/google/v1beta/cachedContents"]["get"]["parameters"]
                 if parameter["in"] == "query"
             }
             self.assertEqual({"pageSize", "pageToken"}, set(google_cached_contents))
 
             anthropic_batches = {
                 parameter["name"]: parameter
-                for parameter in spec["paths"]["/anthropic/v1/messages/batches"]["get"]["parameters"]
+                for parameter in self.contract_paths(spec)["/anthropic/v1/messages/batches"]["get"]["parameters"]
                 if parameter["in"] == "query"
             }
             self.assertEqual({"before_id", "after_id", "limit"}, set(anthropic_batches))
@@ -605,7 +678,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
 
             anthropic_files = {
                 parameter["name"]: parameter
-                for parameter in spec["paths"]["/anthropic/v1/files"]["get"]["parameters"]
+                for parameter in self.contract_paths(spec)["/anthropic/v1/files"]["get"]["parameters"]
                 if parameter["in"] == "query"
             }
             self.assertEqual({"before_id", "after_id", "limit"}, set(anthropic_files))
@@ -614,8 +687,8 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             spec = CloudRouterGatewayOpenApiGenerator(root=Path(tmp)).generate()
 
-            self.assertNotIn("delete", spec["paths"]["/anthropic/v1/messages/batches/{batch_id}"])
-            operation = spec["paths"]["/anthropic/v1/messages/batches/{batch_id}/cancel"]["post"]
+            self.assertNotIn("delete", self.contract_paths(spec)["/anthropic/v1/messages/batches/{batch_id}"])
+            operation = self.contract_paths(spec)["/anthropic/v1/messages/batches/{batch_id}/cancel"]["post"]
             self.assertEqual(["Batches/anthropic"], operation["tags"])
             self.assertEqual("anthropicCancelMessageBatch", operation["operationId"])
             path_parameters = {
@@ -635,17 +708,19 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
                 path = f"/{provider}/{{path}}"
                 self.assertNotIn(
                     path,
-                    spec["paths"],
+                    self.contract_paths(spec),
                     f"{provider} public OpenAPI must not expose arbitrary generic passthrough paths",
                 )
 
-            provider_tags = {
-                operation["tags"][0]
-                for path, path_item in spec["paths"].items()
-                if path.startswith("/") and path.split("/", 2)[1] in self._provider_prefixes()
-                for method, operation in path_item.items()
-                if not method.startswith("x-")
-            }
+            provider_tags = set()
+            for path, path_item in self.contract_paths(spec).items():
+                for method, operation in path_item.items():
+                    if method.startswith("x-") or not isinstance(operation, dict):
+                        continue
+                    legacy_path = operation.get("x-sdkwork-legacy-contract-path", path)
+                    if legacy_path.split("/", 2)[1] not in self._provider_prefixes():
+                        continue
+                    provider_tags.add(operation["tags"][0])
             self.assertNotIn("Provider Passthrough", provider_tags)
             self.assertIn("Videos/vidu", provider_tags)
             self.assertIn("Images/vidu", provider_tags)
@@ -663,7 +738,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
                 ("/vidu/ent/v2/tasks/{task_id}/creations", "get"): ("Videos/vidu", "viduGetTaskCreations", None, "ViduTaskCreationsResponse"),
             }
             for (path, method), (tag, operation_id, request_schema, response_schema) in expected_operations.items():
-                operation = spec["paths"][path][method]
+                operation = self.contract_paths(spec)[path][method]
                 self.assertEqual([tag], operation["tags"], f"{method.upper()} {path}")
                 self.assertEqual(operation_id, operation["operationId"], f"{method.upper()} {path}")
                 self.assertNotIn("x-provider", operation, f"{method.upper()} {path}")
@@ -676,8 +751,8 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
                     request_body_schema = operation["requestBody"]["content"]["application/json"]["schema"]
                     self.assertEqual({"$ref": f"#/components/schemas/{request_schema}"}, request_body_schema)
 
-            self.assertNotIn("/vidu/v1/videos/generations", spec["paths"])
-            self.assertNotIn("/vidu/v1/videos/generations/{task_id}", spec["paths"])
+            self.assertNotIn("/vidu/v1/videos/generations", self.contract_paths(spec))
+            self.assertNotIn("/vidu/v1/videos/generations/{task_id}", self.contract_paths(spec))
 
             text_request = spec["components"]["schemas"]["ViduTextToVideoRequest"]
             self.assertEqual(["model", "prompt"], text_request["required"])
@@ -914,7 +989,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
             "/alibaba/api/v1/services/aigc/text2image/image-synthesis",
             "/alibaba/api/v1/services/aigc/video-generation/video-synthesis",
         ):
-            operation = spec["paths"][path]["post"]
+            operation = self.contract_paths(spec)[path]["post"]
             headers = [item for item in operation["parameters"] if item.get("in") == "header"]
             self.assertEqual(["X-DashScope-Async"], [item["name"] for item in headers], path)
             self.assertTrue(headers[0]["required"], path)
@@ -1095,7 +1170,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
             spec = CloudRouterGatewayOpenApiGenerator(root=Path(tmp)).generate()
 
         schemas = spec["components"]["schemas"]
-        operation = spec["paths"]["/elevenlabs/v1/voices/add"]["post"]
+        operation = self.contract_paths(spec)["/elevenlabs/v1/voices/add"]["post"]
         self.assertEqual("elevenlabsCreateVoiceClone", operation["operationId"])
         self.assertEqual(["Audio/elevenlabs"], operation["tags"])
         self.assertEqual(
@@ -1130,9 +1205,9 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             spec = CloudRouterGatewayOpenApiGenerator(root=Path(tmp)).generate()
 
-        self.assertIn("/kling/v1/videos/image2video", spec["paths"])
-        self.assertIn("/kling/v1/videos/image2video/{task_id}", spec["paths"])
-        image_to_video = spec["paths"]["/kling/v1/videos/image2video"]["post"]
+        self.assertIn("/kling/v1/videos/image2video", self.contract_paths(spec))
+        self.assertIn("/kling/v1/videos/image2video/{task_id}", self.contract_paths(spec))
+        image_to_video = self.contract_paths(spec)["/kling/v1/videos/image2video"]["post"]
         self.assertEqual("klingCreateImageToVideo", image_to_video["operationId"])
         self.assertEqual(
             {"$ref": "#/components/schemas/KlingImageToVideoRequest"},
@@ -1146,7 +1221,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
         )
         self.assertEqual(
             "klingRetrieveImageToVideo",
-            spec["paths"]["/kling/v1/videos/image2video/{task_id}"]["get"]["operationId"],
+            self.contract_paths(spec)["/kling/v1/videos/image2video/{task_id}"]["get"]["operationId"],
         )
 
     def test_documents_kling_image_and_video_to_audio_official_fields(self) -> None:
@@ -1451,8 +1526,8 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             spec = CloudRouterGatewayOpenApiGenerator(root=Path(tmp)).generate()
 
-        image = spec["paths"]["/stability_ai/v2beta/stable-image/generate/{mode}"]["post"]
-        audio = spec["paths"]["/stability_ai/v2beta/audio/stable-audio-2/text-to-audio"]["post"]
+        image = self.contract_paths(spec)["/stability_ai/v2beta/stable-image/generate/{mode}"]["post"]
+        audio = self.contract_paths(spec)["/stability_ai/v2beta/audio/stable-audio-2/text-to-audio"]["post"]
         for operation, label in ((image, "image"), (audio, "audio")):
             content = operation["requestBody"]["content"]
             self.assertIn("multipart/form-data", content, label)
@@ -1739,7 +1814,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
         self.assertEqual({"status_code"}, set(reject["properties"]))
         self.assertNotIn(
             "requestBody",
-            spec["paths"]["/v1/realtime/calls/{call_id}/hangup"]["post"],
+            self.contract_paths(spec)["/v1/realtime/calls/{call_id}/hangup"]["post"],
         )
 
     def test_documents_vidu_official_request_fields(self) -> None:
@@ -1870,7 +1945,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
             "/pixverse/openapi/v2/video/text/generate",
             "/pixverse/openapi/v2/video/result/{video_id}",
         ):
-            operation = spec["paths"][path]["post" if path.endswith("generate") else "get"]
+            operation = self.contract_paths(spec)[path]["post" if path.endswith("generate") else "get"]
             headers = {
                 parameter["name"]: parameter
                 for parameter in operation["parameters"]
@@ -2352,7 +2427,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
         self.assertEqual("mp3", audio["properties"]["format"]["default"])
         self.assertIn("sample_rate", audio["properties"])
 
-        operation = spec["paths"]["/bytedance/api/v3/tts/unidirectional"]["post"]
+        operation = self.contract_paths(spec)["/bytedance/api/v3/tts/unidirectional"]["post"]
         headers = {
             parameter["name"]: parameter
             for parameter in operation["parameters"]
@@ -2374,7 +2449,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
             "/runway/v1/text_to_video",
             "/runway/v1/image_to_video",
         ):
-            response = spec["paths"][path]["post"]["responses"]["200"]["content"][
+            response = self.contract_paths(spec)[path]["post"]["responses"]["200"]["content"][
                 "application/json"
             ]["schema"]
             reference = response.get("$ref") or response["allOf"][0]["$ref"]
@@ -2426,7 +2501,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
             self.assertNotIn("x-provider-passthrough", serialized)
             self.assertNotIn("native", serialized)
 
-            for path, path_item in spec["paths"].items():
+            for path, path_item in self.contract_paths(spec).items():
                 if path.startswith("/v1/"):
                     continue
                 provider_prefix = path.split("/", 2)[1] if path.startswith("/") else ""
@@ -2490,7 +2565,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
             spec = CloudRouterGatewayOpenApiGenerator(root=Path(tmp)).generate()
 
             generic_refs: list[str] = []
-            for path, path_item in spec["paths"].items():
+            for path, path_item in self.contract_paths(spec).items():
                 for method, operation in path_item.items():
                     if method.startswith("x-") or not isinstance(operation, dict):
                         continue
@@ -2516,7 +2591,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
             self.assertEqual([], sorted(generic_refs))
 
             schemas = spec["components"]["schemas"]
-            create_completion = spec["paths"]["/v1/completions"]["post"]
+            create_completion = self.contract_paths(spec)["/v1/completions"]["post"]
             self.assertEqual(
                 {"$ref": "#/components/schemas/OpenAiCompletionCreateRequest"},
                 create_completion["requestBody"]["content"]["application/json"]["schema"],
@@ -2535,7 +2610,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
             self.assertIn("prompt", schemas["OpenAiCompletionCreateRequest"]["properties"])
             self.assertIn("choices", schemas["OpenAiCompletion"]["properties"])
 
-            create_video_character = spec["paths"]["/v1/videos/characters"]["post"]
+            create_video_character = self.contract_paths(spec)["/v1/videos/characters"]["post"]
             self.assertEqual(
                 {"$ref": "#/components/schemas/OpenAiVideoCharacterMultipartRequest"},
                 create_video_character["requestBody"]["content"]["multipart/form-data"]["schema"],
@@ -2730,7 +2805,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
                 ("/v1/realtime/client_secrets", "post"): "OpenAiRealtimeClientSecret",
             }
             for (path, method), schema_name in expected_response_refs.items():
-                operation = spec["paths"][path][method]
+                operation = self.contract_paths(spec)[path][method]
                 response_ref = operation["responses"]["200"]["content"]["application/json"]["schema"]["$ref"]
                 self.assertEqual(
                     f"#/components/schemas/{schema_name}",
@@ -2761,7 +2836,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
                 ("/v1/realtime/client_secrets", "post"): "OpenAiRealtimeClientSecretCreateRequest",
             }
             for (path, method), schema_name in expected_request_refs.items():
-                operation = spec["paths"][path][method]
+                operation = self.contract_paths(spec)[path][method]
                 request_ref = operation["requestBody"]["content"]["application/json"]["schema"]["$ref"]
                 self.assertEqual(
                     f"#/components/schemas/{schema_name}",
@@ -2797,8 +2872,10 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
             def is_canonical(schema_name: str) -> bool:
                 return schema_name.startswith("OpenAi") or schema_name in allowed_refs
 
-            for path, path_item in spec["paths"].items():
+            for path, path_item in self.contract_paths(spec).items():
                 if not (path == "/v1" or path.startswith("/v1/")):
+                    continue
+                if path_item.get("x-sdkwork-vendor-namespace"):
                     continue
                 for method, operation in path_item.items():
                     if method.startswith("x-") or not isinstance(operation, dict):
@@ -2835,15 +2912,15 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
     def test_public_vendor_schema_quality_audit_reports_optional_request_bodies(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             spec = CloudRouterGatewayOpenApiGenerator(root=Path(tmp)).generate()
-            del spec["paths"]["/google/v1beta/models/{model}:generateContent"]["post"]["requestBody"]["required"]
-            spec["paths"]["/anthropic/v1/messages"]["post"]["requestBody"]["required"] = False
+            del self.contract_paths(spec)["/google/v1beta/models/{model}:generateContent"]["post"]["requestBody"]["required"]
+            self.contract_paths(spec)["/anthropic/v1/messages"]["post"]["requestBody"]["required"] = False
 
             audit = audit_vendor_schema_quality(spec, provider_prefixes=self._provider_prefixes())
 
             self.assertEqual(
                 [
-                    "POST /anthropic/v1/messages requestBody must be required",
-                    "POST /google/v1beta/models/{model}:generateContent requestBody must be required",
+                    "POST /v1/messages requestBody must be required",
+                    "POST /v1beta/models/{model}:generateContent requestBody must be required",
                 ],
                 audit.optional_request_bodies,
             )
@@ -2851,15 +2928,15 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
     def test_public_vendor_schema_quality_audit_reports_path_parameter_mismatches(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             spec = CloudRouterGatewayOpenApiGenerator(root=Path(tmp)).generate()
-            spec["paths"]["/google/v1beta/models/{model}:generateContent"]["post"]["parameters"] = []
-            spec["paths"]["/anthropic/v1/files/{file_id}"]["get"]["parameters"][0]["required"] = False
+            self.contract_paths(spec)["/google/v1beta/models/{model}:generateContent"]["post"]["parameters"] = []
+            self.contract_paths(spec)["/anthropic/v1/files/{file_id}"]["get"]["parameters"][0]["required"] = False
 
             audit = audit_vendor_schema_quality(spec, provider_prefixes=self._provider_prefixes())
 
             self.assertEqual(
                 [
                     "GET /anthropic/v1/files/{file_id} path parameter file_id must be required",
-                    "POST /google/v1beta/models/{model}:generateContent path parameters mismatch: "
+                    "POST /v1beta/models/{model}:generateContent path parameters mismatch: "
                     "declared [] expected ['model']",
                 ],
                 audit.path_parameter_mismatches,
@@ -2868,7 +2945,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
     def test_public_vendor_schema_quality_audit_reports_query_parameter_mismatches(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             spec = CloudRouterGatewayOpenApiGenerator(root=Path(tmp)).generate()
-            parameters = spec["paths"]["/google/v1beta/files"]["get"]["parameters"]
+            parameters = self.contract_paths(spec)["/google/v1beta/files"]["get"]["parameters"]
             del parameters[0]["schema"]
             parameters[1]["description"] = ""
 
@@ -2876,8 +2953,8 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
 
             self.assertEqual(
                 [
-                    "GET /google/v1beta/files query parameter pageSize must declare a schema",
-                    "GET /google/v1beta/files query parameter pageToken must declare a description",
+                    "GET /v1beta/files query parameter pageSize must declare a schema",
+                    "GET /v1beta/files query parameter pageToken must declare a description",
                 ],
                 audit.query_parameter_mismatches,
             )
@@ -2903,19 +2980,19 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
     def test_public_vendor_schema_quality_audit_reports_unregistered_operation_tags(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             spec = CloudRouterGatewayOpenApiGenerator(root=Path(tmp)).generate()
-            spec["paths"]["/google/v1beta/models/{model}:generateContent"]["post"]["tags"] = ["Unknown/google"]
+            self.contract_paths(spec)["/google/v1beta/models/{model}:generateContent"]["post"]["tags"] = ["Unknown/google"]
 
             audit = audit_vendor_schema_quality(spec, provider_prefixes=self._provider_prefixes())
 
             self.assertEqual(
-                ["POST /google/v1beta/models/{model}:generateContent uses undeclared tag Unknown/google"],
+                ["POST /v1beta/models/{model}:generateContent uses undeclared tag Unknown/google"],
                 audit.unregistered_operation_tags,
             )
 
     def test_public_vendor_schema_quality_audit_reports_inline_structured_payloads(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             spec = CloudRouterGatewayOpenApiGenerator(root=Path(tmp)).generate()
-            spec["paths"]["/google/v1beta/models/{model}:generateContent"]["post"]["requestBody"]["content"][
+            self.contract_paths(spec)["/google/v1beta/models/{model}:generateContent"]["post"]["requestBody"]["content"][
                 "application/json"
             ]["schema"] = {
                 "type": "object",
@@ -2927,7 +3004,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
                     }
                 },
             }
-            spec["paths"]["/google/v1beta/models/{model}:generateContent"]["post"]["responses"]["400"]["content"][
+            self.contract_paths(spec)["/google/v1beta/models/{model}:generateContent"]["post"]["responses"]["400"]["content"][
                 "application/json"
             ]["schema"] = {"type": "object", "additionalProperties": True}
 
@@ -2935,9 +3012,9 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
 
             self.assertEqual(
                 [
-                    "POST /google/v1beta/models/{model}:generateContent 400 application/json response "
+                    "POST /v1beta/models/{model}:generateContent 400 application/json response "
                     "is missing a component schema ref",
-                    "POST /google/v1beta/models/{model}:generateContent application/json request "
+                    "POST /v1beta/models/{model}:generateContent application/json request "
                     "is missing a component schema ref",
                 ],
                 audit.non_component_payload_schemas,
@@ -2946,10 +3023,10 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
     def test_public_vendor_schema_quality_audit_reports_missing_and_external_payload_schemas(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             spec = CloudRouterGatewayOpenApiGenerator(root=Path(tmp)).generate()
-            del spec["paths"]["/google/v1beta/models/{model}:generateContent"]["post"]["requestBody"]["content"][
+            del self.contract_paths(spec)["/google/v1beta/models/{model}:generateContent"]["post"]["requestBody"]["content"][
                 "application/json"
             ]["schema"]
-            spec["paths"]["/google/v1beta/models/{model}:generateContent"]["post"]["responses"]["200"]["content"][
+            self.contract_paths(spec)["/google/v1beta/models/{model}:generateContent"]["post"]["responses"]["200"]["content"][
                 "application/json"
             ]["schema"] = {"$ref": "https://example.com/schemas/GoogleGenerateContentResponse.json"}
 
@@ -2957,9 +3034,9 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
 
             self.assertEqual(
                 [
-                    "POST /google/v1beta/models/{model}:generateContent 200 application/json response "
+                    "POST /v1beta/models/{model}:generateContent 200 application/json response "
                     "uses non-component schema ref https://example.com/schemas/GoogleGenerateContentResponse.json",
-                    "POST /google/v1beta/models/{model}:generateContent application/json request "
+                    "POST /v1beta/models/{model}:generateContent application/json request "
                     "is missing a schema",
                 ],
                 audit.non_component_payload_schemas,
@@ -3051,7 +3128,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
     def test_public_vendor_schema_quality_audit_reports_unregistered_vendor_paths(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             spec = CloudRouterGatewayOpenApiGenerator(root=Path(tmp)).generate()
-            spec["paths"]["/newvendor/v1/tasks"] = {
+            self.contract_paths(spec)["/newvendor/v1/tasks"] = {
                 "post": {
                     "operationId": "createNewVendorTask",
                     "summary": "Create task.",
@@ -3089,7 +3166,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
             generator = CloudRouterGatewayOpenApiGenerator(root=root)
             output = generator.write()
             spec = json.loads(output.read_text(encoding="utf-8"))
-            spec["paths"]["/google/v1beta/models/{model}:generateContent"]["post"]["requestBody"]["content"][
+            self.contract_paths(spec)["/google/v1beta/models/{model}:generateContent"]["post"]["requestBody"]["content"][
                 "application/json"
             ]["schema"] = {"$ref": "#/components/schemas/JsonObject"}
             output.write_text(json.dumps(spec, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -3109,7 +3186,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
             generator = CloudRouterGatewayOpenApiGenerator(root=root)
             output = generator.write()
             spec = json.loads(output.read_text(encoding="utf-8"))
-            spec["paths"]["/v1/completions"]["post"]["requestBody"]["content"]["application/json"][
+            self.contract_paths(spec)["/v1/completions"]["post"]["requestBody"]["content"]["application/json"][
                 "schema"
             ] = {"$ref": "#/components/schemas/JsonObject"}
             output.write_text(json.dumps(spec, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -3156,7 +3233,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
             generator = CloudRouterGatewayOpenApiGenerator(root=root)
             output = generator.write()
             spec = json.loads(output.read_text(encoding="utf-8"))
-            del spec["paths"]["/v1/completions"]["post"]["requestBody"]["description"]
+            del self.contract_paths(spec)["/v1/completions"]["post"]["requestBody"]["description"]
             output.write_text(json.dumps(spec, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
             result = generator.check()
@@ -3297,7 +3374,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
             generator = CloudRouterGatewayOpenApiGenerator(root=root)
             output = generator.write()
             spec = json.loads(output.read_text(encoding="utf-8"))
-            spec["paths"]["/newvendor/v1/tasks"] = {
+            self.contract_paths(spec)["/newvendor/v1/tasks"] = {
                 "post": {
                     "operationId": "createNewVendorTask",
                     "summary": "Create task.",
@@ -3342,9 +3419,9 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
             generator = CloudRouterGatewayOpenApiGenerator(root=root)
             output = generator.write()
             spec = json.loads(output.read_text(encoding="utf-8"))
-            spec["paths"]["/google/v1beta/models/{model}:generateContent"]["post"]["parameters"] = []
-            del spec["paths"]["/google/v1beta/models/{model}:generateContent"]["post"]["requestBody"]["required"]
-            del spec["paths"]["/google/v1beta/models/{model}:generateContent"]["post"]["requestBody"]["content"][
+            self.contract_paths(spec)["/google/v1beta/models/{model}:generateContent"]["post"]["parameters"] = []
+            del self.contract_paths(spec)["/google/v1beta/models/{model}:generateContent"]["post"]["requestBody"]["required"]
+            del self.contract_paths(spec)["/google/v1beta/models/{model}:generateContent"]["post"]["requestBody"]["content"][
                 "application/json"
             ]["schema"]
             output.write_text(json.dumps(spec, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -3364,7 +3441,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
             spec = CloudRouterGatewayOpenApiGenerator(root=Path(tmp)).generate()
 
             operation_ids: list[str] = []
-            for path, path_item in spec["paths"].items():
+            for path, path_item in self.contract_paths(spec).items():
                 path_parameters = {
                     match.lstrip("*")
                     for match in re.findall(r"\{([^}]+)\}", path)
@@ -3446,7 +3523,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             spec = CloudRouterGatewayOpenApiGenerator(root=Path(tmp)).generate()
 
-            for path, path_item in spec["paths"].items():
+            for path, path_item in self.contract_paths(spec).items():
                 for method, operation in path_item.items():
                     if method.startswith("x-"):
                         continue
@@ -3659,7 +3736,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
             }
 
             for (path, method), (request_schema, response_schema) in expected_refs.items():
-                operation = spec["paths"][path][method]
+                operation = self.contract_paths(spec)[path][method]
                 request_ref = operation["requestBody"]["content"]["application/json"]["schema"]["$ref"]
                 response_ref = operation["responses"]["200"]["content"]["application/json"]["schema"]["$ref"]
                 self.assertEqual(
@@ -3799,7 +3876,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
         )
         provider_prefixes = self._provider_prefixes()
 
-        for path, path_item in public_spec["paths"].items():
+        for path, path_item in self.contract_paths(public_spec).items():
             self.assertNotIn("/v1/v1", path)
             provider = path.split("/", 2)[1] if path.startswith("/") and len(path.split("/")) > 1 else ""
             for method, operation in path_item.items():
@@ -3858,8 +3935,8 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             spec = CloudRouterGatewayOpenApiGenerator(root=Path(tmp)).generate()
         return (
-            spec["paths"]["/v1/tools/search"]["post"],
-            spec["paths"]["/v1/tools/fetch"]["post"],
+            self.contract_paths(spec)["/v1/tools/search"]["post"],
+            self.contract_paths(spec)["/v1/tools/fetch"]["post"],
         )
 
     def test_deepseek_web_tools_publish_only_their_own_error_sets(self) -> None:
@@ -3972,22 +4049,22 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
         }
         for namespace, header_name in required_headers.items():
             seen = 0
-            for path, path_item in spec["paths"].items():
-                if not path.startswith(f"/{namespace}/"):
-                    continue
-                if namespace == "stability_ai" and path.endswith("/text-to-audio"):
-                    # The audio door publishes audio bytes, not the JSON form,
-                    # so it must not require the JSON Accept header.
-                    audio = path_item["post"]
-                    declared = {
-                        parameter["name"]
-                        for parameter in audio.get("parameters", [])
-                        if parameter.get("in") == "header"
-                    }
-                    self.assertNotIn("Accept", declared)
-                    continue
+            for path, path_item in self.contract_paths(spec).items():
                 for method, operation in path_item.items():
                     if not isinstance(operation, dict) or not operation.get("operationId"):
+                        continue
+                    legacy_path = operation.get("x-sdkwork-legacy-contract-path", path)
+                    if not legacy_path.startswith(f"/{namespace}/"):
+                        continue
+                    if namespace == "stability_ai" and legacy_path.endswith("/text-to-audio"):
+                        # The audio door publishes audio bytes, not the JSON form,
+                        # so it must not require the JSON Accept header.
+                        declared = {
+                            parameter["name"]
+                            for parameter in operation.get("parameters", [])
+                            if parameter.get("in") == "header"
+                        }
+                        self.assertNotIn("Accept", declared)
                         continue
                     declared = {
                         parameter["name"]: parameter
@@ -4008,7 +4085,7 @@ class CloudRouterGatewayOpenApiGeneratorTest(unittest.TestCase):
 
         # xAI's deferred image poll answers 202 while the image is still being
         # generated, then 200 with data. Both statuses are part of the wire.
-        poll = spec["paths"]["/xai/v1/images/{request_id}"]["get"]
+        poll = self.contract_paths(spec)["/xai/v1/images/{request_id}"]["get"]
         self.assertIn("202", poll["responses"])
         self.assertIn("200", poll["responses"])
 

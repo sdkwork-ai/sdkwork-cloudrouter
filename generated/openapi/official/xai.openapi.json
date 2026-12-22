@@ -18,6 +18,321 @@
     }
   ],
   "paths": {
+    "/v1/images/{request_id}": {
+      "get": {
+        "description": "Polls a deferred Grok Imagine image generation: the upstream answers 202 while pending, 200 with data when done, and a body error when failed.",
+        "operationId": "xaiRetrieveImageGeneration",
+        "parameters": [
+          {
+            "description": "Deferred image request identifier returned by a deferred: true generation.",
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/XaiDeferredImageResponse"
+                }
+              }
+            },
+            "description": "Successful response from Cloud Router or the selected upstream provider."
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/XaiDeferredImageResponse"
+                }
+              }
+            },
+            "description": "Accepted: the deferred image is still being generated; poll again."
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authentication failed."
+          },
+          "402": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the request because the caller has insufficient balance."
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Gateway rejected the caller or the provider denied the request."
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource or route target not found."
+          },
+          "408": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request or upstream response timed out."
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request conflicted with a prior operation or provider state."
+          },
+          "413": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The request body exceeds a configured size limit."
+          },
+          "422": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The gateway or provider could not process the request content."
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The caller or provider exceeded a rate limit."
+          },
+          "501": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Route is declared but no upstream provider account is configured."
+          },
+          "502": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Upstream provider relay failed."
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "No callable upstream route is currently available."
+          },
+          "504": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "The upstream provider did not respond before its deadline."
+          },
+          "default": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "description": "Unmodified upstream error body for non-JSON response media types.",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unlisted upstream provider error status and response body."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "xAI Grok Imagine retrieve deferred image",
+        "tags": [
+          "Images/xai"
+        ],
+        "x-sdkwork-external-protocol-id": "xai-v1",
+        "x-sdkwork-legacy-contract-path": "/xai/v1/images/{request_id}",
+        "x-sdkwork-official-path": "/v1/images/{request_id}",
+        "x-sdkwork-vendor-namespace": "xai",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "gateway-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external"
+      }
+    },
     "/v1/images/edits": {
       "post": {
         "description": "Edits one or more input images from a prompt through the xAI Grok Imagine image API using the configured xAI provider account.",
@@ -311,6 +626,9 @@
           "Images/xai"
         ],
         "x-sdkwork-external-protocol-id": "xai-v1",
+        "x-sdkwork-official-path-candidate": "/v1/images/edits",
+        "x-sdkwork-official-path-collision": true,
+        "x-sdkwork-vendor-namespace": "xai",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -616,6 +934,9 @@
           "Images/xai"
         ],
         "x-sdkwork-external-protocol-id": "xai-v1",
+        "x-sdkwork-official-path-candidate": "/v1/images/generations",
+        "x-sdkwork-official-path-collision": true,
+        "x-sdkwork-vendor-namespace": "xai",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -626,320 +947,6 @@
         "x-sdkwork-wire-protocol": "external",
         "x-sdkwork-legacy-contract-path": "/xai/v1/images/generations",
         "x-sdkwork-official-path": "/v1/images/generations"
-      }
-    },
-    "/v1/images/{request_id}": {
-      "get": {
-        "description": "Polls a deferred Grok Imagine image generation: the upstream answers 202 while pending, 200 with data when done, and a body error when failed.",
-        "operationId": "xaiRetrieveImageGeneration",
-        "parameters": [
-          {
-            "description": "Deferred image request identifier returned by a deferred: true generation.",
-            "in": "path",
-            "name": "request_id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/XaiDeferredImageResponse"
-                }
-              }
-            },
-            "description": "Successful response from Cloud Router or the selected upstream provider."
-          },
-          "202": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/XaiDeferredImageResponse"
-                }
-              }
-            },
-            "description": "Accepted: the deferred image is still being generated; poll again."
-          },
-          "400": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
-                }
-              }
-            },
-            "description": "Invalid request."
-          },
-          "401": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
-                }
-              }
-            },
-            "description": "Authentication failed."
-          },
-          "402": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
-                }
-              }
-            },
-            "description": "Gateway rejected the request because the caller has insufficient balance."
-          },
-          "403": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
-                }
-              }
-            },
-            "description": "Gateway rejected the caller or the provider denied the request."
-          },
-          "404": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
-                }
-              }
-            },
-            "description": "Resource or route target not found."
-          },
-          "408": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
-                }
-              }
-            },
-            "description": "The request or upstream response timed out."
-          },
-          "409": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
-                }
-              }
-            },
-            "description": "The request conflicted with a prior operation or provider state."
-          },
-          "413": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
-                }
-              }
-            },
-            "description": "The request body exceeds a configured size limit."
-          },
-          "422": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
-                }
-              }
-            },
-            "description": "The gateway or provider could not process the request content."
-          },
-          "429": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
-                }
-              }
-            },
-            "description": "The caller or provider exceeded a rate limit."
-          },
-          "501": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
-                }
-              }
-            },
-            "description": "Route is declared but no upstream provider account is configured."
-          },
-          "502": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
-                }
-              }
-            },
-            "description": "Upstream provider relay failed."
-          },
-          "503": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
-                }
-              }
-            },
-            "description": "No callable upstream route is currently available."
-          },
-          "504": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
-                }
-              }
-            },
-            "description": "The upstream provider did not respond before its deadline."
-          },
-          "default": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "description": "Unmodified upstream error body for non-JSON response media types.",
-                  "format": "binary",
-                  "type": "string"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExternalProviderErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unlisted upstream provider error status and response body."
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "xAI Grok Imagine retrieve deferred image",
-        "tags": [
-          "Images/xai"
-        ],
-        "x-sdkwork-external-protocol-id": "xai-v1",
-        "x-sdkwork-owner": "sdkwork-cloudrouter",
-        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
-        "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
-        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
-        "x-sdkwork-auth-mode": "api-key-or-dual-token",
-        "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/xai/v1/images/{request_id}",
-        "x-sdkwork-official-path": "/v1/images/{request_id}"
       }
     },
     "/v1/videos/edits": {
@@ -1235,6 +1242,9 @@
           "Videos/xai"
         ],
         "x-sdkwork-external-protocol-id": "xai-v1",
+        "x-sdkwork-official-path-candidate": "/v1/videos/edits",
+        "x-sdkwork-official-path-collision": true,
+        "x-sdkwork-vendor-namespace": "xai",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -1540,6 +1550,9 @@
           "Videos/xai"
         ],
         "x-sdkwork-external-protocol-id": "xai-v1",
+        "x-sdkwork-official-path-candidate": "/v1/videos/extensions",
+        "x-sdkwork-official-path-collision": true,
+        "x-sdkwork-vendor-namespace": "xai",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -1845,6 +1858,9 @@
           "Videos/xai"
         ],
         "x-sdkwork-external-protocol-id": "xai-v1",
+        "x-sdkwork-official-path-candidate": "/v1/videos/generations",
+        "x-sdkwork-official-path-collision": true,
+        "x-sdkwork-vendor-namespace": "xai",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -2149,6 +2165,9 @@
           "Videos/xai"
         ],
         "x-sdkwork-external-protocol-id": "xai-v1",
+        "x-sdkwork-official-path-candidate": "/v1/videos/{request_id}",
+        "x-sdkwork-official-path-collision": true,
+        "x-sdkwork-vendor-namespace": "xai",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -10206,9 +10225,9 @@
   "x-sdkwork-official-vendor": "xai",
   "x-sdkwork-contract-source": "apis/open-api/cloudrouter/cloudrouter-open-api.openapi.json",
   "x-sdkwork-legacy-contract-paths": {
+    "/v1/images/{request_id}": "/xai/v1/images/{request_id}",
     "/v1/images/edits": "/xai/v1/images/edits",
     "/v1/images/generations": "/xai/v1/images/generations",
-    "/v1/images/{request_id}": "/xai/v1/images/{request_id}",
     "/v1/videos/edits": "/xai/v1/videos/edits",
     "/v1/videos/extensions": "/xai/v1/videos/extensions",
     "/v1/videos/generations": "/xai/v1/videos/generations",

@@ -14,8 +14,8 @@ func NewImagesZhipuApi(client *sdkhttp.Client) *ImagesZhipuApi {
 }
 
 // Zhipu CogView image generation
-func (a *ImagesZhipuApi) CreateApiPaasV4ImagesGeneration(body sdktypes.ZhipuImageGenerationRequest) (sdktypes.ZhipuImageGenerationResponse, error) {
-    raw, err := a.client.Post("/zhipu/api/paas/v4/images/generations", body, nil, nil, "application/json")
+func (a *ImagesZhipuApi) CreateGeneration(body sdktypes.ZhipuImageGenerationRequest) (sdktypes.ZhipuImageGenerationResponse, error) {
+    raw, err := a.client.Post("/api/paas/v4/images/generations", body, nil, nil, "application/json")
     if err != nil {
         var zero sdktypes.ZhipuImageGenerationResponse
         return zero, err

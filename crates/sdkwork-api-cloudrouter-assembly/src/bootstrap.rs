@@ -1722,6 +1722,7 @@ mod tests {
             "/upload/v1beta",
             "/ent/v2",
             "/dream-machine/v1",
+            "/motion-control",
             "/openapi/v2",
             "/v2beta",
             "/api/v3",

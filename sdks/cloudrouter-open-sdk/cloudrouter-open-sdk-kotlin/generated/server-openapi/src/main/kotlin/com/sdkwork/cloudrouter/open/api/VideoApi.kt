@@ -26,6 +26,12 @@ class VideoApi(private val client: HttpClient) {
         return client.convertValue(raw, object : TypeReference<OpenAiVideo>() {})
     }
 
+    /** Kling create avatar video */
+    suspend fun createAvatarImage2video(body: KlingAvatarCreateRequest): KlingVideoGenerationTask? {
+        val raw = client.post(ApiPaths.aiPath("/videos/avatar/image2video"), body, null, null, "application/json")
+        return client.convertValue(raw, object : TypeReference<KlingVideoGenerationTask>() {})
+    }
+
     /** Create video character */
     suspend fun createCharacter(body: OpenAiVideoCharacterCreateRequest): OpenAiVideoCharacter? {
         val raw = client.post(ApiPaths.aiPath("/videos/characters"), body, null, null, "application/json")
@@ -48,6 +54,30 @@ class VideoApi(private val client: HttpClient) {
     suspend fun createExtension(body: OpenAiVideoExtendRequest): OpenAiVideo? {
         val raw = client.post(ApiPaths.aiPath("/videos/extensions"), body, null, null, "application/json")
         return client.convertValue(raw, object : TypeReference<OpenAiVideo>() {})
+    }
+
+    /** Kling image to video */
+    suspend fun createImage2video(body: KlingImageToVideoRequest): KlingVideoGenerationTask? {
+        val raw = client.post(ApiPaths.aiPath("/videos/image2video"), body, null, null, "application/json")
+        return client.convertValue(raw, object : TypeReference<KlingVideoGenerationTask>() {})
+    }
+
+    /** Kling retrieve image-to-video generation */
+    suspend fun listImage2video(taskId: String): KlingVideoGenerationTask? {
+        val raw = client.get(ApiPaths.aiPath("/videos/image2video/${serializePathParameter(taskId, PathParameterSpec("task_id", "simple", false))}"))
+        return client.convertValue(raw, object : TypeReference<KlingVideoGenerationTask>() {})
+    }
+
+    /** Kling video generation */
+    suspend fun createText2video(body: KlingVideoGenerationRequest): KlingVideoGenerationTask? {
+        val raw = client.post(ApiPaths.aiPath("/videos/text2video"), body, null, null, "application/json")
+        return client.convertValue(raw, object : TypeReference<KlingVideoGenerationTask>() {})
+    }
+
+    /** Kling retrieve video generation */
+    suspend fun listText2video(taskId: String): KlingVideoGenerationTask? {
+        val raw = client.get(ApiPaths.aiPath("/videos/text2video/${serializePathParameter(taskId, PathParameterSpec("task_id", "simple", false))}"))
+        return client.convertValue(raw, object : TypeReference<KlingVideoGenerationTask>() {})
     }
 
     /** Delete video */

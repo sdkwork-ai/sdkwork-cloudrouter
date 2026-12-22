@@ -311,6 +311,9 @@
           "Videos/vidu"
         ],
         "x-sdkwork-external-protocol-id": "vidu-v1",
+        "x-sdkwork-legacy-contract-path": "/vidu/ent/v2/img2video",
+        "x-sdkwork-official-path": "/ent/v2/img2video",
+        "x-sdkwork-vendor-namespace": "vidu",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -318,9 +321,7 @@
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/vidu/ent/v2/img2video",
-        "x-sdkwork-official-path": "/ent/v2/img2video"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/ent/v2/reference2image": {
@@ -616,6 +617,9 @@
           "Images/vidu"
         ],
         "x-sdkwork-external-protocol-id": "vidu-v1",
+        "x-sdkwork-legacy-contract-path": "/vidu/ent/v2/reference2image",
+        "x-sdkwork-official-path": "/ent/v2/reference2image",
+        "x-sdkwork-vendor-namespace": "vidu",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -623,9 +627,7 @@
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/vidu/ent/v2/reference2image",
-        "x-sdkwork-official-path": "/ent/v2/reference2image"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/ent/v2/reference2video": {
@@ -921,6 +923,9 @@
           "Videos/vidu"
         ],
         "x-sdkwork-external-protocol-id": "vidu-v1",
+        "x-sdkwork-legacy-contract-path": "/vidu/ent/v2/reference2video",
+        "x-sdkwork-official-path": "/ent/v2/reference2video",
+        "x-sdkwork-vendor-namespace": "vidu",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -928,9 +933,7 @@
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/vidu/ent/v2/reference2video",
-        "x-sdkwork-official-path": "/ent/v2/reference2video"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/ent/v2/start-end2video": {
@@ -1226,6 +1229,9 @@
           "Videos/vidu"
         ],
         "x-sdkwork-external-protocol-id": "vidu-v1",
+        "x-sdkwork-legacy-contract-path": "/vidu/ent/v2/start-end2video",
+        "x-sdkwork-official-path": "/ent/v2/start-end2video",
+        "x-sdkwork-vendor-namespace": "vidu",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -1233,9 +1239,7 @@
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/vidu/ent/v2/start-end2video",
-        "x-sdkwork-official-path": "/ent/v2/start-end2video"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/ent/v2/tasks/{task_id}/creations": {
@@ -1530,6 +1534,9 @@
           "Videos/vidu"
         ],
         "x-sdkwork-external-protocol-id": "vidu-v1",
+        "x-sdkwork-legacy-contract-path": "/vidu/ent/v2/tasks/{task_id}/creations",
+        "x-sdkwork-official-path": "/ent/v2/tasks/{task_id}/creations",
+        "x-sdkwork-vendor-namespace": "vidu",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -1537,9 +1544,7 @@
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/vidu/ent/v2/tasks/{task_id}/creations",
-        "x-sdkwork-official-path": "/ent/v2/tasks/{task_id}/creations"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/ent/v2/template": {
@@ -1835,6 +1840,9 @@
           "Videos/vidu"
         ],
         "x-sdkwork-external-protocol-id": "vidu-v1",
+        "x-sdkwork-legacy-contract-path": "/vidu/ent/v2/template",
+        "x-sdkwork-official-path": "/ent/v2/template",
+        "x-sdkwork-vendor-namespace": "vidu",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -1842,9 +1850,7 @@
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/vidu/ent/v2/template",
-        "x-sdkwork-official-path": "/ent/v2/template"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/ent/v2/text2audio": {
@@ -2140,6 +2146,9 @@
           "Audio/vidu"
         ],
         "x-sdkwork-external-protocol-id": "vidu-v1",
+        "x-sdkwork-legacy-contract-path": "/vidu/ent/v2/text2audio",
+        "x-sdkwork-official-path": "/ent/v2/text2audio",
+        "x-sdkwork-vendor-namespace": "vidu",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -2147,9 +2156,7 @@
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/vidu/ent/v2/text2audio",
-        "x-sdkwork-official-path": "/ent/v2/text2audio"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/ent/v2/text2video": {
@@ -2445,6 +2452,9 @@
           "Videos/vidu"
         ],
         "x-sdkwork-external-protocol-id": "vidu-v1",
+        "x-sdkwork-legacy-contract-path": "/vidu/ent/v2/text2video",
+        "x-sdkwork-official-path": "/ent/v2/text2video",
+        "x-sdkwork-vendor-namespace": "vidu",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -2452,9 +2462,7 @@
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/vidu/ent/v2/text2video",
-        "x-sdkwork-official-path": "/ent/v2/text2video"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/ent/v2/timing2audio": {
@@ -2750,6 +2758,9 @@
           "Audio/vidu"
         ],
         "x-sdkwork-external-protocol-id": "vidu-v1",
+        "x-sdkwork-legacy-contract-path": "/vidu/ent/v2/timing2audio",
+        "x-sdkwork-official-path": "/ent/v2/timing2audio",
+        "x-sdkwork-vendor-namespace": "vidu",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -2757,9 +2768,7 @@
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/vidu/ent/v2/timing2audio",
-        "x-sdkwork-official-path": "/ent/v2/timing2audio"
+        "x-sdkwork-wire-protocol": "external"
       }
     }
   },

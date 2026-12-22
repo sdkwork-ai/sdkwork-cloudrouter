@@ -12,6 +12,16 @@ public class AudioApi {
         return try await client.post(ApiPaths.aiPath("/audio/speech"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: String.self)
     }
 
+    /// Kling text to audio
+    public func createTextToAudio(body: KlingSoundGenerationRequest) async throws -> KlingAudioTask? {
+        return try await client.post(ApiPaths.aiPath("/audio/text-to-audio"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: KlingAudioTask.self)
+    }
+
+    /// Kling retrieve text to audio task
+    public func listTextToAudio(taskId: String) async throws -> KlingAudioTask? {
+        return try await client.get(ApiPaths.aiPath("/audio/text-to-audio/\(serializePathParameter(taskId, PathParameterSpec(name: "task_id", style: "simple", explode: false)))"), responseType: KlingAudioTask.self)
+    }
+
     /// Create transcription
     public func createTranscription(body: OpenAiAudioTranscriptionRequest) async throws -> OpenAiAudioTranscription? {
         return try await client.post(ApiPaths.aiPath("/audio/transcriptions"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: OpenAiAudioTranscription.self)
@@ -20,6 +30,11 @@ public class AudioApi {
     /// Create translation
     public func createTranslation(body: OpenAiAudioTranslationRequest) async throws -> OpenAiAudioTranslation? {
         return try await client.post(ApiPaths.aiPath("/audio/translations"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: OpenAiAudioTranslation.self)
+    }
+
+    /// Kling video to audio
+    public func createVideoToAudio(body: KlingVideoToAudioRequest) async throws -> KlingAudioTask? {
+        return try await client.post(ApiPaths.aiPath("/audio/video-to-audio"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: KlingAudioTask.self)
     }
 
     /// List voice consents

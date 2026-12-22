@@ -311,6 +311,9 @@
           "Videos/luma_ai"
         ],
         "x-sdkwork-external-protocol-id": "luma-dream-machine-v1",
+        "x-sdkwork-legacy-contract-path": "/luma_ai/dream-machine/v1/generations",
+        "x-sdkwork-official-path": "/dream-machine/v1/generations/video",
+        "x-sdkwork-vendor-namespace": "luma_ai",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -318,9 +321,7 @@
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/luma_ai/dream-machine/v1/generations",
-        "x-sdkwork-official-path": "/dream-machine/v1/generations/video"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/dream-machine/v1/generations/{generation_id}": {
@@ -615,6 +616,9 @@
           "Videos/luma_ai"
         ],
         "x-sdkwork-external-protocol-id": "luma-dream-machine-v1",
+        "x-sdkwork-legacy-contract-path": "/luma_ai/dream-machine/v1/generations/{generation_id}",
+        "x-sdkwork-official-path": "/dream-machine/v1/generations/{generation_id}",
+        "x-sdkwork-vendor-namespace": "luma_ai",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -622,9 +626,7 @@
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/luma_ai/dream-machine/v1/generations/{generation_id}",
-        "x-sdkwork-official-path": "/dream-machine/v1/generations/{generation_id}"
+        "x-sdkwork-wire-protocol": "external"
       }
     }
   },

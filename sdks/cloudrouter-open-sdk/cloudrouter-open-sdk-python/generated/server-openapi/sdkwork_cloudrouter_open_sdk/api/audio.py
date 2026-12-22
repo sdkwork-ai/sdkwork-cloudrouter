@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import DeleteResult, OpenAiAudioTranscription, OpenAiAudioTranscriptionRequest, OpenAiAudioTranslation, OpenAiAudioTranslationRequest, OpenAiSpeechCreateRequest, OpenAiVoice, OpenAiVoiceConsent, OpenAiVoiceConsentCreateRequest, OpenAiVoiceConsentList, OpenAiVoiceCreateRequest, OpenAiVoiceList
+from ..models import DeleteResult, KlingAudioTask, KlingSoundGenerationRequest, KlingVideoToAudioRequest, OpenAiAudioTranscription, OpenAiAudioTranscriptionRequest, OpenAiAudioTranslation, OpenAiAudioTranslationRequest, OpenAiSpeechCreateRequest, OpenAiVoice, OpenAiVoiceConsent, OpenAiVoiceConsentCreateRequest, OpenAiVoiceConsentList, OpenAiVoiceCreateRequest, OpenAiVoiceList
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -195,6 +195,14 @@ class AudioApi:
         """Create speech"""
         return self._client.request_bytes('POST', f"/v1/audio/speech", json=body)
 
+    def create_text_to_audio(self, body: KlingSoundGenerationRequest) -> KlingAudioTask:
+        """Kling text to audio"""
+        return self._client.post(f"/v1/audio/text-to-audio", json=body)
+
+    def list_text_to_audio(self, task_id: str) -> KlingAudioTask:
+        """Kling retrieve text to audio task"""
+        return self._client.get(f"/v1/audio/text-to-audio/{serialize_path_parameter(task_id, {'name': 'task_id', 'style': 'simple', 'explode': False})}")
+
     def create_transcription(self, body: OpenAiAudioTranscriptionRequest) -> OpenAiAudioTranscription:
         """Create transcription"""
         return self._client.post(f"/v1/audio/transcriptions", json=body)
@@ -202,6 +210,10 @@ class AudioApi:
     def create_translation(self, body: OpenAiAudioTranslationRequest) -> OpenAiAudioTranslation:
         """Create translation"""
         return self._client.post(f"/v1/audio/translations", json=body)
+
+    def create_video_to_audio(self, body: KlingVideoToAudioRequest) -> KlingAudioTask:
+        """Kling video to audio"""
+        return self._client.post(f"/v1/audio/video-to-audio", json=body)
 
     def list_voice_consents(self, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> OpenAiVoiceConsentList:
         """List voice consents"""

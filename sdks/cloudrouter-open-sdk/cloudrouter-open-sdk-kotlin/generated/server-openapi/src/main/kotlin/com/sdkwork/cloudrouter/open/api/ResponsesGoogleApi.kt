@@ -9,25 +9,31 @@ import com.sdkwork.cloudrouter.open.http.HttpClient
 class ResponsesGoogleApi(private val client: HttpClient) {
 
     /** Google Gemini list cached contents */
-    suspend fun listV1betaCachedContents(pageSize: Int? = null, pageToken: String? = null): GoogleCachedContentListResponse? {
+    suspend fun listCachedContent(pageSize: Int? = null, pageToken: String? = null): GoogleCachedContentListResponse? {
         val query = buildQueryString(listOf(
             QueryParameterSpec("pageSize", pageSize, "form", true, false, null),
             QueryParameterSpec("pageToken", pageToken, "form", true, false, null)
         ))
-        val raw = client.get(ApiPaths.appendQueryString("/google/v1beta/cachedContents", query))
+        val raw = client.get(ApiPaths.appendQueryString("/v1beta/cachedContents", query))
         return client.convertValue(raw, object : TypeReference<GoogleCachedContentListResponse>() {})
     }
 
     /** Google Gemini create cached content */
-    suspend fun createV1betaCachedContent(body: GoogleCachedContentCreateRequest): GoogleCachedContent? {
-        val raw = client.post("/google/v1beta/cachedContents", body, null, null, "application/json")
+    suspend fun createCachedContent(body: GoogleCachedContentCreateRequest): GoogleCachedContent? {
+        val raw = client.post("/v1beta/cachedContents", body, null, null, "application/json")
         return client.convertValue(raw, object : TypeReference<GoogleCachedContent>() {})
     }
 
     /** Google Gemini cached content */
-    suspend fun deleteV1betaCachedContents(cachedContentId: String): GoogleEmptyResponse? {
-        val raw = client.delete("/google/v1beta/cachedContents/${serializePathParameter(cachedContentId, PathParameterSpec("cached_content_id", "simple", false))}")
+    suspend fun deleteCachedContent(cachedContentId: String): GoogleEmptyResponse? {
+        val raw = client.delete("/v1beta/cachedContents/${serializePathParameter(cachedContentId, PathParameterSpec("cached_content_id", "simple", false))}")
         return client.convertValue(raw, object : TypeReference<GoogleEmptyResponse>() {})
+    }
+
+    /** Google Gemini retrieve cached content */
+    suspend fun retrieveCachedContent(cachedContentId: String): GoogleCachedContent? {
+        val raw = client.get("/v1beta/cachedContents/${serializePathParameter(cachedContentId, PathParameterSpec("cached_content_id", "simple", false))}")
+        return client.convertValue(raw, object : TypeReference<GoogleCachedContent>() {})
     }
 
     private data class PathParameterSpec(val name: String, val style: String, val explode: Boolean)

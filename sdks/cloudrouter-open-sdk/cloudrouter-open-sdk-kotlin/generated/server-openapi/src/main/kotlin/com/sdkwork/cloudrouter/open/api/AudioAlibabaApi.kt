@@ -9,8 +9,8 @@ import com.sdkwork.cloudrouter.open.http.HttpClient
 class AudioAlibabaApi(private val client: HttpClient) {
 
     /** Alibaba Qwen TTS speech synthesis */
-    suspend fun createApiV1ServicesAudioTtsSpeechSynthesizer(body: AlibabaSpeechRequest): AlibabaSpeechResponse? {
-        val raw = client.post("/alibaba/api/v1/services/audio/tts/SpeechSynthesizer", body, null, null, "application/json")
+    suspend fun createGeneration(body: AlibabaSpeechRequest): AlibabaSpeechResponse? {
+        val raw = client.post("/api/v1/services/aigc/multimodal-generation/generation", body, null, null, "application/json")
         return client.convertValue(raw, object : TypeReference<AlibabaSpeechResponse>() {})
     }
 

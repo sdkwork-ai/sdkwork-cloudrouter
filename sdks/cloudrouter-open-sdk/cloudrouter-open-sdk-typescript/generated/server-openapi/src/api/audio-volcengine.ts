@@ -3,7 +3,7 @@ import type { ApiRequestOptions, HttpClient } from '../http/client';
 import type { OpenAiSpeechCreateRequest } from '../types';
 
 
-export class AudioVolcengineApiV3AudioSpeechApi {
+export class AudioVolcengineV3AudioSpeechApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -13,42 +13,33 @@ export class AudioVolcengineApiV3AudioSpeechApi {
 
 /** Volcengine create speech */
   async create(body: OpenAiSpeechCreateRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(`/volcengine/api/v3/audio/speech`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+    return this.client.request<Blob>(`/api/v3/audio/speech`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
   }
 }
 
-export class AudioVolcengineApiV3AudioApi {
-  public readonly speech: AudioVolcengineApiV3AudioSpeechApi;
+export class AudioVolcengineV3AudioApi {
+  public readonly speech: AudioVolcengineV3AudioSpeechApi;
 
   constructor(client: HttpClient) {
-    this.speech = new AudioVolcengineApiV3AudioSpeechApi(client);
-  }
-
-}
-
-export class AudioVolcengineApiV3Api {
-  public readonly audio: AudioVolcengineApiV3AudioApi;
-
-  constructor(client: HttpClient) {
-    this.audio = new AudioVolcengineApiV3AudioApi(client);
+    this.speech = new AudioVolcengineV3AudioSpeechApi(client);
   }
 
 }
 
-export class AudioVolcengineApiApi {
-  public readonly v3: AudioVolcengineApiV3Api;
+export class AudioVolcengineV3Api {
+  public readonly audio: AudioVolcengineV3AudioApi;
 
   constructor(client: HttpClient) {
-    this.v3 = new AudioVolcengineApiV3Api(client);
+    this.audio = new AudioVolcengineV3AudioApi(client);
   }
 
 }
 
 export class AudioVolcengineApi {
-  public readonly api: AudioVolcengineApiApi;
+  public readonly v3: AudioVolcengineV3Api;
 
   constructor(client: HttpClient) {
-    this.api = new AudioVolcengineApiApi(client);
+    this.v3 = new AudioVolcengineV3Api(client);
   }
 
 }

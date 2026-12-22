@@ -18,7 +18,7 @@ namespace Sdkwork.CloudRouter.Open.Api
         /// <summary>
         /// Alibaba Wanx image generation
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.AlibabaImageGenerationResponse?> CreateApiV1ServicesAigcText2imageImageSynthesiAsync(Sdkwork.CloudRouter.Open.Models.AlibabaImageGenerationRequest body, string xDashScopeAsync)
+        public async Task<Sdkwork.CloudRouter.Open.Models.AlibabaImageGenerationResponse?> CreateImageSynthesiAsync(Sdkwork.CloudRouter.Open.Models.AlibabaImageGenerationRequest body, string xDashScopeAsync)
         {
             var requestHeaders = BuildRequestHeaders(
                 new Dictionary<string, HeaderParameterSpec>
@@ -27,7 +27,7 @@ namespace Sdkwork.CloudRouter.Open.Api
                 },
                 new Dictionary<string, HeaderParameterSpec>()
             );
-            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.AlibabaImageGenerationResponse>("/alibaba/api/v1/services/aigc/text2image/image-synthesis", body, null, requestHeaders, "application/json");
+            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.AlibabaImageGenerationResponse>("/api/v1/services/aigc/text2image/image-synthesis", body, null, requestHeaders, "application/json");
         }
 
 

@@ -1049,10 +1049,22 @@ if (openApiContractSource.length > 0 && parsedArmsByCopy.has("authority")) {
     const routable = [];
     const seen = new Set();
     for (const [path, operations] of Object.entries(openApiContract.paths ?? {})) {
-      const namespace = path.split("/").filter(Boolean)[0];
-      if (!prefixes.includes(namespace)) continue;
-      const standardPath = `/${path.split("/").filter(Boolean).slice(1).join("/")}`;
-      for (const method of Object.keys(operations)) {
+      for (const [method, descriptor] of Object.entries(operations ?? {})) {
+        if (
+          !["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"].includes(
+            method.toUpperCase(),
+          )
+        )
+          continue;
+        if (!descriptor || typeof descriptor !== "object") continue;
+        const namespace = descriptor["x-sdkwork-vendor-namespace"];
+        if (!namespace) continue;
+        const legacyPath = descriptor["x-sdkwork-legacy-contract-path"] ?? path;
+        const prefix = `/${namespace}/`;
+        const standardPath =
+          descriptor["x-sdkwork-official-path"] ??
+          descriptor["x-sdkwork-official-path-candidate"] ??
+          (legacyPath.startsWith(prefix) ? `/${legacyPath.slice(prefix.length)}` : legacyPath);
         const operation = `${method.toUpperCase()} ${path}`;
         seen.add(operation);
         const apiCode = resolveApiCode(arms, namespace, standardPath);
@@ -1212,6 +1224,20 @@ if (gatewayContractSource.length > 0) {
       );
     } else {
       const namespaces = namespacesOutsidePrefix(gatewayContract, apiPrefix);
+      const vendorNamespaces = [
+        ...new Set(
+          Object.values(gatewayContract.paths ?? {}).flatMap((operations) =>
+            Object.values(operations ?? {})
+              .filter(
+                (operation) =>
+                  operation &&
+                  typeof operation === "object" &&
+                  typeof operation["x-sdkwork-vendor-namespace"] === "string",
+              )
+              .map((operation) => operation["x-sdkwork-vendor-namespace"]),
+          ),
+        ),
+      ].sort();
       const declaredSet = new Set(declared);
       const undeclared = namespaces.filter((entry) => !declaredSet.has(entry));
       const phantom = [...declaredSet].filter(
@@ -1247,7 +1273,7 @@ if (gatewayContractSource.length > 0) {
           EXTENSION_SYNC,
           stringLiterals(
             read(EXTENSION_SYNC),
-            /function inferExternalProtocolId\(routePath\)\s*\{[\s\S]*?\n\}/,
+            /function inferExternalProtocolId\(routePath(?:,\s*operation)?\)\s*\{[\s\S]*?\n\}/,
           )?.map((literal) => literal.replace(/^\/|\/$/g, "")),
         ],
         [
@@ -1255,7 +1281,7 @@ if (gatewayContractSource.length > 0) {
           EXTENSION_SYNC,
           stringLiterals(
             read(EXTENSION_SYNC),
-            /function isExternalWireProtocolRoute\(routePath\)\s*\{[\s\S]*?\n\}/,
+            /function isExternalWireProtocolRoute\(routePath(?:,\s*operation)?\)\s*\{[\s\S]*?\n\}/,
           )?.map((literal) => literal.replace(/^\/|\/$/g, "")),
         ],
         [
@@ -1263,7 +1289,7 @@ if (gatewayContractSource.length > 0) {
           SDK_STANDARDIZER,
           stringLiterals(
             read(SDK_STANDARDIZER),
-            /def infer_external_protocol_id\(route_path: str\) -> str:[\s\S]*?return "cloudrouter-vendor-relay"/,
+            /def infer_external_protocol_id\([\s\S]*?return "cloudrouter-vendor-relay"/,
           )?.map((literal) => literal.replace(/^\/|\/$/g, "")),
         ],
       ];
@@ -1276,7 +1302,7 @@ if (gatewayContractSource.length > 0) {
           continue;
         }
         const known = new Set(literals);
-        const unknown = namespaces.filter((entry) => !known.has(entry));
+        const unknown = vendorNamespaces.filter((entry) => !known.has(entry));
         notes.push(
           `${label}: ${literals.length} namespaces, ${unknown.length} contract namespaces unknown`,
         );
@@ -1780,9 +1806,21 @@ if (openAiClassifier && openApiContractSource.length > 0) {
       );
 
     const contract = JSON.parse(openApiContractSource);
-    const openAiPaths = Object.keys(contract.paths ?? {}).filter(
-      (path) => path === "/v1" || path.startsWith("/v1/"),
-    );
+    const openAiPaths = Object.entries(contract.paths ?? {})
+      .filter(([path, item]) => {
+        if (!(path === "/v1" || path.startsWith("/v1/"))) return false;
+        // Vendor operations promoted to official `/v1/...` root paths are
+        // routed by the provider-native classifier (body model / sticky
+        // binding), not by OpenAiResourceClassifier. They are checked by the
+        // vendor-native arm checks above; do not require an OpenAI arm here.
+        return !Object.values(item ?? {}).some(
+          (operation) =>
+            operation &&
+            typeof operation === "object" &&
+            operation["x-sdkwork-vendor-namespace"],
+        );
+      })
+      .map(([path]) => path);
     const unclassified = [];
     let operationCount = 0;
     for (const path of openAiPaths) {

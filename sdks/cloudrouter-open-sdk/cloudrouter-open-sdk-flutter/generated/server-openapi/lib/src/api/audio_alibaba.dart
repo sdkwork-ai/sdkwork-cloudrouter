@@ -10,9 +10,9 @@ class AudioAlibabaApi {
   AudioAlibabaApi(this._client);
 
   /// Alibaba Qwen TTS speech synthesis
-  Future<AlibabaSpeechResponse?> createApiV1ServicesAudioTtsSpeechSynthesizer(AlibabaSpeechRequest body) async {
+  Future<AlibabaSpeechResponse?> createGeneration(AlibabaSpeechRequest body) async {
     final payload = body.toJson();
-    final response = await _client.post('/alibaba/api/v1/services/audio/tts/SpeechSynthesizer', body: payload, contentType: 'application/json');
+    final response = await _client.post('/api/v1/services/aigc/multimodal-generation/generation', body: payload, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : AlibabaSpeechResponse.fromJson(map);

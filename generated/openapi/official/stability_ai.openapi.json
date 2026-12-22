@@ -312,6 +312,9 @@
           "Audio/stability_ai"
         ],
         "x-sdkwork-external-protocol-id": "stability-ai-v2beta",
+        "x-sdkwork-legacy-contract-path": "/stability_ai/v2beta/audio/stable-audio-2/text-to-audio",
+        "x-sdkwork-official-path": "/v2beta/audio/stable-audio-2/text-to-audio",
+        "x-sdkwork-vendor-namespace": "stability_ai",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -319,9 +322,7 @@
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/stability_ai/v2beta/audio/stable-audio-2/text-to-audio",
-        "x-sdkwork-official-path": "/v2beta/audio/stable-audio-2/text-to-audio"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/v2beta/stable-image/generate/{mode}": {
@@ -640,6 +641,9 @@
           "Images/stability_ai"
         ],
         "x-sdkwork-external-protocol-id": "stability-ai-v2beta",
+        "x-sdkwork-legacy-contract-path": "/stability_ai/v2beta/stable-image/generate/{mode}",
+        "x-sdkwork-official-path": "/v2beta/stable-image/generate/{mode}",
+        "x-sdkwork-vendor-namespace": "stability_ai",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -647,9 +651,7 @@
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/stability_ai/v2beta/stable-image/generate/{mode}",
-        "x-sdkwork-official-path": "/v2beta/stable-image/generate/{mode}"
+        "x-sdkwork-wire-protocol": "external"
       }
     }
   },

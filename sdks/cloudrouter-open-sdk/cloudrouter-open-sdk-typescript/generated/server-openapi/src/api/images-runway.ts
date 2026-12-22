@@ -1,31 +1,7 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { RunwayTask, RunwayTaskAccepted, RunwayTextToImageRequest } from '../types';
+import type { RunwayTask } from '../types';
 
-
-export interface ImagesRunwayV1TextToImageCreateParams {
-  xRunwayVersion: '2024-11-06';
-}
-
-export class ImagesRunwayV1TextToImageApi {
-  private client: HttpClient;
-
-  constructor(client: HttpClient) {
-    this.client = client;
-  }
-
-
-/** Runway image generation */
-  async create(body: RunwayTextToImageRequest, params: ImagesRunwayV1TextToImageCreateParams, requestOptions?: ApiRequestOptions): Promise<RunwayTaskAccepted> {
-    const requestHeaders = buildRequestHeaders(
-      {
-        'X-Runway-Version': { value: params.xRunwayVersion, style: 'simple', explode: false },
-      },
-      {}
-    );
-    return this.client.request<RunwayTaskAccepted>(`/runway/v1/text_to_image`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
-  }
-}
 
 export interface ImagesRunwayV1TasksRetrieveParams {
   xRunwayVersion: '2024-11-06';
@@ -53,11 +29,9 @@ export class ImagesRunwayV1TasksApi {
 
 export class ImagesRunwayV1Api {
   public readonly tasks: ImagesRunwayV1TasksApi;
-  public readonly textToImage: ImagesRunwayV1TextToImageApi;
 
   constructor(client: HttpClient) {
     this.tasks = new ImagesRunwayV1TasksApi(client);
-    this.textToImage = new ImagesRunwayV1TextToImageApi(client);
   }
 
 }

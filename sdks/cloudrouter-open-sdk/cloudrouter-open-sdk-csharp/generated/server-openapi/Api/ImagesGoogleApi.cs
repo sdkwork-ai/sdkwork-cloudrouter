@@ -18,9 +18,9 @@ namespace Sdkwork.CloudRouter.Open.Api
         /// <summary>
         /// Google Gemini image generation
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.GeminiImageGenerationResponse?> CreateV1betaModelsModelGenerateImageAsync(string model, Sdkwork.CloudRouter.Open.Models.GeminiImageGenerationRequest body)
+        public async Task<Sdkwork.CloudRouter.Open.Models.GeminiImageGenerationResponse?> CreateModelPredictAsync(string model, Sdkwork.CloudRouter.Open.Models.GeminiImageGenerationRequest body)
         {
-            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.GeminiImageGenerationResponse>($"/google/v1beta/models/{SerializePathParameter(model, new PathParameterSpec("model", "simple", false))}:generateImages", body, null, null, "application/json");
+            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.GeminiImageGenerationResponse>($"/v1beta/models/{SerializePathParameter(model, new PathParameterSpec("model", "simple", false))}:predict", body, null, null, "application/json");
         }
 
         private sealed record PathParameterSpec(string Name, string Style, bool Explode);

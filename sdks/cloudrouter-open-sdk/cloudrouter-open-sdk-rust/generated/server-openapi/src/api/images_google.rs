@@ -14,8 +14,8 @@ impl ImagesGoogleApi {
     }
 
     /// Google Gemini image generation
-    pub async fn create_v1beta_models_model_generate_image(&self, model: &str, body: &GeminiImageGenerationRequest) -> Result<GeminiImageGenerationResponse, SdkworkError> {
-        let path = format!("/google/v1beta/models/{}:generateImages", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false)));
+    pub async fn create_model_predict(&self, model: &str, body: &GeminiImageGenerationRequest) -> Result<GeminiImageGenerationResponse, SdkworkError> {
+        let path = format!("/v1beta/models/{}:predict", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false)));
         self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 

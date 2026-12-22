@@ -9,14 +9,14 @@ import com.sdkwork.cloudrouter.open.http.HttpClient
 class VideosLumaAiApi(private val client: HttpClient) {
 
     /** Luma Dream Machine video generation */
-    suspend fun createGeneration(body: LumaVideoGenerationRequest): LumaVideoGenerationTask? {
-        val raw = client.post("/luma_ai/dream-machine/v1/generations", body, null, null, "application/json")
+    suspend fun createVideo(body: LumaVideoGenerationRequest): LumaVideoGenerationTask? {
+        val raw = client.post("/dream-machine/v1/generations/video", body, null, null, "application/json")
         return client.convertValue(raw, object : TypeReference<LumaVideoGenerationTask>() {})
     }
 
     /** Luma retrieve video generation */
     suspend fun retrieveGeneration(generationId: String): LumaVideoGenerationTask? {
-        val raw = client.get("/luma_ai/dream-machine/v1/generations/${serializePathParameter(generationId, PathParameterSpec("generation_id", "simple", false))}")
+        val raw = client.get("/dream-machine/v1/generations/${serializePathParameter(generationId, PathParameterSpec("generation_id", "simple", false))}")
         return client.convertValue(raw, object : TypeReference<LumaVideoGenerationTask>() {})
     }
 

@@ -3,7 +3,7 @@ import type { ApiRequestOptions, HttpClient } from '../http/client';
 import type { AlibabaVideoGenerationRequest, AlibabaVideoGenerationResponse, AlibabaVideoGenerationTask } from '../types';
 
 
-export class VideosAlibabaApiV1TasksApi {
+export class VideosAlibabaV1TasksApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -13,15 +13,15 @@ export class VideosAlibabaApiV1TasksApi {
 
 /** Alibaba Wan retrieve video generation task */
   async retrieve(taskId: string, requestOptions?: ApiRequestOptions): Promise<AlibabaVideoGenerationTask> {
-    return this.client.request<AlibabaVideoGenerationTask>(`/alibaba/api/v1/tasks/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+    return this.client.request<AlibabaVideoGenerationTask>(`/api/v1/tasks/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
   }
 }
 
-export interface VideosAlibabaApiV1ServicesAigcVideoGenerationVideoSynthesisCreateParams {
+export interface VideosAlibabaV1ServicesAigcVideoGenerationVideoSynthesisCreateParams {
   xDashScopeAsync: 'enable';
 }
 
-export class VideosAlibabaApiV1ServicesAigcVideoGenerationVideoSynthesisApi {
+export class VideosAlibabaV1ServicesAigcVideoGenerationVideoSynthesisApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -30,69 +30,60 @@ export class VideosAlibabaApiV1ServicesAigcVideoGenerationVideoSynthesisApi {
 
 
 /** Alibaba Wan and HappyWan video generation */
-  async create(body: AlibabaVideoGenerationRequest, params: VideosAlibabaApiV1ServicesAigcVideoGenerationVideoSynthesisCreateParams, requestOptions?: ApiRequestOptions): Promise<AlibabaVideoGenerationResponse> {
+  async create(body: AlibabaVideoGenerationRequest, params: VideosAlibabaV1ServicesAigcVideoGenerationVideoSynthesisCreateParams, requestOptions?: ApiRequestOptions): Promise<AlibabaVideoGenerationResponse> {
     const requestHeaders = buildRequestHeaders(
       {
         'X-DashScope-Async': { value: params.xDashScopeAsync, style: 'simple', explode: false },
       },
       {}
     );
-    return this.client.request<AlibabaVideoGenerationResponse>(`/alibaba/api/v1/services/aigc/video-generation/video-synthesis`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
+    return this.client.request<AlibabaVideoGenerationResponse>(`/api/v1/services/aigc/video-generation/video-synthesis`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
   }
 }
 
-export class VideosAlibabaApiV1ServicesAigcVideoGenerationApi {
-  public readonly videoSynthesis: VideosAlibabaApiV1ServicesAigcVideoGenerationVideoSynthesisApi;
+export class VideosAlibabaV1ServicesAigcVideoGenerationApi {
+  public readonly videoSynthesis: VideosAlibabaV1ServicesAigcVideoGenerationVideoSynthesisApi;
 
   constructor(client: HttpClient) {
-    this.videoSynthesis = new VideosAlibabaApiV1ServicesAigcVideoGenerationVideoSynthesisApi(client);
-  }
-
-}
-
-export class VideosAlibabaApiV1ServicesAigcApi {
-  public readonly videoGeneration: VideosAlibabaApiV1ServicesAigcVideoGenerationApi;
-
-  constructor(client: HttpClient) {
-    this.videoGeneration = new VideosAlibabaApiV1ServicesAigcVideoGenerationApi(client);
+    this.videoSynthesis = new VideosAlibabaV1ServicesAigcVideoGenerationVideoSynthesisApi(client);
   }
 
 }
 
-export class VideosAlibabaApiV1ServicesApi {
-  public readonly aigc: VideosAlibabaApiV1ServicesAigcApi;
+export class VideosAlibabaV1ServicesAigcApi {
+  public readonly videoGeneration: VideosAlibabaV1ServicesAigcVideoGenerationApi;
 
   constructor(client: HttpClient) {
-    this.aigc = new VideosAlibabaApiV1ServicesAigcApi(client);
+    this.videoGeneration = new VideosAlibabaV1ServicesAigcVideoGenerationApi(client);
   }
 
 }
 
-export class VideosAlibabaApiV1Api {
-  public readonly services: VideosAlibabaApiV1ServicesApi;
-  public readonly tasks: VideosAlibabaApiV1TasksApi;
+export class VideosAlibabaV1ServicesApi {
+  public readonly aigc: VideosAlibabaV1ServicesAigcApi;
 
   constructor(client: HttpClient) {
-    this.services = new VideosAlibabaApiV1ServicesApi(client);
-    this.tasks = new VideosAlibabaApiV1TasksApi(client);
+    this.aigc = new VideosAlibabaV1ServicesAigcApi(client);
   }
 
 }
 
-export class VideosAlibabaApiApi {
-  public readonly v1: VideosAlibabaApiV1Api;
+export class VideosAlibabaV1Api {
+  public readonly services: VideosAlibabaV1ServicesApi;
+  public readonly tasks: VideosAlibabaV1TasksApi;
 
   constructor(client: HttpClient) {
-    this.v1 = new VideosAlibabaApiV1Api(client);
+    this.services = new VideosAlibabaV1ServicesApi(client);
+    this.tasks = new VideosAlibabaV1TasksApi(client);
   }
 
 }
 
 export class VideosAlibabaApi {
-  public readonly api: VideosAlibabaApiApi;
+  public readonly v1: VideosAlibabaV1Api;
 
   constructor(client: HttpClient) {
-    this.api = new VideosAlibabaApiApi(client);
+    this.v1 = new VideosAlibabaV1Api(client);
   }
 
 }

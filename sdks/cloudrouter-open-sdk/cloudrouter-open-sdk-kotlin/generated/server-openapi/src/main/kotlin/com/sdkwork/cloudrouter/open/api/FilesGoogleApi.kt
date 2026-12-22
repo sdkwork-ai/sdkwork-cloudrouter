@@ -9,25 +9,31 @@ import com.sdkwork.cloudrouter.open.http.HttpClient
 class FilesGoogleApi(private val client: HttpClient) {
 
     /** Google Gemini list files */
-    suspend fun listV1betaFiles(pageSize: Int? = null, pageToken: String? = null): GoogleFileListResponse? {
+    suspend fun listFile(pageSize: Int? = null, pageToken: String? = null): GoogleFileListResponse? {
         val query = buildQueryString(listOf(
             QueryParameterSpec("pageSize", pageSize, "form", true, false, null),
             QueryParameterSpec("pageToken", pageToken, "form", true, false, null)
         ))
-        val raw = client.get(ApiPaths.appendQueryString("/google/v1beta/files", query))
+        val raw = client.get(ApiPaths.appendQueryString("/v1beta/files", query))
         return client.convertValue(raw, object : TypeReference<GoogleFileListResponse>() {})
     }
 
     /** Google Gemini upload file */
-    suspend fun createV1betaFile(body: GoogleFileUploadMultipartRequest): GoogleFile? {
-        val raw = client.post("/google/v1beta/files", body, null, null, "multipart/form-data")
+    suspend fun createFile(body: GoogleFileUploadMultipartRequest): GoogleFile? {
+        val raw = client.post("/v1beta/files", body, null, null, "multipart/form-data")
         return client.convertValue(raw, object : TypeReference<GoogleFile>() {})
     }
 
     /** Google Gemini delete file */
-    suspend fun deleteV1betaFiles(fileId: String): GoogleEmptyResponse? {
-        val raw = client.delete("/google/v1beta/files/${serializePathParameter(fileId, PathParameterSpec("file_id", "simple", false))}")
+    suspend fun deleteFile(fileId: String): GoogleEmptyResponse? {
+        val raw = client.delete("/v1beta/files/${serializePathParameter(fileId, PathParameterSpec("file_id", "simple", false))}")
         return client.convertValue(raw, object : TypeReference<GoogleEmptyResponse>() {})
+    }
+
+    /** Google Gemini retrieve file */
+    suspend fun retrieveFile(fileId: String): GoogleFile? {
+        val raw = client.get("/v1beta/files/${serializePathParameter(fileId, PathParameterSpec("file_id", "simple", false))}")
+        return client.convertValue(raw, object : TypeReference<GoogleFile>() {})
     }
 
     private data class PathParameterSpec(val name: String, val style: String, val explode: Boolean)

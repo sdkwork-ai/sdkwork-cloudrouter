@@ -15,7 +15,7 @@ public class AudioStabilityAiApi {
 
     /** Stability AI text-to-audio (music and sound effects) */
     public byte[] createTextToAudio(StabilityAudioRequest body) throws Exception {
-        return client.requestBytes("POST", "/stability_ai/v2beta/audio/stable-audio-2/text-to-audio", body, null, null, "multipart/form-data", false, false);
+        return client.requestBytes("POST", "/v2beta/audio/stable-audio-2/text-to-audio", body, null, null, "multipart/form-data", false, false);
     }
 
 

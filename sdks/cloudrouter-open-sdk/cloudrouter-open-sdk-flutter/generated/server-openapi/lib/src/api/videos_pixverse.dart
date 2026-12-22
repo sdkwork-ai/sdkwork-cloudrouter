@@ -11,14 +11,14 @@ class VideosPixverseApi {
   VideosPixverseApi(this._client);
 
   /// PixVerse retrieve video generation
-  Future<PixverseVideoGenerationTask?> listOpenapiV2VideoResult(String videoId, String aiTraceId) async {
+  Future<PixverseVideoGenerationTask?> retrieveResult(String videoId, String aiTraceId) async {
     final requestHeaders = buildRequestHeaders(
       <String, HeaderParameterSpec>{
         'Ai-trace-id': HeaderParameterSpec(aiTraceId, 'simple', false, null),
       },
       <String, HeaderParameterSpec>{},
     );
-    final response = await _client.get('/pixverse/openapi/v2/video/result/${serializePathParameter(videoId, const PathParameterSpec('video_id', 'simple', false))}', headers: requestHeaders);
+    final response = await _client.get('/openapi/v2/video/result/${serializePathParameter(videoId, const PathParameterSpec('video_id', 'simple', false))}', headers: requestHeaders);
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : PixverseVideoGenerationTask.fromJson(map);
@@ -26,7 +26,7 @@ class VideosPixverseApi {
   }
 
   /// PixVerse text to video generation
-  Future<PixverseVideoGenerationResponse?> createOpenapiV2VideoTextGenerate(PixverseVideoGenerationRequest body, String aiTraceId) async {
+  Future<PixverseVideoGenerationResponse?> createGenerate(PixverseVideoGenerationRequest body, String aiTraceId) async {
     final requestHeaders = buildRequestHeaders(
       <String, HeaderParameterSpec>{
         'Ai-trace-id': HeaderParameterSpec(aiTraceId, 'simple', false, null),
@@ -34,7 +34,7 @@ class VideosPixverseApi {
       <String, HeaderParameterSpec>{},
     );
     final payload = body.toJson();
-    final response = await _client.post('/pixverse/openapi/v2/video/text/generate', body: payload, headers: requestHeaders, contentType: 'application/json');
+    final response = await _client.post('/openapi/v2/video/text/generate', body: payload, headers: requestHeaders, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : PixverseVideoGenerationResponse.fromJson(map);

@@ -5,7 +5,7 @@ use reqwest::Method;
 use crate::api::paths::ai_path;
 use crate::api::paths::append_query_string;
 use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{DeleteResult, OpenAiFile, OpenAiFileList, OpenAiFileUploadRequest};
+use crate::models::{DeleteResult, MinimaxFileRetrieveResponse, OpenAiFile, OpenAiFileList, OpenAiFileUploadRequest};
 
 #[derive(Clone)]
 pub struct FilesApi {
@@ -33,6 +33,15 @@ impl FilesApi {
     pub async fn create(&self, body: &OpenAiFileUploadRequest) -> Result<OpenAiFile, SdkworkError> {
         let path = ai_path(&"/files".to_string());
         self.client.post(&path, Some(body), None, None, Some("multipart/form-data")).await
+    }
+
+    /// MiniMax retrieve video file
+    pub async fn list_retrieve(&self, file_id: Option<&str>) -> Result<MinimaxFileRetrieveResponse, SdkworkError> {
+        let query = build_query_string(&[
+            QueryParameterSpec::new("file_id", file_id, "form", true, false, None),
+        ]);
+        let path = append_query_string(ai_path(&"/files/retrieve".to_string()), &query);
+        self.client.get(&path, None, None).await
     }
 
     /// Delete file

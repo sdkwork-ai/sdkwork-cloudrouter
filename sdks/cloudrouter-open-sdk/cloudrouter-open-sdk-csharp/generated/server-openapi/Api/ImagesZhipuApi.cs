@@ -18,9 +18,9 @@ namespace Sdkwork.CloudRouter.Open.Api
         /// <summary>
         /// Zhipu CogView image generation
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.ZhipuImageGenerationResponse?> CreateApiPaasV4ImagesGenerationAsync(Sdkwork.CloudRouter.Open.Models.ZhipuImageGenerationRequest body)
+        public async Task<Sdkwork.CloudRouter.Open.Models.ZhipuImageGenerationResponse?> CreateGenerationAsync(Sdkwork.CloudRouter.Open.Models.ZhipuImageGenerationRequest body)
         {
-            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.ZhipuImageGenerationResponse>("/zhipu/api/paas/v4/images/generations", body, null, null, "application/json");
+            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.ZhipuImageGenerationResponse>("/api/paas/v4/images/generations", body, null, null, "application/json");
         }
 
 

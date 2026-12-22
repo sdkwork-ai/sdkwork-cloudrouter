@@ -60,42 +60,26 @@ client.setHeader('X-Custom-Header', 'value');
 
 ## API Modules
 
+- `client.filesAnthropic` - files_anthropic API
+- `client.videosZhipu` - videos_zhipu API
+- `client.imagesZhipu` - images_zhipu API
+- `client.audioAlibaba` - audio_alibaba API
 - `client.imagesAlibaba` - images_alibaba API
 - `client.videosAlibaba` - videos_alibaba API
-- `client.audioAlibaba` - audio_alibaba API
-- `client.filesAnthropic` - files_anthropic API
-- `client.chatAnthropic` - chat_anthropic API
-- `client.batchesAnthropic` - batches_anthropic API
-- `client.videosBlackForestLabs` - videos_black_forest_labs API
-- `client.imagesBlackForestLabs` - images_black_forest_labs API
+- `client.audioVolcengine` - audio_volcengine API
+- `client.audioBytedance` - audio_bytedance API
 - `client.videosBytedance` - videos_bytedance API
 - `client.imagesBytedance` - images_bytedance API
-- `client.audioBytedance` - audio_bytedance API
-- `client.musicElevenlabs` - music_elevenlabs API
-- `client.audioElevenlabs` - audio_elevenlabs API
-- `client.responsesGoogle` - responses_google API
-- `client.filesGoogle` - files_google API
-- `client.videosGoogle` - videos_google API
-- `client.embeddingsGoogle` - embeddings_google API
-- `client.chatGoogle` - chat_google API
-- `client.imagesGoogle` - images_google API
-- `client.videosJimeng` - videos_jimeng API
-- `client.audioKling` - audio_kling API
-- `client.imagesKling` - images_kling API
-- `client.videosKling` - videos_kling API
 - `client.videosLumaAi` - videos_luma_ai API
-- `client.videosMinimax` - videos_minimax API
+- `client.videosVidu` - videos_vidu API
+- `client.imagesVidu` - images_vidu API
+- `client.audioVidu` - audio_vidu API
+- `client.videosJimeng` - videos_jimeng API
+- `client.imagesKling` - images_kling API
 - `client.imagesMinimax` - images_minimax API
-- `client.musicMinimax` - music_minimax API
-- `client.audioMinimax` - audio_minimax API
-- `client.musicMureka` - music_mureka API
+- `client.videosKling` - videos_kling API
 - `client.videosPixverse` - videos_pixverse API
-- `client.videosRunway` - videos_runway API
 - `client.imagesRunway` - images_runway API
-- `client.audioStabilityAi` - audio_stability_ai API
-- `client.imagesStabilityAi` - images_stability_ai API
-- `client.musicSuno` - music_suno API
-- `client.chatTypesafe` - chat_typesafe API
 - `client.assistants` - assistant API
 - `client.audio` - audio API
 - `client.batches` - batch API
@@ -105,62 +89,48 @@ client.setHeader('X-Custom-Header', 'value');
 - `client.conversation` - conversation API
 - `client.embeddings` - embedding API
 - `client.files` - file API
+- `client.flux3Video` - flux_3_video API
+- `client.fluxModel` - flux_model API
+- `client.getResult` - get_result API
+- `client.imageToVideo` - image_to_video API
 - `client.images` - image API
+- `client.message` - message API
 - `client.models` - model API
 - `client.moderations` - moderation API
+- `client.music` - music API
+- `client.musicGeneration` - music_generation API
+- `client.query` - query API
 - `client.realtime` - realtime API
 - `client.recharge` - recharge API
 - `client.responses` - response API
+- `client.song` - song API
+- `client.soundGeneration` - sound_generation API
+- `client.systemone` - systemone API
+- `client.t2aV2` - t2a_v2 API
+- `client.textToSpeech` - text_to_speech API
+- `client.textToImage` - text_to_image API
+- `client.textToVideo` - text_to_video API
 - `client.threads` - thread API
 - `client.tool` - tool API
 - `client.uploads` - upload API
 - `client.vectorStores` - vector_store API
+- `client.videoGeneration` - video_generation API
 - `client.video` - video API
-- `client.videosVidu` - videos_vidu API
-- `client.imagesVidu` - images_vidu API
-- `client.audioVidu` - audio_vidu API
-- `client.audioVolcengine` - audio_volcengine API
+- `client.voice` - voice API
+- `client.responsesGoogle` - responses_google API
+- `client.filesGoogle` - files_google API
+- `client.videosGoogle` - videos_google API
+- `client.embeddingsGoogle` - embeddings_google API
+- `client.chatGoogle` - chat_google API
+- `client.imagesGoogle` - images_google API
+- `client.audioStabilityAi` - audio_stability_ai API
+- `client.imagesStabilityAi` - images_stability_ai API
 - `client.videosVolcengine` - videos_volcengine API
 - `client.imagesVolcengine` - images_volcengine API
 - `client.imagesXai` - images_xai API
 - `client.videosXai` - videos_xai API
-- `client.videosZhipu` - videos_zhipu API
-- `client.imagesZhipu` - images_zhipu API
 
 ## Usage Examples
-
-### images_alibaba
-```dart
-// Alibaba Wanx image generation
-final body = AlibabaImageGenerationRequest(
-  input: { 'negative_prompt': 'negative-prompt', 'prompt': 'prompt' },
-  model: 'model',
-  parameters: { 'n': 1, 'prompt_extend': false, 'seed': 3, 'size': 'size', 'watermark': true },
-);
-final xDashScopeAsync = 'enable';
-final result = await client.imagesAlibaba.createApiV1ServicesAigcText2imageImageSynthesi(body, xDashScopeAsync);
-print(result);
-```
-
-### videos_alibaba
-```dart
-// Alibaba Wan retrieve video generation task
-final taskId = '1';
-final result = await client.videosAlibaba.listApiV1Tasks(taskId);
-print(result);
-```
-
-### audio_alibaba
-```dart
-// Alibaba Qwen TTS speech synthesis
-final body = AlibabaSpeechRequest(
-  input: { 'instructions': 'instructions', 'language_type': 'Auto', 'optimize_instructions': true, 'text': 'text', 'voice': 'voice' },
-  model: 'model',
-  parameters: { 'value': 'value' },
-);
-final result = await client.audioAlibaba.createApiV1ServicesAudioTtsSpeechSynthesizer(body);
-print(result);
-```
 
 ### files_anthropic
 ```dart
@@ -175,78 +145,87 @@ final result = await client.filesAnthropic.getListV1Files(params, anthropicVersi
 print(result);
 ```
 
-### chat_anthropic
+### videos_zhipu
 ```dart
-// Anthropic Claude message
-final body = AnthropicMessageCreateRequest(
-  cacheControl: { 'ttl': '5m', 'type': 'ephemeral' },
-  container: { 'id': '1', 'skills': [AnthropicSkill()] },
-  diagnostics: { 'previous_message_id': '1' },
-  inferenceGeo: 'inference-geo',
-  maxTokens: 5,
-  messages: [AnthropicMessageParam()],
-  metadata: { 'user_id': '1' },
-  model: 'model',
-  outputConfig: { 'effort': 'low', 'format': { 'schema': { 'additionalProperties': true, 'description': 'description', 'enum': ['enum'], 'items': 'items', 'properties': { 'value': 'value' }, 'required': ['required'], 'type': 'type' }, 'type': 'json_schema' } },
-  serviceTier: 'auto',
-  speed: 'standard',
-  stopSequences: ['stop-sequences'],
-  stream: true,
-  system: 'system',
-  temperature: 15.0,
-  thinking: { 'budget_tokens': 1, 'display': 'summarized', 'type': 'enabled' },
-  toolChoice: { 'disable_parallel_tool_use': true, 'name': 'name', 'type': 'auto' },
-  tools: [{ 'allowed_callers': ['direct'], 'cache_control': { 'ttl': '5m', 'type': 'ephemeral' }, 'defer_loading': true, 'description': 'description', 'eager_input_streaming': true, 'input_examples': [{ 'value': 'value' }], 'input_schema': { 'additionalProperties': true, 'description': 'description', 'enum': ['enum'], 'items': 'items', 'properties': { 'value': 'value' }, 'required': ['required'], 'type': 'type' }, 'name': 'name', 'strict': true, 'type': 'custom' }],
-  topK: 19,
-  topP: 20.0,
-);
-final anthropicVersion = 'anthropic-version';
-final result = await client.chatAnthropic.createV1Message(body, anthropicVersion);
+// Zhipu retrieve video generation task
+final taskId = '1';
+final result = await client.videosZhipu.retrieveAsyncResult(taskId);
 print(result);
 ```
 
-### batches_anthropic
+### images_zhipu
 ```dart
-// Anthropic list message batches
-final params = <String, dynamic>{
-  'before_id': '1',
-  'after_id': '1',
-  'limit': 3,
-};
-final anthropicVersion = 'anthropic-version';
-final result = await client.batchesAnthropic.getListV1MessagesBatches(params, anthropicVersion);
-print(result);
-```
-
-### videos_black_forest_labs
-```dart
-// Black Forest Labs FLUX 3 video generation
-final body = BlackForestLabsVideoGenerationRequest(
-  aspectRatio: '21:9',
-  draft: false,
-  draftCache: 'draft-cache',
-  duration: 4,
-  generateAudio: true,
-  keyframes: 'keyframes',
-  mode: 't2v',
+// Zhipu CogView image generation
+final body = ZhipuImageGenerationRequest(
+  model: 'glm-image',
   prompt: 'prompt',
-  resolution: 'hd',
-  safetyTolerance: 10,
-  startVideo: 'start-video',
-  user: 'user',
-  version: 'version',
+  quality: 'hd',
+  size: 'size',
+  userId: '1',
+  watermarkEnabled: false,
 );
-final result = await client.videosBlackForestLabs.createFlux3Video(body);
+final result = await client.imagesZhipu.createGeneration(body);
 print(result);
 ```
 
-### images_black_forest_labs
+### audio_alibaba
 ```dart
-// Black Forest Labs retrieve generation result
-final params = <String, dynamic>{
-  'id': '1',
-};
-final result = await client.imagesBlackForestLabs.listGetResult(params);
+// Alibaba Qwen TTS speech synthesis
+final body = AlibabaSpeechRequest(
+  input: { 'instructions': 'instructions', 'language_type': 'Auto', 'optimize_instructions': true, 'text': 'text', 'voice': 'voice' },
+  model: 'model',
+  parameters: { 'value': 'value' },
+);
+final result = await client.audioAlibaba.createGeneration(body);
+print(result);
+```
+
+### images_alibaba
+```dart
+// Alibaba Wanx image generation
+final body = AlibabaImageGenerationRequest(
+  input: { 'negative_prompt': 'negative-prompt', 'prompt': 'prompt' },
+  model: 'model',
+  parameters: { 'n': 1, 'prompt_extend': false, 'seed': 3, 'size': 'size', 'watermark': true },
+);
+final xDashScopeAsync = 'enable';
+final result = await client.imagesAlibaba.createImageSynthesi(body, xDashScopeAsync);
+print(result);
+```
+
+### videos_alibaba
+```dart
+// Alibaba Wan retrieve video generation task
+final taskId = '1';
+final result = await client.videosAlibaba.retrieveTask(taskId);
+print(result);
+```
+
+### audio_volcengine
+```dart
+// Volcengine create speech
+final body = OpenAiSpeechCreateRequest(
+  input: 'input',
+  instructions: 'instructions',
+  model: 'model',
+  responseFormat: 'mp3',
+  speed: 5.0,
+  streamFormat: 'sse',
+  voice: 'voice',
+);
+final result = await client.audioVolcengine.createSpeech(body);
+print(result);
+```
+
+### audio_bytedance
+```dart
+// ByteDance Seed TTS speech synthesis
+final body = BytedanceSpeechRequest(
+  reqParams: { 'additions': 'additions', 'audio_params': { 'format': 'mp3', 'loudness_rate': 2, 'sample_rate': 3, 'speech_rate': 4 }, 'model': 'model', 'pronunciation_dict': { 'value': 'value' }, 'speaker': 'speaker', 'ssml': 'ssml', 'text': 'text', 'tone': ['tone'] },
+);
+final xApiResourceId = 'seed-tts-2.0';
+final xApiRequestId = 'X-Api-Request-Id';
+final result = await client.audioBytedance.createUnidirectional(body, xApiResourceId, xApiRequestId);
 print(result);
 ```
 
@@ -302,122 +281,82 @@ final result = await client.imagesBytedance.createApiV3ImagesGeneration(body);
 print(result);
 ```
 
-### audio_bytedance
+### videos_luma_ai
 ```dart
-// ByteDance Seed TTS speech synthesis
-final body = BytedanceSpeechRequest(
-  reqParams: { 'additions': 'additions', 'audio_params': { 'format': 'mp3', 'loudness_rate': 2, 'sample_rate': 3, 'speech_rate': 4 }, 'model': 'model', 'pronunciation_dict': { 'value': 'value' }, 'speaker': 'speaker', 'ssml': 'ssml', 'text': 'text', 'tone': ['tone'] },
-);
-final xApiResourceId = 'seed-tts-2.0';
-final xApiRequestId = 'X-Api-Request-Id';
-final result = await client.audioBytedance.createApiV3TtsUnidirectional(body, xApiResourceId, xApiRequestId);
-print(result);
-```
-
-### music_elevenlabs
-```dart
-// ElevenLabs music generation
-final body = ElevenLabsMusicGenerationRequest(
-  compositionPlan: { 'negative_global_styles': ['negative-global-styles'], 'positive_global_styles': ['positive-global-styles'], 'sections': [{ 'value': 'value' }] },
-  finetuneId: '1',
-  finetuneStrength: 3.0,
-  forceInstrumental: false,
-  generationMode: 'track',
-  lyricsText: 'lyrics-text',
-  modelId: 'music_v1',
-  musicLengthMs: 8,
-  musicPrompt: { 'negative_global_styles': ['negative-global-styles'], 'positive_global_styles': ['positive-global-styles'], 'sections': [{ 'value': 'value' }] },
+// Luma Dream Machine video generation
+final body = LumaVideoGenerationRequest(
+  aspectRatio: '1:1',
+  callbackUrl: 'https://example.com',
+  concepts: [LumaConcept()],
+  duration: 'duration',
+  generationType: 'video',
+  keyframes: { 'frame0': { 'id': '00000000-0000-0000-0000-000000000001', 'type': 'image', 'url': 'https://example.com' }, 'frame1': { 'id': '00000000-0000-0000-0000-000000000001', 'type': 'image', 'url': 'https://example.com' } },
+  loop: true,
+  model: 'ray-2',
   prompt: 'prompt',
-  respectSectionsDurations: true,
+  resolution: 'resolution',
+);
+final result = await client.videosLumaAi.createVideo(body);
+print(result);
+```
+
+### videos_vidu
+```dart
+// Vidu image to video
+final body = ViduImageToVideoRequest(
+  audio: true,
+  callbackUrl: 'callback-url',
+  duration: 3,
+  images: ['images'],
+  isRec: true,
+  metaData: 'meta-data',
+  model: 'model',
+  offPeak: false,
+  payload: 'payload',
+  prompt: 'prompt',
+  resolution: 'resolution',
   seed: 12,
-  signWithC2pa: true,
-  storeForInpainting: false,
-  usePhoneticNames: true,
+  watermark: true,
+  wmPosition: 14,
+  wmUrl: 'wm-url',
 );
-final params = <String, dynamic>{
-  'output_format': 'output-format',
-};
-final result = await client.musicElevenlabs.createV1Music(body, params);
+final result = await client.videosVidu.createImg2video(body);
 print(result);
 ```
 
-### audio_elevenlabs
+### images_vidu
 ```dart
-// Create an instant voice clone
-final body = ElevenLabsVoiceAddRequest(
-  description: 'description',
-  files: ['files'],
-  labels: { 'value': 'value' },
-  name: 'name',
-  removeBackgroundNoise: true,
+// Vidu reference to image
+final body = ViduReferenceToImageRequest(
+  aspectRatio: 'aspect-ratio',
+  bgm: false,
+  callbackUrl: 'callback-url',
+  images: ['images'],
+  model: 'model',
+  offPeak: false,
+  payload: 'payload',
+  prompt: 'prompt',
+  resolution: 'resolution',
+  seed: 10,
 );
-final result = await client.audioElevenlabs.createV1VoicesAdd(body);
+final result = await client.imagesVidu.createReference2image(body);
 print(result);
 ```
 
-### responses_google
+### audio_vidu
 ```dart
-// Google Gemini list cached contents
-final params = <String, dynamic>{
-  'pageSize': 1,
-  'pageToken': 'token',
-};
-final result = await client.responsesGoogle.getListV1betaCachedContents(params);
-print(result);
-```
-
-### files_google
-```dart
-// Google Gemini list files
-final params = <String, dynamic>{
-  'pageSize': 1,
-  'pageToken': 'token',
-};
-final result = await client.filesGoogle.getListV1betaFiles(params);
-print(result);
-```
-
-### videos_google
-```dart
-// Google Gemini retrieve video operation (Veo)
-final model = 'model';
-final operationId = '1';
-final result = await client.videosGoogle.listV1betaModelsOperations(model, operationId);
-print(result);
-```
-
-### embeddings_google
-```dart
-// Google Gemini batch embed contents
-final model = 'model';
-final body = GoogleBatchEmbedContentsRequest(
-  requests: [GoogleEmbedContentRequest()],
+// Vidu text to audio
+final body = ViduTextToAudioRequest(
+  bgm: true,
+  callbackUrl: 'callback-url',
+  duration: 3.0,
+  model: 'model',
+  offPeak: true,
+  payload: 'payload',
+  prompt: 'prompt',
+  seed: 8,
 );
-final result = await client.embeddingsGoogle.createV1betaModelsModelBatchEmbedContent(model, body);
-print(result);
-```
-
-### chat_google
-```dart
-// Google Gemini count tokens
-final model = 'model';
-final body = GoogleCountTokensRequest(
-  contents: [GoogleContent()],
-  generateContentRequest: { 'cachedContent': 'cachedcontent', 'contents': [GoogleContent()], 'continuationToken': 'token', 'generationConfig': { 'audioTranscriptionConfig': { 'value': 'value' }, 'candidateCount': 2, 'enableAffectiveDialog': true, 'enableEnhancedCivicAnswers': false, 'frequencyPenalty': 5.0, 'imageConfig': { 'value': 'value' }, 'logprobs': 7, 'maxOutputTokens': 8, 'mediaResolution': 'MEDIA_RESOLUTION_UNSPECIFIED', 'presencePenalty': 10.0, 'responseFormat': { 'value': 'value' }, 'responseJsonSchema': 'responsejsonschema', 'responseLogprobs': true, 'responseMimeType': 'responsemimetype', 'responseModalities': ['responsemodalities'], 'responseSchema': { 'description': 'description', 'enum': ['enum'], 'format': 'format', 'items': 'items', 'nullable': true, 'properties': { 'value': 'value' }, 'required': ['required'], 'type': 'type' }, 'seed': 17, 'speechConfig': { 'value': 'value' }, 'stopSequences': ['stopsequences'], 'temperature': 20.0, 'thinkingConfig': { 'includeThoughts': true, 'thinkingBudget': 2 }, 'topK': 22, 'topP': 23.0, 'translationConfig': { 'value': 'value' } }, 'labels': { 'value': 'value' }, 'model': 'model', 'safetySettings': [GoogleSafetySetting()], 'serviceTier': 'unspecified', 'store': true, 'systemInstruction': { 'parts': [GooglePart()], 'role': 'role' }, 'toolConfig': { 'functionCallingConfig': { 'allowedFunctionNames': ['name'], 'mode': 'mode' } }, 'tools': [GoogleTool()] },
-);
-final result = await client.chatGoogle.createV1betaModelsModelCountToken(model, body);
-print(result);
-```
-
-### images_google
-```dart
-// Google Gemini image generation
-final model = 'model';
-final body = GeminiImageGenerationRequest(
-  instances: [{ 'image': { 'value': 'value' }, 'prompt': 'prompt' }],
-  parameters: { 'aspectRatio': 'aspectratio', 'personGeneration': 'persongeneration', 'sampleCount': 3 },
-);
-final result = await client.imagesGoogle.createV1betaModelsModelGenerateImage(model, body);
+final result = await client.audioVidu.createText2audio(body);
 print(result);
 ```
 
@@ -426,19 +365,6 @@ print(result);
 // Jimeng retrieve video generation task
 final taskId = '1';
 final result = await client.videosJimeng.listV1Tasks(taskId);
-print(result);
-```
-
-### audio_kling
-```dart
-// Kling text to audio
-final body = KlingSoundGenerationRequest(
-  callbackUrl: 'callback-url',
-  duration: 2.0,
-  externalTaskId: '1',
-  prompt: 'prompt',
-);
-final result = await client.audioKling.createV1AudioTextToAudio(body);
 print(result);
 ```
 
@@ -465,53 +391,6 @@ final result = await client.imagesKling.createV1ImagesGeneration(body);
 print(result);
 ```
 
-### videos_kling
-```dart
-// Kling create avatar video
-final body = KlingAvatarCreateRequest(
-  audioUrl: 'audio-url',
-  callbackUrl: 'callback-url',
-  humanImage: 'human-image',
-  modelName: 'name',
-  prompt: 'prompt',
-  text: 'text',
-  voiceId: '1',
-  voiceLanguage: 'voice-language',
-  voiceMode: 'voice-mode',
-);
-final result = await client.videosKling.createV1VideosAvatar(body);
-print(result);
-```
-
-### videos_luma_ai
-```dart
-// Luma Dream Machine video generation
-final body = LumaVideoGenerationRequest(
-  aspectRatio: '1:1',
-  callbackUrl: 'https://example.com',
-  concepts: [LumaConcept()],
-  duration: 'duration',
-  generationType: 'video',
-  keyframes: { 'frame0': { 'id': '00000000-0000-0000-0000-000000000001', 'type': 'image', 'url': 'https://example.com' }, 'frame1': { 'id': '00000000-0000-0000-0000-000000000001', 'type': 'image', 'url': 'https://example.com' } },
-  loop: true,
-  model: 'ray-2',
-  prompt: 'prompt',
-  resolution: 'resolution',
-);
-final result = await client.videosLumaAi.createGeneration(body);
-print(result);
-```
-
-### videos_minimax
-```dart
-// MiniMax retrieve video file
-final params = <String, dynamic>{
-  'file_id': '1',
-};
-final result = await client.videosMinimax.listV1FilesRetrieve(params);
-print(result);
-```
-
 ### images_minimax
 ```dart
 // MiniMax image generation
@@ -531,63 +410,17 @@ final result = await client.imagesMinimax.createV1ImageGeneration(body);
 print(result);
 ```
 
-### music_minimax
+### videos_kling
 ```dart
-// Minimax create music generation
-final body = MiniMaxMusicGenerationRequest(
-  audioBase64: 'audio-base64',
-  audioSetting: { 'bitrate': 32000, 'format': 'mp3', 'sample_rate': 16000 },
-  audioUrl: 'audio-url',
-  coverFeatureId: '1',
-  isInstrumental: true,
-  lyrics: 'lyrics',
-  lyricsOptimizer: true,
-  model: 'music-3.0',
-  outputFormat: 'url',
-  prompt: 'prompt',
-  stream: true,
-);
-final result = await client.musicMinimax.createV1MusicGeneration(body);
-print(result);
-```
-
-### audio_minimax
-```dart
-// MiniMax speech synthesis
-final body = MinimaxTextToSpeechRequest(
-  audioSetting: { 'value': 'value' },
-  languageBoost: 'language-boost',
-  model: 'speech-2.8-hd',
-  outputFormat: 'url',
-  pronunciationDict: { 'value': 'value' },
-  stream: false,
-  streamOptions: { 'exclude_aggregated_audio': true },
-  subtitleEnable: false,
-  subtitleType: 'sentence',
-  text: 'text',
-  textNormalizationMode: 'basic',
-  timbreWeights: [MinimaxTimbreWeight()],
-  voiceModify: { 'intensity': 1, 'pitch': 2, 'sound_effects': 'spacious_echo', 'timbre': 4 },
-  voiceSetting: { 'value': 'value' },
-);
-final result = await client.audioMinimax.createV1T2aV(body);
-print(result);
-```
-
-### music_mureka
-```dart
-// Mureka song generation
-final body = MurekaMusicGenerationRequest(
+// Kling create motion control video
+final body = KlingMotionControlRequest(
   callbackUrl: 'callback-url',
-  duration: 2,
-  lyrics: 'lyrics',
-  model: 'model',
+  image: 'image',
+  modelName: 'name',
   prompt: 'prompt',
-  referenceAudioUrl: 'reference-audio-url',
-  tags: ['tags'],
-  title: 'title',
+  video: 'video',
 );
-final result = await client.musicMureka.createV1SongGenerate(body);
+final result = await client.videosKling.createKling(body);
 print(result);
 ```
 
@@ -596,37 +429,7 @@ print(result);
 // PixVerse retrieve video generation
 final videoId = '1';
 final aiTraceId = 'Ai-trace-id';
-final result = await client.videosPixverse.listOpenapiV2VideoResult(videoId, aiTraceId);
-print(result);
-```
-
-### videos_runway
-```dart
-// Runway image to video
-final body = RunwayImageToVideoRequest(
-  audio: true,
-  bitrate: 'standard',
-  cfgScale: 3.0,
-  contentModeration: { 'value': 'value' },
-  draft: true,
-  duration: 6,
-  model: 'model',
-  negativePrompt: 'negativeprompt',
-  outputFormat: 'mp4',
-  promptExpansionMode: 'disabled',
-  promptImage: 'promptimage',
-  promptText: 'prompttext',
-  proresProfile: '422',
-  providerSettings: { 'value': 'value' },
-  ratio: 'ratio',
-  referenceAudio: [{ 'value': 'value' }],
-  referenceVideos: [{ 'value': 'value' }],
-  references: [{ 'value': 'value' }],
-  resolution: '480p',
-  seed: 20,
-);
-final xRunwayVersion = '2024-11-06';
-final result = await client.videosRunway.createV1ImageToVideo(body, xRunwayVersion);
+final result = await client.videosPixverse.retrieveResult(videoId, aiTraceId);
 print(result);
 ```
 
@@ -636,72 +439,6 @@ print(result);
 final taskId = '1';
 final xRunwayVersion = '2024-11-06';
 final result = await client.imagesRunway.listV1Tasks(taskId, xRunwayVersion);
-print(result);
-```
-
-### audio_stability_ai
-```dart
-// Stability AI text-to-audio (music and sound effects)
-final body = StabilityAudioRequest(
-  cfgScale: 1.0,
-  duration: 2.0,
-  model: 'stable-audio-2',
-  outputFormat: 'mp3',
-  prompt: 'prompt',
-  seed: 6,
-  steps: 7,
-);
-final result = await client.audioStabilityAi.createTextToAudio(body);
-print(result);
-```
-
-### images_stability_ai
-```dart
-// Stability AI image generation
-final mode = 'mode';
-final body = StabilityImageGenerationRequest(
-  aspectRatio: '21:9',
-  cfgScale: 2.0,
-  image: 'image',
-  mode: 'text-to-image',
-  model: 'sd3.5-large',
-  negativePrompt: 'negative-prompt',
-  outputFormat: 'png',
-  prompt: 'prompt',
-  seed: 9,
-  strength: 10.0,
-  stylePreset: 'style-preset',
-);
-final accept = 'application/json';
-final result = await client.imagesStabilityAi.createGenerate(mode, body, accept);
-print(result);
-```
-
-### music_suno
-```dart
-// Suno music generation
-final body = SunoMusicGenerationRequest(
-  callbackUrl: 'callback-url',
-  duration: 2.0,
-  model: 'model',
-  negativeTags: 'negative-tags',
-  prompt: 'prompt',
-  tags: 'tags',
-  title: 'title',
-);
-final result = await client.musicSuno.createV1MusicGeneration(body);
-print(result);
-```
-
-### chat_typesafe
-```dart
-// TypeSafe AI System One decision
-final body = TypeSafeSystemOneRequest(
-  model: 'model',
-  questions: { 'value': { 'criteria': 'criteria', 'instructions': 'instructions', 'type': 'choice' } },
-  state: 'state',
-);
-final result = await client.chatTypesafe.createV1Systemone(body);
 print(result);
 ```
 
@@ -828,14 +565,128 @@ print(result);
 
 ### file
 ```dart
-// List files
+// MiniMax retrieve video file
 final params = <String, dynamic>{
-  'limit': 1,
-  'order': 'asc',
-  'after': 'after',
-  'before': 'before',
+  'file_id': '1',
 };
-final result = await client.files.list(params);
+final result = await client.files.listRetrieve(params);
+print(result);
+```
+
+### flux_3_video
+```dart
+// Black Forest Labs FLUX 3 video generation
+final body = BlackForestLabsVideoGenerationRequest(
+  aspectRatio: '21:9',
+  draft: false,
+  draftCache: 'draft-cache',
+  duration: 4,
+  generateAudio: true,
+  keyframes: 'keyframes',
+  mode: 't2v',
+  prompt: 'prompt',
+  resolution: 'hd',
+  safetyTolerance: 10,
+  startVideo: 'start-video',
+  user: 'user',
+  version: 'version',
+);
+final result = await client.flux3Video.createFlux3Video(body);
+print(result);
+```
+
+### flux_model
+```dart
+// Black Forest Labs FLUX image generation
+final model = 'model';
+final body = BlackForestLabsImageGenerationRequest(
+  aspectRatio: 'aspect-ratio',
+  autoCrop: false,
+  bottom: 3,
+  dilatePixels: 4,
+  disablePup: true,
+  finetuneId: '1',
+  finetuneStrength: 7.0,
+  garment: 'garment',
+  grounding: true,
+  guidance: 10.0,
+  height: 11,
+  image: 'image',
+  imagePrompt: 'image-prompt',
+  imagePromptStrength: 14.0,
+  images: 'images',
+  inputImage: 'input-image',
+  inputImage2: 'input-image-2',
+  inputImage3: 'input-image-3',
+  inputImage4: 'input-image-4',
+  inputImage5: 'input-image-5',
+  inputImage6: 'input-image-6',
+  inputImage7: 'input-image-7',
+  inputImage8: 'input-image-8',
+  inputImageBlobPath: 'input-image-blob-path',
+  left: 25,
+  mask: 'mask',
+  mode: 'high',
+  outputFormat: 'jpeg',
+  person: 'person',
+  prompt: 'prompt',
+  promptUpsampling: true,
+  raw: false,
+  referenceOffsetX: 33,
+  referenceOffsetY: 34,
+  resolution: '768sq',
+  right: 36,
+  safetyTolerance: 37,
+  seed: 38,
+  steps: 39,
+  top: 40,
+  user: 'user',
+  version: 'version',
+  webhookSecret: 'webhook-secret',
+  webhookUrl: 'https://example.com',
+  width: 45,
+);
+final result = await client.fluxModel.createFluxModel(model, body);
+print(result);
+```
+
+### get_result
+```dart
+// Black Forest Labs retrieve generation result
+final params = <String, dynamic>{
+  'id': '1',
+};
+final result = await client.getResult.listGetResult(params);
+print(result);
+```
+
+### image_to_video
+```dart
+// Runway image to video
+final body = RunwayImageToVideoRequest(
+  audio: true,
+  bitrate: 'standard',
+  cfgScale: 3.0,
+  contentModeration: { 'value': 'value' },
+  draft: true,
+  duration: 6,
+  model: 'model',
+  negativePrompt: 'negativeprompt',
+  outputFormat: 'mp4',
+  promptExpansionMode: 'disabled',
+  promptImage: 'promptimage',
+  promptText: 'prompttext',
+  proresProfile: '422',
+  providerSettings: { 'value': 'value' },
+  ratio: 'ratio',
+  referenceAudio: [{ 'value': 'value' }],
+  referenceVideos: [{ 'value': 'value' }],
+  references: [{ 'value': 'value' }],
+  resolution: '480p',
+  seed: 20,
+);
+final xRunwayVersion = '2024-11-06';
+final result = await client.imageToVideo.createImageToVideo(body, xRunwayVersion);
 print(result);
 ```
 
@@ -869,6 +720,19 @@ final result = await client.images.createEdit(body);
 print(result);
 ```
 
+### message
+```dart
+// Anthropic list message batches
+final params = <String, dynamic>{
+  'before_id': '1',
+  'after_id': '1',
+  'limit': 3,
+};
+final anthropicVersion = 'anthropic-version';
+final result = await client.message.getListBatches(params, anthropicVersion);
+print(result);
+```
+
 ### model
 ```dart
 // List models
@@ -887,6 +751,52 @@ final body = OpenAiModerationCreateRequest(
   model: 'model',
 );
 final result = await client.moderations.create(body);
+print(result);
+```
+
+### music
+```dart
+// Suno music generation
+final body = SunoMusicGenerationRequest(
+  callbackUrl: 'callback-url',
+  duration: 2.0,
+  model: 'model',
+  negativeTags: 'negative-tags',
+  prompt: 'prompt',
+  tags: 'tags',
+  title: 'title',
+);
+final result = await client.music.createGeneration(body);
+print(result);
+```
+
+### music_generation
+```dart
+// Minimax create music generation
+final body = MiniMaxMusicGenerationRequest(
+  audioBase64: 'audio-base64',
+  audioSetting: { 'bitrate': 32000, 'format': 'mp3', 'sample_rate': 16000 },
+  audioUrl: 'audio-url',
+  coverFeatureId: '1',
+  isInstrumental: true,
+  lyrics: 'lyrics',
+  lyricsOptimizer: true,
+  model: 'music-3.0',
+  outputFormat: 'url',
+  prompt: 'prompt',
+  stream: true,
+);
+final result = await client.musicGeneration.createMusicGeneration(body);
+print(result);
+```
+
+### query
+```dart
+// MiniMax retrieve video generation task
+final params = <String, dynamic>{
+  'task_id': '1',
+};
+final result = await client.query.listVideoGeneration(params);
 print(result);
 ```
 
@@ -943,6 +853,159 @@ final result = await client.responses.create(body);
 print(result);
 ```
 
+### song
+```dart
+// Mureka song generation
+final body = MurekaMusicGenerationRequest(
+  callbackUrl: 'callback-url',
+  duration: 2,
+  lyrics: 'lyrics',
+  model: 'model',
+  prompt: 'prompt',
+  referenceAudioUrl: 'reference-audio-url',
+  tags: ['tags'],
+  title: 'title',
+);
+final result = await client.song.createGenerate(body);
+print(result);
+```
+
+### sound_generation
+```dart
+// Generate sound effect
+final body = ElevenLabsSoundGenerationRequest(
+  durationSeconds: 1.0,
+  loop: false,
+  modelId: 'eleven_text_to_sound_v2',
+  promptInfluence: 4.0,
+  text: 'text',
+);
+final params = <String, dynamic>{
+  'output_format': 'output-format',
+};
+final result = await client.soundGeneration.createSoundGeneration(body, params);
+print(result);
+```
+
+### systemone
+```dart
+// TypeSafe AI System One decision
+final body = TypeSafeSystemOneRequest(
+  model: 'model',
+  questions: { 'value': { 'criteria': 'criteria', 'instructions': 'instructions', 'type': 'choice' } },
+  state: 'state',
+);
+final result = await client.systemone.create(body);
+print(result);
+```
+
+### t2a_v2
+```dart
+// MiniMax speech synthesis
+final body = MinimaxTextToSpeechRequest(
+  audioSetting: { 'value': 'value' },
+  languageBoost: 'language-boost',
+  model: 'speech-2.8-hd',
+  outputFormat: 'url',
+  pronunciationDict: { 'value': 'value' },
+  stream: false,
+  streamOptions: { 'exclude_aggregated_audio': true },
+  subtitleEnable: false,
+  subtitleType: 'sentence',
+  text: 'text',
+  textNormalizationMode: 'basic',
+  timbreWeights: [MinimaxTimbreWeight()],
+  voiceModify: { 'intensity': 1, 'pitch': 2, 'sound_effects': 'spacious_echo', 'timbre': 4 },
+  voiceSetting: { 'value': 'value' },
+);
+final result = await client.t2aV2.createT2aV(body);
+print(result);
+```
+
+### text_to_speech
+```dart
+// Synthesize speech
+final voiceId = '1';
+final body = ElevenLabsTextToSpeechRequest(
+  applyLanguageTextNormalization: true,
+  applyTextNormalization: 'auto',
+  audioEffects: { 'background_noise_id': '1', 'distance': 2.0, 'environment_id': '1', 'filter_preset_id': '1', 'pan': 5.0, 'send_level': 6.0 },
+  languageCode: 'ok',
+  modelId: '1',
+  nextRequestIds: ['next-request-ids'],
+  nextText: 'next-text',
+  previousRequestIds: ['previous-request-ids'],
+  previousText: 'previous-text',
+  pronunciationDictionaryLocators: [ElevenLabsPronunciationDictionaryLocator()],
+  seed: 11,
+  text: 'text',
+  usePvcAsIvc: true,
+  voiceSettings: { 'clone_strength': 1.0, 'similarity_boost': 2.0, 'speed': 3.0, 'stability': 4.0, 'style': 5.0, 'use_speaker_boost': false },
+);
+final params = <String, dynamic>{
+  'output_format': 'output-format',
+};
+final result = await client.textToSpeech.createTextToSpeech(voiceId, body, params);
+print(result);
+```
+
+### text_to_image
+```dart
+// Runway image generation
+final body = RunwayTextToImageRequest(
+  background: 'transparent',
+  backgroundColor: 'backgroundcolor',
+  colors: ['colors'],
+  contentModeration: { 'value': 'value' },
+  edit: true,
+  grounding: false,
+  maskUri: 'maskuri',
+  model: 'model',
+  outputCount: 9,
+  outputFormat: 'webp',
+  preciseEdit: true,
+  promptText: 'prompttext',
+  quality: 'low',
+  ratio: 'ratio',
+  referenceImages: [{ 'value': 'value' }],
+  seed: 16,
+  thinkingLevel: 'minimal',
+);
+final xRunwayVersion = '2024-11-06';
+final result = await client.textToImage.createTextToImage(body, xRunwayVersion);
+print(result);
+```
+
+### text_to_video
+```dart
+// Runway text to video
+final body = RunwayTextToVideoRequest(
+  audio: true,
+  bitrate: 'standard',
+  cfgScale: 3.0,
+  contentModeration: { 'value': 'value' },
+  draft: true,
+  draftTaskId: '1',
+  duration: 7,
+  model: 'model',
+  negativePrompt: 'negativeprompt',
+  outputFormat: 'mp4',
+  promptExpansionMode: 'disabled',
+  promptText: 'prompttext',
+  proresProfile: '422',
+  providerSettings: { 'value': 'value' },
+  ratio: 'ratio',
+  referenceAudio: [{ 'value': 'value' }],
+  referenceVideos: [{ 'value': 'value' }],
+  references: [{ 'value': 'value' }],
+  resolution: '480p',
+  seed: 20,
+);
+final xRunwayVersion = '2024-11-06';
+final result = await client.textToVideo.createTextToVideo(body, xRunwayVersion);
+print(result);
+```
+
 ### thread
 ```dart
 // Create thread
@@ -992,6 +1055,24 @@ final result = await client.vectorStores.listVectorStore(params);
 print(result);
 ```
 
+### video_generation
+```dart
+// MiniMax video generation
+final body = MinimaxVideoGenerationRequest(
+  callbackUrl: 'callback-url',
+  duration: 2,
+  fastPretreatment: true,
+  firstFrameImage: 'first-frame-image',
+  lastFrameImage: 'last-frame-image',
+  model: 'MiniMax-Hailuo-2.3',
+  prompt: 'prompt',
+  promptOptimizer: false,
+  resolution: '720P',
+);
+final result = await client.videoGeneration.createVideoGeneration(body);
+print(result);
+```
+
 ### video
 ```dart
 // List videos
@@ -1005,79 +1086,121 @@ final result = await client.video.list(params);
 print(result);
 ```
 
-### videos_vidu
+### voice
 ```dart
-// Vidu image to video
-final body = ViduImageToVideoRequest(
-  audio: true,
-  callbackUrl: 'callback-url',
-  duration: 3,
-  images: ['images'],
-  isRec: true,
-  metaData: 'meta-data',
-  model: 'model',
-  offPeak: false,
-  payload: 'payload',
-  prompt: 'prompt',
-  resolution: 'resolution',
-  seed: 12,
-  watermark: true,
-  wmPosition: 14,
-  wmUrl: 'wm-url',
+// Create an instant voice clone
+final body = ElevenLabsVoiceAddRequest(
+  description: 'description',
+  files: ['files'],
+  labels: { 'value': 'value' },
+  name: 'name',
+  removeBackgroundNoise: true,
 );
-final result = await client.videosVidu.createEntV2Img2video(body);
+final result = await client.voice.createAdd(body);
 print(result);
 ```
 
-### images_vidu
+### responses_google
 ```dart
-// Vidu reference to image
-final body = ViduReferenceToImageRequest(
-  aspectRatio: 'aspect-ratio',
-  bgm: false,
-  callbackUrl: 'callback-url',
-  images: ['images'],
-  model: 'model',
-  offPeak: false,
-  payload: 'payload',
-  prompt: 'prompt',
-  resolution: 'resolution',
-  seed: 10,
-);
-final result = await client.imagesVidu.createEntV2Reference2image(body);
+// Google Gemini list cached contents
+final params = <String, dynamic>{
+  'pageSize': 1,
+  'pageToken': 'token',
+};
+final result = await client.responsesGoogle.listCachedContent(params);
 print(result);
 ```
 
-### audio_vidu
+### files_google
 ```dart
-// Vidu text to audio
-final body = ViduTextToAudioRequest(
-  bgm: true,
-  callbackUrl: 'callback-url',
-  duration: 3.0,
-  model: 'model',
-  offPeak: true,
-  payload: 'payload',
-  prompt: 'prompt',
-  seed: 8,
-);
-final result = await client.audioVidu.createEntV2Text2audio(body);
+// Google Gemini list files
+final params = <String, dynamic>{
+  'pageSize': 1,
+  'pageToken': 'token',
+};
+final result = await client.filesGoogle.listFile(params);
 print(result);
 ```
 
-### audio_volcengine
+### videos_google
 ```dart
-// Volcengine create speech
-final body = OpenAiSpeechCreateRequest(
-  input: 'input',
-  instructions: 'instructions',
-  model: 'model',
-  responseFormat: 'mp3',
-  speed: 5.0,
-  streamFormat: 'sse',
-  voice: 'voice',
+// Google Gemini retrieve video operation (Veo)
+final model = 'model';
+final operationId = '1';
+final result = await client.videosGoogle.retrieveOperation(model, operationId);
+print(result);
+```
+
+### embeddings_google
+```dart
+// Google Gemini batch embed contents
+final model = 'model';
+final body = GoogleBatchEmbedContentsRequest(
+  requests: [GoogleEmbedContentRequest()],
 );
-final result = await client.audioVolcengine.createApiV3AudioSpeech(body);
+final result = await client.embeddingsGoogle.createModelBatchEmbedContent(model, body);
+print(result);
+```
+
+### chat_google
+```dart
+// Google Gemini count tokens
+final model = 'model';
+final body = GoogleCountTokensRequest(
+  contents: [GoogleContent()],
+  generateContentRequest: { 'cachedContent': 'cachedcontent', 'contents': [GoogleContent()], 'continuationToken': 'token', 'generationConfig': { 'audioTranscriptionConfig': { 'value': 'value' }, 'candidateCount': 2, 'enableAffectiveDialog': true, 'enableEnhancedCivicAnswers': false, 'frequencyPenalty': 5.0, 'imageConfig': { 'value': 'value' }, 'logprobs': 7, 'maxOutputTokens': 8, 'mediaResolution': 'MEDIA_RESOLUTION_UNSPECIFIED', 'presencePenalty': 10.0, 'responseFormat': { 'value': 'value' }, 'responseJsonSchema': 'responsejsonschema', 'responseLogprobs': true, 'responseMimeType': 'responsemimetype', 'responseModalities': ['responsemodalities'], 'responseSchema': { 'description': 'description', 'enum': ['enum'], 'format': 'format', 'items': 'items', 'nullable': true, 'properties': { 'value': 'value' }, 'required': ['required'], 'type': 'type' }, 'seed': 17, 'speechConfig': { 'value': 'value' }, 'stopSequences': ['stopsequences'], 'temperature': 20.0, 'thinkingConfig': { 'includeThoughts': true, 'thinkingBudget': 2 }, 'topK': 22, 'topP': 23.0, 'translationConfig': { 'value': 'value' } }, 'labels': { 'value': 'value' }, 'model': 'model', 'safetySettings': [GoogleSafetySetting()], 'serviceTier': 'unspecified', 'store': true, 'systemInstruction': { 'parts': [GooglePart()], 'role': 'role' }, 'toolConfig': { 'functionCallingConfig': { 'allowedFunctionNames': ['name'], 'mode': 'mode' } }, 'tools': [GoogleTool()] },
+);
+final result = await client.chatGoogle.createModelCountToken(model, body);
+print(result);
+```
+
+### images_google
+```dart
+// Google Gemini image generation
+final model = 'model';
+final body = GeminiImageGenerationRequest(
+  instances: [{ 'image': { 'value': 'value' }, 'prompt': 'prompt' }],
+  parameters: { 'aspectRatio': 'aspectratio', 'personGeneration': 'persongeneration', 'sampleCount': 3 },
+);
+final result = await client.imagesGoogle.createModelPredict(model, body);
+print(result);
+```
+
+### audio_stability_ai
+```dart
+// Stability AI text-to-audio (music and sound effects)
+final body = StabilityAudioRequest(
+  cfgScale: 1.0,
+  duration: 2.0,
+  model: 'stable-audio-2',
+  outputFormat: 'mp3',
+  prompt: 'prompt',
+  seed: 6,
+  steps: 7,
+);
+final result = await client.audioStabilityAi.createTextToAudio(body);
+print(result);
+```
+
+### images_stability_ai
+```dart
+// Stability AI image generation
+final mode = 'mode';
+final body = StabilityImageGenerationRequest(
+  aspectRatio: '21:9',
+  cfgScale: 2.0,
+  image: 'image',
+  mode: 'text-to-image',
+  model: 'sd3.5-large',
+  negativePrompt: 'negative-prompt',
+  outputFormat: 'png',
+  prompt: 'prompt',
+  seed: 9,
+  strength: 10.0,
+  stylePreset: 'style-preset',
+);
+final accept = 'application/json';
+final result = await client.imagesStabilityAi.createGenerate(mode, body, accept);
 print(result);
 ```
 
@@ -1166,29 +1289,6 @@ final body = XaiVideoEditRequest(
   video: { 'file_id': '1', 'url': 'url' },
 );
 final result = await client.videosXai.createV1VideosEdit(body);
-print(result);
-```
-
-### videos_zhipu
-```dart
-// Zhipu retrieve video generation task
-final taskId = '1';
-final result = await client.videosZhipu.listApiPaasV4AsyncResult(taskId);
-print(result);
-```
-
-### images_zhipu
-```dart
-// Zhipu CogView image generation
-final body = ZhipuImageGenerationRequest(
-  model: 'glm-image',
-  prompt: 'prompt',
-  quality: 'hd',
-  size: 'size',
-  userId: '1',
-  watermarkEnabled: false,
-);
-final result = await client.imagesZhipu.createApiPaasV4ImagesGeneration(body);
 print(result);
 ```
 

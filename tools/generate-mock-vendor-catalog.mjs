@@ -381,7 +381,9 @@ function buildOperation(path, method, operation, schemas) {
   }
 
   const segments = path.split('/').filter(Boolean);
-  const vendor = segments[0] === 'v1' ? 'openai' : segments[0];
+  const vendor =
+    operation['x-sdkwork-vendor-namespace'] ??
+    (segments[0] === 'v1' ? 'openai' : segments[0]);
   const operationId =
     typeof operation.operationId === 'string' && operation.operationId.length > 0
       ? operation.operationId

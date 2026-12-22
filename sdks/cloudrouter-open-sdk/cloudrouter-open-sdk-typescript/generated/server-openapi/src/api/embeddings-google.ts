@@ -3,7 +3,7 @@ import type { ApiRequestOptions, HttpClient } from '../http/client';
 import type { GoogleBatchEmbedContentsRequest, GoogleBatchEmbedContentsResponse, GoogleEmbedContentRequest, GoogleEmbedContentResponse } from '../types';
 
 
-export class EmbeddingsGoogleV1betaModelsModelEmbedContentApi {
+export class EmbeddingsGoogleModelsModelEmbedContentApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -13,11 +13,11 @@ export class EmbeddingsGoogleV1betaModelsModelEmbedContentApi {
 
 /** Google Gemini embed content */
   async create(model: string, body: GoogleEmbedContentRequest, requestOptions?: ApiRequestOptions): Promise<GoogleEmbedContentResponse> {
-    return this.client.request<GoogleEmbedContentResponse>(`/google/v1beta/models/${serializePathParameter(model, { name: 'model', style: 'simple', explode: false })}:embedContent`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+    return this.client.request<GoogleEmbedContentResponse>(`/v1beta/models/${serializePathParameter(model, { name: 'model', style: 'simple', explode: false })}:embedContent`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
-export class EmbeddingsGoogleV1betaModelsModelBatchEmbedContentsApi {
+export class EmbeddingsGoogleModelsModelBatchEmbedContentsApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -27,35 +27,26 @@ export class EmbeddingsGoogleV1betaModelsModelBatchEmbedContentsApi {
 
 /** Google Gemini batch embed contents */
   async create(model: string, body: GoogleBatchEmbedContentsRequest, requestOptions?: ApiRequestOptions): Promise<GoogleBatchEmbedContentsResponse> {
-    return this.client.request<GoogleBatchEmbedContentsResponse>(`/google/v1beta/models/${serializePathParameter(model, { name: 'model', style: 'simple', explode: false })}:batchEmbedContents`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+    return this.client.request<GoogleBatchEmbedContentsResponse>(`/v1beta/models/${serializePathParameter(model, { name: 'model', style: 'simple', explode: false })}:batchEmbedContents`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
-export class EmbeddingsGoogleV1betaModelsApi {
-  public readonly modelBatchEmbedContents: EmbeddingsGoogleV1betaModelsModelBatchEmbedContentsApi;
-  public readonly modelEmbedContent: EmbeddingsGoogleV1betaModelsModelEmbedContentApi;
+export class EmbeddingsGoogleModelsApi {
+  public readonly modelBatchEmbedContents: EmbeddingsGoogleModelsModelBatchEmbedContentsApi;
+  public readonly modelEmbedContent: EmbeddingsGoogleModelsModelEmbedContentApi;
 
   constructor(client: HttpClient) {
-    this.modelBatchEmbedContents = new EmbeddingsGoogleV1betaModelsModelBatchEmbedContentsApi(client);
-    this.modelEmbedContent = new EmbeddingsGoogleV1betaModelsModelEmbedContentApi(client);
-  }
-
-}
-
-export class EmbeddingsGoogleV1betaApi {
-  public readonly models: EmbeddingsGoogleV1betaModelsApi;
-
-  constructor(client: HttpClient) {
-    this.models = new EmbeddingsGoogleV1betaModelsApi(client);
+    this.modelBatchEmbedContents = new EmbeddingsGoogleModelsModelBatchEmbedContentsApi(client);
+    this.modelEmbedContent = new EmbeddingsGoogleModelsModelEmbedContentApi(client);
   }
 
 }
 
 export class EmbeddingsGoogleApi {
-  public readonly v1beta: EmbeddingsGoogleV1betaApi;
+  public readonly models: EmbeddingsGoogleModelsApi;
 
   constructor(client: HttpClient) {
-    this.v1beta = new EmbeddingsGoogleV1betaApi(client);
+    this.models = new EmbeddingsGoogleModelsApi(client);
   }
 
 }

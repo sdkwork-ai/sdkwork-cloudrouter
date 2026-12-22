@@ -18,12 +18,12 @@ func NewVideosPixverseApi(client *sdkhttp.Client) *VideosPixverseApi {
 }
 
 // PixVerse retrieve video generation
-func (a *VideosPixverseApi) ListOpenapiV2VideoResult(videoId string, aiTraceId string) (sdktypes.PixverseVideoGenerationTask, error) {
+func (a *VideosPixverseApi) RetrieveResult(videoId string, aiTraceId string) (sdktypes.PixverseVideoGenerationTask, error) {
     headers := BuildRequestHeaders(
         map[string]ParameterSpec{"Ai-trace-id": ParameterSpec{Value: aiTraceId, Style: "simple", Explode: false},},
         map[string]ParameterSpec{},
     )
-    raw, err := a.client.Get(fmt.Sprintf("/pixverse/openapi/v2/video/result/%s", SerializePathParameter(videoId, PathParameterSpec{Name: "video_id", Style: "simple", Explode: false})), nil, headers)
+    raw, err := a.client.Get(fmt.Sprintf("/openapi/v2/video/result/%s", SerializePathParameter(videoId, PathParameterSpec{Name: "video_id", Style: "simple", Explode: false})), nil, headers)
     if err != nil {
         var zero sdktypes.PixverseVideoGenerationTask
         return zero, err
@@ -32,12 +32,12 @@ func (a *VideosPixverseApi) ListOpenapiV2VideoResult(videoId string, aiTraceId s
 }
 
 // PixVerse text to video generation
-func (a *VideosPixverseApi) CreateOpenapiV2VideoTextGenerate(body sdktypes.PixverseVideoGenerationRequest, aiTraceId string) (sdktypes.PixverseVideoGenerationResponse, error) {
+func (a *VideosPixverseApi) CreateGenerate(body sdktypes.PixverseVideoGenerationRequest, aiTraceId string) (sdktypes.PixverseVideoGenerationResponse, error) {
     headers := BuildRequestHeaders(
         map[string]ParameterSpec{"Ai-trace-id": ParameterSpec{Value: aiTraceId, Style: "simple", Explode: false},},
         map[string]ParameterSpec{},
     )
-    raw, err := a.client.Post("/pixverse/openapi/v2/video/text/generate", body, nil, headers, "application/json")
+    raw, err := a.client.Post("/openapi/v2/video/text/generate", body, nil, headers, "application/json")
     if err != nil {
         var zero sdktypes.PixverseVideoGenerationResponse
         return zero, err

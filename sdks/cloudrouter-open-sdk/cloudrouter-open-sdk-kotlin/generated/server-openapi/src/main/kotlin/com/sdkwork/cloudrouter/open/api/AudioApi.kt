@@ -14,6 +14,18 @@ class AudioApi(private val client: HttpClient) {
         return client.convertValue(raw, object : TypeReference<String>() {})
     }
 
+    /** Kling text to audio */
+    suspend fun createTextToAudio(body: KlingSoundGenerationRequest): KlingAudioTask? {
+        val raw = client.post(ApiPaths.aiPath("/audio/text-to-audio"), body, null, null, "application/json")
+        return client.convertValue(raw, object : TypeReference<KlingAudioTask>() {})
+    }
+
+    /** Kling retrieve text to audio task */
+    suspend fun listTextToAudio(taskId: String): KlingAudioTask? {
+        val raw = client.get(ApiPaths.aiPath("/audio/text-to-audio/${serializePathParameter(taskId, PathParameterSpec("task_id", "simple", false))}"))
+        return client.convertValue(raw, object : TypeReference<KlingAudioTask>() {})
+    }
+
     /** Create transcription */
     suspend fun createTranscription(body: OpenAiAudioTranscriptionRequest): OpenAiAudioTranscription? {
         val raw = client.post(ApiPaths.aiPath("/audio/transcriptions"), body, null, null, "application/json")
@@ -24,6 +36,12 @@ class AudioApi(private val client: HttpClient) {
     suspend fun createTranslation(body: OpenAiAudioTranslationRequest): OpenAiAudioTranslation? {
         val raw = client.post(ApiPaths.aiPath("/audio/translations"), body, null, null, "application/json")
         return client.convertValue(raw, object : TypeReference<OpenAiAudioTranslation>() {})
+    }
+
+    /** Kling video to audio */
+    suspend fun createVideoToAudio(body: KlingVideoToAudioRequest): KlingAudioTask? {
+        val raw = client.post(ApiPaths.aiPath("/audio/video-to-audio"), body, null, null, "application/json")
+        return client.convertValue(raw, object : TypeReference<KlingAudioTask>() {})
     }
 
     /** List voice consents */

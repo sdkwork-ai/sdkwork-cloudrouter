@@ -322,16 +322,17 @@
           "Music/elevenlabs"
         ],
         "x-sdkwork-external-protocol-id": "elevenlabs-v1",
+        "x-sdkwork-legacy-contract-path": "/elevenlabs/v1/music",
+        "x-sdkwork-official-path": "/v1/music",
+        "x-sdkwork-vendor-namespace": "elevenlabs",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/elevenlabs/v1/music",
-        "x-sdkwork-official-path": "/v1/music"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/v1/sound-generation": {
@@ -637,16 +638,17 @@
           "Audio/elevenlabs"
         ],
         "x-sdkwork-external-protocol-id": "elevenlabs-v1",
+        "x-sdkwork-legacy-contract-path": "/elevenlabs/v1/sound-generation",
+        "x-sdkwork-official-path": "/v1/sound-generation",
+        "x-sdkwork-vendor-namespace": "elevenlabs",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/elevenlabs/v1/sound-generation",
-        "x-sdkwork-official-path": "/v1/sound-generation"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/v1/text-to-speech/{voice_id}": {
@@ -961,16 +963,17 @@
           "Audio/elevenlabs"
         ],
         "x-sdkwork-external-protocol-id": "elevenlabs-v1",
+        "x-sdkwork-legacy-contract-path": "/elevenlabs/v1/text-to-speech/{voice_id}",
+        "x-sdkwork-official-path": "/v1/text-to-speech/{voice_id}",
+        "x-sdkwork-vendor-namespace": "elevenlabs",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/elevenlabs/v1/text-to-speech/{voice_id}",
-        "x-sdkwork-official-path": "/v1/text-to-speech/{voice_id}"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/v1/voices/add": {
@@ -1266,16 +1269,17 @@
           "Audio/elevenlabs"
         ],
         "x-sdkwork-external-protocol-id": "elevenlabs-v1",
+        "x-sdkwork-legacy-contract-path": "/elevenlabs/v1/voices/add",
+        "x-sdkwork-official-path": "/v1/voices/add",
+        "x-sdkwork-vendor-namespace": "elevenlabs",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/elevenlabs/v1/voices/add",
-        "x-sdkwork-official-path": "/v1/voices/add"
+        "x-sdkwork-wire-protocol": "external"
       }
     }
   },

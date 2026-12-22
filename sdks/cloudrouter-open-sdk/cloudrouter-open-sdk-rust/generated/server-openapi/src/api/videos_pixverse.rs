@@ -15,8 +15,8 @@ impl VideosPixverseApi {
     }
 
     /// PixVerse retrieve video generation
-    pub async fn list_openapi_v2_video_result(&self, video_id: &str, ai_trace_id: &str) -> Result<PixverseVideoGenerationTask, SdkworkError> {
-        let path = format!("/pixverse/openapi/v2/video/result/{}", serialize_path_parameter(video_id, PathParameterSpec::new("video_id", "simple", false)));
+    pub async fn retrieve_result(&self, video_id: &str, ai_trace_id: &str) -> Result<PixverseVideoGenerationTask, SdkworkError> {
+        let path = format!("/openapi/v2/video/result/{}", serialize_path_parameter(video_id, PathParameterSpec::new("video_id", "simple", false)));
         let headers = build_request_headers(
             &[
                 ("Ai-trace-id", HeaderParameterSpec::new(ai_trace_id, "simple", false, None)),
@@ -27,8 +27,8 @@ impl VideosPixverseApi {
     }
 
     /// PixVerse text to video generation
-    pub async fn create_openapi_v2_video_text_generate(&self, body: &PixverseVideoGenerationRequest, ai_trace_id: &str) -> Result<PixverseVideoGenerationResponse, SdkworkError> {
-        let path = "/pixverse/openapi/v2/video/text/generate".to_string();
+    pub async fn create_generate(&self, body: &PixverseVideoGenerationRequest, ai_trace_id: &str) -> Result<PixverseVideoGenerationResponse, SdkworkError> {
+        let path = "/openapi/v2/video/text/generate".to_string();
         let headers = build_request_headers(
             &[
                 ("Ai-trace-id", HeaderParameterSpec::new(ai_trace_id, "simple", false, None)),

@@ -311,16 +311,17 @@
           "Videos/black_forest_labs"
         ],
         "x-sdkwork-external-protocol-id": "black-forest-labs-v1",
+        "x-sdkwork-legacy-contract-path": "/black_forest_labs/v1/flux-3-video",
+        "x-sdkwork-official-path": "/v1/flux-3-video",
+        "x-sdkwork-vendor-namespace": "black_forest_labs",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/black_forest_labs/v1/flux-3-video",
-        "x-sdkwork-official-path": "/v1/flux-3-video"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/v1/flux-{model}": {
@@ -626,16 +627,17 @@
           "Images/black_forest_labs"
         ],
         "x-sdkwork-external-protocol-id": "black-forest-labs-v1",
+        "x-sdkwork-legacy-contract-path": "/black_forest_labs/v1/flux-{model}",
+        "x-sdkwork-official-path": "/v1/flux-{model}",
+        "x-sdkwork-vendor-namespace": "black_forest_labs",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/black_forest_labs/v1/flux-{model}",
-        "x-sdkwork-official-path": "/v1/flux-{model}"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/v1/get_result": {
@@ -930,16 +932,17 @@
           "Images/black_forest_labs"
         ],
         "x-sdkwork-external-protocol-id": "black-forest-labs-v1",
+        "x-sdkwork-legacy-contract-path": "/black_forest_labs/v1/get_result",
+        "x-sdkwork-official-path": "/v1/get_result",
+        "x-sdkwork-vendor-namespace": "black_forest_labs",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/black_forest_labs/v1/get_result",
-        "x-sdkwork-official-path": "/v1/get_result"
+        "x-sdkwork-wire-protocol": "external"
       }
     }
   },

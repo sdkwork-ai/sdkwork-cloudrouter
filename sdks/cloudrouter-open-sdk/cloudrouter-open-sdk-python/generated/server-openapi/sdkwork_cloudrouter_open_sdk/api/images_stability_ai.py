@@ -142,4 +142,4 @@ class ImagesStabilityAiApi:
             },
             {}
         )
-        return self._client.post(f"/stability_ai/v2beta/stable-image/generate/{serialize_path_parameter(mode, {'name': 'mode', 'style': 'simple', 'explode': False})}", data=body, headers=request_headers)
+        return self._client.post(f"/v2beta/stable-image/generate/{serialize_path_parameter(mode, {'name': 'mode', 'style': 'simple', 'explode': False})}", data=body, headers=request_headers)

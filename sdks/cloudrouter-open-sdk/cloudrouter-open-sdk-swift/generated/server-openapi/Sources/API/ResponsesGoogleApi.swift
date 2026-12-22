@@ -8,22 +8,27 @@ public class ResponsesGoogleApi {
     }
 
     /// Google Gemini list cached contents
-    public func listV1betaCachedContents(pageSize: Int? = nil, pageToken: String? = nil) async throws -> GoogleCachedContentListResponse? {
+    public func listCachedContent(pageSize: Int? = nil, pageToken: String? = nil) async throws -> GoogleCachedContentListResponse? {
         let query = buildQueryString([
             QueryParameterSpec(name: "pageSize", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
             QueryParameterSpec(name: "pageToken", value: pageToken, style: "form", explode: true, allowReserved: false, contentType: nil)
         ])
-        return try await client.get(ApiPaths.appendQueryString("/google/v1beta/cachedContents", query), responseType: GoogleCachedContentListResponse.self)
+        return try await client.get(ApiPaths.appendQueryString("/v1beta/cachedContents", query), responseType: GoogleCachedContentListResponse.self)
     }
 
     /// Google Gemini create cached content
-    public func createV1betaCachedContent(body: GoogleCachedContentCreateRequest) async throws -> GoogleCachedContent? {
-        return try await client.post("/google/v1beta/cachedContents", body: body, params: nil, headers: nil, contentType: "application/json", responseType: GoogleCachedContent.self)
+    public func createCachedContent(body: GoogleCachedContentCreateRequest) async throws -> GoogleCachedContent? {
+        return try await client.post("/v1beta/cachedContents", body: body, params: nil, headers: nil, contentType: "application/json", responseType: GoogleCachedContent.self)
     }
 
     /// Google Gemini cached content
-    public func deleteV1betaCachedContents(cachedContentId: String) async throws -> GoogleEmptyResponse? {
-        return try await client.delete("/google/v1beta/cachedContents/\(serializePathParameter(cachedContentId, PathParameterSpec(name: "cached_content_id", style: "simple", explode: false)))", responseType: GoogleEmptyResponse.self)
+    public func deleteCachedContent(cachedContentId: String) async throws -> GoogleEmptyResponse? {
+        return try await client.delete("/v1beta/cachedContents/\(serializePathParameter(cachedContentId, PathParameterSpec(name: "cached_content_id", style: "simple", explode: false)))", responseType: GoogleEmptyResponse.self)
+    }
+
+    /// Google Gemini retrieve cached content
+    public func retrieveCachedContent(cachedContentId: String) async throws -> GoogleCachedContent? {
+        return try await client.get("/v1beta/cachedContents/\(serializePathParameter(cachedContentId, PathParameterSpec(name: "cached_content_id", style: "simple", explode: false)))", responseType: GoogleCachedContent.self)
     }
 
     private struct PathParameterSpec {

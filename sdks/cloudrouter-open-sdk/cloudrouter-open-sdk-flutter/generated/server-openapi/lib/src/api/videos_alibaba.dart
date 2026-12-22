@@ -11,7 +11,7 @@ class VideosAlibabaApi {
   VideosAlibabaApi(this._client);
 
   /// Alibaba Wan and HappyWan video generation
-  Future<AlibabaVideoGenerationResponse?> createApiV1ServicesAigcVideoGenerationVideoSynthesi(AlibabaVideoGenerationRequest body, String xDashScopeAsync) async {
+  Future<AlibabaVideoGenerationResponse?> createVideoSynthesi(AlibabaVideoGenerationRequest body, String xDashScopeAsync) async {
     final requestHeaders = buildRequestHeaders(
       <String, HeaderParameterSpec>{
         'X-DashScope-Async': HeaderParameterSpec(xDashScopeAsync, 'simple', false, null),
@@ -19,7 +19,7 @@ class VideosAlibabaApi {
       <String, HeaderParameterSpec>{},
     );
     final payload = body.toJson();
-    final response = await _client.post('/alibaba/api/v1/services/aigc/video-generation/video-synthesis', body: payload, headers: requestHeaders, contentType: 'application/json');
+    final response = await _client.post('/api/v1/services/aigc/video-generation/video-synthesis', body: payload, headers: requestHeaders, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : AlibabaVideoGenerationResponse.fromJson(map);
@@ -27,8 +27,8 @@ class VideosAlibabaApi {
   }
 
   /// Alibaba Wan retrieve video generation task
-  Future<AlibabaVideoGenerationTask?> listApiV1Tasks(String taskId) async {
-    final response = await _client.get('/alibaba/api/v1/tasks/${serializePathParameter(taskId, const PathParameterSpec('task_id', 'simple', false))}');
+  Future<AlibabaVideoGenerationTask?> retrieveTask(String taskId) async {
+    final response = await _client.get('/api/v1/tasks/${serializePathParameter(taskId, const PathParameterSpec('task_id', 'simple', false))}');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : AlibabaVideoGenerationTask.fromJson(map);

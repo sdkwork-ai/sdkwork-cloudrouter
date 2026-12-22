@@ -9,26 +9,26 @@ import com.sdkwork.cloudrouter.open.http.HttpClient
 class VideosPixverseApi(private val client: HttpClient) {
 
     /** PixVerse retrieve video generation */
-    suspend fun listOpenapiV2VideoResult(videoId: String, aiTraceId: String): PixverseVideoGenerationTask? {
+    suspend fun retrieveResult(videoId: String, aiTraceId: String): PixverseVideoGenerationTask? {
         val requestHeaders = buildRequestHeaders(
             mapOf(
                 "Ai-trace-id" to HeaderParameterSpec(aiTraceId, "simple", false, null),
             ),
             emptyMap()
         )
-        val raw = client.get("/pixverse/openapi/v2/video/result/${serializePathParameter(videoId, PathParameterSpec("video_id", "simple", false))}", null, requestHeaders)
+        val raw = client.get("/openapi/v2/video/result/${serializePathParameter(videoId, PathParameterSpec("video_id", "simple", false))}", null, requestHeaders)
         return client.convertValue(raw, object : TypeReference<PixverseVideoGenerationTask>() {})
     }
 
     /** PixVerse text to video generation */
-    suspend fun createOpenapiV2VideoTextGenerate(body: PixverseVideoGenerationRequest, aiTraceId: String): PixverseVideoGenerationResponse? {
+    suspend fun createGenerate(body: PixverseVideoGenerationRequest, aiTraceId: String): PixverseVideoGenerationResponse? {
         val requestHeaders = buildRequestHeaders(
             mapOf(
                 "Ai-trace-id" to HeaderParameterSpec(aiTraceId, "simple", false, null),
             ),
             emptyMap()
         )
-        val raw = client.post("/pixverse/openapi/v2/video/text/generate", body, null, requestHeaders, "application/json")
+        val raw = client.post("/openapi/v2/video/text/generate", body, null, requestHeaders, "application/json")
         return client.convertValue(raw, object : TypeReference<PixverseVideoGenerationResponse>() {})
     }
 

@@ -20,18 +20,6 @@ class ImagesRunwayApi(private val client: HttpClient) {
         return client.convertValue(raw, object : TypeReference<RunwayTask>() {})
     }
 
-    /** Runway image generation */
-    suspend fun createV1TextToImage(body: RunwayTextToImageRequest, xRunwayVersion: String): RunwayTaskAccepted? {
-        val requestHeaders = buildRequestHeaders(
-            mapOf(
-                "X-Runway-Version" to HeaderParameterSpec(xRunwayVersion, "simple", false, null),
-            ),
-            emptyMap()
-        )
-        val raw = client.post("/runway/v1/text_to_image", body, null, requestHeaders, "application/json")
-        return client.convertValue(raw, object : TypeReference<RunwayTaskAccepted>() {})
-    }
-
     private data class PathParameterSpec(val name: String, val style: String, val explode: Boolean)
 
     private fun serializePathParameter(value: Any?, spec: PathParameterSpec): String {

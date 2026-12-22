@@ -3,7 +3,7 @@ import type { ApiRequestOptions, HttpClient } from '../http/client';
 import type { GoogleCountTokensRequest, GoogleCountTokensResponse, GoogleGenerateContentRequest, GoogleGenerateContentResponse } from '../types';
 
 
-export class ChatGoogleV1betaModelsModelStreamGenerateContentApi {
+export class ChatGoogleModelsModelStreamGenerateContentApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -13,11 +13,11 @@ export class ChatGoogleV1betaModelsModelStreamGenerateContentApi {
 
 /** Google Gemini stream generate content */
   async create(model: string, body: GoogleGenerateContentRequest, requestOptions?: ApiRequestOptions): Promise<GoogleGenerateContentResponse> {
-    return this.client.request<GoogleGenerateContentResponse>(`/google/v1beta/models/${serializePathParameter(model, { name: 'model', style: 'simple', explode: false })}:streamGenerateContent`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+    return this.client.request<GoogleGenerateContentResponse>(`/v1beta/models/${serializePathParameter(model, { name: 'model', style: 'simple', explode: false })}:streamGenerateContent`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
-export class ChatGoogleV1betaModelsModelGenerateContentApi {
+export class ChatGoogleModelsModelGenerateContentApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -27,11 +27,11 @@ export class ChatGoogleV1betaModelsModelGenerateContentApi {
 
 /** Google Gemini generate content */
   async create(model: string, body: GoogleGenerateContentRequest, requestOptions?: ApiRequestOptions): Promise<GoogleGenerateContentResponse> {
-    return this.client.request<GoogleGenerateContentResponse>(`/google/v1beta/models/${serializePathParameter(model, { name: 'model', style: 'simple', explode: false })}:generateContent`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+    return this.client.request<GoogleGenerateContentResponse>(`/v1beta/models/${serializePathParameter(model, { name: 'model', style: 'simple', explode: false })}:generateContent`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
-export class ChatGoogleV1betaModelsModelCountTokensApi {
+export class ChatGoogleModelsModelCountTokensApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -41,37 +41,28 @@ export class ChatGoogleV1betaModelsModelCountTokensApi {
 
 /** Google Gemini count tokens */
   async create(model: string, body: GoogleCountTokensRequest, requestOptions?: ApiRequestOptions): Promise<GoogleCountTokensResponse> {
-    return this.client.request<GoogleCountTokensResponse>(`/google/v1beta/models/${serializePathParameter(model, { name: 'model', style: 'simple', explode: false })}:countTokens`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+    return this.client.request<GoogleCountTokensResponse>(`/v1beta/models/${serializePathParameter(model, { name: 'model', style: 'simple', explode: false })}:countTokens`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
-export class ChatGoogleV1betaModelsApi {
-  public readonly modelCountTokens: ChatGoogleV1betaModelsModelCountTokensApi;
-  public readonly modelGenerateContent: ChatGoogleV1betaModelsModelGenerateContentApi;
-  public readonly modelStreamGenerateContent: ChatGoogleV1betaModelsModelStreamGenerateContentApi;
+export class ChatGoogleModelsApi {
+  public readonly modelCountTokens: ChatGoogleModelsModelCountTokensApi;
+  public readonly modelGenerateContent: ChatGoogleModelsModelGenerateContentApi;
+  public readonly modelStreamGenerateContent: ChatGoogleModelsModelStreamGenerateContentApi;
 
   constructor(client: HttpClient) {
-    this.modelCountTokens = new ChatGoogleV1betaModelsModelCountTokensApi(client);
-    this.modelGenerateContent = new ChatGoogleV1betaModelsModelGenerateContentApi(client);
-    this.modelStreamGenerateContent = new ChatGoogleV1betaModelsModelStreamGenerateContentApi(client);
-  }
-
-}
-
-export class ChatGoogleV1betaApi {
-  public readonly models: ChatGoogleV1betaModelsApi;
-
-  constructor(client: HttpClient) {
-    this.models = new ChatGoogleV1betaModelsApi(client);
+    this.modelCountTokens = new ChatGoogleModelsModelCountTokensApi(client);
+    this.modelGenerateContent = new ChatGoogleModelsModelGenerateContentApi(client);
+    this.modelStreamGenerateContent = new ChatGoogleModelsModelStreamGenerateContentApi(client);
   }
 
 }
 
 export class ChatGoogleApi {
-  public readonly v1beta: ChatGoogleV1betaApi;
+  public readonly models: ChatGoogleModelsApi;
 
   constructor(client: HttpClient) {
-    this.v1beta = new ChatGoogleV1betaApi(client);
+    this.models = new ChatGoogleModelsApi(client);
   }
 
 }

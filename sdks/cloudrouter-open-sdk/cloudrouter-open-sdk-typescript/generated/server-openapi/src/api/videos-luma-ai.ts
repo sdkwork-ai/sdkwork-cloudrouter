@@ -3,7 +3,7 @@ import type { ApiRequestOptions, HttpClient } from '../http/client';
 import type { LumaVideoGenerationRequest, LumaVideoGenerationTask } from '../types';
 
 
-export class VideosLumaAiDreamMachineV1GenerationsApi {
+export class VideosLumaAiV1GenerationsVideoApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -13,38 +13,40 @@ export class VideosLumaAiDreamMachineV1GenerationsApi {
 
 /** Luma Dream Machine video generation */
   async create(body: LumaVideoGenerationRequest, requestOptions?: ApiRequestOptions): Promise<LumaVideoGenerationTask> {
-    return this.client.request<LumaVideoGenerationTask>(`/luma_ai/dream-machine/v1/generations`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+    return this.client.request<LumaVideoGenerationTask>(`/dream-machine/v1/generations/video`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
+}
+
+export class VideosLumaAiV1GenerationsApi {
+  private client: HttpClient;
+  public readonly video: VideosLumaAiV1GenerationsVideoApi;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+    this.video = new VideosLumaAiV1GenerationsVideoApi(client);
+  }
+
 
 /** Luma retrieve video generation */
   async retrieve(generationId: string, requestOptions?: ApiRequestOptions): Promise<LumaVideoGenerationTask> {
-    return this.client.request<LumaVideoGenerationTask>(`/luma_ai/dream-machine/v1/generations/${serializePathParameter(generationId, { name: 'generation_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+    return this.client.request<LumaVideoGenerationTask>(`/dream-machine/v1/generations/${serializePathParameter(generationId, { name: 'generation_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
   }
 }
 
-export class VideosLumaAiDreamMachineV1Api {
-  public readonly generations: VideosLumaAiDreamMachineV1GenerationsApi;
+export class VideosLumaAiV1Api {
+  public readonly generations: VideosLumaAiV1GenerationsApi;
 
   constructor(client: HttpClient) {
-    this.generations = new VideosLumaAiDreamMachineV1GenerationsApi(client);
-  }
-
-}
-
-export class VideosLumaAiDreamMachineApi {
-  public readonly v1: VideosLumaAiDreamMachineV1Api;
-
-  constructor(client: HttpClient) {
-    this.v1 = new VideosLumaAiDreamMachineV1Api(client);
+    this.generations = new VideosLumaAiV1GenerationsApi(client);
   }
 
 }
 
 export class VideosLumaAiApi {
-  public readonly dreamMachine: VideosLumaAiDreamMachineApi;
+  public readonly v1: VideosLumaAiV1Api;
 
   constructor(client: HttpClient) {
-    this.dreamMachine = new VideosLumaAiDreamMachineApi(client);
+    this.v1 = new VideosLumaAiV1Api(client);
   }
 
 }

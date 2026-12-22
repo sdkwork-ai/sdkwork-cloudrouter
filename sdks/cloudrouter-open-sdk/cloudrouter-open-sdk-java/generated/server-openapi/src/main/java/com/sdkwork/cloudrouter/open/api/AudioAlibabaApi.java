@@ -14,8 +14,8 @@ public class AudioAlibabaApi {
     }
 
     /** Alibaba Qwen TTS speech synthesis */
-    public AlibabaSpeechResponse createApiV1ServicesAudioTtsSpeechSynthesizer(AlibabaSpeechRequest body) throws Exception {
-        Object raw = client.post("/alibaba/api/v1/services/audio/tts/SpeechSynthesizer", body, null, null, "application/json");
+    public AlibabaSpeechResponse createGeneration(AlibabaSpeechRequest body) throws Exception {
+        Object raw = client.post("/api/v1/services/aigc/multimodal-generation/generation", body, null, null, "application/json");
         return client.convertValue(raw, new TypeReference<AlibabaSpeechResponse>() {});
     }
 

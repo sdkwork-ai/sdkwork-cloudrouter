@@ -8,7 +8,7 @@ public class AudioBytedanceApi {
     }
 
     /// ByteDance Seed TTS speech synthesis
-    public func createApiV3TtsUnidirectional(body: BytedanceSpeechRequest, xApiResourceId: String, xApiRequestId: String) async throws -> BytedanceSpeechChunk? {
+    public func createUnidirectional(body: BytedanceSpeechRequest, xApiResourceId: String, xApiRequestId: String) async throws -> BytedanceSpeechChunk? {
         let requestHeaders = buildRequestHeaders(
             [
                 "X-Api-Resource-Id": HeaderParameterSpec(value: xApiResourceId, style: "simple", explode: false, contentType: nil),
@@ -16,7 +16,7 @@ public class AudioBytedanceApi {
             ],
             [:]
         )
-        return try await client.post("/bytedance/api/v3/tts/unidirectional", body: body, params: nil, headers: requestHeaders, contentType: "application/json", responseType: BytedanceSpeechChunk.self)
+        return try await client.post("/api/v3/tts/unidirectional", body: body, params: nil, headers: requestHeaders, contentType: "application/json", responseType: BytedanceSpeechChunk.self)
     }
 
 

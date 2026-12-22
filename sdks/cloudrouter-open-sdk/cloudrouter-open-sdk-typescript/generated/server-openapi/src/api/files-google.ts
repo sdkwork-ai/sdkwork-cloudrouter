@@ -3,12 +3,12 @@ import type { ApiRequestOptions, HttpClient } from '../http/client';
 import type { GoogleEmptyResponse, GoogleFile, GoogleFileListResponse, GoogleFileUploadMultipartRequest } from '../types';
 
 
-export interface FilesGoogleV1betaFilesListParams {
+export interface FilesGoogleFilesListParams {
   pageSize?: number;
   pageToken?: string;
 }
 
-export class FilesGoogleV1betaFilesApi {
+export class FilesGoogleFilesApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -17,44 +17,35 @@ export class FilesGoogleV1betaFilesApi {
 
 
 /** Google Gemini list files */
-  async list(params?: FilesGoogleV1betaFilesListParams, requestOptions?: ApiRequestOptions): Promise<GoogleFileListResponse> {
+  async list(params?: FilesGoogleFilesListParams, requestOptions?: ApiRequestOptions): Promise<GoogleFileListResponse> {
     const query = buildQueryString([
       { name: 'pageSize', value: params?.pageSize, style: 'form', explode: true, allowReserved: false },
       { name: 'pageToken', value: params?.pageToken, style: 'form', explode: true, allowReserved: false },
     ]);
-    return this.client.request<GoogleFileListResponse>(appendQueryString(`/google/v1beta/files`, query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+    return this.client.request<GoogleFileListResponse>(appendQueryString(`/v1beta/files`, query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
   }
 
 /** Google Gemini upload file */
   async create(body: GoogleFileUploadMultipartRequest, requestOptions?: ApiRequestOptions): Promise<GoogleFile> {
-    return this.client.request<GoogleFile>(`/google/v1beta/files`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'multipart/form-data' });
+    return this.client.request<GoogleFile>(`/v1beta/files`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'multipart/form-data' });
   }
 
 /** Google Gemini delete file */
   async delete(fileId: string, requestOptions?: ApiRequestOptions): Promise<GoogleEmptyResponse> {
-    return this.client.request<GoogleEmptyResponse>(`/google/v1beta/files/${serializePathParameter(fileId, { name: 'file_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any });
+    return this.client.request<GoogleEmptyResponse>(`/v1beta/files/${serializePathParameter(fileId, { name: 'file_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any });
   }
 
 /** Google Gemini retrieve file */
   async retrieve(fileId: string, requestOptions?: ApiRequestOptions): Promise<GoogleFile> {
-    return this.client.request<GoogleFile>(`/google/v1beta/files/${serializePathParameter(fileId, { name: 'file_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+    return this.client.request<GoogleFile>(`/v1beta/files/${serializePathParameter(fileId, { name: 'file_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
   }
-}
-
-export class FilesGoogleV1betaApi {
-  public readonly files: FilesGoogleV1betaFilesApi;
-
-  constructor(client: HttpClient) {
-    this.files = new FilesGoogleV1betaFilesApi(client);
-  }
-
 }
 
 export class FilesGoogleApi {
-  public readonly v1beta: FilesGoogleV1betaApi;
+  public readonly files: FilesGoogleFilesApi;
 
   constructor(client: HttpClient) {
-    this.v1beta = new FilesGoogleV1betaApi(client);
+    this.files = new FilesGoogleFilesApi(client);
   }
 
 }

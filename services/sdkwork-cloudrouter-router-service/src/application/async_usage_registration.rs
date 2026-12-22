@@ -238,7 +238,9 @@ fn async_usage_task_kind(invocation: &Invocation) -> Option<AsyncUsageTaskKind> 
         // produced seconds/artifacts are known when the task completes. Kling
         // publishes the poll as `<create path>/{task_id}`.
         ("kling.text_to_video", path)
-            if path == "/v1/videos/text2video" || path.starts_with("/text-to-video/") =>
+            if path == "/v1/videos/text2video"
+                || path == "/v1/videos/generations"
+                || path.starts_with("/text-to-video/") =>
         {
             AsyncUsageTaskKind::MediaTask
         }
@@ -273,7 +275,10 @@ fn async_usage_task_kind(invocation: &Invocation) -> Option<AsyncUsageTaskKind> 
         ("runway.text_to_video", "/v1/text_to_video")
         | ("runway.image_to_video", "/v1/image_to_video") => AsyncUsageTaskKind::MediaTask,
         // Luma answers `{id, state}` and polls the same path with the id.
-        ("luma_ai.video_generation", "/dream-machine/v1/generations") => {
+        (
+            "luma_ai.video_generation",
+            "/dream-machine/v1/generations" | "/dream-machine/v1/generations/video",
+        ) => {
             AsyncUsageTaskKind::MediaTask
         }
         // PixVerse answers `{ErrCode, Resp:{video_id}}` and polls the dedicated
@@ -344,7 +349,7 @@ fn pending_async_task(
             None => format!("/v1/batches/{upstream_id}"),
         },
         AsyncUsageTaskKind::AnthropicBatch => {
-            format!("/anthropic/v1/messages/batches/{upstream_id}")
+            format!("/v1/messages/batches/{upstream_id}")
         }
         AsyncUsageTaskKind::BackgroundResponse => format!("/v1/responses/{upstream_id}"),
         AsyncUsageTaskKind::ThreadRun => {
@@ -1332,10 +1337,10 @@ mod tests {
                 "anthropic.batches",
                 "anthropic",
                 serde_json::json!({"requests": []}),
-                "/anthropic/v1/messages/batches/",
+                "/v1/messages/batches/",
             ),
             (
-                "/v1/videos/generations",
+                "/v1/videos/text2video",
                 "kling.text_to_video",
                 "kling",
                 serde_json::json!({"model": "kling-v2", "prompt": "a cat"}),
@@ -1356,7 +1361,7 @@ mod tests {
                 "/v1/tasks/",
             ),
             (
-                "/dream-machine/v1/generations",
+                "/dream-machine/v1/generations/video",
                 "luma_ai.video_generation",
                 "luma_ai",
                 serde_json::json!({"model": "ray-2", "prompt": "a cat"}),

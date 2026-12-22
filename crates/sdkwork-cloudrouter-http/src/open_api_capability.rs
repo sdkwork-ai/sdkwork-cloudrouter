@@ -49,6 +49,11 @@ struct OwnedOperation {
     /// splits both the pattern and the request path into freshly allocated
     /// segment vectors on every attempt.
     static_segments: Vec<String>,
+    /// Legacy namespaced row recorded on a vendor operation promoted to its
+    /// official root path. The runtime still accepts this path, so capability
+    /// and protocol lookup must match it as well.
+    legacy_path_pattern: Option<String>,
+    legacy_static_segments: Vec<String>,
     capability: OpenApiCapability,
     external_protocol_id: Option<String>,
 }
@@ -67,40 +72,57 @@ static OWNED_OPERATIONS: LazyLock<Vec<OwnedOperation>> = LazyLock::new(|| {
 });
 
 pub fn open_api_capability_for_request(method: &Method, path: &str) -> Option<OpenApiCapability> {
+    if let Some(capability) = schema_capability(path) {
+        return Some(capability);
+    }
+    if let Some(operation) = owned_operation_for(method, path) {
+        return Some(operation.capability);
+    }
     let lookup_path = official_lookup_path(path);
     let lookup_path = lookup_path.as_str();
     schema_capability(lookup_path).or_else(|| {
-        OWNED_OPERATIONS
-            .iter()
-            .find(|operation| {
-                operation.method == *method
-                    && path_carries_static_segments(lookup_path, &operation.static_segments)
-                    && sdkwork_cloudrouter_contract::matches_path_pattern(
-                        operation.path_pattern.as_str(),
-                        lookup_path,
-                    )
-            })
-            .map(|operation| operation.capability)
+        owned_operation_for(method, lookup_path).map(|operation| operation.capability)
     })
 }
 
 /// Returns the operation-scoped external wire protocol id declared by the
 /// Cloud Router OpenAPI contract for a matching method and path.
 pub fn external_protocol_id_for_request(method: &Method, path: &str) -> Option<String> {
+    if let Some(operation) = owned_operation_for(method, path) {
+        return operation.external_protocol_id.clone();
+    }
     let lookup_path = official_lookup_path(path);
     let lookup_path = lookup_path.as_str();
+    owned_operation_for(method, lookup_path)
+        .and_then(|operation| operation.external_protocol_id.clone())
+}
+
+fn owned_operation_for(method: &Method, path: &str) -> Option<&'static OwnedOperation> {
     OWNED_OPERATIONS
         .iter()
-        .find(|operation| {
-            operation.method == *method
-                && path_carries_static_segments(lookup_path, &operation.static_segments)
-                && sdkwork_cloudrouter_contract::matches_path_pattern(
-                    operation.path_pattern.as_str(),
-                    lookup_path,
-                )
-        })
-        .and_then(|operation| operation.external_protocol_id.as_deref())
-        .map(str::to_owned)
+        .find(|operation| operation_matches(operation, method, path))
+}
+
+fn operation_matches(
+    operation: &OwnedOperation,
+    method: &Method,
+    lookup_path: &str,
+) -> bool {
+    if operation.method != *method {
+        return false;
+    }
+    if path_carries_static_segments(lookup_path, &operation.static_segments)
+        && sdkwork_cloudrouter_contract::matches_path_pattern(
+            operation.path_pattern.as_str(),
+            lookup_path,
+        )
+    {
+        return true;
+    }
+    operation.legacy_path_pattern.as_deref().is_some_and(|legacy| {
+        path_carries_static_segments(lookup_path, &operation.legacy_static_segments)
+            && sdkwork_cloudrouter_contract::matches_path_pattern(legacy, lookup_path)
+    })
 }
 
 /// The published canonical path used to answer capability/protocol questions
@@ -278,6 +300,15 @@ fn append_operations(
                 method,
                 static_segments: static_path_segments(path),
                 path_pattern: path.clone(),
+                legacy_path_pattern: operation
+                    .get("x-sdkwork-legacy-contract-path")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+                legacy_static_segments: operation
+                    .get("x-sdkwork-legacy-contract-path")
+                    .and_then(Value::as_str)
+                    .map(static_path_segments)
+                    .unwrap_or_default(),
                 capability: capability(operation),
                 external_protocol_id: operation
                     .get("x-sdkwork-external-protocol-id")

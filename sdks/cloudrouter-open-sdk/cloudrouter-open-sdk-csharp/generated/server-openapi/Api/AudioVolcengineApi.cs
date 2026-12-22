@@ -18,9 +18,9 @@ namespace Sdkwork.CloudRouter.Open.Api
         /// <summary>
         /// Volcengine create speech
         /// </summary>
-        public async Task<string?> CreateApiV3AudioSpeechAsync(Sdkwork.CloudRouter.Open.Models.OpenAiSpeechCreateRequest body)
+        public async Task<string?> CreateSpeechAsync(Sdkwork.CloudRouter.Open.Models.OpenAiSpeechCreateRequest body)
         {
-            return await _client.PostAsync<string>("/volcengine/api/v3/audio/speech", body, null, null, "application/json");
+            return await _client.PostAsync<string>("/api/v3/audio/speech", body, null, null, "application/json");
         }
 
 

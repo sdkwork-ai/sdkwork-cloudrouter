@@ -81,10 +81,10 @@ class VideosGoogleApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def list_v1beta_models_operations(self, model: str, operation_id: str) -> GeminiVideoOperation:
+    def retrieve_operations(self, model: str, operation_id: str) -> GeminiVideoOperation:
         """Google Gemini retrieve video operation (Veo)"""
-        return self._client.get(f"/google/v1beta/models/{serialize_path_parameter(model, {'name': 'model', 'style': 'simple', 'explode': False})}/operations/{serialize_path_parameter(operation_id, {'name': 'operation_id', 'style': 'simple', 'explode': False})}")
+        return self._client.get(f"/v1beta/models/{serialize_path_parameter(model, {'name': 'model', 'style': 'simple', 'explode': False})}/operations/{serialize_path_parameter(operation_id, {'name': 'operation_id', 'style': 'simple', 'explode': False})}")
 
-    def create_v1beta_models_model_generate_video(self, model: str, body: GeminiVideoGenerationRequest) -> GeminiVideoOperation:
+    def create_model_predict_long_running(self, model: str, body: GeminiVideoGenerationRequest) -> GeminiVideoOperation:
         """Google Gemini video generation (Veo)"""
-        return self._client.post(f"/google/v1beta/models/{serialize_path_parameter(model, {'name': 'model', 'style': 'simple', 'explode': False})}:generateVideos", json=body)
+        return self._client.post(f"/v1beta/models/{serialize_path_parameter(model, {'name': 'model', 'style': 'simple', 'explode': False})}:predictLongRunning", json=body)

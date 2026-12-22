@@ -311,16 +311,17 @@
           "Music/mureka"
         ],
         "x-sdkwork-external-protocol-id": "mureka-v1",
+        "x-sdkwork-legacy-contract-path": "/mureka/v1/song/generate",
+        "x-sdkwork-official-path": "/v1/song/generate",
+        "x-sdkwork-vendor-namespace": "mureka",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/mureka/v1/song/generate",
-        "x-sdkwork-official-path": "/v1/song/generate"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/v1/song/query/{task_id}": {
@@ -615,16 +616,17 @@
           "Music/mureka"
         ],
         "x-sdkwork-external-protocol-id": "mureka-v1",
+        "x-sdkwork-legacy-contract-path": "/mureka/v1/song/query/{task_id}",
+        "x-sdkwork-official-path": "/v1/song/query/{task_id}",
+        "x-sdkwork-vendor-namespace": "mureka",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/mureka/v1/song/query/{task_id}",
-        "x-sdkwork-official-path": "/v1/song/query/{task_id}"
+        "x-sdkwork-wire-protocol": "external"
       }
     }
   },

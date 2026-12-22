@@ -8,13 +8,13 @@ public class VideosLumaAiApi {
     }
 
     /// Luma Dream Machine video generation
-    public func createGeneration(body: LumaVideoGenerationRequest) async throws -> LumaVideoGenerationTask? {
-        return try await client.post("/luma_ai/dream-machine/v1/generations", body: body, params: nil, headers: nil, contentType: "application/json", responseType: LumaVideoGenerationTask.self)
+    public func createVideo(body: LumaVideoGenerationRequest) async throws -> LumaVideoGenerationTask? {
+        return try await client.post("/dream-machine/v1/generations/video", body: body, params: nil, headers: nil, contentType: "application/json", responseType: LumaVideoGenerationTask.self)
     }
 
     /// Luma retrieve video generation
     public func retrieveGeneration(generationId: String) async throws -> LumaVideoGenerationTask? {
-        return try await client.get("/luma_ai/dream-machine/v1/generations/\(serializePathParameter(generationId, PathParameterSpec(name: "generation_id", style: "simple", explode: false)))", responseType: LumaVideoGenerationTask.self)
+        return try await client.get("/dream-machine/v1/generations/\(serializePathParameter(generationId, PathParameterSpec(name: "generation_id", style: "simple", explode: false)))", responseType: LumaVideoGenerationTask.self)
     }
 
     private struct PathParameterSpec {

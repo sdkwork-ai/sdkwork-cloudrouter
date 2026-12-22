@@ -3,11 +3,11 @@ import type { ApiRequestOptions, HttpClient } from '../http/client';
 import type { StabilityImageGenerationRequest, StabilityImageGenerationResponse } from '../types';
 
 
-export interface ImagesStabilityAiV2betaStableImageGenerateUpdateParams {
+export interface ImagesStabilityAiStableImageGenerateUpdateParams {
   accept: 'application/json';
 }
 
-export class ImagesStabilityAiV2betaStableImageGenerateApi {
+export class ImagesStabilityAiStableImageGenerateApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -16,40 +16,31 @@ export class ImagesStabilityAiV2betaStableImageGenerateApi {
 
 
 /** Stability AI image generation */
-  async update(mode: string, body: StabilityImageGenerationRequest, params: ImagesStabilityAiV2betaStableImageGenerateUpdateParams, requestOptions?: ApiRequestOptions): Promise<StabilityImageGenerationResponse> {
+  async update(mode: string, body: StabilityImageGenerationRequest, params: ImagesStabilityAiStableImageGenerateUpdateParams, requestOptions?: ApiRequestOptions): Promise<StabilityImageGenerationResponse> {
     const requestHeaders = buildRequestHeaders(
       {
         Accept: { value: params.accept, style: 'simple', explode: false },
       },
       {}
     );
-    return this.client.request<StabilityImageGenerationResponse>(`/stability_ai/v2beta/stable-image/generate/${serializePathParameter(mode, { name: 'mode', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'multipart/form-data', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
+    return this.client.request<StabilityImageGenerationResponse>(`/v2beta/stable-image/generate/${serializePathParameter(mode, { name: 'mode', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'multipart/form-data', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
   }
 }
 
-export class ImagesStabilityAiV2betaStableImageApi {
-  public readonly generate: ImagesStabilityAiV2betaStableImageGenerateApi;
+export class ImagesStabilityAiStableImageApi {
+  public readonly generate: ImagesStabilityAiStableImageGenerateApi;
 
   constructor(client: HttpClient) {
-    this.generate = new ImagesStabilityAiV2betaStableImageGenerateApi(client);
-  }
-
-}
-
-export class ImagesStabilityAiV2betaApi {
-  public readonly stableImage: ImagesStabilityAiV2betaStableImageApi;
-
-  constructor(client: HttpClient) {
-    this.stableImage = new ImagesStabilityAiV2betaStableImageApi(client);
+    this.generate = new ImagesStabilityAiStableImageGenerateApi(client);
   }
 
 }
 
 export class ImagesStabilityAiApi {
-  public readonly v2beta: ImagesStabilityAiV2betaApi;
+  public readonly stableImage: ImagesStabilityAiStableImageApi;
 
   constructor(client: HttpClient) {
-    this.v2beta = new ImagesStabilityAiV2betaApi(client);
+    this.stableImage = new ImagesStabilityAiStableImageApi(client);
   }
 
 }

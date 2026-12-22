@@ -16,7 +16,7 @@ class ImagesStabilityAiApi(private val client: HttpClient) {
             ),
             emptyMap()
         )
-        val raw = client.post("/stability_ai/v2beta/stable-image/generate/${serializePathParameter(mode, PathParameterSpec("mode", "simple", false))}", body, null, requestHeaders, "multipart/form-data")
+        val raw = client.post("/v2beta/stable-image/generate/${serializePathParameter(mode, PathParameterSpec("mode", "simple", false))}", body, null, requestHeaders, "multipart/form-data")
         return client.convertValue(raw, object : TypeReference<StabilityImageGenerationResponse>() {})
     }
 

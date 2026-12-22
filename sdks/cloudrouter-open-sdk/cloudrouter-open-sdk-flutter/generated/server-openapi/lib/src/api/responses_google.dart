@@ -12,12 +12,12 @@ class ResponsesGoogleApi {
   ResponsesGoogleApi(this._client);
 
   /// Google Gemini list cached contents
-  Future<GoogleCachedContentListResponse?> listV1betaCachedContents([int? pageSize, String? pageToken]) async {
+  Future<GoogleCachedContentListResponse?> listCachedContent([int? pageSize, String? pageToken]) async {
     final query = buildQueryString([
       QueryParameterSpec('pageSize', pageSize, 'form', true, false, null),
       QueryParameterSpec('pageToken', pageToken, 'form', true, false, null)
     ]);
-    final response = await _client.get(ApiPaths.appendQueryString('/google/v1beta/cachedContents', query));
+    final response = await _client.get(ApiPaths.appendQueryString('/v1beta/cachedContents', query));
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : GoogleCachedContentListResponse.fromJson(map);
@@ -25,9 +25,9 @@ class ResponsesGoogleApi {
   }
 
   /// Google Gemini create cached content
-  Future<GoogleCachedContent?> createV1betaCachedContent(GoogleCachedContentCreateRequest body) async {
+  Future<GoogleCachedContent?> createCachedContent(GoogleCachedContentCreateRequest body) async {
     final payload = body.toJson();
-    final response = await _client.post('/google/v1beta/cachedContents', body: payload, contentType: 'application/json');
+    final response = await _client.post('/v1beta/cachedContents', body: payload, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : GoogleCachedContent.fromJson(map);
@@ -35,11 +35,20 @@ class ResponsesGoogleApi {
   }
 
   /// Google Gemini cached content
-  Future<GoogleEmptyResponse?> deleteV1betaCachedContents(String cachedContentId) async {
-    final response = await _client.delete('/google/v1beta/cachedContents/${serializePathParameter(cachedContentId, const PathParameterSpec('cached_content_id', 'simple', false))}');
+  Future<GoogleEmptyResponse?> deleteCachedContent(String cachedContentId) async {
+    final response = await _client.delete('/v1beta/cachedContents/${serializePathParameter(cachedContentId, const PathParameterSpec('cached_content_id', 'simple', false))}');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : GoogleEmptyResponse.fromJson(map);
+    })();
+  }
+
+  /// Google Gemini retrieve cached content
+  Future<GoogleCachedContent?> retrieveCachedContent(String cachedContentId) async {
+    final response = await _client.get('/v1beta/cachedContents/${serializePathParameter(cachedContentId, const PathParameterSpec('cached_content_id', 'simple', false))}');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : GoogleCachedContent.fromJson(map);
     })();
   }
 }

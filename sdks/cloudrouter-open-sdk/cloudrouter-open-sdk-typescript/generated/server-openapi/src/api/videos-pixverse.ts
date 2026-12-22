@@ -3,11 +3,11 @@ import type { ApiRequestOptions, HttpClient } from '../http/client';
 import type { PixverseVideoGenerationRequest, PixverseVideoGenerationResponse, PixverseVideoGenerationTask } from '../types';
 
 
-export interface VideosPixverseOpenapiV2VideoTextGenerateCreateParams {
+export interface VideosPixverseV2VideoTextGenerateCreateParams {
   aiTraceId: string;
 }
 
-export class VideosPixverseOpenapiV2VideoTextGenerateApi {
+export class VideosPixverseV2VideoTextGenerateApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -16,31 +16,31 @@ export class VideosPixverseOpenapiV2VideoTextGenerateApi {
 
 
 /** PixVerse text to video generation */
-  async create(body: PixverseVideoGenerationRequest, params: VideosPixverseOpenapiV2VideoTextGenerateCreateParams, requestOptions?: ApiRequestOptions): Promise<PixverseVideoGenerationResponse> {
+  async create(body: PixverseVideoGenerationRequest, params: VideosPixverseV2VideoTextGenerateCreateParams, requestOptions?: ApiRequestOptions): Promise<PixverseVideoGenerationResponse> {
     const requestHeaders = buildRequestHeaders(
       {
         'Ai-trace-id': { value: params.aiTraceId, style: 'simple', explode: false },
       },
       {}
     );
-    return this.client.request<PixverseVideoGenerationResponse>(`/pixverse/openapi/v2/video/text/generate`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
+    return this.client.request<PixverseVideoGenerationResponse>(`/openapi/v2/video/text/generate`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
   }
 }
 
-export class VideosPixverseOpenapiV2VideoTextApi {
-  public readonly generate: VideosPixverseOpenapiV2VideoTextGenerateApi;
+export class VideosPixverseV2VideoTextApi {
+  public readonly generate: VideosPixverseV2VideoTextGenerateApi;
 
   constructor(client: HttpClient) {
-    this.generate = new VideosPixverseOpenapiV2VideoTextGenerateApi(client);
+    this.generate = new VideosPixverseV2VideoTextGenerateApi(client);
   }
 
 }
 
-export interface VideosPixverseOpenapiV2VideoResultRetrieveParams {
+export interface VideosPixverseV2VideoResultRetrieveParams {
   aiTraceId: string;
 }
 
-export class VideosPixverseOpenapiV2VideoResultApi {
+export class VideosPixverseV2VideoResultApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -49,51 +49,42 @@ export class VideosPixverseOpenapiV2VideoResultApi {
 
 
 /** PixVerse retrieve video generation */
-  async retrieve(videoId: string, params: VideosPixverseOpenapiV2VideoResultRetrieveParams, requestOptions?: ApiRequestOptions): Promise<PixverseVideoGenerationTask> {
+  async retrieve(videoId: string, params: VideosPixverseV2VideoResultRetrieveParams, requestOptions?: ApiRequestOptions): Promise<PixverseVideoGenerationTask> {
     const requestHeaders = buildRequestHeaders(
       {
         'Ai-trace-id': { value: params.aiTraceId, style: 'simple', explode: false },
       },
       {}
     );
-    return this.client.request<PixverseVideoGenerationTask>(`/pixverse/openapi/v2/video/result/${serializePathParameter(videoId, { name: 'video_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
+    return this.client.request<PixverseVideoGenerationTask>(`/openapi/v2/video/result/${serializePathParameter(videoId, { name: 'video_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
   }
 }
 
-export class VideosPixverseOpenapiV2VideoApi {
-  public readonly result: VideosPixverseOpenapiV2VideoResultApi;
-  public readonly text: VideosPixverseOpenapiV2VideoTextApi;
+export class VideosPixverseV2VideoApi {
+  public readonly result: VideosPixverseV2VideoResultApi;
+  public readonly text: VideosPixverseV2VideoTextApi;
 
   constructor(client: HttpClient) {
-    this.result = new VideosPixverseOpenapiV2VideoResultApi(client);
-    this.text = new VideosPixverseOpenapiV2VideoTextApi(client);
-  }
-
-}
-
-export class VideosPixverseOpenapiV2Api {
-  public readonly video: VideosPixverseOpenapiV2VideoApi;
-
-  constructor(client: HttpClient) {
-    this.video = new VideosPixverseOpenapiV2VideoApi(client);
+    this.result = new VideosPixverseV2VideoResultApi(client);
+    this.text = new VideosPixverseV2VideoTextApi(client);
   }
 
 }
 
-export class VideosPixverseOpenapiApi {
-  public readonly v2: VideosPixverseOpenapiV2Api;
+export class VideosPixverseV2Api {
+  public readonly video: VideosPixverseV2VideoApi;
 
   constructor(client: HttpClient) {
-    this.v2 = new VideosPixverseOpenapiV2Api(client);
+    this.video = new VideosPixverseV2VideoApi(client);
   }
 
 }
 
 export class VideosPixverseApi {
-  public readonly openapi: VideosPixverseOpenapiApi;
+  public readonly v2: VideosPixverseV2Api;
 
   constructor(client: HttpClient) {
-    this.openapi = new VideosPixverseOpenapiApi(client);
+    this.v2 = new VideosPixverseV2Api(client);
   }
 
 }

@@ -8,8 +8,8 @@ public class AudioAlibabaApi {
     }
 
     /// Alibaba Qwen TTS speech synthesis
-    public func createApiV1ServicesAudioTtsSpeechSynthesizer(body: AlibabaSpeechRequest) async throws -> AlibabaSpeechResponse? {
-        return try await client.post("/alibaba/api/v1/services/audio/tts/SpeechSynthesizer", body: body, params: nil, headers: nil, contentType: "application/json", responseType: AlibabaSpeechResponse.self)
+    public func createGeneration(body: AlibabaSpeechRequest) async throws -> AlibabaSpeechResponse? {
+        return try await client.post("/api/v1/services/aigc/multimodal-generation/generation", body: body, params: nil, headers: nil, contentType: "application/json", responseType: AlibabaSpeechResponse.self)
     }
 
 

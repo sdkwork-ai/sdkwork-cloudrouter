@@ -15,7 +15,7 @@ public class ImagesStabilityAiApi {
             ],
             [:]
         )
-        return try await client.post("/stability_ai/v2beta/stable-image/generate/\(serializePathParameter(mode, PathParameterSpec(name: "mode", style: "simple", explode: false)))", body: body, params: nil, headers: requestHeaders, contentType: "multipart/form-data", responseType: StabilityImageGenerationResponse.self)
+        return try await client.post("/v2beta/stable-image/generate/\(serializePathParameter(mode, PathParameterSpec(name: "mode", style: "simple", explode: false)))", body: body, params: nil, headers: requestHeaders, contentType: "multipart/form-data", responseType: StabilityImageGenerationResponse.self)
     }
 
     private struct PathParameterSpec {

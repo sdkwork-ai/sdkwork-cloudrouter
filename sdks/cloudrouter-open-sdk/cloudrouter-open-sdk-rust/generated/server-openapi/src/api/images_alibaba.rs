@@ -15,8 +15,8 @@ impl ImagesAlibabaApi {
     }
 
     /// Alibaba Wanx image generation
-    pub async fn create_api_v1_services_aigc_text2image_image_synthesi(&self, body: &AlibabaImageGenerationRequest, x_dash_scope_async: &str) -> Result<AlibabaImageGenerationResponse, SdkworkError> {
-        let path = "/alibaba/api/v1/services/aigc/text2image/image-synthesis".to_string();
+    pub async fn create_image_synthesis(&self, body: &AlibabaImageGenerationRequest, x_dash_scope_async: &str) -> Result<AlibabaImageGenerationResponse, SdkworkError> {
+        let path = "/api/v1/services/aigc/text2image/image-synthesis".to_string();
         let headers = build_request_headers(
             &[
                 ("X-DashScope-Async", HeaderParameterSpec::new(x_dash_scope_async, "simple", false, None)),

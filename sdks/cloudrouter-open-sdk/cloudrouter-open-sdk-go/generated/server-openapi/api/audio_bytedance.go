@@ -18,7 +18,7 @@ func NewAudioBytedanceApi(client *sdkhttp.Client) *AudioBytedanceApi {
 }
 
 // ByteDance Seed TTS speech synthesis
-func (a *AudioBytedanceApi) CreateApiV3TtsUnidirectional(body sdktypes.BytedanceSpeechRequest, xApiResourceId string, xApiRequestId string) (sdktypes.BytedanceSpeechChunk, error) {
+func (a *AudioBytedanceApi) CreateUnidirectional(body sdktypes.BytedanceSpeechRequest, xApiResourceId string, xApiRequestId string) (sdktypes.BytedanceSpeechChunk, error) {
     headers := BuildRequestHeaders(
         map[string]ParameterSpec{
             "X-Api-Resource-Id": ParameterSpec{Value: xApiResourceId, Style: "simple", Explode: false},
@@ -26,7 +26,7 @@ func (a *AudioBytedanceApi) CreateApiV3TtsUnidirectional(body sdktypes.Bytedance
         },
         map[string]ParameterSpec{},
     )
-    raw, err := a.client.Post("/bytedance/api/v3/tts/unidirectional", body, nil, headers, "application/json")
+    raw, err := a.client.Post("/api/v3/tts/unidirectional", body, nil, headers, "application/json")
     if err != nil {
         var zero sdktypes.BytedanceSpeechChunk
         return zero, err

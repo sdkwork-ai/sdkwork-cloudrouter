@@ -3,12 +3,12 @@ import type { ApiRequestOptions, HttpClient } from '../http/client';
 import type { GoogleCachedContent, GoogleCachedContentCreateRequest, GoogleCachedContentListResponse, GoogleEmptyResponse } from '../types';
 
 
-export interface ResponsesGoogleV1betaCachedContentsListParams {
+export interface ResponsesGoogleCachedContentsListParams {
   pageSize?: number;
   pageToken?: string;
 }
 
-export class ResponsesGoogleV1betaCachedContentsApi {
+export class ResponsesGoogleCachedContentsApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -17,44 +17,35 @@ export class ResponsesGoogleV1betaCachedContentsApi {
 
 
 /** Google Gemini list cached contents */
-  async list(params?: ResponsesGoogleV1betaCachedContentsListParams, requestOptions?: ApiRequestOptions): Promise<GoogleCachedContentListResponse> {
+  async list(params?: ResponsesGoogleCachedContentsListParams, requestOptions?: ApiRequestOptions): Promise<GoogleCachedContentListResponse> {
     const query = buildQueryString([
       { name: 'pageSize', value: params?.pageSize, style: 'form', explode: true, allowReserved: false },
       { name: 'pageToken', value: params?.pageToken, style: 'form', explode: true, allowReserved: false },
     ]);
-    return this.client.request<GoogleCachedContentListResponse>(appendQueryString(`/google/v1beta/cachedContents`, query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+    return this.client.request<GoogleCachedContentListResponse>(appendQueryString(`/v1beta/cachedContents`, query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
   }
 
 /** Google Gemini create cached content */
   async create(body: GoogleCachedContentCreateRequest, requestOptions?: ApiRequestOptions): Promise<GoogleCachedContent> {
-    return this.client.request<GoogleCachedContent>(`/google/v1beta/cachedContents`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+    return this.client.request<GoogleCachedContent>(`/v1beta/cachedContents`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 
 /** Google Gemini cached content */
   async delete(cachedContentId: string, requestOptions?: ApiRequestOptions): Promise<GoogleEmptyResponse> {
-    return this.client.request<GoogleEmptyResponse>(`/google/v1beta/cachedContents/${serializePathParameter(cachedContentId, { name: 'cached_content_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any });
+    return this.client.request<GoogleEmptyResponse>(`/v1beta/cachedContents/${serializePathParameter(cachedContentId, { name: 'cached_content_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any });
   }
 
 /** Google Gemini retrieve cached content */
   async retrieve(cachedContentId: string, requestOptions?: ApiRequestOptions): Promise<GoogleCachedContent> {
-    return this.client.request<GoogleCachedContent>(`/google/v1beta/cachedContents/${serializePathParameter(cachedContentId, { name: 'cached_content_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+    return this.client.request<GoogleCachedContent>(`/v1beta/cachedContents/${serializePathParameter(cachedContentId, { name: 'cached_content_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
   }
-}
-
-export class ResponsesGoogleV1betaApi {
-  public readonly cachedContents: ResponsesGoogleV1betaCachedContentsApi;
-
-  constructor(client: HttpClient) {
-    this.cachedContents = new ResponsesGoogleV1betaCachedContentsApi(client);
-  }
-
 }
 
 export class ResponsesGoogleApi {
-  public readonly v1beta: ResponsesGoogleV1betaApi;
+  public readonly cachedContents: ResponsesGoogleCachedContentsApi;
 
   constructor(client: HttpClient) {
-    this.v1beta = new ResponsesGoogleV1betaApi(client);
+    this.cachedContents = new ResponsesGoogleCachedContentsApi(client);
   }
 
 }

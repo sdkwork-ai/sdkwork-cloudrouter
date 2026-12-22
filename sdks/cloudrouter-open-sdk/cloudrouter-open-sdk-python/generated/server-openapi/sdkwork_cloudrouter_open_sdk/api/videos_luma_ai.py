@@ -81,10 +81,10 @@ class VideosLumaAiApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_generations(self, body: LumaVideoGenerationRequest) -> LumaVideoGenerationTask:
+    def create_video(self, body: LumaVideoGenerationRequest) -> LumaVideoGenerationTask:
         """Luma Dream Machine video generation"""
-        return self._client.post(f"/luma_ai/dream-machine/v1/generations", json=body)
+        return self._client.post(f"/dream-machine/v1/generations/video", json=body)
 
     def retrieve_generations(self, generation_id: str) -> LumaVideoGenerationTask:
         """Luma retrieve video generation"""
-        return self._client.get(f"/luma_ai/dream-machine/v1/generations/{serialize_path_parameter(generation_id, {'name': 'generation_id', 'style': 'simple', 'explode': False})}")
+        return self._client.get(f"/dream-machine/v1/generations/{serialize_path_parameter(generation_id, {'name': 'generation_id', 'style': 'simple', 'explode': False})}")

@@ -14,14 +14,14 @@ impl VideosLumaAiApi {
     }
 
     /// Luma Dream Machine video generation
-    pub async fn create_generations(&self, body: &LumaVideoGenerationRequest) -> Result<LumaVideoGenerationTask, SdkworkError> {
-        let path = "/luma_ai/dream-machine/v1/generations".to_string();
+    pub async fn create_video(&self, body: &LumaVideoGenerationRequest) -> Result<LumaVideoGenerationTask, SdkworkError> {
+        let path = "/dream-machine/v1/generations/video".to_string();
         self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Luma retrieve video generation
     pub async fn retrieve_generations(&self, generation_id: &str) -> Result<LumaVideoGenerationTask, SdkworkError> {
-        let path = format!("/luma_ai/dream-machine/v1/generations/{}", serialize_path_parameter(generation_id, PathParameterSpec::new("generation_id", "simple", false)));
+        let path = format!("/dream-machine/v1/generations/{}", serialize_path_parameter(generation_id, PathParameterSpec::new("generation_id", "simple", false)));
         self.client.get(&path, None, None).await
     }
 

@@ -92,7 +92,8 @@ fn apply_status_profile(
             set_file_usage_bytes(map, 1024);
         }
         // Anthropic batches finish with `ended` and hand back a result file.
-        ("GET", "/anthropic/v1/messages/batches/{batch_id}") => {
+        ("GET", "/anthropic/v1/messages/batches/{batch_id}")
+        | ("GET", "/v1/messages/batches/{batch_id}") => {
             map.insert("processing_status".to_owned(), Value::from("ended"));
             let results_url = format!(
                 "{}/v1/files/{}/content",
@@ -104,13 +105,17 @@ fn apply_status_profile(
         // Media vendors spell terminal success differently; pin the spelling
         // their own poll parser recognizes.
         ("GET", "/kling/v1/videos/generations/{task_id}")
-        | ("GET", "/kling/v1/audio/text-to-audio/{task_id}") => set_status(map, "succeed"),
+        | ("GET", "/v1/videos/text2video/{task_id}")
+        | ("GET", "/kling/v1/audio/text-to-audio/{task_id}")
+        | ("GET", "/v1/audio/text-to-audio/{task_id}") => set_status(map, "succeed"),
         // Kling's IMAGE task envelope wraps the record in `data` and spells the
         // terminal state as `task_status: "succeed"`. The generations image
         // adapter polls `/kling/v1/tasks/{task_id}` until that nested field is
         // terminal, so a mock that leaves the schema's first enum value
         // ("submitted") makes every Kling image poll forever.
-        ("POST", "/kling/v1/images/generations") | ("GET", "/kling/v1/tasks/{task_id}") => {
+        ("POST", "/kling/v1/images/generations")
+        | ("GET", "/kling/v1/tasks/{task_id}")
+        | ("GET", "/v1/images/generations/{task_id}") => {
             if let Some(Value::Object(data)) = map.get_mut("data") {
                 data.insert("task_status".to_owned(), Value::from("succeed"));
                 data.insert("task_status_msg".to_owned(), Value::from(""));
@@ -122,33 +127,39 @@ fn apply_status_profile(
         // operation (with the generated sample already present) on both the
         // create and the operations query surfaces.
         ("POST", "/google/v1beta/models/{model}:generateVideos")
-        | ("GET", "/google/v1beta/models/{model}/operations/{operation_id}") => {
+        | ("POST", "/v1beta/models/{model}:predictLongRunning")
+        | ("GET", "/google/v1beta/models/{model}/operations/{operation_id}")
+        | ("GET", "/v1beta/models/{model}/operations/{operation_id}") => {
             map.insert("done".to_owned(), Value::from(true));
         }
         // MiniMax music is synchronous on this surface: `data.status` 2 means
         // finished, 1 means in progress. The generations music adapter rejects
         // any non-terminal status (there is no polling handle), so a mock that
         // emits the schema's first enum value fails every MiniMax music run.
-        ("POST", "/minimax/v1/music_generation") => {
+        ("POST", "/minimax/v1/music_generation") | ("POST", "/v1/music_generation") => {
             if let Some(Value::Object(data)) = map.get_mut("data") {
                 data.insert("status".to_owned(), Value::from(2));
             }
         }
-        ("GET", "/vidu/ent/v2/tasks/{task_id}/creations") => {
+        ("GET", "/vidu/ent/v2/tasks/{task_id}/creations")
+        | ("GET", "/ent/v2/tasks/{task_id}/creations") => {
             map.insert("state".to_owned(), Value::from("success"));
             map.insert("err_code".to_owned(), Value::from(""));
         }
         ("GET", "/runway/v1/tasks/{task_id}") => set_status(map, "SUCCEEDED"),
-        ("GET", "/luma_ai/dream-machine/v1/generations/{generation_id}") => {
+        ("GET", "/luma_ai/dream-machine/v1/generations/{generation_id}")
+        | ("GET", "/dream-machine/v1/generations/{generation_id}") => {
             map.insert("state".to_owned(), Value::from("completed"));
         }
-        ("GET", "/pixverse/openapi/v2/video/result/{video_id}") => {
+        ("GET", "/pixverse/openapi/v2/video/result/{video_id}")
+        | ("GET", "/openapi/v2/video/result/{video_id}") => {
             map.insert("ErrCode".to_owned(), Value::from(0));
             if let Some(Value::Object(resp)) = map.get_mut("Resp") {
                 resp.insert("status".to_owned(), Value::from(1));
             }
         }
-        ("GET", "/minimax/v1/query/video_generation") => {
+        ("GET", "/minimax/v1/query/video_generation")
+        | ("GET", "/v1/query/video_generation") => {
             set_status(map, "Success");
             if let Some(Value::Object(base)) = map.get_mut("base_resp") {
                 base.insert("status_code".to_owned(), Value::from(0));

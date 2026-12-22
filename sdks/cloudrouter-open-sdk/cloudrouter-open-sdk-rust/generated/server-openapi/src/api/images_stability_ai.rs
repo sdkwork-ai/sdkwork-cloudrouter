@@ -16,7 +16,7 @@ impl ImagesStabilityAiApi {
 
     /// Stability AI image generation
     pub async fn create_generate(&self, mode: &str, body: &StabilityImageGenerationRequest, accept: &str) -> Result<StabilityImageGenerationResponse, SdkworkError> {
-        let path = format!("/stability_ai/v2beta/stable-image/generate/{}", serialize_path_parameter(mode, PathParameterSpec::new("mode", "simple", false)));
+        let path = format!("/v2beta/stable-image/generate/{}", serialize_path_parameter(mode, PathParameterSpec::new("mode", "simple", false)));
         let headers = build_request_headers(
             &[
                 ("Accept", HeaderParameterSpec::new(accept, "simple", false, None)),

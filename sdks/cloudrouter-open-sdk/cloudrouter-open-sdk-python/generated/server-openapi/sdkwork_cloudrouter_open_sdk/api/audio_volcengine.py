@@ -20,6 +20,6 @@ class AudioVolcengineApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_api_v3_audio_speech(self, body: OpenAiSpeechCreateRequest) -> bytes:
+    def create_speech(self, body: OpenAiSpeechCreateRequest) -> bytes:
         """Volcengine create speech"""
-        return self._client.request_bytes('POST', f"/volcengine/api/v3/audio/speech", json=body)
+        return self._client.request_bytes('POST', f"/api/v3/audio/speech", json=body)

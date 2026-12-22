@@ -115,9 +115,23 @@ fn meter_name(meter: &Option<BillingMeter>) -> String {
 /// `/v1/files`）。此前夹具直接塞入契约里的发布路径，于是计费策略看到的
 /// 路径与生产不一致——免费管理面规则按 `/anthropic/...` 匹配、夹具按同样
 /// 的字符串断言，两边一起把"生产不命中"的缺陷盖住了。
-async fn shape_of(method: Method, path: &str) -> Result<BillingShape, InvocationError> {
+async fn shape_of(
+    method: Method,
+    path: &str,
+    vendor_namespace: Option<&str>,
+    standard_path: Option<&str>,
+) -> Result<BillingShape, InvocationError> {
     let request = InvocationClassificationRequest::new(method.clone(), path);
-    let (classification, invocation_path) = if path == "/v1" || path.starts_with("/v1/") {
+    let (classification, invocation_path) = if let Some(vendor) = vendor_namespace {
+        let relative = standard_path.ok_or_else(|| unsupported(path))?;
+        (
+            ProviderNativeResourceClassifier.classify(
+                &InvocationClassificationRequest::new(method.clone(), relative.to_owned())
+                    .with_supplier_code(vendor),
+            )?,
+            relative.to_owned(),
+        )
+    } else if path == "/v1" || path.starts_with("/v1/") {
         (
             OpenAiResourceClassifier.classify(&request)?,
             path.to_owned(),
@@ -172,7 +186,20 @@ async fn collect_matrix() -> BTreeMap<(String, String), BillingShape> {
             let Some(method) = method_of(key) else {
                 continue;
             };
-            let shape = shape_of(method.clone(), path)
+            let operation = &operations[key];
+            let vendor_namespace = operation
+                .get("x-sdkwork-vendor-namespace")
+                .and_then(|value| value.as_str());
+            let standard_path = operation
+                .get("x-sdkwork-official-path")
+                .or_else(|| operation.get("x-sdkwork-official-path-candidate"))
+                .and_then(|value| value.as_str());
+            let shape = shape_of(
+                method.clone(),
+                path,
+                vendor_namespace,
+                standard_path,
+            )
                 .await
                 .unwrap_or_else(|error| {
                     panic!(
@@ -291,13 +318,13 @@ async fn model_token_billed_operations_stay_on_the_token_family() {
         ("POST", "/v1/realtime/sessions"),
         ("POST", "/v1/realtime/transcription_sessions"),
         ("POST", "/v1/realtime/translations"),
-        ("POST", "/anthropic/v1/messages"),
-        ("POST", "/google/v1beta/models/{model}:generateContent"),
+        ("POST", "/v1/messages"),
+        ("POST", "/v1beta/models/{model}:generateContent"),
         (
             "POST",
-            "/google/v1beta/models/{model}:streamGenerateContent",
+            "/v1beta/models/{model}:streamGenerateContent",
         ),
-        ("POST", "/typesafe/v1/systemone"),
+        ("POST", "/v1/systemone"),
     ] {
         assert_shape(
             &matrix,
@@ -319,7 +346,7 @@ async fn embedding_operations_bill_embedding_tokens() {
     let matrix = collect_matrix().await;
     for (method, path) in [
         ("POST", "/v1/embeddings"),
-        ("POST", "/google/v1beta/models/{model}:embedContent"),
+        ("POST", "/v1beta/models/{model}:embedContent"),
     ] {
         assert_shape(
             &matrix,
@@ -340,8 +367,8 @@ async fn image_generation_bills_per_produced_image() {
         ("POST", "/v1/images/variations"),
         ("POST", "/kling/v1/images/generations"),
         ("POST", "/volcengine/api/v3/images/generations"),
-        ("POST", "/vidu/ent/v2/reference2image"),
-        ("POST", "/google/v1beta/models/{model}:generateImages"),
+        ("POST", "/ent/v2/reference2image"),
+        ("POST", "/v1beta/models/{model}:predict"),
     ] {
         assert_shape(
             &matrix,
@@ -400,16 +427,16 @@ async fn vendor_video_tasks_bill_per_produced_video() {
     // 数量级）。
     let matrix = collect_matrix().await;
     for (method, path) in [
-        ("POST", "/kling/v1/videos/generations"),
-        ("POST", "/kling/v1/videos/avatar"),
-        ("POST", "/kling/v1/videos/motion-control"),
-        ("POST", "/vidu/ent/v2/text2video"),
-        ("POST", "/vidu/ent/v2/img2video"),
-        ("POST", "/vidu/ent/v2/reference2video"),
-        ("POST", "/vidu/ent/v2/start-end2video"),
-        ("POST", "/vidu/ent/v2/template"),
+        ("POST", "/v1/videos/text2video"),
+        ("POST", "/v1/videos/avatar/image2video"),
+        ("POST", "/motion-control/kling-2.6"),
+        ("POST", "/ent/v2/text2video"),
+        ("POST", "/ent/v2/img2video"),
+        ("POST", "/ent/v2/reference2video"),
+        ("POST", "/ent/v2/start-end2video"),
+        ("POST", "/ent/v2/template"),
         ("POST", "/volcengine/api/v3/contents/generations/tasks"),
-        ("POST", "/google/v1beta/models/{model}:generateVideos"),
+        ("POST", "/v1beta/models/{model}:predictLongRunning"),
     ] {
         assert_shape(
             &matrix,
@@ -425,8 +452,8 @@ async fn vendor_video_tasks_bill_per_produced_video() {
 async fn music_generation_bills_per_output_second() {
     let matrix = collect_matrix().await;
     for (method, path) in [
-        ("POST", "/suno/v1/music/generations"),
-        ("POST", "/minimax/v1/music_generation"),
+        ("POST", "/v1/music/generations"),
+        ("POST", "/v1/music_generation"),
     ] {
         assert_shape(
             &matrix,
@@ -443,8 +470,8 @@ async fn text_to_speech_bills_per_input_character() {
     let matrix = collect_matrix().await;
     for (method, path) in [
         ("POST", "/v1/audio/speech"),
-        ("POST", "/elevenlabs/v1/text-to-speech/{voice_id}"),
-        ("POST", "/volcengine/api/v3/audio/speech"),
+        ("POST", "/v1/text-to-speech/{voice_id}"),
+        ("POST", "/api/v3/audio/speech"),
     ] {
         assert_shape(
             &matrix,
@@ -612,7 +639,7 @@ const UNPRICED_PER_CALL: &[(&str, &str)] = &[
     // reconciliation is enabled; with the worker disabled it remains an
     // unpriced per-call shape, so it is acknowledged here rather than silently
     // becoming an unmetered route.
-    ("POST", "/anthropic/v1/messages/batches"),
+    ("POST", "/v1/messages/batches"),
 ];
 
 /// 已补价、但仍按 `ApiRequest` 形态计费的端点（3 个）。
@@ -652,7 +679,7 @@ async fn commercial_readiness_counts_are_exactly_220_of_226() {
         .iter()
         .filter(|((path, _), shape)| {
             shape.mode == "ApiRequest"
-                && path.as_str() != "/elevenlabs/v1/sound-generation"
+                && path.as_str() != "/v1/sound-generation"
                 && !PRICED_PER_CALL
                     .iter()
                     .any(|(_, priced_path)| priced_path == path)

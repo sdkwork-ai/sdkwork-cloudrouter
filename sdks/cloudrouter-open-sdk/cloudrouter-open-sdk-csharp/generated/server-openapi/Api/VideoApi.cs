@@ -39,6 +39,14 @@ namespace Sdkwork.CloudRouter.Open.Api
         }
 
         /// <summary>
+        /// Kling create avatar video
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Open.Models.KlingVideoGenerationTask?> CreateAvatarImage2videoAsync(Sdkwork.CloudRouter.Open.Models.KlingAvatarCreateRequest body)
+        {
+            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.KlingVideoGenerationTask>(ApiPaths.AiPath("/videos/avatar/image2video"), body, null, null, "application/json");
+        }
+
+        /// <summary>
         /// Create video character
         /// </summary>
         public async Task<Sdkwork.CloudRouter.Open.Models.OpenAiVideoCharacter?> CreateCharacterAsync(Sdkwork.CloudRouter.Open.Models.OpenAiVideoCharacterCreateRequest body)
@@ -68,6 +76,38 @@ namespace Sdkwork.CloudRouter.Open.Api
         public async Task<Sdkwork.CloudRouter.Open.Models.OpenAiVideo?> CreateExtensionAsync(Sdkwork.CloudRouter.Open.Models.OpenAiVideoExtendRequest body)
         {
             return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.OpenAiVideo>(ApiPaths.AiPath("/videos/extensions"), body, null, null, "application/json");
+        }
+
+        /// <summary>
+        /// Kling image to video
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Open.Models.KlingVideoGenerationTask?> CreateImage2videoAsync(Sdkwork.CloudRouter.Open.Models.KlingImageToVideoRequest body)
+        {
+            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.KlingVideoGenerationTask>(ApiPaths.AiPath("/videos/image2video"), body, null, null, "application/json");
+        }
+
+        /// <summary>
+        /// Kling retrieve image-to-video generation
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Open.Models.KlingVideoGenerationTask?> ListImage2videoAsync(string taskId)
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Open.Models.KlingVideoGenerationTask>(ApiPaths.AiPath($"/videos/image2video/{SerializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false))}"));
+        }
+
+        /// <summary>
+        /// Kling video generation
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Open.Models.KlingVideoGenerationTask?> CreateText2videoAsync(Sdkwork.CloudRouter.Open.Models.KlingVideoGenerationRequest body)
+        {
+            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.KlingVideoGenerationTask>(ApiPaths.AiPath("/videos/text2video"), body, null, null, "application/json");
+        }
+
+        /// <summary>
+        /// Kling retrieve video generation
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Open.Models.KlingVideoGenerationTask?> ListText2videoAsync(string taskId)
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Open.Models.KlingVideoGenerationTask>(ApiPaths.AiPath($"/videos/text2video/{SerializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false))}"));
         }
 
         /// <summary>

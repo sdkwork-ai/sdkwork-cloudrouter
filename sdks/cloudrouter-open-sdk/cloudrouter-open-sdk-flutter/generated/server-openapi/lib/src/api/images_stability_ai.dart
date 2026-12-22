@@ -19,7 +19,7 @@ class ImagesStabilityAiApi {
       <String, HeaderParameterSpec>{},
     );
     final payload = body.toJson();
-    final response = await _client.post('/stability_ai/v2beta/stable-image/generate/${serializePathParameter(mode, const PathParameterSpec('mode', 'simple', false))}', body: payload, headers: requestHeaders, contentType: 'multipart/form-data');
+    final response = await _client.post('/v2beta/stable-image/generate/${serializePathParameter(mode, const PathParameterSpec('mode', 'simple', false))}', body: payload, headers: requestHeaders, contentType: 'multipart/form-data');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : StabilityImageGenerationResponse.fromJson(map);

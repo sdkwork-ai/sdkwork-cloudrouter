@@ -9,8 +9,8 @@ import com.sdkwork.cloudrouter.open.http.HttpClient
 class ImagesGoogleApi(private val client: HttpClient) {
 
     /** Google Gemini image generation */
-    suspend fun createV1betaModelsModelGenerateImage(model: String, body: GeminiImageGenerationRequest): GeminiImageGenerationResponse? {
-        val raw = client.post("/google/v1beta/models/${serializePathParameter(model, PathParameterSpec("model", "simple", false))}:generateImages", body, null, null, "application/json")
+    suspend fun createModelPredict(model: String, body: GeminiImageGenerationRequest): GeminiImageGenerationResponse? {
+        val raw = client.post("/v1beta/models/${serializePathParameter(model, PathParameterSpec("model", "simple", false))}:predict", body, null, null, "application/json")
         return client.convertValue(raw, object : TypeReference<GeminiImageGenerationResponse>() {})
     }
 

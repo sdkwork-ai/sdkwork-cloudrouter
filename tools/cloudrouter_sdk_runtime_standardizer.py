@@ -135,8 +135,12 @@ SDK_GENERATED_OPENAPI_PATHS = {
 }
 
 
-def infer_external_protocol_id(route_path: str) -> str:
-    normalized = str(route_path or "").replace("\\", "/")
+def infer_external_protocol_id(
+    route_path: str, operation: dict[str, Any] | None = None
+) -> str:
+    normalized = str(
+        (operation or {}).get("x-sdkwork-legacy-contract-path") or route_path or ""
+    ).replace("\\", "/")
     if normalized.startswith("/v1/"):
         return "openai-v1"
     if normalized.startswith("/alibaba/"):
@@ -793,7 +797,9 @@ class SdkRuntimeStandardizer:
                 operation["x-sdkwork-api-authority"] = authority
                 if sdk_family == "cloudrouter-open-sdk":
                     operation["x-sdkwork-wire-protocol"] = "external"
-                    operation["x-sdkwork-external-protocol-id"] = infer_external_protocol_id(str(route_path))
+                    operation["x-sdkwork-external-protocol-id"] = infer_external_protocol_id(
+                        str(route_path), operation
+                    )
 
     def _dependency_operation_keys(self, dependency: dict[str, Any]) -> set[str]:
         workspace = str(dependency.get("workspace") or "")

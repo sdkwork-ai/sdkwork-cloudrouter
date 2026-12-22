@@ -9,14 +9,14 @@ import com.sdkwork.cloudrouter.open.http.HttpClient
 class VideosZhipuApi(private val client: HttpClient) {
 
     /** Zhipu retrieve video generation task */
-    suspend fun listApiPaasV4AsyncResult(taskId: String): ZhipuVideoGenerationTask? {
-        val raw = client.get("/zhipu/api/paas/v4/async-result/${serializePathParameter(taskId, PathParameterSpec("task_id", "simple", false))}")
+    suspend fun retrieveAsyncResult(taskId: String): ZhipuVideoGenerationTask? {
+        val raw = client.get("/api/paas/v4/async-result/${serializePathParameter(taskId, PathParameterSpec("task_id", "simple", false))}")
         return client.convertValue(raw, object : TypeReference<ZhipuVideoGenerationTask>() {})
     }
 
     /** Zhipu CogVideoX video generation */
-    suspend fun createApiPaasV4VideosGeneration(body: ZhipuVideoGenerationRequest): ZhipuVideoGenerationTask? {
-        val raw = client.post("/zhipu/api/paas/v4/videos/generations", body, null, null, "application/json")
+    suspend fun createGeneration(body: ZhipuVideoGenerationRequest): ZhipuVideoGenerationTask? {
+        val raw = client.post("/api/paas/v4/videos/generations", body, null, null, "application/json")
         return client.convertValue(raw, object : TypeReference<ZhipuVideoGenerationTask>() {})
     }
 

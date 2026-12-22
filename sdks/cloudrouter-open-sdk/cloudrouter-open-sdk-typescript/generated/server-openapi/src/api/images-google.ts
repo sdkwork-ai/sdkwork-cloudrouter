@@ -3,7 +3,7 @@ import type { ApiRequestOptions, HttpClient } from '../http/client';
 import type { GeminiImageGenerationRequest, GeminiImageGenerationResponse } from '../types';
 
 
-export class ImagesGoogleV1betaModelsModelGenerateImagesApi {
+export class ImagesGoogleModelsModelPredictApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -13,33 +13,24 @@ export class ImagesGoogleV1betaModelsModelGenerateImagesApi {
 
 /** Google Gemini image generation */
   async create(model: string, body: GeminiImageGenerationRequest, requestOptions?: ApiRequestOptions): Promise<GeminiImageGenerationResponse> {
-    return this.client.request<GeminiImageGenerationResponse>(`/google/v1beta/models/${serializePathParameter(model, { name: 'model', style: 'simple', explode: false })}:generateImages`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+    return this.client.request<GeminiImageGenerationResponse>(`/v1beta/models/${serializePathParameter(model, { name: 'model', style: 'simple', explode: false })}:predict`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
-export class ImagesGoogleV1betaModelsApi {
-  public readonly modelGenerateImages: ImagesGoogleV1betaModelsModelGenerateImagesApi;
+export class ImagesGoogleModelsApi {
+  public readonly modelPredict: ImagesGoogleModelsModelPredictApi;
 
   constructor(client: HttpClient) {
-    this.modelGenerateImages = new ImagesGoogleV1betaModelsModelGenerateImagesApi(client);
-  }
-
-}
-
-export class ImagesGoogleV1betaApi {
-  public readonly models: ImagesGoogleV1betaModelsApi;
-
-  constructor(client: HttpClient) {
-    this.models = new ImagesGoogleV1betaModelsApi(client);
+    this.modelPredict = new ImagesGoogleModelsModelPredictApi(client);
   }
 
 }
 
 export class ImagesGoogleApi {
-  public readonly v1beta: ImagesGoogleV1betaApi;
+  public readonly models: ImagesGoogleModelsApi;
 
   constructor(client: HttpClient) {
-    this.v1beta = new ImagesGoogleV1betaApi(client);
+    this.models = new ImagesGoogleModelsApi(client);
   }
 
 }

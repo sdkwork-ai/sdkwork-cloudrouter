@@ -312,6 +312,9 @@
           "Audio/volcengine"
         ],
         "x-sdkwork-external-protocol-id": "volcengine-v1",
+        "x-sdkwork-legacy-contract-path": "/volcengine/api/v3/audio/speech",
+        "x-sdkwork-official-path": "/api/v3/audio/speech",
+        "x-sdkwork-vendor-namespace": "volcengine",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -319,9 +322,7 @@
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/volcengine/api/v3/audio/speech",
-        "x-sdkwork-official-path": "/api/v3/audio/speech"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/api/v3/contents/generations/tasks": {
@@ -617,6 +618,9 @@
           "Videos/volcengine"
         ],
         "x-sdkwork-external-protocol-id": "volcengine-ark-v3",
+        "x-sdkwork-official-path-candidate": "/api/v3/contents/generations/tasks",
+        "x-sdkwork-official-path-collision": true,
+        "x-sdkwork-vendor-namespace": "volcengine",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -921,6 +925,9 @@
           "Videos/volcengine"
         ],
         "x-sdkwork-external-protocol-id": "volcengine-ark-v3",
+        "x-sdkwork-official-path-candidate": "/api/v3/contents/generations/tasks/{task_id}",
+        "x-sdkwork-official-path-collision": true,
+        "x-sdkwork-vendor-namespace": "volcengine",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -1226,6 +1233,9 @@
           "Images/volcengine"
         ],
         "x-sdkwork-external-protocol-id": "volcengine-ark-v3",
+        "x-sdkwork-official-path-candidate": "/api/v3/images/generations",
+        "x-sdkwork-official-path-collision": true,
+        "x-sdkwork-vendor-namespace": "volcengine",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",

@@ -43,6 +43,16 @@ func (a *VideoApi) Create(body sdktypes.OpenAiVideoCreateRequest) (sdktypes.Open
     return decodeResult[sdktypes.OpenAiVideo](raw)
 }
 
+// Kling create avatar video
+func (a *VideoApi) CreateAvatarImage2video(body sdktypes.KlingAvatarCreateRequest) (sdktypes.KlingVideoGenerationTask, error) {
+    raw, err := a.client.Post(AiApiPath("/videos/avatar/image2video"), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.KlingVideoGenerationTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.KlingVideoGenerationTask](raw)
+}
+
 // Create video character
 func (a *VideoApi) CreateCharacter(body sdktypes.OpenAiVideoCharacterCreateRequest) (sdktypes.OpenAiVideoCharacter, error) {
     raw, err := a.client.Post(AiApiPath("/videos/characters"), body, nil, nil, "application/json")
@@ -81,6 +91,46 @@ func (a *VideoApi) CreateExtension(body sdktypes.OpenAiVideoExtendRequest) (sdkt
         return zero, err
     }
     return decodeResult[sdktypes.OpenAiVideo](raw)
+}
+
+// Kling image to video
+func (a *VideoApi) CreateImage2video(body sdktypes.KlingImageToVideoRequest) (sdktypes.KlingVideoGenerationTask, error) {
+    raw, err := a.client.Post(AiApiPath("/videos/image2video"), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.KlingVideoGenerationTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.KlingVideoGenerationTask](raw)
+}
+
+// Kling retrieve image-to-video generation
+func (a *VideoApi) ListImage2video(taskId string) (sdktypes.KlingVideoGenerationTask, error) {
+    raw, err := a.client.Get(AiApiPath(fmt.Sprintf("/videos/image2video/%s", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero sdktypes.KlingVideoGenerationTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.KlingVideoGenerationTask](raw)
+}
+
+// Kling video generation
+func (a *VideoApi) CreateText2video(body sdktypes.KlingVideoGenerationRequest) (sdktypes.KlingVideoGenerationTask, error) {
+    raw, err := a.client.Post(AiApiPath("/videos/text2video"), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.KlingVideoGenerationTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.KlingVideoGenerationTask](raw)
+}
+
+// Kling retrieve video generation
+func (a *VideoApi) ListText2video(taskId string) (sdktypes.KlingVideoGenerationTask, error) {
+    raw, err := a.client.Get(AiApiPath(fmt.Sprintf("/videos/text2video/%s", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero sdktypes.KlingVideoGenerationTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.KlingVideoGenerationTask](raw)
 }
 
 // Delete video

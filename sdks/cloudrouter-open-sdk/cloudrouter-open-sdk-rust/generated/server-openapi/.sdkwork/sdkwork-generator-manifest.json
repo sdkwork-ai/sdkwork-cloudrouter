@@ -36,7 +36,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "3352816a0146179777c8b5253d2217e8e0332c1c1971009a81efb76b55c4a1d8"
+      "sha256": "bc875cec48d57c623430caf7399cfb3bf615dd0a99d1e6de5406e84809c292de"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -48,63 +48,39 @@
     },
     {
       "path": "src/api/audio_alibaba.rs",
-      "sha256": "2f33d6e5be9127dbbcdb89956e529c3e0dd5ff208a89e093f827538c4d8c1da9"
+      "sha256": "fa00de28453e647b2346bb4290f674eb86f5aa3bb814d56fa85de70248b1bb29"
     },
     {
       "path": "src/api/audio_bytedance.rs",
-      "sha256": "cfb5e0811b8fb89a2b3fbecb00e9ce4c27b5ed8293c8250cd425488d2444f1ae"
-    },
-    {
-      "path": "src/api/audio_elevenlabs.rs",
-      "sha256": "7654fd48b08087d016ec9ddcfec4d6aaf3f80504a259319dcbb3c1e3c64cb9c1"
-    },
-    {
-      "path": "src/api/audio_kling.rs",
-      "sha256": "7c71ea47bf9b37fb70b1cea090c016ecd03460ad3b3e0207943b8a5120c0897a"
-    },
-    {
-      "path": "src/api/audio_minimax.rs",
-      "sha256": "b3d0e23f504ac151f5be8b90a74d0eb31163c8db67aaf30f2df066e5656034c6"
+      "sha256": "788fea18be47e4b06112a5e9546fce7449dab399b892bcb983a9f572c8d6d7b5"
     },
     {
       "path": "src/api/audio_stability_ai.rs",
-      "sha256": "b18ff46b392fac28d9bfbd15b11f4e86a0e8f9b943ea0e3abebe6daba079ffca"
+      "sha256": "12dc4c993f286b11a919d0df3c2123b854868abb94a01f7da46569ea72e40ce8"
     },
     {
       "path": "src/api/audio_vidu.rs",
-      "sha256": "16e961f3963dd0063d4ffdc23ca46685080a842163955e491a09d478726d2d6f"
+      "sha256": "9e45ce3c766db93cb0153587b008f6a9fef4086eff977f152f696468fb1bd29b"
     },
     {
       "path": "src/api/audio_volcengine.rs",
-      "sha256": "9259b757ea7c7b7db834034563f028e0f38180b6b20c17337d7151aba09471ed"
+      "sha256": "c6dd6a37843a63f182aff4feb6c1b5d255597accf86bf17026d252ca53a4701c"
     },
     {
       "path": "src/api/audio.rs",
-      "sha256": "e4b64015eba60fb8f05e70a401285e327b50a89ce0bd2d87e729cb8a6b4b94f9"
+      "sha256": "6a0cfa240fce69e5db0b86f02c3a4a9eed7c6ec03823df97b8e51fc88f0b0d23"
     },
     {
       "path": "src/api/base.rs",
       "sha256": "5ea6a7fdb65ff24943eadd1a2f9089634de6f1c26646f4035ce5832173be7224"
     },
     {
-      "path": "src/api/batches_anthropic.rs",
-      "sha256": "e0a08c73e5b836182f2afcdd0caab21fd884489a9e2f82fb225be9c280cf54a0"
-    },
-    {
       "path": "src/api/batches.rs",
       "sha256": "04a2078c6a04ac8a03239466140a0aad1ea433d366e6927059403cfc499fe17f"
     },
     {
-      "path": "src/api/chat_anthropic.rs",
-      "sha256": "fbf8631ea2542f6ee195f072e68da8d40a9c0b4d563f773050e7d4bd4f79a73a"
-    },
-    {
       "path": "src/api/chat_google.rs",
-      "sha256": "e5d9108e65b8bb41d83b2c4c84b835cc2c7f008651354a69893af255003a313c"
-    },
-    {
-      "path": "src/api/chat_typesafe.rs",
-      "sha256": "840db8e41bc205d2a0e7346d972025e600aa023fce2cba2977d08dceeefb08a6"
+      "sha256": "078906c49deedffa564e99b25e54b1ce946a4bbe56b5047798a309286d1dfef6"
     },
     {
       "path": "src/api/chat.rs",
@@ -124,7 +100,7 @@
     },
     {
       "path": "src/api/embeddings_google.rs",
-      "sha256": "0ecc2d0a1a9811c20ab43f15cfe4221c161f059c5344b9fae7d9fe029eb9bbb1"
+      "sha256": "ada9158d13282c36912cabccdcaedce9b297b5bf2ee80c504dc974f29d0e4fb6"
     },
     {
       "path": "src/api/embeddings.rs",
@@ -136,19 +112,31 @@
     },
     {
       "path": "src/api/files_google.rs",
-      "sha256": "1b81d54d75c07dea2e51958c4e42159062df3edc9d263e7e995513caa2352546"
+      "sha256": "604423d2bff428e7385c3350c3555b2386ccc693630ef6c378c7743d20936fe6"
     },
     {
       "path": "src/api/files.rs",
-      "sha256": "34ba9c8c8d66d811cbbdfd7646fc5c1fa4041317c2d766a2b4843ad3621bbe26"
+      "sha256": "9f4a4ead7c38c296c358a32c15754a49b76d112013ab46420a4b8c6a25862d70"
+    },
+    {
+      "path": "src/api/flux_model.rs",
+      "sha256": "def917aa07a4eb68bba671d0e85398ee8f09f9e29ce9e2f79a9de4c9f226ab70"
+    },
+    {
+      "path": "src/api/flux3_video.rs",
+      "sha256": "23acfdc0711b098450268a8f17bf8a3b8a87cfa5cf1c0bfc914bcbd662e0e980"
+    },
+    {
+      "path": "src/api/get_result.rs",
+      "sha256": "4848c1ea41c5690d187016eb8ec7232a750e6753b999418391dbe8759663985b"
+    },
+    {
+      "path": "src/api/image_to_video.rs",
+      "sha256": "b78faa33f58fd79f05636478a480a151985d4bc904a651c2c52b8e280a22f172"
     },
     {
       "path": "src/api/images_alibaba.rs",
-      "sha256": "07a9e9d6032a97fa37ddf19bc0bb7bf305f07054f9738a2dff81bf4ac6566e30"
-    },
-    {
-      "path": "src/api/images_black_forest_labs.rs",
-      "sha256": "dabe6768fa93c6deb719e35cbb2f0628c2760120f8bc0257b737b289c0a3aa21"
+      "sha256": "e063c175c5ae011f991a287da5aa79d15a46044ac29f3d78216045d0d2f37e5c"
     },
     {
       "path": "src/api/images_bytedance.rs",
@@ -156,11 +144,11 @@
     },
     {
       "path": "src/api/images_google.rs",
-      "sha256": "3256f57cdfffc2c414bcb9b604a8ede5e4262bfbafed8062c292e47a80468259"
+      "sha256": "1343bee9de5bdef297418c93f5618ebc993734dc0cf36cedb807e8ddac6e9576"
     },
     {
       "path": "src/api/images_kling.rs",
-      "sha256": "c1076fdc7a81ecfeaab53671d26a7e349c712e32af5fe8b677802b7a807d2234"
+      "sha256": "b95e1e558583ee15d339a06bacfd07b3d46020f2f2d684c78f7a6c3ef98542b7"
     },
     {
       "path": "src/api/images_minimax.rs",
@@ -168,15 +156,15 @@
     },
     {
       "path": "src/api/images_runway.rs",
-      "sha256": "e0edcf6a9eefb7082142c370dfd018d92eab5adab8ae4e7d06d1c4dbc0fbba52"
+      "sha256": "6963c41b36e5bbb7f9a2a4bbf848fc0a7bc2e7cec0e26587cf14ebef468c9afb"
     },
     {
       "path": "src/api/images_stability_ai.rs",
-      "sha256": "8e0e0b2e7c95f525e993a3b2d8327c3444e76b64b9a0bd2b6f614a31b30c29ff"
+      "sha256": "976e3cb90bdba4afe39439ff176f3ef840475a11876442e893381f1b2c196edc"
     },
     {
       "path": "src/api/images_vidu.rs",
-      "sha256": "5fbaa5e59dc7992f59ef549d8cba33fae799c6224e1c7112a43a7cba3505df96"
+      "sha256": "558adc936847436a0018ce11f8e74f37832303546170021989f0aabac7289fc5"
     },
     {
       "path": "src/api/images_volcengine.rs",
@@ -184,19 +172,23 @@
     },
     {
       "path": "src/api/images_xai.rs",
-      "sha256": "44ac9fc3ea79213c7e2e60035d16161739b3d96f795f13a57f4278bdd96c2a83"
+      "sha256": "027a25350ed2b0a5ddd6647bf78e47e78b0247a72a4fee391f284540e7f1dc86"
     },
     {
       "path": "src/api/images_zhipu.rs",
-      "sha256": "b7e99c543a396e9d3914f963911ef4d008dabfa44237ba8628cd27784a3a20db"
+      "sha256": "65541a5dc8238dec4ff643a88ad87cce6495af379932b937455bdfd3d3e55f1d"
     },
     {
       "path": "src/api/images.rs",
-      "sha256": "8495918db4c9c430dc43d9e0716462fb31386756f32f9d86ac12b67e44737d0e"
+      "sha256": "8b6af3cbd9b00893abbc616e7b2a2ad93ec2a3d70c5af0039e6d68655eb5c7ea"
+    },
+    {
+      "path": "src/api/message.rs",
+      "sha256": "3f13f74b3a05e1d2bfdafcadf97c5bdc78c21e44d0c2dcce014b5173e14b7767"
     },
     {
       "path": "src/api/mod.rs",
-      "sha256": "8529799d93ebdddc93ee5c2da54015cf2a998c04815c265904db6962913fb730"
+      "sha256": "dc9fd2defc588d106fa9b1028e1c0a5445f357eb0d40e63bf4478fad6ce40a85"
     },
     {
       "path": "src/api/models.rs",
@@ -207,24 +199,20 @@
       "sha256": "f77b0459fe18171d63935110a25d4a92f11671f9e67413c39639c05d26c8d60a"
     },
     {
-      "path": "src/api/music_elevenlabs.rs",
-      "sha256": "e0d1ee91999af31e601e2e39cd6d0fecd86bd525838873c4220c8060f1493dad"
+      "path": "src/api/music_generation.rs",
+      "sha256": "42f851fb2fa5d3c4c320ddcbaf83d500cde8b25d40be0a0d9c63e79f9d2855d1"
     },
     {
-      "path": "src/api/music_minimax.rs",
-      "sha256": "62837e50b19dd9327dd709d98d2134f2cbeee7d986f61d2c83361385a38ed57d"
-    },
-    {
-      "path": "src/api/music_mureka.rs",
-      "sha256": "164efcaca479e0e7aabdfb2905cc0d8ec2b43932ab8922b96e838b86c5c6d663"
-    },
-    {
-      "path": "src/api/music_suno.rs",
-      "sha256": "5cebdb9beb2340f60f94098da4db4d1a1b07d00bfa3c1da42bb803a4bebc42da"
+      "path": "src/api/music.rs",
+      "sha256": "622ea51b6e9596b7833149eb77375c09817435a7ae003076dfa0323f3a7acc35"
     },
     {
       "path": "src/api/paths.rs",
       "sha256": "279f694b9083ca4aeff72491a753fc3e27e2022b7fbd8894176d72338bc5c293"
+    },
+    {
+      "path": "src/api/query.rs",
+      "sha256": "6339bb27a33ff1b96a89e3a05c3fa2c712c79eb9a946a82420483e728bd148e5"
     },
     {
       "path": "src/api/realtime.rs",
@@ -236,11 +224,39 @@
     },
     {
       "path": "src/api/responses_google.rs",
-      "sha256": "a5afd67773d9497e8d742e71eb973431485b5fcc7d09cf1f3a69148c1384f282"
+      "sha256": "096e48f81252317b15f011d8f3287e20da9c4c7681a92a949c2523a73f6820c7"
     },
     {
       "path": "src/api/responses.rs",
       "sha256": "37e8543286f869f5298e79c6a1d8762ca6b4e1cce7805b7904d63603aaba0587"
+    },
+    {
+      "path": "src/api/song.rs",
+      "sha256": "ae7f5ad138b162c1cf6433bda04e1f9417a5943a7b5eb6ca282fbdf591f97b84"
+    },
+    {
+      "path": "src/api/sound_generation.rs",
+      "sha256": "b5949c66b603431829482f301285d847ef389ca7fc9d8e1fc884aa51f89a4aa1"
+    },
+    {
+      "path": "src/api/systemone.rs",
+      "sha256": "0f52fa8a5663412d6b3729f93f5d34bac19cc3e4f7b6c60737292df5c4f46f43"
+    },
+    {
+      "path": "src/api/t2a_v2.rs",
+      "sha256": "fae702978680cb2cd3902cfa956101ecd1f5bb66f801e5d9247ff955db58c057"
+    },
+    {
+      "path": "src/api/text_to_image.rs",
+      "sha256": "5ca6fd6a03102dc15118f2cc87acd9acf8dd59d3e1122534b5d2255127b9340b"
+    },
+    {
+      "path": "src/api/text_to_speech.rs",
+      "sha256": "8ffe48ca40e8b6ebb65654bf805a9f38f7702197422af53775c3aa1471d2352b"
+    },
+    {
+      "path": "src/api/text_to_video.rs",
+      "sha256": "667cd137f2a8f18fc44517b7f18a04176371989df08528b918aa011c69f7cc66"
     },
     {
       "path": "src/api/threads.rs",
@@ -259,16 +275,16 @@
       "sha256": "fd43bdd48c68dacabf37dbe5049ae87e7a735e151c72c34d6474b203faa7cb8d"
     },
     {
+      "path": "src/api/video_generation.rs",
+      "sha256": "7e22362a6ef692e8bbb6848e6ac860fa76b0d529b0c11c1bc22df74894ec173b"
+    },
+    {
       "path": "src/api/video.rs",
-      "sha256": "260d979cfd4f9a751c54c8a3fbf3ce405eefc611d1f21536d50bd937d5085e93"
+      "sha256": "fd30b7a68de412b7dec6c4cfe479d40845a5a43e614be077abc390fb5641a746"
     },
     {
       "path": "src/api/videos_alibaba.rs",
-      "sha256": "e6a46dc69ef535cfff7e7a0fcbe08407cfa927ca21b7e50e763fd372f94a8486"
-    },
-    {
-      "path": "src/api/videos_black_forest_labs.rs",
-      "sha256": "1bac8fa41181b973dced62feafbb43e50adbcc18d18e929406006cd2155bf32d"
+      "sha256": "be8c8e8420ecdf0290938e200a5c0599569ee95e0d9123551bf12981bf745151"
     },
     {
       "path": "src/api/videos_bytedance.rs",
@@ -276,7 +292,7 @@
     },
     {
       "path": "src/api/videos_google.rs",
-      "sha256": "9788a9d49289102f4426bf07ccf125d0f2951415ab66fc0276b69d74e6f546bb"
+      "sha256": "90cd3d11c915bb4e86154ced098dcbe2dc19695db95c8c257a871e9c6975467e"
     },
     {
       "path": "src/api/videos_jimeng.rs",
@@ -284,27 +300,19 @@
     },
     {
       "path": "src/api/videos_kling.rs",
-      "sha256": "e61248086e032e6f599c9a295eeb8f837c158b5b2392953eb0715e4b4bc842b6"
+      "sha256": "adac88c30a188b9f01490a4abe9db9b4be74d28e7dce5e807462c41d15c7ec48"
     },
     {
       "path": "src/api/videos_luma_ai.rs",
-      "sha256": "30cb34e13f19a5711379312b55129f6ddd7f730029c10585e6be5e56f01b72f5"
-    },
-    {
-      "path": "src/api/videos_minimax.rs",
-      "sha256": "a8f9152fe6adf268198b70145b69c29c99f95f427f53da4bb4f22c3811e40648"
+      "sha256": "19c91ba8aa179d909d71591a031f8ae69f0874b9b77ed16039b8dc10e857813d"
     },
     {
       "path": "src/api/videos_pixverse.rs",
-      "sha256": "35a5b09ed6d4f7c1920ea64a1f46e3732ffb3ffad4c02dcbd0932e31e618577a"
-    },
-    {
-      "path": "src/api/videos_runway.rs",
-      "sha256": "b1cd62303f174e782ef68cc5f836aaf3e80b6c5fec9fd7af2f6c78eefb6a45c1"
+      "sha256": "d4751cd878b3fcb7e4a9d3f53efb28ea8ff1bad4abfb4b8602a05015e71a0beb"
     },
     {
       "path": "src/api/videos_vidu.rs",
-      "sha256": "526ae53943bd9cdc9cf6a4ed05f84e4375e001f5868063e5de48d094a1b7466c"
+      "sha256": "555ab2dd7dec1deb2f7d1397ebfb35b481e2aff386f51bfce5c0d829a27cbe4b"
     },
     {
       "path": "src/api/videos_volcengine.rs",
@@ -316,11 +324,15 @@
     },
     {
       "path": "src/api/videos_zhipu.rs",
-      "sha256": "625cc7063e8ada91995144acc13d21f4ae3adef050e80cff1499fe30cb072b47"
+      "sha256": "a25eebde1d1dd7c00d5e7030bd5beb4874741d1a8a8edabe3680917ebebcf633"
+    },
+    {
+      "path": "src/api/voice.rs",
+      "sha256": "bfc0514e6da56bb93c63e208172bab129b253a6f97e57115be45e7a40ca7b8fe"
     },
     {
       "path": "src/client.rs",
-      "sha256": "3f02ef50554ab1b5a04f872795ba7a8dc871fc3438b02f7897dae43588aef634"
+      "sha256": "a1c5535806276cb08b5cc47a73ed52f943c1d9d6edbfa0e7db6612d164aec732"
     },
     {
       "path": "src/http/client.rs",

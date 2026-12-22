@@ -66,42 +66,26 @@ client.setHeader("X-Custom-Header", value: "value")
 
 ## API Modules
 
+- `client.filesAnthropic` - files_anthropic API
+- `client.videosZhipu` - videos_zhipu API
+- `client.imagesZhipu` - images_zhipu API
+- `client.audioAlibaba` - audio_alibaba API
 - `client.imagesAlibaba` - images_alibaba API
 - `client.videosAlibaba` - videos_alibaba API
-- `client.audioAlibaba` - audio_alibaba API
-- `client.filesAnthropic` - files_anthropic API
-- `client.chatAnthropic` - chat_anthropic API
-- `client.batchesAnthropic` - batches_anthropic API
-- `client.videosBlackForestLabs` - videos_black_forest_labs API
-- `client.imagesBlackForestLabs` - images_black_forest_labs API
+- `client.audioVolcengine` - audio_volcengine API
+- `client.audioBytedance` - audio_bytedance API
 - `client.videosBytedance` - videos_bytedance API
 - `client.imagesBytedance` - images_bytedance API
-- `client.audioBytedance` - audio_bytedance API
-- `client.musicElevenlabs` - music_elevenlabs API
-- `client.audioElevenlabs` - audio_elevenlabs API
-- `client.responsesGoogle` - responses_google API
-- `client.filesGoogle` - files_google API
-- `client.videosGoogle` - videos_google API
-- `client.embeddingsGoogle` - embeddings_google API
-- `client.chatGoogle` - chat_google API
-- `client.imagesGoogle` - images_google API
-- `client.videosJimeng` - videos_jimeng API
-- `client.audioKling` - audio_kling API
-- `client.imagesKling` - images_kling API
-- `client.videosKling` - videos_kling API
 - `client.videosLumaAi` - videos_luma_ai API
-- `client.videosMinimax` - videos_minimax API
+- `client.videosVidu` - videos_vidu API
+- `client.imagesVidu` - images_vidu API
+- `client.audioVidu` - audio_vidu API
+- `client.videosJimeng` - videos_jimeng API
+- `client.imagesKling` - images_kling API
 - `client.imagesMinimax` - images_minimax API
-- `client.musicMinimax` - music_minimax API
-- `client.audioMinimax` - audio_minimax API
-- `client.musicMureka` - music_mureka API
+- `client.videosKling` - videos_kling API
 - `client.videosPixverse` - videos_pixverse API
-- `client.videosRunway` - videos_runway API
 - `client.imagesRunway` - images_runway API
-- `client.audioStabilityAi` - audio_stability_ai API
-- `client.imagesStabilityAi` - images_stability_ai API
-- `client.musicSuno` - music_suno API
-- `client.chatTypesafe` - chat_typesafe API
 - `client.assistants` - assistant API
 - `client.audio` - audio API
 - `client.batches` - batch API
@@ -111,65 +95,48 @@ client.setHeader("X-Custom-Header", value: "value")
 - `client.conversation` - conversation API
 - `client.embeddings` - embedding API
 - `client.files` - file API
+- `client.flux3Video` - flux_3_video API
+- `client.fluxModel` - flux_model API
+- `client.getResult` - get_result API
+- `client.imageToVideo` - image_to_video API
 - `client.images` - image API
+- `client.message` - message API
 - `client.models` - model API
 - `client.moderations` - moderation API
+- `client.music` - music API
+- `client.musicGeneration` - music_generation API
+- `client.query` - query API
 - `client.realtime` - realtime API
 - `client.recharge` - recharge API
 - `client.responses` - response API
+- `client.song` - song API
+- `client.soundGeneration` - sound_generation API
+- `client.systemone` - systemone API
+- `client.t2aV2` - t2a_v2 API
+- `client.textToSpeech` - text_to_speech API
+- `client.textToImage` - text_to_image API
+- `client.textToVideo` - text_to_video API
 - `client.threads` - thread API
 - `client.tool` - tool API
 - `client.uploads` - upload API
 - `client.vectorStores` - vector_store API
+- `client.videoGeneration` - video_generation API
 - `client.video` - video API
-- `client.videosVidu` - videos_vidu API
-- `client.imagesVidu` - images_vidu API
-- `client.audioVidu` - audio_vidu API
-- `client.audioVolcengine` - audio_volcengine API
+- `client.voice` - voice API
+- `client.responsesGoogle` - responses_google API
+- `client.filesGoogle` - files_google API
+- `client.videosGoogle` - videos_google API
+- `client.embeddingsGoogle` - embeddings_google API
+- `client.chatGoogle` - chat_google API
+- `client.imagesGoogle` - images_google API
+- `client.audioStabilityAi` - audio_stability_ai API
+- `client.imagesStabilityAi` - images_stability_ai API
 - `client.videosVolcengine` - videos_volcengine API
 - `client.imagesVolcengine` - images_volcengine API
 - `client.imagesXai` - images_xai API
 - `client.videosXai` - videos_xai API
-- `client.videosZhipu` - videos_zhipu API
-- `client.imagesZhipu` - images_zhipu API
 
 ## Usage Examples
-
-### images_alibaba
-
-```swift
-// Alibaba Wanx image generation
-let body = AlibabaImageGenerationRequest(
-    input: [:],
-    model: "model",
-    parameters: [:]
-)
-let xDashScopeAsync = "enable"
-let result = try await client.imagesAlibaba.createApiV1ServicesAigcText2imageImageSynthesi(body: body, xDashScopeAsync: xDashScopeAsync)
-print(result)
-```
-
-### videos_alibaba
-
-```swift
-// Alibaba Wan retrieve video generation task
-let taskId = "1"
-let result = try await client.videosAlibaba.listApiV1Tasks(taskId: taskId)
-print(result)
-```
-
-### audio_alibaba
-
-```swift
-// Alibaba Qwen TTS speech synthesis
-let body = AlibabaSpeechRequest(
-    input: [:],
-    model: "model",
-    parameters: [:]
-)
-let result = try await client.audioAlibaba.createApiV1ServicesAudioTtsSpeechSynthesizer(body: body)
-print(result)
-```
 
 ### files_anthropic
 
@@ -185,82 +152,92 @@ let result = try await client.filesAnthropic.getListV1Files(params: params, anth
 print(result)
 ```
 
-### chat_anthropic
+### videos_zhipu
 
 ```swift
-// Anthropic Claude message
-let body = AnthropicMessageCreateRequest(
-    cacheControl: [:],
-    container: [:],
-    diagnostics: [:],
-    inferenceGeo: "inference-geo",
-    maxTokens: 5,
-    messages: [AnthropicMessageParam()],
-    metadata: [:],
-    model: "model",
-    outputConfig: [:],
-    serviceTier: "auto",
-    speed: "standard",
-    stopSequences: ["stop-sequences"],
-    stream: true,
-    system: "system",
-    temperature: 15.0,
-    thinking: [:],
-    toolChoice: [:],
-    tools: [[:]],
-    topK: 19,
-    topP: 20.0
-)
-let anthropicVersion = "anthropic-version"
-let result = try await client.chatAnthropic.createV1Message(body: body, anthropicVersion: anthropicVersion)
+// Zhipu retrieve video generation task
+let taskId = "1"
+let result = try await client.videosZhipu.retrieveAsyncResult(taskId: taskId)
 print(result)
 ```
 
-### batches_anthropic
+### images_zhipu
 
 ```swift
-// Anthropic list message batches
-let params: [String: Any] = [
-    "before_id": "1",
-    "after_id": "1",
-    "limit": 3
-]
-let anthropicVersion = "anthropic-version"
-let result = try await client.batchesAnthropic.getListV1MessagesBatches(params: params, anthropicVersion: anthropicVersion)
-print(result)
-```
-
-### videos_black_forest_labs
-
-```swift
-// Black Forest Labs FLUX 3 video generation
-let body = BlackForestLabsVideoGenerationRequest(
-    aspectRatio: "21:9",
-    draft: false,
-    draftCache: "draft-cache",
-    duration: 4,
-    generateAudio: true,
-    keyframes: "keyframes",
-    mode: "t2v",
+// Zhipu CogView image generation
+let body = ZhipuImageGenerationRequest(
+    model: "glm-image",
     prompt: "prompt",
-    resolution: "hd",
-    safetyTolerance: 10,
-    startVideo: "start-video",
-    user: "user",
-    version: "version"
+    quality: "hd",
+    size: "size",
+    userId: "1",
+    watermarkEnabled: false
 )
-let result = try await client.videosBlackForestLabs.createFlux3Video(body: body)
+let result = try await client.imagesZhipu.createGeneration(body: body)
 print(result)
 ```
 
-### images_black_forest_labs
+### audio_alibaba
 
 ```swift
-// Black Forest Labs retrieve generation result
-let params: [String: Any] = [
-    "id": "1"
-]
-let result = try await client.imagesBlackForestLabs.listGetResult(params: params)
+// Alibaba Qwen TTS speech synthesis
+let body = AlibabaSpeechRequest(
+    input: [:],
+    model: "model",
+    parameters: [:]
+)
+let result = try await client.audioAlibaba.createGeneration(body: body)
+print(result)
+```
+
+### images_alibaba
+
+```swift
+// Alibaba Wanx image generation
+let body = AlibabaImageGenerationRequest(
+    input: [:],
+    model: "model",
+    parameters: [:]
+)
+let xDashScopeAsync = "enable"
+let result = try await client.imagesAlibaba.createImageSynthesi(body: body, xDashScopeAsync: xDashScopeAsync)
+print(result)
+```
+
+### videos_alibaba
+
+```swift
+// Alibaba Wan retrieve video generation task
+let taskId = "1"
+let result = try await client.videosAlibaba.retrieveTask(taskId: taskId)
+print(result)
+```
+
+### audio_volcengine
+
+```swift
+// Volcengine create speech
+let body = OpenAiSpeechCreateRequest(
+    input: "input",
+    instructions: "instructions",
+    model: "model",
+    responseFormat: "mp3",
+    speed: 5.0,
+    streamFormat: "sse",
+    voice: "voice"
+)
+let result = try await client.audioVolcengine.createSpeech(body: body)
+print(result)
+```
+
+### audio_bytedance
+
+```swift
+// ByteDance Seed TTS speech synthesis
+let body = BytedanceSpeechRequest(reqParams: [:])
+let xApiResourceId = "seed-tts-2.0"
+let xApiRequestId = "X-Api-Request-Id"
+let result = try await client.audioBytedance.createUnidirectional(body: body, xApiResourceId: xApiResourceId, xApiRequestId: xApiRequestId)
 print(result)
 ```
 
@@ -318,127 +295,86 @@ let result = try await client.imagesBytedance.createApiV3ImagesGeneration(body: 
 print(result)
 ```
 
-### audio_bytedance
+### videos_luma_ai
 
 ```swift
-// ByteDance Seed TTS speech synthesis
-let body = BytedanceSpeechRequest(reqParams: [:])
-let xApiResourceId = "seed-tts-2.0"
-let xApiRequestId = "X-Api-Request-Id"
-let result = try await client.audioBytedance.createApiV3TtsUnidirectional(body: body, xApiResourceId: xApiResourceId, xApiRequestId: xApiRequestId)
-print(result)
-```
-
-### music_elevenlabs
-
-```swift
-// ElevenLabs music generation
-let body = ElevenLabsMusicGenerationRequest(
-    compositionPlan: [:],
-    finetuneId: "1",
-    finetuneStrength: 3.0,
-    forceInstrumental: false,
-    generationMode: "track",
-    lyricsText: "lyrics-text",
-    modelId: "music_v1",
-    musicLengthMs: 8,
-    musicPrompt: [:],
+// Luma Dream Machine video generation
+let body = LumaVideoGenerationRequest(
+    aspectRatio: "1:1",
+    callbackUrl: "https://example.com",
+    concepts: [LumaConcept()],
+    duration: "duration",
+    generationType: "video",
+    keyframes: [:],
+    loop: true,
+    model: "ray-2",
     prompt: "prompt",
-    respectSectionsDurations: true,
+    resolution: "resolution"
+)
+let result = try await client.videosLumaAi.createVideo(body: body)
+print(result)
+```
+
+### videos_vidu
+
+```swift
+// Vidu image to video
+let body = ViduImageToVideoRequest(
+    audio: true,
+    callbackUrl: "callback-url",
+    duration: 3,
+    images: ["images"],
+    isRec: true,
+    metaData: "meta-data",
+    model: "model",
+    offPeak: false,
+    payload: "payload",
+    prompt: "prompt",
+    resolution: "resolution",
     seed: 12,
-    signWithC2pa: true,
-    storeForInpainting: false,
-    usePhoneticNames: true
+    watermark: true,
+    wmPosition: 14,
+    wmUrl: "wm-url"
 )
-let params: [String: Any] = [
-    "output_format": "output-format"
-]
-let result = try await client.musicElevenlabs.createV1Music(body: body, params: params)
+let result = try await client.videosVidu.createImg2video(body: body)
 print(result)
 ```
 
-### audio_elevenlabs
+### images_vidu
 
 ```swift
-// Create an instant voice clone
-let body = ElevenLabsVoiceAddRequest(
-    description: "description",
-    files: ["files"],
-    labels: [:],
-    name: "name",
-    removeBackgroundNoise: true
+// Vidu reference to image
+let body = ViduReferenceToImageRequest(
+    aspectRatio: "aspect-ratio",
+    bgm: false,
+    callbackUrl: "callback-url",
+    images: ["images"],
+    model: "model",
+    offPeak: false,
+    payload: "payload",
+    prompt: "prompt",
+    resolution: "resolution",
+    seed: 10
 )
-let result = try await client.audioElevenlabs.createV1VoicesAdd(body: body)
+let result = try await client.imagesVidu.createReference2image(body: body)
 print(result)
 ```
 
-### responses_google
+### audio_vidu
 
 ```swift
-// Google Gemini list cached contents
-let params: [String: Any] = [
-    "pageSize": 1,
-    "pageToken": "token"
-]
-let result = try await client.responsesGoogle.getListV1betaCachedContents(params: params)
-print(result)
-```
-
-### files_google
-
-```swift
-// Google Gemini list files
-let params: [String: Any] = [
-    "pageSize": 1,
-    "pageToken": "token"
-]
-let result = try await client.filesGoogle.getListV1betaFiles(params: params)
-print(result)
-```
-
-### videos_google
-
-```swift
-// Google Gemini retrieve video operation (Veo)
-let model = "model"
-let operationId = "1"
-let result = try await client.videosGoogle.listV1betaModelsOperations(model: model, operationId: operationId)
-print(result)
-```
-
-### embeddings_google
-
-```swift
-// Google Gemini batch embed contents
-let model = "model"
-let body = GoogleBatchEmbedContentsRequest(requests: [GoogleEmbedContentRequest()])
-let result = try await client.embeddingsGoogle.createV1betaModelsModelBatchEmbedContent(model: model, body: body)
-print(result)
-```
-
-### chat_google
-
-```swift
-// Google Gemini count tokens
-let model = "model"
-let body = GoogleCountTokensRequest(
-    contents: [GoogleContent()],
-    generateContentRequest: [:]
+// Vidu text to audio
+let body = ViduTextToAudioRequest(
+    bgm: true,
+    callbackUrl: "callback-url",
+    duration: 3.0,
+    model: "model",
+    offPeak: true,
+    payload: "payload",
+    prompt: "prompt",
+    seed: 8
 )
-let result = try await client.chatGoogle.createV1betaModelsModelCountToken(model: model, body: body)
-print(result)
-```
-
-### images_google
-
-```swift
-// Google Gemini image generation
-let model = "model"
-let body = GeminiImageGenerationRequest(
-    instances: [[:]],
-    parameters: [:]
-)
-let result = try await client.imagesGoogle.createV1betaModelsModelGenerateImage(model: model, body: body)
+let result = try await client.audioVidu.createText2audio(body: body)
 print(result)
 ```
 
@@ -448,20 +384,6 @@ print(result)
 // Jimeng retrieve video generation task
 let taskId = "1"
 let result = try await client.videosJimeng.listV1Tasks(taskId: taskId)
-print(result)
-```
-
-### audio_kling
-
-```swift
-// Kling text to audio
-let body = KlingSoundGenerationRequest(
-    callbackUrl: "callback-url",
-    duration: 2.0,
-    externalTaskId: "1",
-    prompt: "prompt"
-)
-let result = try await client.audioKling.createV1AudioTextToAudio(body: body)
 print(result)
 ```
 
@@ -489,56 +411,6 @@ let result = try await client.imagesKling.createV1ImagesGeneration(body: body)
 print(result)
 ```
 
-### videos_kling
-
-```swift
-// Kling create avatar video
-let body = KlingAvatarCreateRequest(
-    audioUrl: "audio-url",
-    callbackUrl: "callback-url",
-    humanImage: "human-image",
-    modelName: "name",
-    prompt: "prompt",
-    text: "text",
-    voiceId: "1",
-    voiceLanguage: "voice-language",
-    voiceMode: "voice-mode"
-)
-let result = try await client.videosKling.createV1VideosAvatar(body: body)
-print(result)
-```
-
-### videos_luma_ai
-
-```swift
-// Luma Dream Machine video generation
-let body = LumaVideoGenerationRequest(
-    aspectRatio: "1:1",
-    callbackUrl: "https://example.com",
-    concepts: [LumaConcept()],
-    duration: "duration",
-    generationType: "video",
-    keyframes: [:],
-    loop: true,
-    model: "ray-2",
-    prompt: "prompt",
-    resolution: "resolution"
-)
-let result = try await client.videosLumaAi.createGeneration(body: body)
-print(result)
-```
-
-### videos_minimax
-
-```swift
-// MiniMax retrieve video file
-let params: [String: Any] = [
-    "file_id": "1"
-]
-let result = try await client.videosMinimax.listV1FilesRetrieve(params: params)
-print(result)
-```
-
 ### images_minimax
 
 ```swift
@@ -559,66 +431,18 @@ let result = try await client.imagesMinimax.createV1ImageGeneration(body: body)
 print(result)
 ```
 
-### music_minimax
+### videos_kling
 
 ```swift
-// Minimax create music generation
-let body = MiniMaxMusicGenerationRequest(
-    audioBase64: "audio-base64",
-    audioSetting: [:],
-    audioUrl: "audio-url",
-    coverFeatureId: "1",
-    isInstrumental: true,
-    lyrics: "lyrics",
-    lyricsOptimizer: true,
-    model: "music-3.0",
-    outputFormat: "url",
-    prompt: "prompt",
-    stream: true
-)
-let result = try await client.musicMinimax.createV1MusicGeneration(body: body)
-print(result)
-```
-
-### audio_minimax
-
-```swift
-// MiniMax speech synthesis
-let body = MinimaxTextToSpeechRequest(
-    audioSetting: [:],
-    languageBoost: "language-boost",
-    model: "speech-2.8-hd",
-    outputFormat: "url",
-    pronunciationDict: [:],
-    stream: false,
-    streamOptions: [:],
-    subtitleEnable: false,
-    subtitleType: "sentence",
-    text: "text",
-    textNormalizationMode: "basic",
-    timbreWeights: [MinimaxTimbreWeight()],
-    voiceModify: [:],
-    voiceSetting: [:]
-)
-let result = try await client.audioMinimax.createV1T2aV(body: body)
-print(result)
-```
-
-### music_mureka
-
-```swift
-// Mureka song generation
-let body = MurekaMusicGenerationRequest(
+// Kling create motion control video
+let body = KlingMotionControlRequest(
     callbackUrl: "callback-url",
-    duration: 2,
-    lyrics: "lyrics",
-    model: "model",
+    image: "image",
+    modelName: "name",
     prompt: "prompt",
-    referenceAudioUrl: "reference-audio-url",
-    tags: ["tags"],
-    title: "title"
+    video: "video"
 )
-let result = try await client.musicMureka.createV1SongGenerate(body: body)
+let result = try await client.videosKling.createKling(body: body)
 print(result)
 ```
 
@@ -628,38 +452,7 @@ print(result)
 // PixVerse retrieve video generation
 let videoId = "1"
 let aiTraceId = "Ai-trace-id"
-let result = try await client.videosPixverse.listOpenapiV2VideoResult(videoId: videoId, aiTraceId: aiTraceId)
-print(result)
-```
-
-### videos_runway
-
-```swift
-// Runway image to video
-let body = RunwayImageToVideoRequest(
-    audio: true,
-    bitrate: "standard",
-    cfgScale: 3.0,
-    contentModeration: [:],
-    draft: true,
-    duration: 6,
-    model: "model",
-    negativePrompt: "negativeprompt",
-    outputFormat: "mp4",
-    promptExpansionMode: "disabled",
-    promptImage: "promptimage",
-    promptText: "prompttext",
-    proresProfile: "422",
-    providerSettings: [:],
-    ratio: "ratio",
-    referenceAudio: [[:]],
-    referenceVideos: [[:]],
-    references: [[:]],
-    resolution: "480p",
-    seed: 20
-)
-let xRunwayVersion = "2024-11-06"
-let result = try await client.videosRunway.createV1ImageToVideo(body: body, xRunwayVersion: xRunwayVersion)
+let result = try await client.videosPixverse.retrieveResult(videoId: videoId, aiTraceId: aiTraceId)
 print(result)
 ```
 
@@ -670,76 +463,6 @@ print(result)
 let taskId = "1"
 let xRunwayVersion = "2024-11-06"
 let result = try await client.imagesRunway.listV1Tasks(taskId: taskId, xRunwayVersion: xRunwayVersion)
-print(result)
-```
-
-### audio_stability_ai
-
-```swift
-// Stability AI text-to-audio (music and sound effects)
-let body = StabilityAudioRequest(
-    cfgScale: 1.0,
-    duration: 2.0,
-    model: "stable-audio-2",
-    outputFormat: "mp3",
-    prompt: "prompt",
-    seed: 6,
-    steps: 7
-)
-let result = try await client.audioStabilityAi.createTextToAudio(body: body)
-print(result)
-```
-
-### images_stability_ai
-
-```swift
-// Stability AI image generation
-let mode = "mode"
-let body = StabilityImageGenerationRequest(
-    aspectRatio: "21:9",
-    cfgScale: 2.0,
-    image: "image",
-    mode: "text-to-image",
-    model: "sd3.5-large",
-    negativePrompt: "negative-prompt",
-    outputFormat: "png",
-    prompt: "prompt",
-    seed: 9,
-    strength: 10.0,
-    stylePreset: "style-preset"
-)
-let accept = "application/json"
-let result = try await client.imagesStabilityAi.createGenerate(mode: mode, body: body, accept: accept)
-print(result)
-```
-
-### music_suno
-
-```swift
-// Suno music generation
-let body = SunoMusicGenerationRequest(
-    callbackUrl: "callback-url",
-    duration: 2.0,
-    model: "model",
-    negativeTags: "negative-tags",
-    prompt: "prompt",
-    tags: "tags",
-    title: "title"
-)
-let result = try await client.musicSuno.createV1MusicGeneration(body: body)
-print(result)
-```
-
-### chat_typesafe
-
-```swift
-// TypeSafe AI System One decision
-let body = TypeSafeSystemOneRequest(
-    model: "model",
-    questions: [:],
-    state: "state"
-)
-let result = try await client.chatTypesafe.createV1Systemone(body: body)
 print(result)
 ```
 
@@ -875,14 +598,132 @@ print(result)
 ### file
 
 ```swift
-// List files
+// MiniMax retrieve video file
 let params: [String: Any] = [
-    "limit": 1,
-    "order": "asc",
-    "after": "after",
-    "before": "before"
+    "file_id": "1"
 ]
-let result = try await client.files.list(params: params)
+let result = try await client.files.listRetrieve(params: params)
+print(result)
+```
+
+### flux_3_video
+
+```swift
+// Black Forest Labs FLUX 3 video generation
+let body = BlackForestLabsVideoGenerationRequest(
+    aspectRatio: "21:9",
+    draft: false,
+    draftCache: "draft-cache",
+    duration: 4,
+    generateAudio: true,
+    keyframes: "keyframes",
+    mode: "t2v",
+    prompt: "prompt",
+    resolution: "hd",
+    safetyTolerance: 10,
+    startVideo: "start-video",
+    user: "user",
+    version: "version"
+)
+let result = try await client.flux3Video.createFlux3Video(body: body)
+print(result)
+```
+
+### flux_model
+
+```swift
+// Black Forest Labs FLUX image generation
+let model = "model"
+let body = BlackForestLabsImageGenerationRequest(
+    aspectRatio: "aspect-ratio",
+    autoCrop: false,
+    bottom: 3,
+    dilatePixels: 4,
+    disablePup: true,
+    finetuneId: "1",
+    finetuneStrength: 7.0,
+    garment: "garment",
+    grounding: true,
+    guidance: 10.0,
+    height: 11,
+    image: "image",
+    imagePrompt: "image-prompt",
+    imagePromptStrength: 14.0,
+    images: "images",
+    inputImage: "input-image",
+    inputImage2: "input-image-2",
+    inputImage3: "input-image-3",
+    inputImage4: "input-image-4",
+    inputImage5: "input-image-5",
+    inputImage6: "input-image-6",
+    inputImage7: "input-image-7",
+    inputImage8: "input-image-8",
+    inputImageBlobPath: "input-image-blob-path",
+    left_: 25,
+    mask: "mask",
+    mode: "high",
+    outputFormat: "jpeg",
+    person: "person",
+    prompt: "prompt",
+    promptUpsampling: true,
+    raw: false,
+    referenceOffsetX: 33,
+    referenceOffsetY: 34,
+    resolution: "768sq",
+    right_: 36,
+    safetyTolerance: 37,
+    seed: 38,
+    steps: 39,
+    top: 40,
+    user: "user",
+    version: "version",
+    webhookSecret: "webhook-secret",
+    webhookUrl: "https://example.com",
+    width: 45
+)
+let result = try await client.fluxModel.createFluxModel(model: model, body: body)
+print(result)
+```
+
+### get_result
+
+```swift
+// Black Forest Labs retrieve generation result
+let params: [String: Any] = [
+    "id": "1"
+]
+let result = try await client.getResult.listGetResult(params: params)
+print(result)
+```
+
+### image_to_video
+
+```swift
+// Runway image to video
+let body = RunwayImageToVideoRequest(
+    audio: true,
+    bitrate: "standard",
+    cfgScale: 3.0,
+    contentModeration: [:],
+    draft: true,
+    duration: 6,
+    model: "model",
+    negativePrompt: "negativeprompt",
+    outputFormat: "mp4",
+    promptExpansionMode: "disabled",
+    promptImage: "promptimage",
+    promptText: "prompttext",
+    proresProfile: "422",
+    providerSettings: [:],
+    ratio: "ratio",
+    referenceAudio: [[:]],
+    referenceVideos: [[:]],
+    references: [[:]],
+    resolution: "480p",
+    seed: 20
+)
+let xRunwayVersion = "2024-11-06"
+let result = try await client.imageToVideo.createImageToVideo(body: body, xRunwayVersion: xRunwayVersion)
 print(result)
 ```
 
@@ -917,6 +758,20 @@ let result = try await client.images.createEdit(body: body)
 print(result)
 ```
 
+### message
+
+```swift
+// Anthropic list message batches
+let params: [String: Any] = [
+    "before_id": "1",
+    "after_id": "1",
+    "limit": 3
+]
+let anthropicVersion = "anthropic-version"
+let result = try await client.message.getListBatches(params: params, anthropicVersion: anthropicVersion)
+print(result)
+```
+
 ### model
 
 ```swift
@@ -937,6 +792,55 @@ let body = OpenAiModerationCreateRequest(
     model: "model"
 )
 let result = try await client.moderations.create(body: body)
+print(result)
+```
+
+### music
+
+```swift
+// Suno music generation
+let body = SunoMusicGenerationRequest(
+    callbackUrl: "callback-url",
+    duration: 2.0,
+    model: "model",
+    negativeTags: "negative-tags",
+    prompt: "prompt",
+    tags: "tags",
+    title: "title"
+)
+let result = try await client.music.createGeneration(body: body)
+print(result)
+```
+
+### music_generation
+
+```swift
+// Minimax create music generation
+let body = MiniMaxMusicGenerationRequest(
+    audioBase64: "audio-base64",
+    audioSetting: [:],
+    audioUrl: "audio-url",
+    coverFeatureId: "1",
+    isInstrumental: true,
+    lyrics: "lyrics",
+    lyricsOptimizer: true,
+    model: "music-3.0",
+    outputFormat: "url",
+    prompt: "prompt",
+    stream: true
+)
+let result = try await client.musicGeneration.createMusicGeneration(body: body)
+print(result)
+```
+
+### query
+
+```swift
+// MiniMax retrieve video generation task
+let params: [String: Any] = [
+    "task_id": "1"
+]
+let result = try await client.query.listVideoGeneration(params: params)
 print(result)
 ```
 
@@ -996,6 +900,166 @@ let result = try await client.responses.create(body: body)
 print(result)
 ```
 
+### song
+
+```swift
+// Mureka song generation
+let body = MurekaMusicGenerationRequest(
+    callbackUrl: "callback-url",
+    duration: 2,
+    lyrics: "lyrics",
+    model: "model",
+    prompt: "prompt",
+    referenceAudioUrl: "reference-audio-url",
+    tags: ["tags"],
+    title: "title"
+)
+let result = try await client.song.createGenerate(body: body)
+print(result)
+```
+
+### sound_generation
+
+```swift
+// Generate sound effect
+let body = ElevenLabsSoundGenerationRequest(
+    durationSeconds: 1.0,
+    loop: false,
+    modelId: "eleven_text_to_sound_v2",
+    promptInfluence: 4.0,
+    text: "text"
+)
+let params: [String: Any] = [
+    "output_format": "output-format"
+]
+let result = try await client.soundGeneration.createSoundGeneration(body: body, params: params)
+print(result)
+```
+
+### systemone
+
+```swift
+// TypeSafe AI System One decision
+let body = TypeSafeSystemOneRequest(
+    model: "model",
+    questions: [:],
+    state: "state"
+)
+let result = try await client.systemone.create(body: body)
+print(result)
+```
+
+### t2a_v2
+
+```swift
+// MiniMax speech synthesis
+let body = MinimaxTextToSpeechRequest(
+    audioSetting: [:],
+    languageBoost: "language-boost",
+    model: "speech-2.8-hd",
+    outputFormat: "url",
+    pronunciationDict: [:],
+    stream: false,
+    streamOptions: [:],
+    subtitleEnable: false,
+    subtitleType: "sentence",
+    text: "text",
+    textNormalizationMode: "basic",
+    timbreWeights: [MinimaxTimbreWeight()],
+    voiceModify: [:],
+    voiceSetting: [:]
+)
+let result = try await client.t2aV2.createT2aV(body: body)
+print(result)
+```
+
+### text_to_speech
+
+```swift
+// Synthesize speech
+let voiceId = "1"
+let body = ElevenLabsTextToSpeechRequest(
+    applyLanguageTextNormalization: true,
+    applyTextNormalization: "auto",
+    audioEffects: [:],
+    languageCode: "ok",
+    modelId: "1",
+    nextRequestIds: ["next-request-ids"],
+    nextText: "next-text",
+    previousRequestIds: ["previous-request-ids"],
+    previousText: "previous-text",
+    pronunciationDictionaryLocators: [ElevenLabsPronunciationDictionaryLocator()],
+    seed: 11,
+    text: "text",
+    usePvcAsIvc: true,
+    voiceSettings: [:]
+)
+let params: [String: Any] = [
+    "output_format": "output-format"
+]
+let result = try await client.textToSpeech.createTextToSpeech(voiceId: voiceId, body: body, params: params)
+print(result)
+```
+
+### text_to_image
+
+```swift
+// Runway image generation
+let body = RunwayTextToImageRequest(
+    background: "transparent",
+    backgroundColor: "backgroundcolor",
+    colors: ["colors"],
+    contentModeration: [:],
+    edit: true,
+    grounding: false,
+    maskUri: "maskuri",
+    model: "model",
+    outputCount: 9,
+    outputFormat: "webp",
+    preciseEdit: true,
+    promptText: "prompttext",
+    quality: "low",
+    ratio: "ratio",
+    referenceImages: [[:]],
+    seed: 16,
+    thinkingLevel: "minimal"
+)
+let xRunwayVersion = "2024-11-06"
+let result = try await client.textToImage.createTextToImage(body: body, xRunwayVersion: xRunwayVersion)
+print(result)
+```
+
+### text_to_video
+
+```swift
+// Runway text to video
+let body = RunwayTextToVideoRequest(
+    audio: true,
+    bitrate: "standard",
+    cfgScale: 3.0,
+    contentModeration: [:],
+    draft: true,
+    draftTaskId: "1",
+    duration: 7,
+    model: "model",
+    negativePrompt: "negativeprompt",
+    outputFormat: "mp4",
+    promptExpansionMode: "disabled",
+    promptText: "prompttext",
+    proresProfile: "422",
+    providerSettings: [:],
+    ratio: "ratio",
+    referenceAudio: [[:]],
+    referenceVideos: [[:]],
+    references: [[:]],
+    resolution: "480p",
+    seed: 20
+)
+let xRunwayVersion = "2024-11-06"
+let result = try await client.textToVideo.createTextToVideo(body: body, xRunwayVersion: xRunwayVersion)
+print(result)
+```
+
 ### thread
 
 ```swift
@@ -1047,6 +1111,25 @@ let result = try await client.vectorStores.listVectorStore(params: params)
 print(result)
 ```
 
+### video_generation
+
+```swift
+// MiniMax video generation
+let body = MinimaxVideoGenerationRequest(
+    callbackUrl: "callback-url",
+    duration: 2,
+    fastPretreatment: true,
+    firstFrameImage: "first-frame-image",
+    lastFrameImage: "last-frame-image",
+    model: "MiniMax-Hailuo-2.3",
+    prompt: "prompt",
+    promptOptimizer: false,
+    resolution: "720P"
+)
+let result = try await client.videoGeneration.createVideoGeneration(body: body)
+print(result)
+```
+
 ### video
 
 ```swift
@@ -1061,83 +1144,128 @@ let result = try await client.video.list(params: params)
 print(result)
 ```
 
-### videos_vidu
+### voice
 
 ```swift
-// Vidu image to video
-let body = ViduImageToVideoRequest(
-    audio: true,
-    callbackUrl: "callback-url",
-    duration: 3,
-    images: ["images"],
-    isRec: true,
-    metaData: "meta-data",
-    model: "model",
-    offPeak: false,
-    payload: "payload",
-    prompt: "prompt",
-    resolution: "resolution",
-    seed: 12,
-    watermark: true,
-    wmPosition: 14,
-    wmUrl: "wm-url"
+// Create an instant voice clone
+let body = ElevenLabsVoiceAddRequest(
+    description: "description",
+    files: ["files"],
+    labels: [:],
+    name: "name",
+    removeBackgroundNoise: true
 )
-let result = try await client.videosVidu.createEntV2Img2video(body: body)
+let result = try await client.voice.createAdd(body: body)
 print(result)
 ```
 
-### images_vidu
+### responses_google
 
 ```swift
-// Vidu reference to image
-let body = ViduReferenceToImageRequest(
-    aspectRatio: "aspect-ratio",
-    bgm: false,
-    callbackUrl: "callback-url",
-    images: ["images"],
-    model: "model",
-    offPeak: false,
-    payload: "payload",
-    prompt: "prompt",
-    resolution: "resolution",
-    seed: 10
-)
-let result = try await client.imagesVidu.createEntV2Reference2image(body: body)
+// Google Gemini list cached contents
+let params: [String: Any] = [
+    "pageSize": 1,
+    "pageToken": "token"
+]
+let result = try await client.responsesGoogle.listCachedContent(params: params)
 print(result)
 ```
 
-### audio_vidu
+### files_google
 
 ```swift
-// Vidu text to audio
-let body = ViduTextToAudioRequest(
-    bgm: true,
-    callbackUrl: "callback-url",
-    duration: 3.0,
-    model: "model",
-    offPeak: true,
-    payload: "payload",
-    prompt: "prompt",
-    seed: 8
-)
-let result = try await client.audioVidu.createEntV2Text2audio(body: body)
+// Google Gemini list files
+let params: [String: Any] = [
+    "pageSize": 1,
+    "pageToken": "token"
+]
+let result = try await client.filesGoogle.listFile(params: params)
 print(result)
 ```
 
-### audio_volcengine
+### videos_google
 
 ```swift
-// Volcengine create speech
-let body = OpenAiSpeechCreateRequest(
-    input: "input",
-    instructions: "instructions",
-    model: "model",
-    responseFormat: "mp3",
-    speed: 5.0,
-    streamFormat: "sse",
-    voice: "voice"
+// Google Gemini retrieve video operation (Veo)
+let model = "model"
+let operationId = "1"
+let result = try await client.videosGoogle.retrieveOperation(model: model, operationId: operationId)
+print(result)
+```
+
+### embeddings_google
+
+```swift
+// Google Gemini batch embed contents
+let model = "model"
+let body = GoogleBatchEmbedContentsRequest(requests: [GoogleEmbedContentRequest()])
+let result = try await client.embeddingsGoogle.createModelBatchEmbedContent(model: model, body: body)
+print(result)
+```
+
+### chat_google
+
+```swift
+// Google Gemini count tokens
+let model = "model"
+let body = GoogleCountTokensRequest(
+    contents: [GoogleContent()],
+    generateContentRequest: [:]
 )
-let result = try await client.audioVolcengine.createApiV3AudioSpeech(body: body)
+let result = try await client.chatGoogle.createModelCountToken(model: model, body: body)
+print(result)
+```
+
+### images_google
+
+```swift
+// Google Gemini image generation
+let model = "model"
+let body = GeminiImageGenerationRequest(
+    instances: [[:]],
+    parameters: [:]
+)
+let result = try await client.imagesGoogle.createModelPredict(model: model, body: body)
+print(result)
+```
+
+### audio_stability_ai
+
+```swift
+// Stability AI text-to-audio (music and sound effects)
+let body = StabilityAudioRequest(
+    cfgScale: 1.0,
+    duration: 2.0,
+    model: "stable-audio-2",
+    outputFormat: "mp3",
+    prompt: "prompt",
+    seed: 6,
+    steps: 7
+)
+let result = try await client.audioStabilityAi.createTextToAudio(body: body)
+print(result)
+```
+
+### images_stability_ai
+
+```swift
+// Stability AI image generation
+let mode = "mode"
+let body = StabilityImageGenerationRequest(
+    aspectRatio: "21:9",
+    cfgScale: 2.0,
+    image: "image",
+    mode: "text-to-image",
+    model: "sd3.5-large",
+    negativePrompt: "negative-prompt",
+    outputFormat: "png",
+    prompt: "prompt",
+    seed: 9,
+    strength: 10.0,
+    stylePreset: "style-preset"
+)
+let accept = "application/json"
+let result = try await client.imagesStabilityAi.createGenerate(mode: mode, body: body, accept: accept)
 print(result)
 ```
 
@@ -1230,31 +1358,6 @@ let body = XaiVideoEditRequest(
     video: [:]
 )
 let result = try await client.videosXai.createV1VideosEdit(body: body)
-print(result)
-```
-
-### videos_zhipu
-
-```swift
-// Zhipu retrieve video generation task
-let taskId = "1"
-let result = try await client.videosZhipu.listApiPaasV4AsyncResult(taskId: taskId)
-print(result)
-```
-
-### images_zhipu
-
-```swift
-// Zhipu CogView image generation
-let body = ZhipuImageGenerationRequest(
-    model: "glm-image",
-    prompt: "prompt",
-    quality: "hd",
-    size: "size",
-    userId: "1",
-    watermarkEnabled: false
-)
-let result = try await client.imagesZhipu.createApiPaasV4ImagesGeneration(body: body)
 print(result)
 ```
 

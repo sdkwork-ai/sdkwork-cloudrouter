@@ -9,14 +9,14 @@ import com.sdkwork.cloudrouter.open.http.HttpClient
 class VideosGoogleApi(private val client: HttpClient) {
 
     /** Google Gemini retrieve video operation (Veo) */
-    suspend fun listV1betaModelsOperations(model: String, operationId: String): GeminiVideoOperation? {
-        val raw = client.get("/google/v1beta/models/${serializePathParameter(model, PathParameterSpec("model", "simple", false))}/operations/${serializePathParameter(operationId, PathParameterSpec("operation_id", "simple", false))}")
+    suspend fun retrieveOperation(model: String, operationId: String): GeminiVideoOperation? {
+        val raw = client.get("/v1beta/models/${serializePathParameter(model, PathParameterSpec("model", "simple", false))}/operations/${serializePathParameter(operationId, PathParameterSpec("operation_id", "simple", false))}")
         return client.convertValue(raw, object : TypeReference<GeminiVideoOperation>() {})
     }
 
     /** Google Gemini video generation (Veo) */
-    suspend fun createV1betaModelsModelGenerateVideo(model: String, body: GeminiVideoGenerationRequest): GeminiVideoOperation? {
-        val raw = client.post("/google/v1beta/models/${serializePathParameter(model, PathParameterSpec("model", "simple", false))}:generateVideos", body, null, null, "application/json")
+    suspend fun createModelPredictLongRunning(model: String, body: GeminiVideoGenerationRequest): GeminiVideoOperation? {
+        val raw = client.post("/v1beta/models/${serializePathParameter(model, PathParameterSpec("model", "simple", false))}:predictLongRunning", body, null, null, "application/json")
         return client.convertValue(raw, object : TypeReference<GeminiVideoOperation>() {})
     }
 

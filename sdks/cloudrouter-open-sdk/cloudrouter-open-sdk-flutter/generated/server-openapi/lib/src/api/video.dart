@@ -36,6 +36,16 @@ class VideoApi {
     })();
   }
 
+  /// Kling create avatar video
+  Future<KlingVideoGenerationTask?> createAvatarImage2video(KlingAvatarCreateRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.post(ApiPaths.aiPath('/videos/avatar/image2video'), body: payload, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : KlingVideoGenerationTask.fromJson(map);
+    })();
+  }
+
   /// Create video character
   Future<OpenAiVideoCharacter?> createCharacter(OpenAiVideoCharacterCreateRequest body) async {
     final payload = body.toJson();
@@ -72,6 +82,44 @@ class VideoApi {
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : OpenAiVideo.fromJson(map);
+    })();
+  }
+
+  /// Kling image to video
+  Future<KlingVideoGenerationTask?> createImage2video(KlingImageToVideoRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.post(ApiPaths.aiPath('/videos/image2video'), body: payload, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : KlingVideoGenerationTask.fromJson(map);
+    })();
+  }
+
+  /// Kling retrieve image-to-video generation
+  Future<KlingVideoGenerationTask?> listImage2video(String taskId) async {
+    final response = await _client.get(ApiPaths.aiPath('/videos/image2video/${serializePathParameter(taskId, const PathParameterSpec('task_id', 'simple', false))}'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : KlingVideoGenerationTask.fromJson(map);
+    })();
+  }
+
+  /// Kling video generation
+  Future<KlingVideoGenerationTask?> createText2video(KlingVideoGenerationRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.post(ApiPaths.aiPath('/videos/text2video'), body: payload, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : KlingVideoGenerationTask.fromJson(map);
+    })();
+  }
+
+  /// Kling retrieve video generation
+  Future<KlingVideoGenerationTask?> listText2video(String taskId) async {
+    final response = await _client.get(ApiPaths.aiPath('/videos/text2video/${serializePathParameter(taskId, const PathParameterSpec('task_id', 'simple', false))}'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : KlingVideoGenerationTask.fromJson(map);
     })();
   }
 

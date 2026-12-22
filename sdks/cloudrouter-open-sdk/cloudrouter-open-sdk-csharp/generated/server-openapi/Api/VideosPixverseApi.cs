@@ -18,7 +18,7 @@ namespace Sdkwork.CloudRouter.Open.Api
         /// <summary>
         /// PixVerse retrieve video generation
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.PixverseVideoGenerationTask?> ListOpenapiV2VideoResultAsync(string videoId, string aiTraceId)
+        public async Task<Sdkwork.CloudRouter.Open.Models.PixverseVideoGenerationTask?> RetrieveResultAsync(string videoId, string aiTraceId)
         {
             var requestHeaders = BuildRequestHeaders(
                 new Dictionary<string, HeaderParameterSpec>
@@ -27,13 +27,13 @@ namespace Sdkwork.CloudRouter.Open.Api
                 },
                 new Dictionary<string, HeaderParameterSpec>()
             );
-            return await _client.GetAsync<Sdkwork.CloudRouter.Open.Models.PixverseVideoGenerationTask>($"/pixverse/openapi/v2/video/result/{SerializePathParameter(videoId, new PathParameterSpec("video_id", "simple", false))}", null, requestHeaders);
+            return await _client.GetAsync<Sdkwork.CloudRouter.Open.Models.PixverseVideoGenerationTask>($"/openapi/v2/video/result/{SerializePathParameter(videoId, new PathParameterSpec("video_id", "simple", false))}", null, requestHeaders);
         }
 
         /// <summary>
         /// PixVerse text to video generation
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.PixverseVideoGenerationResponse?> CreateOpenapiV2VideoTextGenerateAsync(Sdkwork.CloudRouter.Open.Models.PixverseVideoGenerationRequest body, string aiTraceId)
+        public async Task<Sdkwork.CloudRouter.Open.Models.PixverseVideoGenerationResponse?> CreateGenerateAsync(Sdkwork.CloudRouter.Open.Models.PixverseVideoGenerationRequest body, string aiTraceId)
         {
             var requestHeaders = BuildRequestHeaders(
                 new Dictionary<string, HeaderParameterSpec>
@@ -42,7 +42,7 @@ namespace Sdkwork.CloudRouter.Open.Api
                 },
                 new Dictionary<string, HeaderParameterSpec>()
             );
-            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.PixverseVideoGenerationResponse>("/pixverse/openapi/v2/video/text/generate", body, null, requestHeaders, "application/json");
+            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.PixverseVideoGenerationResponse>("/openapi/v2/video/text/generate", body, null, requestHeaders, "application/json");
         }
 
         private sealed record PathParameterSpec(string Name, string Style, bool Explode);

@@ -18,17 +18,17 @@ namespace Sdkwork.CloudRouter.Open.Api
         /// <summary>
         /// Zhipu retrieve video generation task
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.ZhipuVideoGenerationTask?> ListApiPaasV4AsyncResultAsync(string taskId)
+        public async Task<Sdkwork.CloudRouter.Open.Models.ZhipuVideoGenerationTask?> RetrieveAsyncResultAsync(string taskId)
         {
-            return await _client.GetAsync<Sdkwork.CloudRouter.Open.Models.ZhipuVideoGenerationTask>($"/zhipu/api/paas/v4/async-result/{SerializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false))}");
+            return await _client.GetAsync<Sdkwork.CloudRouter.Open.Models.ZhipuVideoGenerationTask>($"/api/paas/v4/async-result/{SerializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false))}");
         }
 
         /// <summary>
         /// Zhipu CogVideoX video generation
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.ZhipuVideoGenerationTask?> CreateApiPaasV4VideosGenerationAsync(Sdkwork.CloudRouter.Open.Models.ZhipuVideoGenerationRequest body)
+        public async Task<Sdkwork.CloudRouter.Open.Models.ZhipuVideoGenerationTask?> CreateGenerationAsync(Sdkwork.CloudRouter.Open.Models.ZhipuVideoGenerationRequest body)
         {
-            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.ZhipuVideoGenerationTask>("/zhipu/api/paas/v4/videos/generations", body, null, null, "application/json");
+            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.ZhipuVideoGenerationTask>("/api/paas/v4/videos/generations", body, null, null, "application/json");
         }
 
         private sealed record PathParameterSpec(string Name, string Style, bool Explode);

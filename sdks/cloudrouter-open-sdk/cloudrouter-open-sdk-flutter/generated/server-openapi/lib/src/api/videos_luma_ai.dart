@@ -10,9 +10,9 @@ class VideosLumaAiApi {
   VideosLumaAiApi(this._client);
 
   /// Luma Dream Machine video generation
-  Future<LumaVideoGenerationTask?> createGeneration(LumaVideoGenerationRequest body) async {
+  Future<LumaVideoGenerationTask?> createVideo(LumaVideoGenerationRequest body) async {
     final payload = body.toJson();
-    final response = await _client.post('/luma_ai/dream-machine/v1/generations', body: payload, contentType: 'application/json');
+    final response = await _client.post('/dream-machine/v1/generations/video', body: payload, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : LumaVideoGenerationTask.fromJson(map);
@@ -21,7 +21,7 @@ class VideosLumaAiApi {
 
   /// Luma retrieve video generation
   Future<LumaVideoGenerationTask?> retrieveGeneration(String generationId) async {
-    final response = await _client.get('/luma_ai/dream-machine/v1/generations/${serializePathParameter(generationId, const PathParameterSpec('generation_id', 'simple', false))}');
+    final response = await _client.get('/dream-machine/v1/generations/${serializePathParameter(generationId, const PathParameterSpec('generation_id', 'simple', false))}');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : LumaVideoGenerationTask.fromJson(map);

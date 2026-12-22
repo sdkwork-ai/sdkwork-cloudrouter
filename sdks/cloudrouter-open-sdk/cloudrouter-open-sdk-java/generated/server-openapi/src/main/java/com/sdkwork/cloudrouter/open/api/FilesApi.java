@@ -31,6 +31,15 @@ public class FilesApi {
         return client.convertValue(raw, new TypeReference<OpenAiFile>() {});
     }
 
+    /** MiniMax retrieve video file */
+    public MinimaxFileRetrieveResponse listRetrieve(String fileId) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("file_id", fileId, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.aiPath("/files/retrieve"), query));
+        return client.convertValue(raw, new TypeReference<MinimaxFileRetrieveResponse>() {});
+    }
+
     /** Delete file */
     public DeleteResult delete(String fileId) throws Exception {
         Object raw = client.delete(ApiPaths.aiPath("/files/" + serializePathParameter(fileId, new PathParameterSpec("file_id", "simple", false)) + ""));

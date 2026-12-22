@@ -70,42 +70,26 @@ const client = new SdkworkAiClient({
 
 ## API Modules
 
+- `client.filesAnthropic` - files_anthropic API
+- `client.videosZhipu` - videos_zhipu API
+- `client.imagesZhipu` - images_zhipu API
+- `client.audioAlibaba` - audio_alibaba API
 - `client.imagesAlibaba` - images_alibaba API
 - `client.videosAlibaba` - videos_alibaba API
-- `client.audioAlibaba` - audio_alibaba API
-- `client.filesAnthropic` - files_anthropic API
-- `client.chatAnthropic` - chat_anthropic API
-- `client.batchesAnthropic` - batches_anthropic API
-- `client.videosBlackForestLabs` - videos_black_forest_labs API
-- `client.imagesBlackForestLabs` - images_black_forest_labs API
+- `client.audioVolcengine` - audio_volcengine API
+- `client.audioBytedance` - audio_bytedance API
 - `client.videosBytedance` - videos_bytedance API
 - `client.imagesBytedance` - images_bytedance API
-- `client.audioBytedance` - audio_bytedance API
-- `client.musicElevenlabs` - music_elevenlabs API
-- `client.audioElevenlabs` - audio_elevenlabs API
-- `client.responsesGoogle` - responses_google API
-- `client.filesGoogle` - files_google API
-- `client.videosGoogle` - videos_google API
-- `client.embeddingsGoogle` - embeddings_google API
-- `client.chatGoogle` - chat_google API
-- `client.imagesGoogle` - images_google API
-- `client.videosJimeng` - videos_jimeng API
-- `client.audioKling` - audio_kling API
-- `client.imagesKling` - images_kling API
-- `client.videosKling` - videos_kling API
 - `client.videosLumaAi` - videos_luma_ai API
-- `client.videosMinimax` - videos_minimax API
+- `client.videosVidu` - videos_vidu API
+- `client.imagesVidu` - images_vidu API
+- `client.audioVidu` - audio_vidu API
+- `client.videosJimeng` - videos_jimeng API
+- `client.imagesKling` - images_kling API
 - `client.imagesMinimax` - images_minimax API
-- `client.musicMinimax` - music_minimax API
-- `client.audioMinimax` - audio_minimax API
-- `client.musicMureka` - music_mureka API
+- `client.videosKling` - videos_kling API
 - `client.videosPixverse` - videos_pixverse API
-- `client.videosRunway` - videos_runway API
 - `client.imagesRunway` - images_runway API
-- `client.audioStabilityAi` - audio_stability_ai API
-- `client.imagesStabilityAi` - images_stability_ai API
-- `client.musicSuno` - music_suno API
-- `client.chatTypesafe` - chat_typesafe API
 - `client.assistants` - assistant API
 - `client.audio` - audio API
 - `client.batches` - batch API
@@ -115,29 +99,108 @@ const client = new SdkworkAiClient({
 - `client.conversation` - conversation API
 - `client.embeddings` - embedding API
 - `client.files` - file API
+- `client.flux3Video` - flux_3_video API
+- `client.fluxModel` - flux_model API
+- `client.getResult` - get_result API
+- `client.imageToVideo` - image_to_video API
 - `client.images` - image API
+- `client.message` - message API
 - `client.models` - model API
 - `client.moderations` - moderation API
+- `client.music` - music API
+- `client.musicGeneration` - music_generation API
+- `client.query` - query API
 - `client.realtime` - realtime API
 - `client.recharge` - recharge API
 - `client.responses` - response API
+- `client.song` - song API
+- `client.soundGeneration` - sound_generation API
+- `client.systemone` - systemone API
+- `client.t2aV2` - t2a_v2 API
+- `client.textToSpeech` - text_to_speech API
+- `client.textToImage` - text_to_image API
+- `client.textToVideo` - text_to_video API
 - `client.threads` - thread API
 - `client.tool` - tool API
 - `client.uploads` - upload API
 - `client.vectorStores` - vector_store API
+- `client.videoGeneration` - video_generation API
 - `client.video` - video API
-- `client.videosVidu` - videos_vidu API
-- `client.imagesVidu` - images_vidu API
-- `client.audioVidu` - audio_vidu API
-- `client.audioVolcengine` - audio_volcengine API
+- `client.voice` - voice API
+- `client.responsesGoogle` - responses_google API
+- `client.filesGoogle` - files_google API
+- `client.videosGoogle` - videos_google API
+- `client.embeddingsGoogle` - embeddings_google API
+- `client.chatGoogle` - chat_google API
+- `client.imagesGoogle` - images_google API
+- `client.audioStabilityAi` - audio_stability_ai API
+- `client.imagesStabilityAi` - images_stability_ai API
 - `client.videosVolcengine` - videos_volcengine API
 - `client.imagesVolcengine` - images_volcengine API
 - `client.imagesXai` - images_xai API
 - `client.videosXai` - videos_xai API
-- `client.videosZhipu` - videos_zhipu API
-- `client.imagesZhipu` - images_zhipu API
 
 ## Usage Examples
+
+### files_anthropic
+
+```typescript
+// Anthropic list files
+const anthropicVersion = 'anthropic-version';
+const query = {
+  before_id: 'before_id',
+  after_id: 'after_id',
+  limit: 3,
+};
+const params = {
+  ...query,
+  anthropicVersion,
+};
+const result = await client.filesAnthropic.v1.files.list(params);
+```
+
+### videos_zhipu
+
+```typescript
+// Zhipu retrieve video generation task
+const taskId = '1';
+const result = await client.videosZhipu.paas.v4.asyncResult.retrieve(taskId);
+```
+
+### images_zhipu
+
+```typescript
+// Zhipu CogView image generation
+const body = {
+  model: 'glm-image',
+  prompt: 'prompt',
+  quality: 'hd',
+  size: 'size',
+  user_id: 'user_id',
+  watermark_enabled: true,
+};
+const result = await client.imagesZhipu.paas.v4.images.generations.create(body);
+```
+
+### audio_alibaba
+
+```typescript
+// Alibaba Qwen TTS speech synthesis
+const body = {
+  input: {
+    instructions: 'instructions',
+    language_type: 'Auto',
+    optimize_instructions: true,
+    text: 'text',
+    voice: 'voice',
+  },
+  model: 'model',
+  parameters: {
+    value: 'value',
+  },
+};
+const result = await client.audioAlibaba.v1.services.aigc.multimodalGeneration.generation.create(body);
+```
 
 ### images_alibaba
 
@@ -161,7 +224,7 @@ const xDashScopeAsync = 'enable';
 const params = {
   xDashScopeAsync,
 };
-const result = await client.imagesAlibaba.api.v1.services.aigc.text2image.imageSynthesis.create(body, params);
+const result = await client.imagesAlibaba.v1.services.aigc.text2image.imageSynthesis.create(body, params);
 ```
 
 ### videos_alibaba
@@ -169,153 +232,48 @@ const result = await client.imagesAlibaba.api.v1.services.aigc.text2image.imageS
 ```typescript
 // Alibaba Wan retrieve video generation task
 const taskId = '1';
-const result = await client.videosAlibaba.api.v1.tasks.retrieve(taskId);
+const result = await client.videosAlibaba.v1.tasks.retrieve(taskId);
 ```
 
-### audio_alibaba
+### audio_volcengine
 
 ```typescript
-// Alibaba Qwen TTS speech synthesis
+// Volcengine create speech
 const body = {
-  input: {
-    instructions: 'instructions',
-    language_type: 'Auto',
-    optimize_instructions: true,
+  input: 'input',
+  instructions: 'instructions',
+  model: 'model',
+  response_format: 'mp3',
+  speed: 1,
+  stream_format: 'sse',
+  voice: 'voice',
+};
+const result = await client.audioVolcengine.v3.audio.speech.create(body);
+```
+
+### audio_bytedance
+
+```typescript
+// ByteDance Seed TTS speech synthesis
+const body = {
+  req_params: {
+    additions: 'additions',
+    audio_params: {},
+    model: 'model',
+    pronunciation_dict: {},
+    speaker: 'speaker',
+    ssml: 'ssml',
     text: 'text',
-    voice: 'voice',
-  },
-  model: 'model',
-  parameters: {
-    value: 'value',
+    tone: [],
   },
 };
-const result = await client.audioAlibaba.api.v1.services.audio.tts.speechSynthesizer.create(body);
-```
-
-### files_anthropic
-
-```typescript
-// Anthropic list files
-const anthropicVersion = 'anthropic-version';
-const query = {
-  before_id: 'before_id',
-  after_id: 'after_id',
-  limit: 3,
-};
+const xApiResourceId = 'seed-tts-2.0';
+const xApiRequestId = 'X-Api-Request-Id';
 const params = {
-  ...query,
-  anthropicVersion,
+  xApiResourceId,
+  xApiRequestId,
 };
-const result = await client.filesAnthropic.v1.files.list(params);
-```
-
-### chat_anthropic
-
-```typescript
-// Anthropic Claude message
-const body = {
-  cache_control: {
-    ttl: '5m',
-    type: 'ephemeral',
-  },
-  container: {
-    id: 'id',
-    skills: [],
-  },
-  diagnostics: {
-    previous_message_id: 'previous_message_id',
-  },
-  inference_geo: 'inference_geo',
-  max_tokens: 1,
-  messages: [
-    {},
-  ],
-  metadata: {
-    user_id: 'user_id',
-  },
-  model: 'model',
-  output_config: {
-    effort: 'low',
-    format: {},
-  },
-  service_tier: 'auto',
-  speed: 'standard',
-  stop_sequences: [
-    'stop_sequences',
-  ],
-  stream: true,
-  system: 'system',
-  temperature: 1,
-  thinking: {
-    budget_tokens: 1,
-    display: 'summarized',
-    type: 'enabled',
-  },
-  tool_choice: {
-    disable_parallel_tool_use: true,
-    name: 'name',
-    type: 'auto',
-  },
-  tools: [
-    {},
-  ],
-  top_k: 1,
-  top_p: 1,
-};
-const anthropicVersion = 'anthropic-version';
-const params = {
-  anthropicVersion,
-};
-const result = await client.chatAnthropic.v1.messages.create(body, params);
-```
-
-### batches_anthropic
-
-```typescript
-// Anthropic list message batches
-const anthropicVersion = 'anthropic-version';
-const query = {
-  before_id: 'before_id',
-  after_id: 'after_id',
-  limit: 3,
-};
-const params = {
-  ...query,
-  anthropicVersion,
-};
-const result = await client.batchesAnthropic.v1.messages.batches.list(params);
-```
-
-### videos_black_forest_labs
-
-```typescript
-// Black Forest Labs FLUX 3 video generation
-const body = {
-  aspect_ratio: '21:9',
-  draft: true,
-  draft_cache: 'draft_cache',
-  duration: 1,
-  generate_audio: true,
-  keyframes: 'keyframes',
-  mode: 't2v',
-  prompt: 'prompt',
-  resolution: 'hd',
-  safety_tolerance: 1,
-  start_video: 'start_video',
-  user: 'user',
-  version: 'version',
-};
-const result = await client.videosBlackForestLabs.v1.flux3Video.create(body);
-```
-
-### images_black_forest_labs
-
-```typescript
-// Black Forest Labs retrieve generation result
-const params = {
-  id: 'id',
-};
-const result = await client.imagesBlackForestLabs.v1.getResult.list(params);
+const result = await client.audioBytedance.v3.tts.unidirectional.create(body, params);
 ```
 
 ### videos_bytedance
@@ -380,161 +338,92 @@ const body = {
 const result = await client.imagesBytedance.api.v3.images.generations.create(body);
 ```
 
-### audio_bytedance
+### videos_luma_ai
 
 ```typescript
-// ByteDance Seed TTS speech synthesis
+// Luma Dream Machine video generation
 const body = {
-  req_params: {
-    additions: 'additions',
-    audio_params: {},
-    model: 'model',
-    pronunciation_dict: {},
-    speaker: 'speaker',
-    ssml: 'ssml',
-    text: 'text',
-    tone: [],
+  aspect_ratio: '1:1',
+  callback_url: 'callback_url',
+  concepts: [
+    {},
+  ],
+  duration: 'duration',
+  generation_type: 'video',
+  keyframes: {
+    frame0: {},
+    frame1: {},
   },
-};
-const xApiResourceId = 'seed-tts-2.0';
-const xApiRequestId = 'X-Api-Request-Id';
-const params = {
-  xApiResourceId,
-  xApiRequestId,
-};
-const result = await client.audioBytedance.api.v3.tts.unidirectional.create(body, params);
-```
-
-### music_elevenlabs
-
-```typescript
-// ElevenLabs music generation
-const body = {
-  composition_plan: {
-    negative_global_styles: [],
-    positive_global_styles: [],
-    sections: [],
-  },
-  finetune_id: 'finetune_id',
-  finetune_strength: 1,
-  force_instrumental: true,
-  generation_mode: 'track',
-  lyrics_text: 'lyrics_text',
-  model_id: 'music_v1',
-  music_length_ms: 1,
-  music_prompt: {
-    negative_global_styles: [],
-    positive_global_styles: [],
-    sections: [],
-  },
+  loop: true,
+  model: 'ray-2',
   prompt: 'prompt',
-  respect_sections_durations: true,
+  resolution: 'resolution',
+};
+const result = await client.videosLumaAi.v1.generations.video.create(body);
+```
+
+### videos_vidu
+
+```typescript
+// Vidu image to video
+const body = {
+  audio: true,
+  callback_url: 'callback_url',
+  duration: 1,
+  images: [
+    'images',
+  ],
+  is_rec: true,
+  meta_data: 'meta_data',
+  model: 'model',
+  off_peak: true,
+  payload: 'payload',
+  prompt: 'prompt',
+  resolution: 'resolution',
   seed: 1,
-  sign_with_c2pa: true,
-  store_for_inpainting: true,
-  use_phonetic_names: true,
+  watermark: true,
+  wm_position: 1,
+  wm_url: 'wm_url',
 };
-const params = {
-  output_format: 'output_format',
-};
-const result = await client.musicElevenlabs.v1.music.create(body, params);
+const result = await client.videosVidu.v2.img2video.create(body);
 ```
 
-### audio_elevenlabs
+### images_vidu
 
 ```typescript
-// Create an instant voice clone
-const body = new FormData();
-const result = await client.audioElevenlabs.v1.voices.add.create(body);
-```
-
-### responses_google
-
-```typescript
-// Google Gemini list cached contents
-const params = {
-  pageSize: 1,
-  pageToken: 'pageToken',
-};
-const result = await client.responsesGoogle.v1beta.cachedContents.list(params);
-```
-
-### files_google
-
-```typescript
-// Google Gemini list files
-const params = {
-  pageSize: 1,
-  pageToken: 'pageToken',
-};
-const result = await client.filesGoogle.v1beta.files.list(params);
-```
-
-### videos_google
-
-```typescript
-// Google Gemini retrieve video operation (Veo)
-const model = 'model';
-const operationId = '1';
-const result = await client.videosGoogle.v1beta.models.operations.retrieve(model, operationId);
-```
-
-### embeddings_google
-
-```typescript
-// Google Gemini batch embed contents
-const model = 'model';
+// Vidu reference to image
 const body = {
-  requests: [
-    {},
+  aspect_ratio: 'aspect_ratio',
+  bgm: true,
+  callback_url: 'callback_url',
+  images: [
+    'images',
   ],
+  model: 'model',
+  off_peak: true,
+  payload: 'payload',
+  prompt: 'prompt',
+  resolution: 'resolution',
+  seed: 1,
 };
-const result = await client.embeddingsGoogle.v1beta.models.modelBatchEmbedContents.create(model, body);
+const result = await client.imagesVidu.v2.reference2image.create(body);
 ```
 
-### chat_google
+### audio_vidu
 
 ```typescript
-// Google Gemini count tokens
-const model = 'model';
+// Vidu text to audio
 const body = {
-  contents: [
-    {},
-  ],
-  generateContentRequest: {
-    cachedContent: 'cachedContent',
-    contents: [],
-    continuationToken: 'continuationToken',
-    generationConfig: {},
-    labels: {},
-    model: 'model',
-    safetySettings: [],
-    serviceTier: 'unspecified',
-    store: true,
-    systemInstruction: {},
-    toolConfig: {},
-    tools: [],
-  },
+  bgm: true,
+  callback_url: 'callback_url',
+  duration: 1,
+  model: 'model',
+  off_peak: true,
+  payload: 'payload',
+  prompt: 'prompt',
+  seed: 1,
 };
-const result = await client.chatGoogle.v1beta.models.modelCountTokens.create(model, body);
-```
-
-### images_google
-
-```typescript
-// Google Gemini image generation
-const model = 'model';
-const body = {
-  instances: [
-    {},
-  ],
-  parameters: {
-    aspectRatio: 'aspectRatio',
-    personGeneration: 'personGeneration',
-    sampleCount: 1,
-  },
-};
-const result = await client.imagesGoogle.v1beta.models.modelGenerateImages.create(model, body);
+const result = await client.audioVidu.v2.text2audio.create(body);
 ```
 
 ### videos_jimeng
@@ -543,19 +432,6 @@ const result = await client.imagesGoogle.v1beta.models.modelGenerateImages.creat
 // Jimeng retrieve video generation task
 const taskId = '1';
 const result = await client.videosJimeng.v1.tasks.retrieve(taskId);
-```
-
-### audio_kling
-
-```typescript
-// Kling text to audio
-const body = {
-  callback_url: 'callback_url',
-  duration: 1,
-  external_task_id: 'external_task_id',
-  prompt: 'prompt',
-};
-const result = await client.audioKling.v1.audio.textToAudio.create(body);
 ```
 
 ### images_kling
@@ -585,58 +461,6 @@ const body = {
 const result = await client.imagesKling.v1.images.generations.create(body);
 ```
 
-### videos_kling
-
-```typescript
-// Kling create avatar video
-const body = {
-  audio_url: 'audio_url',
-  callback_url: 'callback_url',
-  human_image: 'human_image',
-  model_name: 'model_name',
-  prompt: 'prompt',
-  text: 'text',
-  voice_id: 'voice_id',
-  voice_language: 'voice_language',
-  voice_mode: 'voice_mode',
-};
-const result = await client.videosKling.v1.videos.avatar.create(body);
-```
-
-### videos_luma_ai
-
-```typescript
-// Luma Dream Machine video generation
-const body = {
-  aspect_ratio: '1:1',
-  callback_url: 'callback_url',
-  concepts: [
-    {},
-  ],
-  duration: 'duration',
-  generation_type: 'video',
-  keyframes: {
-    frame0: {},
-    frame1: {},
-  },
-  loop: true,
-  model: 'ray-2',
-  prompt: 'prompt',
-  resolution: 'resolution',
-};
-const result = await client.videosLumaAi.dreamMachine.v1.generations.create(body);
-```
-
-### videos_minimax
-
-```typescript
-// MiniMax retrieve video file
-const params = {
-  file_id: 'file_id',
-};
-const result = await client.videosMinimax.v1.files.retrieve.list(params);
-```
-
 ### images_minimax
 
 ```typescript
@@ -658,85 +482,18 @@ const body = {
 const result = await client.imagesMinimax.v1.imageGeneration.create(body);
 ```
 
-### music_minimax
+### videos_kling
 
 ```typescript
-// Minimax create music generation
-const body = {
-  audio_base64: 'audio_base64',
-  audio_setting: {
-    bitrate: 32000,
-    format: 'mp3',
-    sample_rate: 16000,
-  },
-  audio_url: 'audio_url',
-  cover_feature_id: 'cover_feature_id',
-  is_instrumental: true,
-  lyrics: 'lyrics',
-  lyrics_optimizer: true,
-  model: 'music-3.0',
-  output_format: 'url',
-  prompt: 'prompt',
-  stream: true,
-};
-const result = await client.musicMinimax.v1.musicGeneration.create(body);
-```
-
-### audio_minimax
-
-```typescript
-// MiniMax speech synthesis
-const body = {
-  audio_setting: {
-    value: 'value',
-  },
-  language_boost: 'language_boost',
-  model: 'speech-2.8-hd',
-  output_format: 'url',
-  pronunciation_dict: {
-    value: 'value',
-  },
-  stream: true,
-  stream_options: {
-    exclude_aggregated_audio: true,
-  },
-  subtitle_enable: true,
-  subtitle_type: 'sentence',
-  text: 'text',
-  text_normalization_mode: 'basic',
-  timbre_weights: [
-    {},
-  ],
-  voice_modify: {
-    intensity: 1,
-    pitch: 1,
-    sound_effects: 'spacious_echo',
-    timbre: 1,
-  },
-  voice_setting: {
-    value: 'value',
-  },
-};
-const result = await client.audioMinimax.v1.t2aV2.create(body);
-```
-
-### music_mureka
-
-```typescript
-// Mureka song generation
+// Kling create motion control video
 const body = {
   callback_url: 'callback_url',
-  duration: 1,
-  lyrics: 'lyrics',
-  model: 'model',
+  image: 'image',
+  model_name: 'model_name',
   prompt: 'prompt',
-  reference_audio_url: 'reference_audio_url',
-  tags: [
-    'tags',
-  ],
-  title: 'title',
+  video: 'video',
 };
-const result = await client.musicMureka.v1.song.generate.create(body);
+const result = await client.videosKling.kling26.create(body);
 ```
 
 ### videos_pixverse
@@ -748,50 +505,7 @@ const aiTraceId = 'Ai-trace-id';
 const params = {
   aiTraceId,
 };
-const result = await client.videosPixverse.openapi.v2.video.result.retrieve(videoId, params);
-```
-
-### videos_runway
-
-```typescript
-// Runway image to video
-const body = {
-  audio: true,
-  bitrate: 'standard',
-  cfgScale: 1,
-  contentModeration: {
-    value: 'value',
-  },
-  draft: true,
-  duration: 1,
-  model: 'model',
-  negativePrompt: 'negativePrompt',
-  outputFormat: 'mp4',
-  promptExpansionMode: 'disabled',
-  promptImage: 'promptImage',
-  promptText: 'promptText',
-  proresProfile: '422',
-  providerSettings: {
-    value: 'value',
-  },
-  ratio: 'ratio',
-  referenceAudio: [
-    {},
-  ],
-  referenceVideos: [
-    {},
-  ],
-  references: [
-    {},
-  ],
-  resolution: '480p',
-  seed: 1,
-};
-const xRunwayVersion = '2024-11-06';
-const params = {
-  xRunwayVersion,
-};
-const result = await client.videosRunway.v1.imageToVideo.create(body, params);
+const result = await client.videosPixverse.v2.video.result.retrieve(videoId, params);
 ```
 
 ### images_runway
@@ -804,57 +518,6 @@ const params = {
   xRunwayVersion,
 };
 const result = await client.imagesRunway.v1.tasks.retrieve(taskId, params);
-```
-
-### audio_stability_ai
-
-```typescript
-// Stability AI text-to-audio (music and sound effects)
-const body = new FormData();
-const result = await client.audioStabilityAi.v2beta.audio.stableAudio2.textToAudio.create(body);
-```
-
-### images_stability_ai
-
-```typescript
-// Stability AI image generation
-const mode = 'mode';
-const body = new FormData();
-const accept = 'application/json';
-const params = {
-  accept,
-};
-const result = await client.imagesStabilityAi.v2beta.stableImage.generate.update(mode, body, params);
-```
-
-### music_suno
-
-```typescript
-// Suno music generation
-const body = {
-  callback_url: 'callback_url',
-  duration: 1,
-  model: 'model',
-  negative_tags: 'negative_tags',
-  prompt: 'prompt',
-  tags: 'tags',
-  title: 'title',
-};
-const result = await client.musicSuno.v1.music.generations.create(body);
-```
-
-### chat_typesafe
-
-```typescript
-// TypeSafe AI System One decision
-const body = {
-  model: 'model',
-  questions: {
-    value: {},
-  },
-  state: 'state',
-};
-const result = await client.chatTypesafe.v1.systemone.create(body);
 ```
 
 ### assistant
@@ -985,14 +648,141 @@ const result = await client.embeddings.create(body);
 ### file
 
 ```typescript
-// List files
+// MiniMax retrieve video file
 const params = {
-  limit: 1,
-  order: 'asc',
-  after: 'after',
-  before: 'before',
+  file_id: 'file_id',
 };
-const result = await client.files.list(params);
+const result = await client.files.retrieve.list(params);
+```
+
+### flux_3_video
+
+```typescript
+// Black Forest Labs FLUX 3 video generation
+const body = {
+  aspect_ratio: '21:9',
+  draft: true,
+  draft_cache: 'draft_cache',
+  duration: 1,
+  generate_audio: true,
+  keyframes: 'keyframes',
+  mode: 't2v',
+  prompt: 'prompt',
+  resolution: 'hd',
+  safety_tolerance: 1,
+  start_video: 'start_video',
+  user: 'user',
+  version: 'version',
+};
+const result = await client.flux3Video.create(body);
+```
+
+### flux_model
+
+```typescript
+// Black Forest Labs FLUX image generation
+const model = 'model';
+const body = {
+  aspect_ratio: 'aspect_ratio',
+  auto_crop: true,
+  bottom: 1,
+  dilate_pixels: 1,
+  disable_pup: true,
+  finetune_id: 'finetune_id',
+  finetune_strength: 1,
+  garment: 'garment',
+  grounding: true,
+  guidance: 1,
+  height: 1,
+  image: 'image',
+  image_prompt: 'image_prompt',
+  image_prompt_strength: 1,
+  images: 'images',
+  input_image: 'input_image',
+  input_image_2: 'input_image_2',
+  input_image_3: 'input_image_3',
+  input_image_4: 'input_image_4',
+  input_image_5: 'input_image_5',
+  input_image_6: 'input_image_6',
+  input_image_7: 'input_image_7',
+  input_image_8: 'input_image_8',
+  input_image_blob_path: 'input_image_blob_path',
+  left: 1,
+  mask: 'mask',
+  mode: 'high',
+  output_format: 'jpeg',
+  person: 'person',
+  prompt: 'prompt',
+  prompt_upsampling: true,
+  raw: true,
+  reference_offset_x: 1,
+  reference_offset_y: 1,
+  resolution: '768sq',
+  right: 1,
+  safety_tolerance: 1,
+  seed: 1,
+  steps: 1,
+  top: 1,
+  user: 'user',
+  version: 'version',
+  webhook_secret: 'webhook_secret',
+  webhook_url: 'webhook_url',
+  width: 1,
+};
+const result = await client.fluxModel.create(model, body);
+```
+
+### get_result
+
+```typescript
+// Black Forest Labs retrieve generation result
+const params = {
+  id: 'id',
+};
+const result = await client.getResult.list(params);
+```
+
+### image_to_video
+
+```typescript
+// Runway image to video
+const body = {
+  audio: true,
+  bitrate: 'standard',
+  cfgScale: 1,
+  contentModeration: {
+    value: 'value',
+  },
+  draft: true,
+  duration: 1,
+  model: 'model',
+  negativePrompt: 'negativePrompt',
+  outputFormat: 'mp4',
+  promptExpansionMode: 'disabled',
+  promptImage: 'promptImage',
+  promptText: 'promptText',
+  proresProfile: '422',
+  providerSettings: {
+    value: 'value',
+  },
+  ratio: 'ratio',
+  referenceAudio: [
+    {},
+  ],
+  referenceVideos: [
+    {},
+  ],
+  references: [
+    {},
+  ],
+  resolution: '480p',
+  seed: 1,
+};
+const xRunwayVersion = '2024-11-06';
+const params = {
+  xRunwayVersion,
+};
+const result = await client.imageToVideo.create(body, params);
 ```
 
 ### image
@@ -1033,6 +823,23 @@ const body = {
 const result = await client.images.edits.create(body);
 ```
 
+### message
+
+```typescript
+// Anthropic list message batches
+const anthropicVersion = 'anthropic-version';
+const query = {
+  before_id: 'before_id',
+  after_id: 'after_id',
+  limit: 3,
+};
+const params = {
+  ...query,
+  anthropicVersion,
+};
+const result = await client.message.batches.list(params);
+```
+
 ### model
 
 ```typescript
@@ -1052,6 +859,56 @@ const body = {
   model: 'model',
 };
 const result = await client.moderations.create(body);
+```
+
+### music
+
+```typescript
+// Suno music generation
+const body = {
+  callback_url: 'callback_url',
+  duration: 1,
+  model: 'model',
+  negative_tags: 'negative_tags',
+  prompt: 'prompt',
+  tags: 'tags',
+  title: 'title',
+};
+const result = await client.music.generations.create(body);
+```
+
+### music_generation
+
+```typescript
+// Minimax create music generation
+const body = {
+  audio_base64: 'audio_base64',
+  audio_setting: {
+    bitrate: 32000,
+    format: 'mp3',
+    sample_rate: 16000,
+  },
+  audio_url: 'audio_url',
+  cover_feature_id: 'cover_feature_id',
+  is_instrumental: true,
+  lyrics: 'lyrics',
+  lyrics_optimizer: true,
+  model: 'music-3.0',
+  output_format: 'url',
+  prompt: 'prompt',
+  stream: true,
+};
+const result = await client.musicGeneration.create(body);
+```
+
+### query
+
+```typescript
+// MiniMax retrieve video generation task
+const params = {
+  task_id: 'task_id',
+};
+const result = await client.query.videoGeneration.list(params);
 ```
 
 ### realtime
@@ -1124,6 +981,220 @@ const body = {
 const result = await client.responses.create(body);
 ```
 
+### song
+
+```typescript
+// Mureka song generation
+const body = {
+  callback_url: 'callback_url',
+  duration: 1,
+  lyrics: 'lyrics',
+  model: 'model',
+  prompt: 'prompt',
+  reference_audio_url: 'reference_audio_url',
+  tags: [
+    'tags',
+  ],
+  title: 'title',
+};
+const result = await client.song.generate.create(body);
+```
+
+### sound_generation
+
+```typescript
+// Generate sound effect
+const body = {
+  duration_seconds: 1,
+  loop: true,
+  model_id: 'eleven_text_to_sound_v2',
+  prompt_influence: 1,
+  text: 'text',
+};
+const params = {
+  output_format: 'output_format',
+};
+const result = await client.soundGeneration.create(body, params);
+```
+
+### systemone
+
+```typescript
+// TypeSafe AI System One decision
+const body = {
+  model: 'model',
+  questions: {
+    value: {},
+  },
+  state: 'state',
+};
+const result = await client.systemone.create(body);
+```
+
+### t2a_v2
+
+```typescript
+// MiniMax speech synthesis
+const body = {
+  audio_setting: {
+    value: 'value',
+  },
+  language_boost: 'language_boost',
+  model: 'speech-2.8-hd',
+  output_format: 'url',
+  pronunciation_dict: {
+    value: 'value',
+  },
+  stream: true,
+  stream_options: {
+    exclude_aggregated_audio: true,
+  },
+  subtitle_enable: true,
+  subtitle_type: 'sentence',
+  text: 'text',
+  text_normalization_mode: 'basic',
+  timbre_weights: [
+    {},
+  ],
+  voice_modify: {
+    intensity: 1,
+    pitch: 1,
+    sound_effects: 'spacious_echo',
+    timbre: 1,
+  },
+  voice_setting: {
+    value: 'value',
+  },
+};
+const result = await client.t2aV2.create(body);
+```
+
+### text_to_speech
+
+```typescript
+// Synthesize speech
+const voiceId = '1';
+const body = {
+  apply_language_text_normalization: true,
+  apply_text_normalization: 'auto',
+  audio_effects: {
+    background_noise_id: 'background_noise_id',
+    distance: 1,
+    environment_id: 'environment_id',
+    filter_preset_id: 'filter_preset_id',
+    pan: 1,
+    send_level: 1,
+  },
+  language_code: 'language_code',
+  model_id: 'model_id',
+  next_request_ids: [
+    'next_request_ids',
+  ],
+  next_text: 'next_text',
+  previous_request_ids: [
+    'previous_request_ids',
+  ],
+  previous_text: 'previous_text',
+  pronunciation_dictionary_locators: [
+    {},
+  ],
+  seed: 1,
+  text: 'text',
+  use_pvc_as_ivc: true,
+  voice_settings: {
+    clone_strength: 1,
+    similarity_boost: 1,
+    speed: 1,
+    stability: 1,
+    style: 1,
+    use_speaker_boost: true,
+  },
+};
+const params = {
+  output_format: 'output_format',
+};
+const result = await client.textToSpeech.update(voiceId, body, params);
+```
+
+### text_to_image
+
+```typescript
+// Runway image generation
+const body = {
+  background: 'transparent',
+  backgroundColor: 'backgroundColor',
+  colors: [
+    'colors',
+  ],
+  contentModeration: {
+    value: 'value',
+  },
+  edit: true,
+  grounding: true,
+  maskUri: 'maskUri',
+  model: 'model',
+  outputCount: 1,
+  outputFormat: 'webp',
+  preciseEdit: true,
+  promptText: 'promptText',
+  quality: 'low',
+  ratio: 'ratio',
+  referenceImages: [
+    {},
+  ],
+  seed: 1,
+  thinkingLevel: 'minimal',
+};
+const xRunwayVersion = '2024-11-06';
+const params = {
+  xRunwayVersion,
+};
+const result = await client.textToImage.create(body, params);
+```
+
+### text_to_video
+
+```typescript
+// Runway text to video
+const body = {
+  audio: true,
+  bitrate: 'standard',
+  cfgScale: 1,
+  contentModeration: {
+    value: 'value',
+  },
+  draft: true,
+  draftTaskId: 'draftTaskId',
+  duration: 1,
+  model: 'model',
+  negativePrompt: 'negativePrompt',
+  outputFormat: 'mp4',
+  promptExpansionMode: 'disabled',
+  promptText: 'promptText',
+  proresProfile: '422',
+  providerSettings: {
+    value: 'value',
+  },
+  ratio: 'ratio',
+  referenceAudio: [
+    {},
+  ],
+  referenceVideos: [
+    {},
+  ],
+  references: [
+    {},
+  ],
+  resolution: '480p',
+  seed: 1,
+};
+const xRunwayVersion = '2024-11-06';
+const params = {
+  xRunwayVersion,
+};
+const result = await client.textToVideo.create(body, params);
+```
+
 ### thread
 
 ```typescript
@@ -1179,6 +1250,24 @@ const params = {
 const result = await client.vectorStores.list(params);
 ```
 
+### video_generation
+
+```typescript
+// MiniMax video generation
+const body = {
+  callback_url: 'callback_url',
+  duration: 1,
+  fast_pretreatment: true,
+  first_frame_image: 'first_frame_image',
+  last_frame_image: 'last_frame_image',
+  model: 'MiniMax-Hailuo-2.3',
+  prompt: 'prompt',
+  prompt_optimizer: true,
+  resolution: '720P',
+};
+const result = await client.videoGeneration.create(body);
+```
+
 ### video
 
 ```typescript
@@ -1192,84 +1281,122 @@ const params = {
 const result = await client.video.list(params);
 ```
 
-### videos_vidu
+### voice
 
 ```typescript
-// Vidu image to video
+// Create an instant voice clone
+const body = new FormData();
+const result = await client.voice.add.create(body);
+```
+
+### responses_google
+
+```typescript
+// Google Gemini list cached contents
+const params = {
+  pageSize: 1,
+  pageToken: 'pageToken',
+};
+const result = await client.responsesGoogle.cachedContents.list(params);
+```
+
+### files_google
+
+```typescript
+// Google Gemini list files
+const params = {
+  pageSize: 1,
+  pageToken: 'pageToken',
+};
+const result = await client.filesGoogle.files.list(params);
+```
+
+### videos_google
+
+```typescript
+// Google Gemini retrieve video operation (Veo)
+const model = 'model';
+const operationId = '1';
+const result = await client.videosGoogle.models.operations.retrieve(model, operationId);
+```
+
+### embeddings_google
+
+```typescript
+// Google Gemini batch embed contents
+const model = 'model';
 const body = {
-  audio: true,
-  callback_url: 'callback_url',
-  duration: 1,
-  images: [
-    'images',
+  requests: [
+    {},
   ],
-  is_rec: true,
-  meta_data: 'meta_data',
-  model: 'model',
-  off_peak: true,
-  payload: 'payload',
-  prompt: 'prompt',
-  resolution: 'resolution',
-  seed: 1,
-  watermark: true,
-  wm_position: 1,
-  wm_url: 'wm_url',
 };
-const result = await client.videosVidu.ent.v2.img2video.create(body);
+const result = await client.embeddingsGoogle.models.modelBatchEmbedContents.create(model, body);
 ```
 
-### images_vidu
+### chat_google
 
 ```typescript
-// Vidu reference to image
+// Google Gemini count tokens
+const model = 'model';
 const body = {
-  aspect_ratio: 'aspect_ratio',
-  bgm: true,
-  callback_url: 'callback_url',
-  images: [
-    'images',
+  contents: [
+    {},
   ],
-  model: 'model',
-  off_peak: true,
-  payload: 'payload',
-  prompt: 'prompt',
-  resolution: 'resolution',
-  seed: 1,
+  generateContentRequest: {
+    cachedContent: 'cachedContent',
+    contents: [],
+    continuationToken: 'continuationToken',
+    generationConfig: {},
+    labels: {},
+    model: 'model',
+    safetySettings: [],
+    serviceTier: 'unspecified',
+    store: true,
+    systemInstruction: {},
+    toolConfig: {},
+    tools: [],
+  },
 };
-const result = await client.imagesVidu.ent.v2.reference2image.create(body);
+const result = await client.chatGoogle.models.modelCountTokens.create(model, body);
 ```
 
-### audio_vidu
+### images_google
 
 ```typescript
-// Vidu text to audio
+// Google Gemini image generation
+const model = 'model';
 const body = {
-  bgm: true,
-  callback_url: 'callback_url',
-  duration: 1,
-  model: 'model',
-  off_peak: true,
-  payload: 'payload',
-  prompt: 'prompt',
-  seed: 1,
+  instances: [
+    {},
+  ],
+  parameters: {
+    aspectRatio: 'aspectRatio',
+    personGeneration: 'personGeneration',
+    sampleCount: 1,
+  },
 };
-const result = await client.audioVidu.ent.v2.text2audio.create(body);
+const result = await client.imagesGoogle.models.modelPredict.create(model, body);
 ```
 
-### audio_volcengine
+### audio_stability_ai
 
 ```typescript
-// Volcengine create speech
-const body = {
-  input: 'input',
-  instructions: 'instructions',
-  model: 'model',
-  response_format: 'mp3',
-  speed: 1,
-  stream_format: 'sse',
-  voice: 'voice',
+// Stability AI text-to-audio (music and sound effects)
+const body = new FormData();
+const result = await client.audioStabilityAi.audio.stableAudio2.textToAudio.create(body);
+```
+
+### images_stability_ai
+
+```typescript
+// Stability AI image generation
+const mode = 'mode';
+const body = new FormData();
+const accept = 'application/json';
+const params = {
+  accept,
 };
-const result = await client.audioVolcengine.api.v3.audio.speech.create(body);
+const result = await client.imagesStabilityAi.stableImage.generate.update(mode, body, params);
 ```
 
 ### videos_volcengine
@@ -1384,29 +1511,6 @@ const body = {
   },
 };
 const result = await client.videosXai.v1.videos.edits.create(body);
-```
-
-### videos_zhipu
-
-```typescript
-// Zhipu retrieve video generation task
-const taskId = '1';
-const result = await client.videosZhipu.api.paas.v4.asyncResult.retrieve(taskId);
-```
-
-### images_zhipu
-
-```typescript
-// Zhipu CogView image generation
-const body = {
-  model: 'glm-image',
-  prompt: 'prompt',
-  quality: 'hd',
-  size: 'size',
-  user_id: 'user_id',
-  watermark_enabled: true,
-};
-const result = await client.imagesZhipu.api.paas.v4.images.generations.create(body);
 ```
 
 ## Error Handling

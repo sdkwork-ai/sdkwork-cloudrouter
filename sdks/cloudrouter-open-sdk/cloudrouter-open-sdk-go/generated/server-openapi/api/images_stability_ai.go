@@ -23,7 +23,7 @@ func (a *ImagesStabilityAiApi) CreateGenerate(mode string, body sdktypes.Stabili
         map[string]ParameterSpec{"Accept": ParameterSpec{Value: accept, Style: "simple", Explode: false},},
         map[string]ParameterSpec{},
     )
-    raw, err := a.client.Post(fmt.Sprintf("/stability_ai/v2beta/stable-image/generate/%s", SerializePathParameter(mode, PathParameterSpec{Name: "mode", Style: "simple", Explode: false})), body, nil, headers, "multipart/form-data")
+    raw, err := a.client.Post(fmt.Sprintf("/v2beta/stable-image/generate/%s", SerializePathParameter(mode, PathParameterSpec{Name: "mode", Style: "simple", Explode: false})), body, nil, headers, "multipart/form-data")
     if err != nil {
         var zero sdktypes.StabilityImageGenerationResponse
         return zero, err

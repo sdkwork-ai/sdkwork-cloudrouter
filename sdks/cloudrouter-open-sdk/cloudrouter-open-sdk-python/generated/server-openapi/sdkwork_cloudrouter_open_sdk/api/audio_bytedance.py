@@ -73,7 +73,7 @@ class AudioBytedanceApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_api_v3_tts_unidirectional(self, body: BytedanceSpeechRequest, x_api_resource_id: str, x_api_request_id: str) -> BytedanceSpeechChunk:
+    def create_unidirectional(self, body: BytedanceSpeechRequest, x_api_resource_id: str, x_api_request_id: str) -> BytedanceSpeechChunk:
         """ByteDance Seed TTS speech synthesis"""
         request_headers = build_request_headers(
             {
@@ -82,4 +82,4 @@ class AudioBytedanceApi:
             },
             {}
         )
-        return self._client.post(f"/bytedance/api/v3/tts/unidirectional", json=body, headers=request_headers)
+        return self._client.post(f"/api/v3/tts/unidirectional", json=body, headers=request_headers)

@@ -36,7 +36,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "97aa63de017e8940b69cb259c45bef20de157912851f00e652581b1d4b855f7a"
+      "sha256": "a0b9507dd63a9f9322df8d4c0939f744aaacd94bacbd0e989932511f23a4952e"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -212,7 +212,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/Api.kt",
-      "sha256": "a9b9e810d3ac32917321cd1b5f70442a65c1d9cd756ce09b4eacfadabcc4462b"
+      "sha256": "b3a1510a54197e86201c9b1533abaf8221478a742d1840bca364d373eeada611"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/ApiPaths.kt",
@@ -224,51 +224,31 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/AudioAlibabaApi.kt",
-      "sha256": "bb60b8150787f13c7f9e813160a59eab08162cf8c289f4dd4e7492fbdd589a94"
+      "sha256": "ad4499df6a36ec34c1c58a6a9d13c5f764eb36d8fe68b80f451e8a50e4343f7f"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/AudioApi.kt",
-      "sha256": "77deed43c8d04e485bab40c9e603c9187dc4232e53183fbea38404411d6c9b0b"
+      "sha256": "f607f9d1ec2a7a0c6f686e5c86791ff08de786d8d7b07ab4ec9283ab6086f459"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/AudioBytedanceApi.kt",
-      "sha256": "19746d0c0166b0af7b4f1cd0a23124fee9b44828a3f4e0be59fe7de12de28f04"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/AudioElevenlabsApi.kt",
-      "sha256": "fc674dfd50fa517733b03d074162b39c7d7cea7d3ece1d5b41841117ec14d7d4"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/AudioKlingApi.kt",
-      "sha256": "a0509646aea7893786bfab990ffbbfe03948d69b6c304fbc6fa8e5598419bcc5"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/AudioMinimaxApi.kt",
-      "sha256": "e9e82cd6e302490865722443f8a10d2976c1ab8b0e6d8bfeef401f2917629782"
+      "sha256": "4cda827e077cd1f0e0582e51bfb2fd20d69ab8a4ec962e35a754a5e370aa6eb8"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/AudioStabilityAiApi.kt",
-      "sha256": "159a3b150a4eda0c24768da1d9de2e3083c9744701e0e98e42e1da6e8900a7b6"
+      "sha256": "93d80006c68d39d022bb655d8d627d7236fa02c12b3afb7011b7417730ba0d28"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/AudioViduApi.kt",
-      "sha256": "6eeccd8dce78910856dc29d9692c2a877cd319d26fb4ab569133313ea639e9ad"
+      "sha256": "3f75d9d42d97f97824845299b38f2243c97284c986526b468e1e219fc1f4a9cf"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/AudioVolcengineApi.kt",
-      "sha256": "a23edb80d7f71d91eefb341a34b0ae587ada59aaa9fc7ebc64ee1fe96b266d01"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/BatchesAnthropicApi.kt",
-      "sha256": "fd28c44b9e8e4183019b1f40de4720ef5a945d6ea2a10c7d8202158e80502844"
+      "sha256": "552210a11d04830b229257317b7c56eef019227f6435d0569f420fa0237529b9"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/BatchesApi.kt",
       "sha256": "7319dade1f9ba9a2786855c9285733d1b55e5c3b7c20e5b824aa98c5a1d934aa"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/ChatAnthropicApi.kt",
-      "sha256": "bef3db8d5ad1862cac1df330e8cb86f0b1599947bd25db588c02eb2bf04df747"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/ChatApi.kt",
@@ -276,11 +256,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/ChatGoogleApi.kt",
-      "sha256": "15cdcfc35d16ffc00c4c8067e545d3ad828639f72fe930af83320b5ca04c711a"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/ChatTypesafeApi.kt",
-      "sha256": "535cc4b382de9bde3f4f7546d9f31e9d2868eaec56da10b137608349d93f1dd7"
+      "sha256": "e86e4ba4d380e984c08732624cad72a10f5ecdf60e5bc876af362193cf5763fd"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/CompletionApi.kt",
@@ -300,7 +276,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/EmbeddingsGoogleApi.kt",
-      "sha256": "2dff4f71981fd9a6a826c949d739fd80de81557742f7cc4738bbaa660ed42a1d"
+      "sha256": "d714d6fb59a1ac01432cab40b0572d6edf007062655b40588b4db82cfc4e544b"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/FilesAnthropicApi.kt",
@@ -308,23 +284,31 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/FilesApi.kt",
-      "sha256": "69f90763e0f317c91afc64b4acec2a76d1496a95a717bd243f7a39b70e4c8a3a"
+      "sha256": "12981bffcca26e2879064f07d41060f372f7c238495d7155845d45c47d89c06b"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/FilesGoogleApi.kt",
-      "sha256": "ecc6e9db85eaaf0f45e080c6cefba25aaea1253059e710e62806c7a33548f877"
+      "sha256": "6fd1938b1eaa047aac18a1106ad5d42da8208425b9836f9b9b200589fd7a9914"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/Flux3VideoApi.kt",
+      "sha256": "a7356b3e87fbe2f09112e20a305f27fda15b1b9eaa9750843a9024fd7996987c"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/FluxModelApi.kt",
+      "sha256": "d8f34e1a1d030711a28c3d08d741749ed9a7bf8532386d93cd25e1fd2044fe9e"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/GetResultApi.kt",
+      "sha256": "0893229013f15493b146adaea970b00a24f54f2ffcad814e3bc3895ee5c290b5"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/ImagesAlibabaApi.kt",
-      "sha256": "1e9a1a6d27346629ffe9048ddb9773d4cb4e837be9608832768e0783879995d5"
+      "sha256": "e4e5094538143ad8ab95f7332994478b1732f37db5f56cfe281dfa05ab19bb5f"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/ImagesApi.kt",
-      "sha256": "0ccd7aeb9f81aba1d4aa9122708bc6cab55c52fd8bb1212d98dcda12e49031d0"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/ImagesBlackForestLabsApi.kt",
-      "sha256": "07c282ef5ff806d7b58d046061ed86ece8b65e1dfe706d7175ac882dae357e24"
+      "sha256": "50e2afa72f15a45dda05c5480bde7ddda6c2797a45441b747ff179941dbd63c9"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/ImagesBytedanceApi.kt",
@@ -332,11 +316,11 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/ImagesGoogleApi.kt",
-      "sha256": "c53d9494955d9a9853361788a7bcdc5e8eeaddaea5a9d7ae9e8291ad8a16a84b"
+      "sha256": "3f0eb1486032ae5506bd75073377a1d5722cece1e7c3b1c50349e6d4fed85595"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/ImagesKlingApi.kt",
-      "sha256": "baf4298ca7a1ff10d15acf6578419b1170dd65d5115538b850a8e13e1fa26a00"
+      "sha256": "76320b3ae8057a7646b4ac75112d0b9621be94527a88d319af81ee3777d8bb80"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/ImagesMinimaxApi.kt",
@@ -344,15 +328,15 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/ImagesRunwayApi.kt",
-      "sha256": "1dca1ee6d84a657551cfe5eb630293636c446c47e0435bcd96784405a97abd96"
+      "sha256": "79676cf98c63a7e7b5a084c73317931254f5f4593b8b042d7a7ab9267c791e49"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/ImagesStabilityAiApi.kt",
-      "sha256": "599410b6f8222880e70af186cce4f30eb5d66261b60a1f6b027b20e9f4ddd561"
+      "sha256": "aa633a47324dc68421a3c6718153261ec07173fabecba6bcff606f71279aa67e"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/ImagesViduApi.kt",
-      "sha256": "4cc24beef0541f990dab9cbe567428f8015a190e3ffe1cf4caffe3b53ee98c72"
+      "sha256": "9422ffcb857c9f79f6296dc6f5e7a996408c950b30291e1939bf624c54537a35"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/ImagesVolcengineApi.kt",
@@ -360,11 +344,19 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/ImagesXaiApi.kt",
-      "sha256": "29e18f76c7d947cb3130b19dd84437daff8854dab4aca48c4e56a37184ce76b5"
+      "sha256": "53b3f6914aaf4fd6f0835b54d4ddda9559d3cae42376410b7526f5a9140f0b6b"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/ImagesZhipuApi.kt",
-      "sha256": "8c472dbca862e5174d37d050661b06a2071d115175e63705c731b8b87495bcbc"
+      "sha256": "2705eb659f57097ccfc53cfa6f89cec289ab833876ef523bdaa4d4f34f065228"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/ImageToVideoApi.kt",
+      "sha256": "7b5dc79412462f944dd7fa12432e4b023c94f8c4988073518ff1dede2c0d74d6"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/MessageApi.kt",
+      "sha256": "7df57dc0d26bb883ae6b49cc82d208df781789198c532d05ae95571ddb4b4f39"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/ModelsApi.kt",
@@ -375,20 +367,16 @@
       "sha256": "dacb7342c17dac5638418aade3c6b9a9ad9067d22cf9be25c7760e5696e4bbdc"
     },
     {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/MusicElevenlabsApi.kt",
-      "sha256": "35beacfd977e1f12d43580c0c86679708d5f023030ba438fc25defd18735a60d"
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/MusicApi.kt",
+      "sha256": "df96c855292935a9865a2f73c150638f71550db146954c3fc77a2db7e9aa8671"
     },
     {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/MusicMinimaxApi.kt",
-      "sha256": "1cc05e37000a94a51b505fb8b9916987683b2a8022027bcf5c9894f434132314"
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/MusicGenerationApi.kt",
+      "sha256": "2c29680664979a559307dd14678f5dbd70ae54a35f94d5eaffd8778135278a24"
     },
     {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/MusicMurekaApi.kt",
-      "sha256": "6a452b35fca2c685957532b8f0613fdd0e3f4e3f9f578720036ba9bdbccdd70a"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/MusicSunoApi.kt",
-      "sha256": "3cbb39487e28e9147d23bcb93f06e7cd76cede9ba17481625184568fb8fb7fba"
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/QueryApi.kt",
+      "sha256": "ed2129f3518753556e2b789293e6da9dfaae9bd233f7a196f321c210f8ed5a9e"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/RealtimeApi.kt",
@@ -404,7 +392,35 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/ResponsesGoogleApi.kt",
-      "sha256": "80fa9877dfaafac46afabe80dc0eb1993786fb121424e528f6d87cdb592452d6"
+      "sha256": "ad425cd9b66e12a6a20e5ab34d4d6be9bcaa5a162c01e1944e18bbe6e81109a4"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/SongApi.kt",
+      "sha256": "625a688974d9b473d289fd420b0d0cae262c45ac58bd41359f21c5b63080d050"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/SoundGenerationApi.kt",
+      "sha256": "6b51b433320e39c6a4532d06e2ba6b3371e1d61bca0496c09ad0ebab8795f8d6"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/SystemoneApi.kt",
+      "sha256": "789d0ef0e07eb9e87c7f94a94835f9c5725f1c728c497a887572361ee8ad0ad7"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/T2aV2Api.kt",
+      "sha256": "cbf5d9887f36857c91d40e1a21ec1f5b0d0b69cbae084fe3a1fec1348efff05e"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/TextToImageApi.kt",
+      "sha256": "e4bfc9ecb7fbbfba7b22b3f3fc49638346f4045efff80e193d926da1b208eecf"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/TextToSpeechApi.kt",
+      "sha256": "008ae31b53f4e69a2f1a27f70ba2881a960db2087a6e0b3fbbadef608264b290"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/TextToVideoApi.kt",
+      "sha256": "ce6db7a42c743684ffc606908239ecd4cc9733c55fa5df518ea8283adb8dc119"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/ThreadsApi.kt",
@@ -424,15 +440,15 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/VideoApi.kt",
-      "sha256": "e4d94fa93c574c95d6cde1f3983edd3cab7298ed12424f31c79395066f957e67"
+      "sha256": "852414eb97ba1a9f2a7cd7b95c4f62433b709ef6a69b369a5bab2bd649df1afe"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/VideoGenerationApi.kt",
+      "sha256": "2e4f57fd584c75de72d63a506500dd87789f4c36ca6caea28ba0d83286222e6f"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/VideosAlibabaApi.kt",
-      "sha256": "1f834d26390c0b0718dd7863ccee756326b8aa0898de0b6b2cdd808ded459592"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/VideosBlackForestLabsApi.kt",
-      "sha256": "71312fa199bfed2b64f63fe7ae23f495ed3e83c186f816960dc7ede6da25ec4e"
+      "sha256": "2e6e083367e7a6aa4ba3f81807aa2703c25cab6dc03792759b16a7089731ea9a"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/VideosBytedanceApi.kt",
@@ -440,7 +456,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/VideosGoogleApi.kt",
-      "sha256": "5552ad0a269a0ffe46c2d73e213809a97b6442f2639d7ae5c069780ec2cddfb0"
+      "sha256": "768c8912ac5ab66ebe0441c7281c14526809b8d11021ec58ed90c72ca760a6cf"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/VideosJimengApi.kt",
@@ -448,27 +464,19 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/VideosKlingApi.kt",
-      "sha256": "76b3de2fafb1b5598c2e9912119cfbebb8b2bafbc6e0504f01fff146650139f1"
+      "sha256": "87a49a42b321fa4d695dec31cec40cf7ddf166d65942047c222851844cd7ca1e"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/VideosLumaAiApi.kt",
-      "sha256": "0a1785de4f2292df92bbd0cecf882530b19b7f7f198d10477acd275371ded34b"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/VideosMinimaxApi.kt",
-      "sha256": "372d5a889219d202e068aec9908cc7293fce5c94c7d0fa37334d59cb181c1f22"
+      "sha256": "303e165eb17cff1e9852a867e550d928244748015bdefecdcea7fe6977c3fc61"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/VideosPixverseApi.kt",
-      "sha256": "1a2a1ad178ebc05386c802f05a2105af814263be7c9fb5c8b3faad6ccfa811d6"
-    },
-    {
-      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/VideosRunwayApi.kt",
-      "sha256": "b52151136009afd9827e199b070bce336aab2241066e59fd2db315c97cfd5b8f"
+      "sha256": "9891a773b6a8529f8b8ef09e387fb539e2b3c4f0f0b1a0558f0fee4d20552036"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/VideosViduApi.kt",
-      "sha256": "82cecfb6e0e6695a07dcf3a1067e195ae6e01d15cbc3ef714bb6b03540c3af43"
+      "sha256": "58df087ad43577d73e992c189de01de090f5171e26e28003cd7a5ecfe1dc3e11"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/VideosVolcengineApi.kt",
@@ -480,7 +488,11 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/VideosZhipuApi.kt",
-      "sha256": "44f0e1f44cb8ee4e449e1bde589640abd34eb7cb6516914350f9de55d86c3ae3"
+      "sha256": "9b1e07b05a850cb28f88195dc8061b7f798441e8d33824f6ef254c155213a160"
+    },
+    {
+      "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/api/VoiceApi.kt",
+      "sha256": "ca6ec93c74e113ccbde613b767e44207191b0aa3946f663a4f1f59d298df5b14"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/ArkAudioSource.kt",
@@ -1832,7 +1844,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/SdkworkAiClient.kt",
-      "sha256": "9d0dd4f47555ca6df8b7dc2a58e8bdea90ca36a84ffafb56add9d09e545055d9"
+      "sha256": "8f42b57e2b93aeed6ac4ecb172344053d7173a7f98af13b093d19416da0145ff"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/open/StabilityAudioRequest.kt",

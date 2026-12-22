@@ -81,10 +81,10 @@ class VideosZhipuApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def list_api_paas_v4_async_result(self, task_id: str) -> ZhipuVideoGenerationTask:
+    def retrieve_async_result(self, task_id: str) -> ZhipuVideoGenerationTask:
         """Zhipu retrieve video generation task"""
-        return self._client.get(f"/zhipu/api/paas/v4/async-result/{serialize_path_parameter(task_id, {'name': 'task_id', 'style': 'simple', 'explode': False})}")
+        return self._client.get(f"/api/paas/v4/async-result/{serialize_path_parameter(task_id, {'name': 'task_id', 'style': 'simple', 'explode': False})}")
 
-    def create_api_paas_v4_videos_generation(self, body: ZhipuVideoGenerationRequest) -> ZhipuVideoGenerationTask:
+    def create_generations(self, body: ZhipuVideoGenerationRequest) -> ZhipuVideoGenerationTask:
         """Zhipu CogVideoX video generation"""
-        return self._client.post(f"/zhipu/api/paas/v4/videos/generations", json=body)
+        return self._client.post(f"/api/paas/v4/videos/generations", json=body)

@@ -3,7 +3,7 @@ import type { ApiRequestOptions, HttpClient } from '../http/client';
 import type { ViduImageGenerationTask, ViduReferenceToImageRequest } from '../types';
 
 
-export class ImagesViduEntV2Reference2imageApi {
+export class ImagesViduV2Reference2imageApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -13,33 +13,24 @@ export class ImagesViduEntV2Reference2imageApi {
 
 /** Vidu reference to image */
   async create(body: ViduReferenceToImageRequest, requestOptions?: ApiRequestOptions): Promise<ViduImageGenerationTask> {
-    return this.client.request<ViduImageGenerationTask>(`/vidu/ent/v2/reference2image`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+    return this.client.request<ViduImageGenerationTask>(`/ent/v2/reference2image`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
-export class ImagesViduEntV2Api {
-  public readonly reference2image: ImagesViduEntV2Reference2imageApi;
+export class ImagesViduV2Api {
+  public readonly reference2image: ImagesViduV2Reference2imageApi;
 
   constructor(client: HttpClient) {
-    this.reference2image = new ImagesViduEntV2Reference2imageApi(client);
-  }
-
-}
-
-export class ImagesViduEntApi {
-  public readonly v2: ImagesViduEntV2Api;
-
-  constructor(client: HttpClient) {
-    this.v2 = new ImagesViduEntV2Api(client);
+    this.reference2image = new ImagesViduV2Reference2imageApi(client);
   }
 
 }
 
 export class ImagesViduApi {
-  public readonly ent: ImagesViduEntApi;
+  public readonly v2: ImagesViduV2Api;
 
   constructor(client: HttpClient) {
-    this.ent = new ImagesViduEntApi(client);
+    this.v2 = new ImagesViduV2Api(client);
   }
 
 }

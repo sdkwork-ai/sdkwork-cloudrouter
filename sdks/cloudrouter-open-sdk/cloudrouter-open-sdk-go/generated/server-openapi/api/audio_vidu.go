@@ -14,8 +14,8 @@ func NewAudioViduApi(client *sdkhttp.Client) *AudioViduApi {
 }
 
 // Vidu text to audio
-func (a *AudioViduApi) CreateEntV2Text2audio(body sdktypes.ViduTextToAudioRequest) (sdktypes.ViduAudioGenerationTask, error) {
-    raw, err := a.client.Post("/vidu/ent/v2/text2audio", body, nil, nil, "application/json")
+func (a *AudioViduApi) CreateText2audio(body sdktypes.ViduTextToAudioRequest) (sdktypes.ViduAudioGenerationTask, error) {
+    raw, err := a.client.Post("/ent/v2/text2audio", body, nil, nil, "application/json")
     if err != nil {
         var zero sdktypes.ViduAudioGenerationTask
         return zero, err
@@ -24,8 +24,8 @@ func (a *AudioViduApi) CreateEntV2Text2audio(body sdktypes.ViduTextToAudioReques
 }
 
 // Vidu timing to audio
-func (a *AudioViduApi) CreateEntV2Timing2audio(body sdktypes.ViduTimingToAudioRequest) (sdktypes.ViduAudioGenerationTask, error) {
-    raw, err := a.client.Post("/vidu/ent/v2/timing2audio", body, nil, nil, "application/json")
+func (a *AudioViduApi) CreateTiming2audio(body sdktypes.ViduTimingToAudioRequest) (sdktypes.ViduAudioGenerationTask, error) {
+    raw, err := a.client.Post("/ent/v2/timing2audio", body, nil, nil, "application/json")
     if err != nil {
         var zero sdktypes.ViduAudioGenerationTask
         return zero, err

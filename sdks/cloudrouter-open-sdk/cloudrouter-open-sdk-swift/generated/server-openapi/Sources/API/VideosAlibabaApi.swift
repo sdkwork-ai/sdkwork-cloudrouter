@@ -8,19 +8,19 @@ public class VideosAlibabaApi {
     }
 
     /// Alibaba Wan and HappyWan video generation
-    public func createApiV1ServicesAigcVideoGenerationVideoSynthesi(body: AlibabaVideoGenerationRequest, xDashScopeAsync: String) async throws -> AlibabaVideoGenerationResponse? {
+    public func createVideoSynthesi(body: AlibabaVideoGenerationRequest, xDashScopeAsync: String) async throws -> AlibabaVideoGenerationResponse? {
         let requestHeaders = buildRequestHeaders(
             [
                 "X-DashScope-Async": HeaderParameterSpec(value: xDashScopeAsync, style: "simple", explode: false, contentType: nil),
             ],
             [:]
         )
-        return try await client.post("/alibaba/api/v1/services/aigc/video-generation/video-synthesis", body: body, params: nil, headers: requestHeaders, contentType: "application/json", responseType: AlibabaVideoGenerationResponse.self)
+        return try await client.post("/api/v1/services/aigc/video-generation/video-synthesis", body: body, params: nil, headers: requestHeaders, contentType: "application/json", responseType: AlibabaVideoGenerationResponse.self)
     }
 
     /// Alibaba Wan retrieve video generation task
-    public func listApiV1Tasks(taskId: String) async throws -> AlibabaVideoGenerationTask? {
-        return try await client.get("/alibaba/api/v1/tasks/\(serializePathParameter(taskId, PathParameterSpec(name: "task_id", style: "simple", explode: false)))", responseType: AlibabaVideoGenerationTask.self)
+    public func retrieveTask(taskId: String) async throws -> AlibabaVideoGenerationTask? {
+        return try await client.get("/api/v1/tasks/\(serializePathParameter(taskId, PathParameterSpec(name: "task_id", style: "simple", explode: false)))", responseType: AlibabaVideoGenerationTask.self)
     }
 
     private struct PathParameterSpec {

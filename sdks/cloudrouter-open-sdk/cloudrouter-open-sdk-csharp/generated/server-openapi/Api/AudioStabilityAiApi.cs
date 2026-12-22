@@ -20,7 +20,7 @@ namespace Sdkwork.CloudRouter.Open.Api
         /// </summary>
         public async Task<string?> CreateTextToAudioAsync(Sdkwork.CloudRouter.Open.Models.StabilityAudioRequest body)
         {
-            return await _client.PostAsync<string>("/stability_ai/v2beta/audio/stable-audio-2/text-to-audio", body, null, null, "multipart/form-data");
+            return await _client.PostAsync<string>("/v2beta/audio/stable-audio-2/text-to-audio", body, null, null, "multipart/form-data");
         }
 
 

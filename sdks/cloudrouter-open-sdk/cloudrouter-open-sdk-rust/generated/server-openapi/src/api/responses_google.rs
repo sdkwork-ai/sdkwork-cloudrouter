@@ -15,25 +15,31 @@ impl ResponsesGoogleApi {
     }
 
     /// Google Gemini list cached contents
-    pub async fn list_v1beta_cached_contents(&self, page_size: Option<i64>, page_token: Option<&str>) -> Result<GoogleCachedContentListResponse, SdkworkError> {
+    pub async fn list_cached_contents(&self, page_size: Option<i64>, page_token: Option<&str>) -> Result<GoogleCachedContentListResponse, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("pageSize", page_size, "form", true, false, None),
             QueryParameterSpec::new("pageToken", page_token, "form", true, false, None),
         ]);
-        let path = append_query_string("/google/v1beta/cachedContents".to_string(), &query);
+        let path = append_query_string("/v1beta/cachedContents".to_string(), &query);
         self.client.get(&path, None, None).await
     }
 
     /// Google Gemini create cached content
-    pub async fn create_v1beta_cached_content(&self, body: &GoogleCachedContentCreateRequest) -> Result<GoogleCachedContent, SdkworkError> {
-        let path = "/google/v1beta/cachedContents".to_string();
+    pub async fn create_cached_contents(&self, body: &GoogleCachedContentCreateRequest) -> Result<GoogleCachedContent, SdkworkError> {
+        let path = "/v1beta/cachedContents".to_string();
         self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Google Gemini cached content
-    pub async fn delete_v1beta_cached_contents(&self, cached_content_id: &str) -> Result<GoogleEmptyResponse, SdkworkError> {
-        let path = format!("/google/v1beta/cachedContents/{}", serialize_path_parameter(cached_content_id, PathParameterSpec::new("cached_content_id", "simple", false)));
+    pub async fn delete_cached_contents(&self, cached_content_id: &str) -> Result<GoogleEmptyResponse, SdkworkError> {
+        let path = format!("/v1beta/cachedContents/{}", serialize_path_parameter(cached_content_id, PathParameterSpec::new("cached_content_id", "simple", false)));
         self.client.delete(&path, None, None).await
+    }
+
+    /// Google Gemini retrieve cached content
+    pub async fn retrieve_cached_contents(&self, cached_content_id: &str) -> Result<GoogleCachedContent, SdkworkError> {
+        let path = format!("/v1beta/cachedContents/{}", serialize_path_parameter(cached_content_id, PathParameterSpec::new("cached_content_id", "simple", false)));
+        self.client.get(&path, None, None).await
     }
 
 }

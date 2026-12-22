@@ -8,8 +8,8 @@ public class ImagesGoogleApi {
     }
 
     /// Google Gemini image generation
-    public func createV1betaModelsModelGenerateImage(model: String, body: GeminiImageGenerationRequest) async throws -> GeminiImageGenerationResponse? {
-        return try await client.post("/google/v1beta/models/\(serializePathParameter(model, PathParameterSpec(name: "model", style: "simple", explode: false))):generateImages", body: body, params: nil, headers: nil, contentType: "application/json", responseType: GeminiImageGenerationResponse.self)
+    public func createModelPredict(model: String, body: GeminiImageGenerationRequest) async throws -> GeminiImageGenerationResponse? {
+        return try await client.post("/v1beta/models/\(serializePathParameter(model, PathParameterSpec(name: "model", style: "simple", explode: false))):predict", body: body, params: nil, headers: nil, contentType: "application/json", responseType: GeminiImageGenerationResponse.self)
     }
 
     private struct PathParameterSpec {

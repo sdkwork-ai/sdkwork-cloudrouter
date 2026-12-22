@@ -14,25 +14,31 @@ public class ResponsesGoogleApi {
     }
 
     /** Google Gemini list cached contents */
-    public GoogleCachedContentListResponse listV1betaCachedContents(Integer pageSize, String pageToken) throws Exception {
+    public GoogleCachedContentListResponse listCachedContent(Integer pageSize, String pageToken) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("pageSize", pageSize, "form", true, false, null),
             new QueryParameterSpec("pageToken", pageToken, "form", true, false, null)
         ));
-        Object raw = client.get(ApiPaths.appendQueryString("/google/v1beta/cachedContents", query));
+        Object raw = client.get(ApiPaths.appendQueryString("/v1beta/cachedContents", query));
         return client.convertValue(raw, new TypeReference<GoogleCachedContentListResponse>() {});
     }
 
     /** Google Gemini create cached content */
-    public GoogleCachedContent createV1betaCachedContent(GoogleCachedContentCreateRequest body) throws Exception {
-        Object raw = client.post("/google/v1beta/cachedContents", body, null, null, "application/json");
+    public GoogleCachedContent createCachedContent(GoogleCachedContentCreateRequest body) throws Exception {
+        Object raw = client.post("/v1beta/cachedContents", body, null, null, "application/json");
         return client.convertValue(raw, new TypeReference<GoogleCachedContent>() {});
     }
 
     /** Google Gemini cached content */
-    public GoogleEmptyResponse deleteV1betaCachedContents(String cachedContentId) throws Exception {
-        Object raw = client.delete("/google/v1beta/cachedContents/" + serializePathParameter(cachedContentId, new PathParameterSpec("cached_content_id", "simple", false)) + "");
+    public GoogleEmptyResponse deleteCachedContent(String cachedContentId) throws Exception {
+        Object raw = client.delete("/v1beta/cachedContents/" + serializePathParameter(cachedContentId, new PathParameterSpec("cached_content_id", "simple", false)) + "");
         return client.convertValue(raw, new TypeReference<GoogleEmptyResponse>() {});
+    }
+
+    /** Google Gemini retrieve cached content */
+    public GoogleCachedContent retrieveCachedContent(String cachedContentId) throws Exception {
+        Object raw = client.get("/v1beta/cachedContents/" + serializePathParameter(cachedContentId, new PathParameterSpec("cached_content_id", "simple", false)) + "");
+        return client.convertValue(raw, new TypeReference<GoogleCachedContent>() {});
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

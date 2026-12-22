@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import DeleteResult, OpenAiFile, OpenAiFileList, OpenAiFileUploadRequest
+from ..models import DeleteResult, MinimaxFileRetrieveResponse, OpenAiFile, OpenAiFileList, OpenAiFileUploadRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -204,6 +204,13 @@ class FilesApi:
     def create(self, body: OpenAiFileUploadRequest) -> OpenAiFile:
         """Upload file"""
         return self._client.post(f"/v1/files", data=body)
+
+    def list_retrieve(self, file_id: Optional[str] = None) -> MinimaxFileRetrieveResponse:
+        """MiniMax retrieve video file"""
+        query = build_query_string([
+            {'name': 'file_id', 'value': file_id, 'style': 'form', 'explode': True, 'allow_reserved': False},
+        ])
+        return self._client.get(_append_query_string(f"/v1/files/retrieve", query))
 
     def delete(self, file_id: str) -> DeleteResult:
         """Delete file"""

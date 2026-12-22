@@ -631,3 +631,77 @@ node tools/audit-openapi-official-alignment.mjs --root . --check    # 有缺口�
 - 入口分类：[`crates/sdkwork-cloudrouter-edge-runtime/src/invocation_http.rs`](../../crates/sdkwork-cloudrouter-edge-runtime/src/invocation_http.rs)
 - 开发者 CLI 指引（私有前缀来源）：[`docs/guides/developer/README.md`](../guides/developer/README.md)
 - 生成器（路径字面量来源）：[`tools/cloudrouter_gateway_openapi_generator.py`](../../tools/cloudrouter_gateway_openapi_generator.py)
+
+---
+
+## 10. 主契约官方路径迁移（2026-12-22）
+
+前几轮只生成了“按 vendor 的官方路径附加视图”，聚合主契约与生成 SDK 仍以
+`/<vendor>/...` 为主路径。本轮修正了这个设计：主契约中的 vendor 操作在
+不存在跨厂商路径冲突时直接使用官方根路径；冲突路径保留命名空间路径用于
+消歧；旧路径通过 `x-sdkwork-legacy-contract-path` 记录并继续由运行期接受。
+
+### 10.1 主路径切换结果
+
+- 聚合契约：`181` 条路径 / `226` 个操作
+- vendor-native 操作：`99` 个
+  - **77 个**无冲突操作：主路径已切到官方根路径
+    （例如 `/api/v1/services/...`、`/v1/videos/text2video`、
+    `/v1beta/models/{model}:predict`、`/dream-machine/v1/generations/video`）
+  - **22 个**跨厂商冲突操作：保留命名空间路径，并在 operation 上记录
+    `x-sdkwork-official-path-candidate` 与 `x-sdkwork-official-path-collision: true`
+- 每个 vendor 操作带：
+  - `x-sdkwork-vendor-namespace`
+  - 主路径为官方路径时：`x-sdkwork-official-path` 与
+    `x-sdkwork-legacy-contract-path`
+  - 主路径为命名空间路径时：`x-sdkwork-official-path-candidate`
+- `x-sdkwork-vendor-path-prefixes` 仍按契约实际路径生成，SDK 生成器不会给
+  官方根路径错误地再拼 `/v1`。
+- 生成 SDK 的主路径随契约切换：例如 TypeScript SDK 已调用
+  `/videos/text2video`、`/text_to_image`、`/ent/v2/text2video`，而不再调用
+  `/v1/videos/text2video` 之外的旧命名空间路径。
+
+### 10.2 旧路径与旧实现保留
+
+- 运行期仍接受所有旧 `/<vendor>/...` 路径；`official_contract_root_tests`
+  对每个操作同时验证旧路径和官方根路径（旧路径来自
+  `x-sdkwork-legacy-contract-path`，官方路径来自 `x-sdkwork-official-path`
+  或候选路径）。
+- `official_open_api_paths` 的 canonical/colliding alias 映射仍保留；协议
+  兼容面（OpenAI `/v1/...`、Anthropic `/anthropic/...` 等）的旧路径与
+  官方 Base URL 投影同时可用。
+- `open_api_capability` 现在同时匹配主路径与 legacy 路径，避免切换后旧 SDK
+  路径或官方路径任一方向的能力判定丢失。
+- 计费矩阵测试按 operation 元数据调用 `ProviderNativeResourceClassifier`，
+  不把官方 `/v1/...` 的 vendor 操作误交给 OpenAI 分类器；golden 已刷新。
+
+### 10.3 审计与门禁
+
+- `node tools/audit-openapi-official-alignment.mjs --root . --check`：**passed**
+  - Base URL：`47 / 47`
+  - vendor-native registry 匹配：`99 / 99`（exact 84 + family 15）
+  - mismatched：`0`
+  - missingDoors：`0`
+  - declared non-official：`6`，stale：`0`
+  - unrouted：`0`
+- `node tools/check-cloudrouter-ai-routing-consistency.mjs --root .`：**passed**
+  - 99 个 vendor-native 操作全部 routed
+  - `x-sdkwork-vendor-path-prefixes` 与契约路径一致
+  - 生成 SDK 扫描：0 个错误地给 vendor-native 路径前置 `/v1`
+- `python -B -m unittest tests.test_cloudrouter_gateway_openapi_generator`：**98 passed**
+- `node --test scripts/dev/openapi-official-root-paths.test.mjs scripts/dev/openapi-official-vendor-documents.test.mjs`：**8 passed**
+- `cargo test -p sdkwork-cloudrouter-http --lib`：**92 passed，1 ignored**
+- `cargo test -p sdkwork-cloudrouter-router-service --lib`：**1081 passed**
+- `cargo test -p sdkwork-cloudrouter-router-service --test openapi_billing_matrix`：**15 passed**
+- `python -B -m tools.cloudrouter_official_vendor_openapi --root . --check`：current
+- `node tools/generate-mock-vendor-catalog.mjs --check`：226 operations, 21 vendors
+
+### 10.4 说明
+
+- `sdkwork-cloudrouter-edge-runtime` 的最新全量重跑仍受 sibling
+  `sdkwork-generations-provider-adapter` / `sdkwork-agents-tool-cloudrouter`
+  对生成 Rust SDK 返回类型的编译错误阻塞；该问题不在本轮改动范围内。
+  本仓库的 HTTP/router 分类与计费回归均已通过，新增 Kling image2video 等
+  分类路径也由 router 定向测试覆盖。
+- `sdks/cloudrouter-app-sdk` 与 `sdks/cloudrouter-backend-sdk` 的并发改动不属于
+  本轮 open-api 路径迁移；本轮只提交 `sdks/cloudrouter-open-sdk` 与契约生成物。

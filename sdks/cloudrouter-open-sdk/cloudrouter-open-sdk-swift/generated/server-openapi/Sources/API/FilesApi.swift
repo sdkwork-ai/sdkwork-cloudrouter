@@ -23,6 +23,14 @@ public class FilesApi {
         return try await client.post(ApiPaths.aiPath("/files"), body: body, params: nil, headers: nil, contentType: "multipart/form-data", responseType: OpenAiFile.self)
     }
 
+    /// MiniMax retrieve video file
+    public func listRetrieve(fileId: String? = nil) async throws -> MinimaxFileRetrieveResponse? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "file_id", value: fileId, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.aiPath("/files/retrieve"), query), responseType: MinimaxFileRetrieveResponse.self)
+    }
+
     /// Delete file
     public func delete(fileId: String) async throws -> DeleteResult? {
         return try await client.delete(ApiPaths.aiPath("/files/\(serializePathParameter(fileId, PathParameterSpec(name: "file_id", style: "simple", explode: false)))"), responseType: DeleteResult.self)

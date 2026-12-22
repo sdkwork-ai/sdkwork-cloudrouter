@@ -27,7 +27,7 @@ namespace Sdkwork.CloudRouter.Open.Api
                 },
                 new Dictionary<string, HeaderParameterSpec>()
             );
-            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.StabilityImageGenerationResponse>($"/stability_ai/v2beta/stable-image/generate/{SerializePathParameter(mode, new PathParameterSpec("mode", "simple", false))}", body, null, requestHeaders, "multipart/form-data");
+            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.StabilityImageGenerationResponse>($"/v2beta/stable-image/generate/{SerializePathParameter(mode, new PathParameterSpec("mode", "simple", false))}", body, null, requestHeaders, "multipart/form-data");
         }
 
         private sealed record PathParameterSpec(string Name, string Style, bool Explode);

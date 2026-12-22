@@ -26,6 +26,15 @@ class FilesApi(private val client: HttpClient) {
         return client.convertValue(raw, object : TypeReference<OpenAiFile>() {})
     }
 
+    /** MiniMax retrieve video file */
+    suspend fun listRetrieve(fileId: String? = null): MinimaxFileRetrieveResponse? {
+        val query = buildQueryString(listOf(
+            QueryParameterSpec("file_id", fileId, "form", true, false, null)
+        ))
+        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.aiPath("/files/retrieve"), query))
+        return client.convertValue(raw, object : TypeReference<MinimaxFileRetrieveResponse>() {})
+    }
+
     /** Delete file */
     suspend fun delete(fileId: String): DeleteResult? {
         val raw = client.delete(ApiPaths.aiPath("/files/${serializePathParameter(fileId, PathParameterSpec("file_id", "simple", false))}"))

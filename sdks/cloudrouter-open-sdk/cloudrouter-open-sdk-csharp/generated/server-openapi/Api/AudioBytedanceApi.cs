@@ -18,7 +18,7 @@ namespace Sdkwork.CloudRouter.Open.Api
         /// <summary>
         /// ByteDance Seed TTS speech synthesis
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.BytedanceSpeechChunk?> CreateApiV3TtsUnidirectionalAsync(Sdkwork.CloudRouter.Open.Models.BytedanceSpeechRequest body, string xApiResourceId, string xApiRequestId)
+        public async Task<Sdkwork.CloudRouter.Open.Models.BytedanceSpeechChunk?> CreateUnidirectionalAsync(Sdkwork.CloudRouter.Open.Models.BytedanceSpeechRequest body, string xApiResourceId, string xApiRequestId)
         {
             var requestHeaders = BuildRequestHeaders(
                 new Dictionary<string, HeaderParameterSpec>
@@ -28,7 +28,7 @@ namespace Sdkwork.CloudRouter.Open.Api
                 },
                 new Dictionary<string, HeaderParameterSpec>()
             );
-            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.BytedanceSpeechChunk>("/bytedance/api/v3/tts/unidirectional", body, null, requestHeaders, "application/json");
+            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.BytedanceSpeechChunk>("/api/v3/tts/unidirectional", body, null, requestHeaders, "application/json");
         }
 
 

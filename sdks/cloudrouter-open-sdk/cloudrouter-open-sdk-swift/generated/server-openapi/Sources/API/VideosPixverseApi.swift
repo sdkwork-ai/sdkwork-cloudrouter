@@ -8,25 +8,25 @@ public class VideosPixverseApi {
     }
 
     /// PixVerse retrieve video generation
-    public func listOpenapiV2VideoResult(videoId: String, aiTraceId: String) async throws -> PixverseVideoGenerationTask? {
+    public func retrieveResult(videoId: String, aiTraceId: String) async throws -> PixverseVideoGenerationTask? {
         let requestHeaders = buildRequestHeaders(
             [
                 "Ai-trace-id": HeaderParameterSpec(value: aiTraceId, style: "simple", explode: false, contentType: nil),
             ],
             [:]
         )
-        return try await client.get("/pixverse/openapi/v2/video/result/\(serializePathParameter(videoId, PathParameterSpec(name: "video_id", style: "simple", explode: false)))", params: nil, headers: requestHeaders, responseType: PixverseVideoGenerationTask.self)
+        return try await client.get("/openapi/v2/video/result/\(serializePathParameter(videoId, PathParameterSpec(name: "video_id", style: "simple", explode: false)))", params: nil, headers: requestHeaders, responseType: PixverseVideoGenerationTask.self)
     }
 
     /// PixVerse text to video generation
-    public func createOpenapiV2VideoTextGenerate(body: PixverseVideoGenerationRequest, aiTraceId: String) async throws -> PixverseVideoGenerationResponse? {
+    public func createGenerate(body: PixverseVideoGenerationRequest, aiTraceId: String) async throws -> PixverseVideoGenerationResponse? {
         let requestHeaders = buildRequestHeaders(
             [
                 "Ai-trace-id": HeaderParameterSpec(value: aiTraceId, style: "simple", explode: false, contentType: nil),
             ],
             [:]
         )
-        return try await client.post("/pixverse/openapi/v2/video/text/generate", body: body, params: nil, headers: requestHeaders, contentType: "application/json", responseType: PixverseVideoGenerationResponse.self)
+        return try await client.post("/openapi/v2/video/text/generate", body: body, params: nil, headers: requestHeaders, contentType: "application/json", responseType: PixverseVideoGenerationResponse.self)
     }
 
     private struct PathParameterSpec {

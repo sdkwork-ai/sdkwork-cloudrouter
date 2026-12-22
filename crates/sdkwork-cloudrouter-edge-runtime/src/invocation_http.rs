@@ -2719,21 +2719,30 @@ mod official_contract_root_tests {
                 continue;
             };
             for method_name in ["get", "post", "put", "patch", "delete"] {
-                let Some(_operation) = item.get(method_name) else {
+                let Some(operation) = item.get(method_name) else {
                     continue;
                 };
                 let method = Method::from_bytes(method_name.to_ascii_uppercase().as_bytes())
                     .expect("valid HTTP method");
-                let legacy_path = concrete_path(path);
+                let namespace = operation
+                    .get("x-sdkwork-vendor-namespace")
+                    .and_then(Value::as_str)
+                    .or_else(|| item.get("x-sdkwork-vendor-namespace").and_then(Value::as_str));
+                let legacy_path = concrete_path(
+                    operation
+                        .get("x-sdkwork-legacy-contract-path")
+                        .and_then(Value::as_str)
+                        .unwrap_or(path),
+                );
                 let legacy_uri: Uri = legacy_path.parse().expect("valid legacy contract URI");
                 if let Err(error) = classify_request(&method, &legacy_uri, None) {
                     failures.push(format!(
-                        "legacy {method} {path} failed to classify: {}",
+                        "legacy {method} {legacy_path} failed to classify: {}",
                         error.message
                     ));
                 }
 
-                if is_root_path(path) {
+                let Some(namespace) = namespace else {
                     let uri: Uri = legacy_path.parse().expect("valid root URI");
                     if let Err(error) = classify_request(&method, &uri, None) {
                         failures.push(format!(
@@ -2743,20 +2752,13 @@ mod official_contract_root_tests {
                     }
                     checked += 1;
                     continue;
-                }
-
-                let segments: Vec<&str> = path
-                    .split('/')
-                    .filter(|segment| !segment.is_empty())
-                    .collect();
-                let Some(namespace) = segments.first().copied() else {
-                    continue;
                 };
-                let official_path = official_path_for_contract(path);
-                if official_path.is_empty() {
-                    continue;
-                }
-                let official_concrete = concrete_path(&official_path);
+                let official_path = operation
+                    .get("x-sdkwork-official-path")
+                    .or_else(|| operation.get("x-sdkwork-official-path-candidate"))
+                    .and_then(Value::as_str)
+                    .unwrap_or(path);
+                let official_concrete = concrete_path(official_path);
                 let canonical = canonical_official_open_api_path(&official_concrete)
                     .or_else(|| official_colliding_open_api_path(&official_concrete, &[namespace]));
                 // Anthropic's Files API shares `/v1/files` with OpenAI. The

@@ -340,6 +340,9 @@
           "Files/anthropic"
         ],
         "x-sdkwork-external-protocol-id": "anthropic-messages",
+        "x-sdkwork-official-path-candidate": "/v1/files",
+        "x-sdkwork-official-path-collision": true,
+        "x-sdkwork-vendor-namespace": "anthropic",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -654,6 +657,9 @@
           "Files/anthropic"
         ],
         "x-sdkwork-external-protocol-id": "anthropic-messages",
+        "x-sdkwork-official-path-candidate": "/v1/files",
+        "x-sdkwork-official-path-collision": true,
+        "x-sdkwork-vendor-namespace": "anthropic",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -968,6 +974,9 @@
           "Files/anthropic"
         ],
         "x-sdkwork-external-protocol-id": "anthropic-messages",
+        "x-sdkwork-official-path-candidate": "/v1/files/{file_id}",
+        "x-sdkwork-official-path-collision": true,
+        "x-sdkwork-vendor-namespace": "anthropic",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -1280,6 +1289,9 @@
           "Files/anthropic"
         ],
         "x-sdkwork-external-protocol-id": "anthropic-messages",
+        "x-sdkwork-official-path-candidate": "/v1/files/{file_id}",
+        "x-sdkwork-official-path-collision": true,
+        "x-sdkwork-vendor-namespace": "anthropic",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -1595,6 +1607,9 @@
           "Files/anthropic"
         ],
         "x-sdkwork-external-protocol-id": "anthropic-messages",
+        "x-sdkwork-official-path-candidate": "/v1/files/{file_id}/content",
+        "x-sdkwork-official-path-collision": true,
+        "x-sdkwork-vendor-namespace": "anthropic",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
@@ -1911,16 +1926,17 @@
           "Chat/anthropic"
         ],
         "x-sdkwork-external-protocol-id": "anthropic-messages",
+        "x-sdkwork-legacy-contract-path": "/anthropic/v1/messages",
+        "x-sdkwork-official-path": "/v1/messages",
+        "x-sdkwork-vendor-namespace": "anthropic",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/anthropic/v1/messages",
-        "x-sdkwork-official-path": "/v1/messages"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/v1/messages/batches": {
@@ -2245,16 +2261,17 @@
           "Batches/anthropic"
         ],
         "x-sdkwork-external-protocol-id": "anthropic-messages",
+        "x-sdkwork-legacy-contract-path": "/anthropic/v1/messages/batches",
+        "x-sdkwork-official-path": "/v1/messages/batches",
+        "x-sdkwork-vendor-namespace": "anthropic",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/anthropic/v1/messages/batches",
-        "x-sdkwork-official-path": "/v1/messages/batches"
+        "x-sdkwork-wire-protocol": "external"
       },
       "post": {
         "description": "Creates an Anthropic message batch using the configured Anthropic provider account.",
@@ -2559,16 +2576,17 @@
           "Batches/anthropic"
         ],
         "x-sdkwork-external-protocol-id": "anthropic-messages",
+        "x-sdkwork-legacy-contract-path": "/anthropic/v1/messages/batches",
+        "x-sdkwork-official-path": "/v1/messages/batches",
+        "x-sdkwork-vendor-namespace": "anthropic",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/anthropic/v1/messages/batches",
-        "x-sdkwork-official-path": "/v1/messages/batches"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/v1/messages/batches/{batch_id}": {
@@ -2873,16 +2891,17 @@
           "Batches/anthropic"
         ],
         "x-sdkwork-external-protocol-id": "anthropic-messages",
+        "x-sdkwork-legacy-contract-path": "/anthropic/v1/messages/batches/{batch_id}",
+        "x-sdkwork-official-path": "/v1/messages/batches/{batch_id}",
+        "x-sdkwork-vendor-namespace": "anthropic",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/anthropic/v1/messages/batches/{batch_id}",
-        "x-sdkwork-official-path": "/v1/messages/batches/{batch_id}"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/v1/messages/batches/{batch_id}/cancel": {
@@ -3187,16 +3206,17 @@
           "Batches/anthropic"
         ],
         "x-sdkwork-external-protocol-id": "anthropic-messages",
+        "x-sdkwork-legacy-contract-path": "/anthropic/v1/messages/batches/{batch_id}/cancel",
+        "x-sdkwork-official-path": "/v1/messages/batches/{batch_id}/cancel",
+        "x-sdkwork-vendor-namespace": "anthropic",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/anthropic/v1/messages/batches/{batch_id}/cancel",
-        "x-sdkwork-official-path": "/v1/messages/batches/{batch_id}/cancel"
+        "x-sdkwork-wire-protocol": "external"
       }
     },
     "/v1/messages/count_tokens": {
@@ -3503,16 +3523,17 @@
           "Chat/anthropic"
         ],
         "x-sdkwork-external-protocol-id": "anthropic-messages",
+        "x-sdkwork-legacy-contract-path": "/anthropic/v1/messages/count_tokens",
+        "x-sdkwork-official-path": "/v1/messages/count_tokens",
+        "x-sdkwork-vendor-namespace": "anthropic",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
         "x-sdkwork-request-context": "WebRequestContext",
-        "x-sdkwork-api-surface": "open-api",
+        "x-sdkwork-api-surface": "gateway-api",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
         "x-sdkwork-auth-mode": "api-key-or-dual-token",
         "x-sdkwork-required-surface": "organizationMember",
-        "x-sdkwork-wire-protocol": "external",
-        "x-sdkwork-legacy-contract-path": "/anthropic/v1/messages/count_tokens",
-        "x-sdkwork-official-path": "/v1/messages/count_tokens"
+        "x-sdkwork-wire-protocol": "external"
       }
     }
   },

@@ -1,8 +1,29 @@
 import { aiApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { DeleteResult, OpenAiFile, OpenAiFileList, OpenAiFileUploadRequest } from '../types';
+import type { DeleteResult, MinimaxFileRetrieveResponse, OpenAiFile, OpenAiFileList, OpenAiFileUploadRequest } from '../types';
 
+
+export interface FilesRetrieveListParams {
+  fileId?: string;
+}
+
+export class FilesRetrieveApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** MiniMax retrieve video file */
+  async list(params?: FilesRetrieveListParams, requestOptions?: ApiRequestOptions): Promise<MinimaxFileRetrieveResponse> {
+    const query = buildQueryString([
+      { name: 'file_id', value: params?.fileId, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<MinimaxFileRetrieveResponse>(appendQueryString(aiApiPath(`/files/retrieve`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  }
+}
 
 export interface FilesListParams {
   limit?: number;
@@ -13,9 +34,11 @@ export interface FilesListParams {
 
 export class FilesApi {
   private client: HttpClient;
+  public readonly retrieve: FilesRetrieveApi;
 
   constructor(client: HttpClient) {
     this.client = client;
+    this.retrieve = new FilesRetrieveApi(client);
   }
 
 

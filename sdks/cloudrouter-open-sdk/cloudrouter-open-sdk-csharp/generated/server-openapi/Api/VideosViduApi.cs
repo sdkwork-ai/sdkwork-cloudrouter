@@ -18,49 +18,49 @@ namespace Sdkwork.CloudRouter.Open.Api
         /// <summary>
         /// Vidu image to video
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.ViduVideoGenerationTask?> CreateEntV2Img2videoAsync(Sdkwork.CloudRouter.Open.Models.ViduImageToVideoRequest body)
+        public async Task<Sdkwork.CloudRouter.Open.Models.ViduVideoGenerationTask?> CreateImg2videoAsync(Sdkwork.CloudRouter.Open.Models.ViduImageToVideoRequest body)
         {
-            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.ViduVideoGenerationTask>("/vidu/ent/v2/img2video", body, null, null, "application/json");
+            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.ViduVideoGenerationTask>("/ent/v2/img2video", body, null, null, "application/json");
         }
 
         /// <summary>
         /// Vidu reference to video
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.ViduVideoGenerationTask?> CreateEntV2Reference2videoAsync(Sdkwork.CloudRouter.Open.Models.ViduReferenceToVideoRequest body)
+        public async Task<Sdkwork.CloudRouter.Open.Models.ViduVideoGenerationTask?> CreateReference2videoAsync(Sdkwork.CloudRouter.Open.Models.ViduReferenceToVideoRequest body)
         {
-            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.ViduVideoGenerationTask>("/vidu/ent/v2/reference2video", body, null, null, "application/json");
+            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.ViduVideoGenerationTask>("/ent/v2/reference2video", body, null, null, "application/json");
         }
 
         /// <summary>
         /// Vidu start-end to video
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.ViduVideoGenerationTask?> CreateEntV2StartEnd2videoAsync(Sdkwork.CloudRouter.Open.Models.ViduStartEndToVideoRequest body)
+        public async Task<Sdkwork.CloudRouter.Open.Models.ViduVideoGenerationTask?> CreateStartEnd2videoAsync(Sdkwork.CloudRouter.Open.Models.ViduStartEndToVideoRequest body)
         {
-            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.ViduVideoGenerationTask>("/vidu/ent/v2/start-end2video", body, null, null, "application/json");
+            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.ViduVideoGenerationTask>("/ent/v2/start-end2video", body, null, null, "application/json");
         }
 
         /// <summary>
         /// Vidu get task creations
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.ViduTaskCreationsResponse?> ListEntV2TasksCreationsAsync(string taskId)
+        public async Task<Sdkwork.CloudRouter.Open.Models.ViduTaskCreationsResponse?> RetrieveCreationAsync(string taskId)
         {
-            return await _client.GetAsync<Sdkwork.CloudRouter.Open.Models.ViduTaskCreationsResponse>($"/vidu/ent/v2/tasks/{SerializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false))}/creations");
+            return await _client.GetAsync<Sdkwork.CloudRouter.Open.Models.ViduTaskCreationsResponse>($"/ent/v2/tasks/{SerializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false))}/creations");
         }
 
         /// <summary>
         /// Vidu create template video
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.ViduTemplateTask?> CreateEntV2TemplateAsync(Sdkwork.CloudRouter.Open.Models.ViduTemplateRequest body)
+        public async Task<Sdkwork.CloudRouter.Open.Models.ViduTemplateTask?> CreateTemplateAsync(Sdkwork.CloudRouter.Open.Models.ViduTemplateRequest body)
         {
-            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.ViduTemplateTask>("/vidu/ent/v2/template", body, null, null, "application/json");
+            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.ViduTemplateTask>("/ent/v2/template", body, null, null, "application/json");
         }
 
         /// <summary>
         /// Vidu text to video
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.ViduVideoGenerationTask?> CreateEntV2Text2videoAsync(Sdkwork.CloudRouter.Open.Models.ViduTextToVideoRequest body)
+        public async Task<Sdkwork.CloudRouter.Open.Models.ViduVideoGenerationTask?> CreateText2videoAsync(Sdkwork.CloudRouter.Open.Models.ViduTextToVideoRequest body)
         {
-            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.ViduVideoGenerationTask>("/vidu/ent/v2/text2video", body, null, null, "application/json");
+            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.ViduVideoGenerationTask>("/ent/v2/text2video", body, null, null, "application/json");
         }
 
         private sealed record PathParameterSpec(string Name, string Style, bool Explode);

@@ -2,147 +2,147 @@
   "schemaVersion": "1.0.0",
   "generator": "tools.cloudrouter_official_vendor_openapi",
   "source": "apis/open-api/cloudrouter/cloudrouter-open-api.openapi.json",
-  "sourceSha256": "2deaa91bf49d7de2785852efb594f63179e98c60f379fba5ff360547152dc211",
+  "sourceSha256": "b4f795ceb374ee3b51e55f55326423279cbeb68a77089705e80ea14ec6d937df",
   "vendors": {
     "alibaba": {
       "file": "alibaba.openapi.json",
       "paths": 26,
-      "sha256": "0b79a614e2dc1dd82885293d214ca5cc3587f65a2f3278a0360c76d1cd1fb600"
+      "sha256": "750b79b7da5babd899a5bc8b6ce8cef7e46ee0302089b2d14391e655bea19e85"
     },
     "anthropic": {
       "file": "anthropic.openapi.json",
       "paths": 8,
-      "sha256": "e38d8f57e087654551d680f8bfcf8e71bbbd8fc46686d35557c78ba390c9f106"
+      "sha256": "9e8f2d5b34dd6c2da188d46fad514ac204a750a6ea23d6e2f10c15f63dec0ec7"
     },
     "baidu": {
       "file": "baidu.openapi.json",
       "paths": 9,
-      "sha256": "9c94bb874f6a51285996350ce8d003af808391927671691582781a66cbfe7ad9"
+      "sha256": "d83be1e41c8543539a39ca1b52de7e2a326531d5ed39882c929a965e3eb97b97"
     },
     "black_forest_labs": {
       "file": "black_forest_labs.openapi.json",
       "paths": 3,
-      "sha256": "a7b625f09f04da1ea76e54df3e6046230ec0dcbc34ad2b0c491215e7c37ef71b"
+      "sha256": "e0be7a779caedf79fbf7b70a369c0241c077a73372b18dc7d3964c9838bc3359"
     },
     "bytedance": {
       "file": "bytedance.openapi.json",
       "paths": 24,
-      "sha256": "aebbba8c40754f57f03499000d0a7a7613fa788d44b7db3070a4fa7c4c74e739"
+      "sha256": "9fd576b7395d3856aa0434e4b35fb72ea6cf153781a916c14113440e1c0aa7ea"
     },
     "deepseek": {
       "file": "deepseek.openapi.json",
       "paths": 18,
-      "sha256": "b07cd390e360866974a55950d76d8789d4b5c91709d3a0fb694192cd84cb7bc6"
+      "sha256": "c00a16d12dd80dad042599c1057105641a1b7c877fbee55fafec8076f723c377"
     },
     "elevenlabs": {
       "file": "elevenlabs.openapi.json",
       "paths": 4,
-      "sha256": "0d6f6c1eda4b40a55ee69f327868bf3671c0087841a2705a684f63489181a7c0"
+      "sha256": "98579ac0f9d5615e20013625a538284b4660583d35a89750e7e03c223312ce19"
     },
     "google": {
       "file": "google.openapi.json",
       "paths": 23,
-      "sha256": "de3c61dc8f5b5c20f7038c0e747fa095a536c32944dea7b9af2a09b4bfe38a20"
+      "sha256": "a8914d111ec5e74293c1d0086495f46ae60ffc4f45663a69e6d463f7c0ce6989"
     },
     "jimeng": {
       "file": "jimeng.openapi.json",
       "paths": 2,
-      "sha256": "c6b41609566f058c53a396af3d68ba196dd81b0f33e2c4585283704f6cb34864"
+      "sha256": "7bef215a9eadcc25dfabfd2355db6069462c14a991d2cb79c9b04d2cd8a97238"
     },
     "kling": {
       "file": "kling.openapi.json",
       "paths": 11,
-      "sha256": "6e281c739d4ce6c34c70477c8809adb58a76548c1661479a955574c6d9475db2"
+      "sha256": "ef66f59dd901bf56bb7198861a1c6f185ae8cd7e31f811247ad711570591d9eb"
     },
     "luma_ai": {
       "file": "luma_ai.openapi.json",
       "paths": 2,
-      "sha256": "fa12e7317b046b28ea9cec1779146e1c6323f86127fb27afd07a5c19fb93e3b4"
+      "sha256": "56805ecaa1a7bee7c89645709cd0b333c35848421521eed437f0d3a7477e9fe6"
     },
     "meituan": {
       "file": "meituan.openapi.json",
       "paths": 9,
-      "sha256": "4752d77934e571159c657a523b21772d3f4bc217243a5c3f784f9f0bd000c35c"
+      "sha256": "72a2b345807cdb9e5982fae81b04646a80e7b33d56276cf507fd335500b9e4cf"
     },
     "minimax": {
       "file": "minimax.openapi.json",
       "paths": 20,
-      "sha256": "911a8e8b89c049a61678c700b37a6cebb2130461391ea8c78bf2d87df113c45b"
+      "sha256": "b1845222fb8310f6959294a6101856e6387c0a7826e98dcf8e313df5382abab9"
     },
     "moonshot": {
       "file": "moonshot.openapi.json",
       "paths": 9,
-      "sha256": "782844125a8a7c801579bf73412c03ab42b1757a1212abf3617d5d74031d4443"
+      "sha256": "0255fd040d2942d971e1bc37a1c05b5d89b32480f6e0627dff42283ba72c9a56"
     },
     "mureka": {
       "file": "mureka.openapi.json",
       "paths": 2,
-      "sha256": "8ac116eed0fdcfb02e2f3880428e3013e7fd2c5b48a39449630964a03febf305"
+      "sha256": "57f371daba94bdb066d570caa634d65f2071be3a3dfc28ff4104168dbee676af"
     },
     "openai": {
       "file": "openai.openapi.json",
-      "paths": 89,
-      "sha256": "a0830a17b270457e365afc9b58990656dcd4756f684c489976324dc2f4139cc9"
+      "paths": 124,
+      "sha256": "efd8774f7b2fae5ce672b685d95bda0eecaf9b60a450c593662793f0a1dacbf6"
     },
     "pixverse": {
       "file": "pixverse.openapi.json",
       "paths": 2,
-      "sha256": "3dd4fb21d415118d63f060b4b8224b0ed2e9f857445e68f717f3fd73aeb8102d"
+      "sha256": "889b045fe8dede83a262ff1b7d726a6b57e2abb0543a79f6d72f09ed01353c31"
     },
     "runway": {
       "file": "runway.openapi.json",
       "paths": 4,
-      "sha256": "84f6441b53e044591b205b9b05b3c253648094ff995e56016de877f2460391a8"
+      "sha256": "64ac304de85670b7a70e92b2f463816035b419b7d971af349356fd2a50fe0f0f"
     },
     "stability_ai": {
       "file": "stability_ai.openapi.json",
       "paths": 2,
-      "sha256": "b44f98bd0d6bd55f49c93947397ac943b97cfc2e60fb04cf83428f13caad6684"
+      "sha256": "212a0df0ea03b0e66bbbfbc5fa9ae3e34eefb34e4c55712e270739b7c5d3e647"
     },
     "stepfun": {
       "file": "stepfun.openapi.json",
       "paths": 18,
-      "sha256": "a25da9a23b0fea96f52185b265673f7a535747b1bd8b8fbf52f9ef5cae51543d"
+      "sha256": "cd705b3c76df5bd3f95eb016900a27860192dca36acaec0ff4978e5f36531a04"
     },
     "suno": {
       "file": "suno.openapi.json",
       "paths": 2,
-      "sha256": "d34dd19d6186c9e502a02382a5f4fe787bc93a758d1d64eed33a2728fc15b329"
+      "sha256": "a405396564dbca1b166542ca03dc73364fa23d2e315da8174fa0b70890d58862"
     },
     "tencent": {
       "file": "tencent.openapi.json",
       "paths": 12,
-      "sha256": "36f1d4f8d2fda0e5142dfda5746084bb6e12e3d0eeb4c84cdd496a0e0d1962b5"
+      "sha256": "3cd60c412b979e64ac562f876ba4904255db1cae2323b827ea1b67bbfdd9ce45"
     },
     "typesafe": {
       "file": "typesafe.openapi.json",
       "paths": 1,
-      "sha256": "6a07db4d47e5492be083aa9407259d4c319c5d8a6d6b1a4094e773900a1364ce"
+      "sha256": "f9b5be29514831ebf4178a11048e313c0ad6bd22735cf4806173063cf0c086ae"
     },
     "vidu": {
       "file": "vidu.openapi.json",
       "paths": 9,
-      "sha256": "5a7d63f20037b9eefc33a6dcc8ddc083728bf3ab2e918d5c55ae5dbb856da3ba"
+      "sha256": "6241375aefefbe80b457fee2cdcc9f964bbffc967270be292b97ce5ffbcce086"
     },
     "volcengine": {
       "file": "volcengine.openapi.json",
       "paths": 4,
-      "sha256": "90e39558568ba1eb07f55b0003c6bb7b69aaa04d73ca7b98ba6d970026d9a816"
+      "sha256": "d56d913bb2a7c3154eb07499a6562865487a566e56b61375f321ba7af18ad60d"
     },
     "xai": {
       "file": "xai.openapi.json",
       "paths": 18,
-      "sha256": "c9cd38e1621bc4378b5c2bc759834478dc769987617c82f43e4d6510d21c6c2d"
+      "sha256": "931625c1c8b99de690cd6154b9478103fd99993b5bd2070931e112fcc558fc33"
     },
     "xiaomi": {
       "file": "xiaomi.openapi.json",
       "paths": 15,
-      "sha256": "b421806a0ca3fb4e46b99fe0aba676d5a59ca35d29109b11f70d0483f83624f0"
+      "sha256": "832c165e782e25f9b4b5e9cdb930240492a87f2ac2861822877e1cb98cbdad74"
     },
     "zhipu": {
       "file": "zhipu.openapi.json",
       "paths": 18,
-      "sha256": "cdedbb6a70123eb43d29800fdb2f9790dea99c32f4b1263764ffb8b46c01f95f"
+      "sha256": "ede6b98a58404f8a49ec80c04044c567f52c07d1645aa3a52e3e9ad158aca333"
     }
   }
 }

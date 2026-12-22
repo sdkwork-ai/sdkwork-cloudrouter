@@ -1,7 +1,7 @@
 import { aiApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { DeleteResult, OpenAiVideo, OpenAiVideoCharacter, OpenAiVideoCharacterCreateRequest, OpenAiVideoCreateRequest, OpenAiVideoEditRequest, OpenAiVideoExtendRequest, OpenAiVideoList, OpenAiVideoRemixRequest } from '../types';
+import type { DeleteResult, KlingAvatarCreateRequest, KlingImageToVideoRequest, KlingVideoGenerationRequest, KlingVideoGenerationTask, OpenAiVideo, OpenAiVideoCharacter, OpenAiVideoCharacterCreateRequest, OpenAiVideoCreateRequest, OpenAiVideoEditRequest, OpenAiVideoExtendRequest, OpenAiVideoList, OpenAiVideoRemixRequest } from '../types';
 
 
 export class VideoRemixApi {
@@ -15,6 +15,44 @@ export class VideoRemixApi {
 /** Remix video */
   async create(videoId: string, body: OpenAiVideoRemixRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiVideo> {
     return this.client.request<OpenAiVideo>(aiApiPath(`/videos/${serializePathParameter(videoId, { name: 'video_id', style: 'simple', explode: false })}/remix`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  }
+}
+
+export class VideoText2videoApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** Kling video generation */
+  async create(body: KlingVideoGenerationRequest, requestOptions?: ApiRequestOptions): Promise<KlingVideoGenerationTask> {
+    return this.client.request<KlingVideoGenerationTask>(aiApiPath(`/videos/text2video`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  }
+
+/** Kling retrieve video generation */
+  async retrieve(taskId: string, requestOptions?: ApiRequestOptions): Promise<KlingVideoGenerationTask> {
+    return this.client.request<KlingVideoGenerationTask>(aiApiPath(`/videos/text2video/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  }
+}
+
+export class VideoImage2videoApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** Kling image to video */
+  async create(body: KlingImageToVideoRequest, requestOptions?: ApiRequestOptions): Promise<KlingVideoGenerationTask> {
+    return this.client.request<KlingVideoGenerationTask>(aiApiPath(`/videos/image2video`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  }
+
+/** Kling retrieve image-to-video generation */
+  async retrieve(taskId: string, requestOptions?: ApiRequestOptions): Promise<KlingVideoGenerationTask> {
+    return this.client.request<KlingVideoGenerationTask>(aiApiPath(`/videos/image2video/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
   }
 }
 
@@ -65,6 +103,29 @@ export class VideoCharactersApi {
   }
 }
 
+export class VideoAvatarImage2videoApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** Kling create avatar video */
+  async create(body: KlingAvatarCreateRequest, requestOptions?: ApiRequestOptions): Promise<KlingVideoGenerationTask> {
+    return this.client.request<KlingVideoGenerationTask>(aiApiPath(`/videos/avatar/image2video`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  }
+}
+
+export class VideoAvatarApi {
+  public readonly image2video: VideoAvatarImage2videoApi;
+
+  constructor(client: HttpClient) {
+    this.image2video = new VideoAvatarImage2videoApi(client);
+  }
+
+}
+
 export interface VideoListParams {
   limit?: number;
   order?: 'asc' | 'desc';
@@ -74,16 +135,22 @@ export interface VideoListParams {
 
 export class VideoApi {
   private client: HttpClient;
+  public readonly avatar: VideoAvatarApi;
   public readonly characters: VideoCharactersApi;
   public readonly edits: VideoEditsApi;
   public readonly extensions: VideoExtensionsApi;
+  public readonly image2video: VideoImage2videoApi;
+  public readonly text2video: VideoText2videoApi;
   public readonly remix: VideoRemixApi;
 
   constructor(client: HttpClient) {
     this.client = client;
+    this.avatar = new VideoAvatarApi(client);
     this.characters = new VideoCharactersApi(client);
     this.edits = new VideoEditsApi(client);
     this.extensions = new VideoExtensionsApi(client);
+    this.image2video = new VideoImage2videoApi(client);
+    this.text2video = new VideoText2videoApi(client);
     this.remix = new VideoRemixApi(client);
   }
 

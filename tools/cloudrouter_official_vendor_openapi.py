@@ -192,14 +192,22 @@ def protocol_contract_paths(
             return []
         return sorted(path for path in contract_paths if path.startswith("/v1/responses"))
     if protocol == "anthropic_messages":
-        selected = [
-            path
-            for path in contract_paths
-            if path.startswith("/anthropic/v1/messages")
-        ]
         if vendor == "anthropic":
             selected = [
-                path for path in contract_paths if path.startswith("/anthropic/")
+                path
+                for path in contract_paths
+                if path.startswith("/anthropic/")
+                or contract_legacy_path(path, contract_paths[path]).startswith(
+                    "/anthropic/"
+                )
+            ]
+        else:
+            selected = [
+                path
+                for path in contract_paths
+                if contract_legacy_path(path, contract_paths[path]).startswith(
+                    "/anthropic/v1/messages"
+                )
             ]
         return sorted(selected)
     return []
@@ -215,17 +223,31 @@ def append_protocol_official_path(prefix: str, suffix: str) -> str:
 
 
 def protocol_official_path(
-    contract_path: str, protocol: str, prefix: str
+    contract_path: str,
+    protocol: str,
+    prefix: str,
+    legacy_path: str | None = None,
 ) -> str | None:
     if protocol == "anthropic_messages":
-        if contract_path == "/anthropic" or contract_path.startswith("/anthropic/"):
+        base_path = legacy_path or contract_path
+        if base_path == "/anthropic" or base_path.startswith("/anthropic/"):
             return append_protocol_official_path(
-                prefix, contract_path[len("/anthropic") :]
+                prefix, base_path[len("/anthropic") :]
             )
         return None
     if contract_path == "/v1" or contract_path.startswith("/v1/"):
         return append_protocol_official_path(prefix, contract_path[len("/v1") :])
     return None
+
+
+def contract_legacy_path(contract_path: str, item: dict[str, Any]) -> str:
+    for method in METHODS:
+        operation = item.get(method)
+        if isinstance(operation, dict) and isinstance(
+            operation.get("x-sdkwork-legacy-contract-path"), str
+        ):
+            return operation["x-sdkwork-legacy-contract-path"]
+    return contract_path
 
 
 def collect_refs(node: Any, found: set[tuple[str, str]]) -> None:
@@ -273,12 +295,38 @@ def generate_documents(root: Path) -> dict[str, dict[str, Any]]:
     for contract_path, item in paths.items():
         if not isinstance(item, dict):
             continue
-        namespace = namespace_of(contract_path)
+        namespace = item.get("x-sdkwork-vendor-namespace")
+        if namespace is None:
+            for method in METHODS:
+                operation = item.get(method)
+                if isinstance(operation, dict):
+                    namespace = operation.get("x-sdkwork-vendor-namespace")
+                    if namespace:
+                        break
+        if namespace is None:
+            namespace = namespace_of(contract_path)
         if namespace is None:
             continue
         official_path = official_contract_path(contract_path)
+        for method in METHODS:
+            operation = item.get(method)
+            if not isinstance(operation, dict):
+                continue
+            projected_path = operation.get("x-sdkwork-official-path")
+            if isinstance(projected_path, str):
+                official_path = projected_path
+                break
+        legacy_path = contract_path
+        for method in METHODS:
+            operation = item.get(method)
+            if not isinstance(operation, dict):
+                continue
+            legacy_value = operation.get("x-sdkwork-legacy-contract-path")
+            if isinstance(legacy_value, str):
+                legacy_path = legacy_value
+                break
         vendor_paths = by_vendor.setdefault(namespace, {})
-        legacy_paths.setdefault(namespace, {})[f"{official_path}"] = contract_path
+        legacy_paths.setdefault(namespace, {})[f"{official_path}"] = legacy_path
         target_item = vendor_paths.setdefault(official_path, {})
         for method in METHODS:
             if method not in item:
@@ -288,7 +336,7 @@ def generate_documents(root: Path) -> dict[str, dict[str, Any]]:
                     f"duplicate official path {official_path} {method} in {namespace}"
                 )
             target_item[method] = copy.deepcopy(item[method])
-            target_item[method]["x-sdkwork-legacy-contract-path"] = contract_path
+            target_item[method]["x-sdkwork-legacy-contract-path"] = legacy_path
             target_item[method]["x-sdkwork-official-path"] = official_path
         if "parameters" in item:
             target_item["parameters"] = copy.deepcopy(item["parameters"])
@@ -305,8 +353,14 @@ def generate_documents(root: Path) -> dict[str, dict[str, Any]]:
             )
             for prefix in sorted(prefixes):
                 for contract_path in candidates:
+                    source_legacy_path = contract_legacy_path(
+                        contract_path, paths[contract_path]
+                    )
                     official_path = protocol_official_path(
-                        contract_path, protocol, prefix
+                        contract_path,
+                        protocol,
+                        prefix,
+                        source_legacy_path,
                     )
                     if official_path is None:
                         continue

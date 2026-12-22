@@ -14,14 +14,14 @@ impl VideosZhipuApi {
     }
 
     /// Zhipu retrieve video generation task
-    pub async fn list_api_paas_v4_async_result(&self, task_id: &str) -> Result<ZhipuVideoGenerationTask, SdkworkError> {
-        let path = format!("/zhipu/api/paas/v4/async-result/{}", serialize_path_parameter(task_id, PathParameterSpec::new("task_id", "simple", false)));
+    pub async fn retrieve_async_result(&self, task_id: &str) -> Result<ZhipuVideoGenerationTask, SdkworkError> {
+        let path = format!("/api/paas/v4/async-result/{}", serialize_path_parameter(task_id, PathParameterSpec::new("task_id", "simple", false)));
         self.client.get(&path, None, None).await
     }
 
     /// Zhipu CogVideoX video generation
-    pub async fn create_api_paas_v4_videos_generation(&self, body: &ZhipuVideoGenerationRequest) -> Result<ZhipuVideoGenerationTask, SdkworkError> {
-        let path = "/zhipu/api/paas/v4/videos/generations".to_string();
+    pub async fn create_generations(&self, body: &ZhipuVideoGenerationRequest) -> Result<ZhipuVideoGenerationTask, SdkworkError> {
+        let path = "/api/paas/v4/videos/generations".to_string();
         self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 

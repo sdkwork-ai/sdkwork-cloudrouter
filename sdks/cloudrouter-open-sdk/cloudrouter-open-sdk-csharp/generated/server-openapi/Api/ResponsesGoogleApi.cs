@@ -18,30 +18,38 @@ namespace Sdkwork.CloudRouter.Open.Api
         /// <summary>
         /// Google Gemini list cached contents
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.GoogleCachedContentListResponse?> ListV1betaCachedContentsAsync(int? pageSize = null, string? pageToken = null)
+        public async Task<Sdkwork.CloudRouter.Open.Models.GoogleCachedContentListResponse?> ListCachedContentAsync(int? pageSize = null, string? pageToken = null)
         {
             var queryString = BuildQueryString(new[]
             {
                 new QueryParameterSpec("pageSize", pageSize, "form", true, false, null),
                 new QueryParameterSpec("pageToken", pageToken, "form", true, false, null),
             });
-            return await _client.GetAsync<Sdkwork.CloudRouter.Open.Models.GoogleCachedContentListResponse>(ApiPaths.AppendQueryString("/google/v1beta/cachedContents", queryString));
+            return await _client.GetAsync<Sdkwork.CloudRouter.Open.Models.GoogleCachedContentListResponse>(ApiPaths.AppendQueryString("/v1beta/cachedContents", queryString));
         }
 
         /// <summary>
         /// Google Gemini create cached content
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.GoogleCachedContent?> CreateV1betaCachedContentAsync(Sdkwork.CloudRouter.Open.Models.GoogleCachedContentCreateRequest body)
+        public async Task<Sdkwork.CloudRouter.Open.Models.GoogleCachedContent?> CreateCachedContentAsync(Sdkwork.CloudRouter.Open.Models.GoogleCachedContentCreateRequest body)
         {
-            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.GoogleCachedContent>("/google/v1beta/cachedContents", body, null, null, "application/json");
+            return await _client.PostAsync<Sdkwork.CloudRouter.Open.Models.GoogleCachedContent>("/v1beta/cachedContents", body, null, null, "application/json");
         }
 
         /// <summary>
         /// Google Gemini cached content
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Open.Models.GoogleEmptyResponse?> DeleteV1betaCachedContentsAsync(string cachedContentId)
+        public async Task<Sdkwork.CloudRouter.Open.Models.GoogleEmptyResponse?> DeleteCachedContentAsync(string cachedContentId)
         {
-            return await _client.DeleteAsync<Sdkwork.CloudRouter.Open.Models.GoogleEmptyResponse>($"/google/v1beta/cachedContents/{SerializePathParameter(cachedContentId, new PathParameterSpec("cached_content_id", "simple", false))}");
+            return await _client.DeleteAsync<Sdkwork.CloudRouter.Open.Models.GoogleEmptyResponse>($"/v1beta/cachedContents/{SerializePathParameter(cachedContentId, new PathParameterSpec("cached_content_id", "simple", false))}");
+        }
+
+        /// <summary>
+        /// Google Gemini retrieve cached content
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Open.Models.GoogleCachedContent?> RetrieveCachedContentAsync(string cachedContentId)
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Open.Models.GoogleCachedContent>($"/v1beta/cachedContents/{SerializePathParameter(cachedContentId, new PathParameterSpec("cached_content_id", "simple", false))}");
         }
 
         private sealed record PathParameterSpec(string Name, string Style, bool Explode);

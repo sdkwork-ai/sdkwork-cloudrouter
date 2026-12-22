@@ -18,6 +18,18 @@ public class AudioApi {
         return client.requestBytes("POST", ApiPaths.aiPath("/audio/speech"), body, null, null, "application/json", false, false);
     }
 
+    /** Kling text to audio */
+    public KlingAudioTask createTextToAudio(KlingSoundGenerationRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/audio/text-to-audio"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<KlingAudioTask>() {});
+    }
+
+    /** Kling retrieve text to audio task */
+    public KlingAudioTask listTextToAudio(String taskId) throws Exception {
+        Object raw = client.get(ApiPaths.aiPath("/audio/text-to-audio/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + ""));
+        return client.convertValue(raw, new TypeReference<KlingAudioTask>() {});
+    }
+
     /** Create transcription */
     public OpenAiAudioTranscription createTranscription(OpenAiAudioTranscriptionRequest body) throws Exception {
         Object raw = client.post(ApiPaths.aiPath("/audio/transcriptions"), body, null, null, "application/json");
@@ -28,6 +40,12 @@ public class AudioApi {
     public OpenAiAudioTranslation createTranslation(OpenAiAudioTranslationRequest body) throws Exception {
         Object raw = client.post(ApiPaths.aiPath("/audio/translations"), body, null, null, "application/json");
         return client.convertValue(raw, new TypeReference<OpenAiAudioTranslation>() {});
+    }
+
+    /** Kling video to audio */
+    public KlingAudioTask createVideoToAudio(KlingVideoToAudioRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/audio/video-to-audio"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<KlingAudioTask>() {});
     }
 
     /** List voice consents */

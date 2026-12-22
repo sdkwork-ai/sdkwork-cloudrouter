@@ -15,5 +15,5 @@ func NewAudioStabilityAiApi(client *sdkhttp.Client) *AudioStabilityAiApi {
 
 // Stability AI text-to-audio (music and sound effects)
 func (a *AudioStabilityAiApi) CreateTextToAudio(body sdktypes.StabilityAudioRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", "/stability_ai/v2beta/audio/stable-audio-2/text-to-audio", body, nil, nil, "multipart/form-data", false, false)
+    return a.client.RequestBytes("POST", "/v2beta/audio/stable-audio-2/text-to-audio", body, nil, nil, "multipart/form-data", false, false)
 }

@@ -23,6 +23,11 @@ public class VideoApi {
         return try await client.post(ApiPaths.aiPath("/videos"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: OpenAiVideo.self)
     }
 
+    /// Kling create avatar video
+    public func createAvatarImage2video(body: KlingAvatarCreateRequest) async throws -> KlingVideoGenerationTask? {
+        return try await client.post(ApiPaths.aiPath("/videos/avatar/image2video"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: KlingVideoGenerationTask.self)
+    }
+
     /// Create video character
     public func createCharacter(body: OpenAiVideoCharacterCreateRequest) async throws -> OpenAiVideoCharacter? {
         return try await client.post(ApiPaths.aiPath("/videos/characters"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: OpenAiVideoCharacter.self)
@@ -41,6 +46,26 @@ public class VideoApi {
     /// Extend video
     public func createExtension(body: OpenAiVideoExtendRequest) async throws -> OpenAiVideo? {
         return try await client.post(ApiPaths.aiPath("/videos/extensions"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: OpenAiVideo.self)
+    }
+
+    /// Kling image to video
+    public func createImage2video(body: KlingImageToVideoRequest) async throws -> KlingVideoGenerationTask? {
+        return try await client.post(ApiPaths.aiPath("/videos/image2video"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: KlingVideoGenerationTask.self)
+    }
+
+    /// Kling retrieve image-to-video generation
+    public func listImage2video(taskId: String) async throws -> KlingVideoGenerationTask? {
+        return try await client.get(ApiPaths.aiPath("/videos/image2video/\(serializePathParameter(taskId, PathParameterSpec(name: "task_id", style: "simple", explode: false)))"), responseType: KlingVideoGenerationTask.self)
+    }
+
+    /// Kling video generation
+    public func createText2video(body: KlingVideoGenerationRequest) async throws -> KlingVideoGenerationTask? {
+        return try await client.post(ApiPaths.aiPath("/videos/text2video"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: KlingVideoGenerationTask.self)
+    }
+
+    /// Kling retrieve video generation
+    public func listText2video(taskId: String) async throws -> KlingVideoGenerationTask? {
+        return try await client.get(ApiPaths.aiPath("/videos/text2video/\(serializePathParameter(taskId, PathParameterSpec(name: "task_id", style: "simple", explode: false)))"), responseType: KlingVideoGenerationTask.self)
     }
 
     /// Delete video

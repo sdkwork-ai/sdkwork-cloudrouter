@@ -10,8 +10,8 @@ class VideosZhipuApi {
   VideosZhipuApi(this._client);
 
   /// Zhipu retrieve video generation task
-  Future<ZhipuVideoGenerationTask?> listApiPaasV4AsyncResult(String taskId) async {
-    final response = await _client.get('/zhipu/api/paas/v4/async-result/${serializePathParameter(taskId, const PathParameterSpec('task_id', 'simple', false))}');
+  Future<ZhipuVideoGenerationTask?> retrieveAsyncResult(String taskId) async {
+    final response = await _client.get('/api/paas/v4/async-result/${serializePathParameter(taskId, const PathParameterSpec('task_id', 'simple', false))}');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : ZhipuVideoGenerationTask.fromJson(map);
@@ -19,9 +19,9 @@ class VideosZhipuApi {
   }
 
   /// Zhipu CogVideoX video generation
-  Future<ZhipuVideoGenerationTask?> createApiPaasV4VideosGeneration(ZhipuVideoGenerationRequest body) async {
+  Future<ZhipuVideoGenerationTask?> createGeneration(ZhipuVideoGenerationRequest body) async {
     final payload = body.toJson();
-    final response = await _client.post('/zhipu/api/paas/v4/videos/generations', body: payload, contentType: 'application/json');
+    final response = await _client.post('/api/paas/v4/videos/generations', body: payload, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : ZhipuVideoGenerationTask.fromJson(map);

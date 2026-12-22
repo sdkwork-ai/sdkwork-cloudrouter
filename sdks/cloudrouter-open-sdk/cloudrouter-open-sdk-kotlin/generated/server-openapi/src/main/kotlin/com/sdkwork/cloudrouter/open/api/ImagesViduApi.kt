@@ -9,8 +9,8 @@ import com.sdkwork.cloudrouter.open.http.HttpClient
 class ImagesViduApi(private val client: HttpClient) {
 
     /** Vidu reference to image */
-    suspend fun createEntV2Reference2image(body: ViduReferenceToImageRequest): ViduImageGenerationTask? {
-        val raw = client.post("/vidu/ent/v2/reference2image", body, null, null, "application/json")
+    suspend fun createReference2image(body: ViduReferenceToImageRequest): ViduImageGenerationTask? {
+        val raw = client.post("/ent/v2/reference2image", body, null, null, "application/json")
         return client.convertValue(raw, object : TypeReference<ViduImageGenerationTask>() {})
     }
 

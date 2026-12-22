@@ -3,11 +3,11 @@ import type { ApiRequestOptions, HttpClient } from '../http/client';
 import type { AlibabaImageGenerationRequest, AlibabaImageGenerationResponse } from '../types';
 
 
-export interface ImagesAlibabaApiV1ServicesAigcText2imageImageSynthesisCreateParams {
+export interface ImagesAlibabaV1ServicesAigcText2imageImageSynthesisCreateParams {
   xDashScopeAsync: 'enable';
 }
 
-export class ImagesAlibabaApiV1ServicesAigcText2imageImageSynthesisApi {
+export class ImagesAlibabaV1ServicesAigcText2imageImageSynthesisApi {
   private client: HttpClient;
 
   constructor(client: HttpClient) {
@@ -16,67 +16,58 @@ export class ImagesAlibabaApiV1ServicesAigcText2imageImageSynthesisApi {
 
 
 /** Alibaba Wanx image generation */
-  async create(body: AlibabaImageGenerationRequest, params: ImagesAlibabaApiV1ServicesAigcText2imageImageSynthesisCreateParams, requestOptions?: ApiRequestOptions): Promise<AlibabaImageGenerationResponse> {
+  async create(body: AlibabaImageGenerationRequest, params: ImagesAlibabaV1ServicesAigcText2imageImageSynthesisCreateParams, requestOptions?: ApiRequestOptions): Promise<AlibabaImageGenerationResponse> {
     const requestHeaders = buildRequestHeaders(
       {
         'X-DashScope-Async': { value: params.xDashScopeAsync, style: 'simple', explode: false },
       },
       {}
     );
-    return this.client.request<AlibabaImageGenerationResponse>(`/alibaba/api/v1/services/aigc/text2image/image-synthesis`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
+    return this.client.request<AlibabaImageGenerationResponse>(`/api/v1/services/aigc/text2image/image-synthesis`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
   }
 }
 
-export class ImagesAlibabaApiV1ServicesAigcText2imageApi {
-  public readonly imageSynthesis: ImagesAlibabaApiV1ServicesAigcText2imageImageSynthesisApi;
+export class ImagesAlibabaV1ServicesAigcText2imageApi {
+  public readonly imageSynthesis: ImagesAlibabaV1ServicesAigcText2imageImageSynthesisApi;
 
   constructor(client: HttpClient) {
-    this.imageSynthesis = new ImagesAlibabaApiV1ServicesAigcText2imageImageSynthesisApi(client);
-  }
-
-}
-
-export class ImagesAlibabaApiV1ServicesAigcApi {
-  public readonly text2image: ImagesAlibabaApiV1ServicesAigcText2imageApi;
-
-  constructor(client: HttpClient) {
-    this.text2image = new ImagesAlibabaApiV1ServicesAigcText2imageApi(client);
+    this.imageSynthesis = new ImagesAlibabaV1ServicesAigcText2imageImageSynthesisApi(client);
   }
 
 }
 
-export class ImagesAlibabaApiV1ServicesApi {
-  public readonly aigc: ImagesAlibabaApiV1ServicesAigcApi;
+export class ImagesAlibabaV1ServicesAigcApi {
+  public readonly text2image: ImagesAlibabaV1ServicesAigcText2imageApi;
 
   constructor(client: HttpClient) {
-    this.aigc = new ImagesAlibabaApiV1ServicesAigcApi(client);
+    this.text2image = new ImagesAlibabaV1ServicesAigcText2imageApi(client);
   }
 
 }
 
-export class ImagesAlibabaApiV1Api {
-  public readonly services: ImagesAlibabaApiV1ServicesApi;
+export class ImagesAlibabaV1ServicesApi {
+  public readonly aigc: ImagesAlibabaV1ServicesAigcApi;
 
   constructor(client: HttpClient) {
-    this.services = new ImagesAlibabaApiV1ServicesApi(client);
+    this.aigc = new ImagesAlibabaV1ServicesAigcApi(client);
   }
 
 }
 
-export class ImagesAlibabaApiApi {
-  public readonly v1: ImagesAlibabaApiV1Api;
+export class ImagesAlibabaV1Api {
+  public readonly services: ImagesAlibabaV1ServicesApi;
 
   constructor(client: HttpClient) {
-    this.v1 = new ImagesAlibabaApiV1Api(client);
+    this.services = new ImagesAlibabaV1ServicesApi(client);
   }
 
 }
 
 export class ImagesAlibabaApi {
-  public readonly api: ImagesAlibabaApiApi;
+  public readonly v1: ImagesAlibabaV1Api;
 
   constructor(client: HttpClient) {
-    this.api = new ImagesAlibabaApiApi(client);
+    this.v1 = new ImagesAlibabaV1Api(client);
   }
 
 }

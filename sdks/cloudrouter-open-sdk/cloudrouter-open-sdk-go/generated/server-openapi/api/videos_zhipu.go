@@ -17,8 +17,8 @@ func NewVideosZhipuApi(client *sdkhttp.Client) *VideosZhipuApi {
 }
 
 // Zhipu retrieve video generation task
-func (a *VideosZhipuApi) ListApiPaasV4AsyncResult(taskId string) (sdktypes.ZhipuVideoGenerationTask, error) {
-    raw, err := a.client.Get(fmt.Sprintf("/zhipu/api/paas/v4/async-result/%s", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false})), nil, nil)
+func (a *VideosZhipuApi) RetrieveAsyncResult(taskId string) (sdktypes.ZhipuVideoGenerationTask, error) {
+    raw, err := a.client.Get(fmt.Sprintf("/api/paas/v4/async-result/%s", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false})), nil, nil)
     if err != nil {
         var zero sdktypes.ZhipuVideoGenerationTask
         return zero, err
@@ -27,8 +27,8 @@ func (a *VideosZhipuApi) ListApiPaasV4AsyncResult(taskId string) (sdktypes.Zhipu
 }
 
 // Zhipu CogVideoX video generation
-func (a *VideosZhipuApi) CreateApiPaasV4VideosGeneration(body sdktypes.ZhipuVideoGenerationRequest) (sdktypes.ZhipuVideoGenerationTask, error) {
-    raw, err := a.client.Post("/zhipu/api/paas/v4/videos/generations", body, nil, nil, "application/json")
+func (a *VideosZhipuApi) CreateGeneration(body sdktypes.ZhipuVideoGenerationRequest) (sdktypes.ZhipuVideoGenerationTask, error) {
+    raw, err := a.client.Post("/api/paas/v4/videos/generations", body, nil, nil, "application/json")
     if err != nil {
         var zero sdktypes.ZhipuVideoGenerationTask
         return zero, err

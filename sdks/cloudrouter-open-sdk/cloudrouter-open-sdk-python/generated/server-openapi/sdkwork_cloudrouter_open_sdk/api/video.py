@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import DeleteResult, OpenAiVideo, OpenAiVideoCharacter, OpenAiVideoCharacterCreateRequest, OpenAiVideoCreateRequest, OpenAiVideoEditRequest, OpenAiVideoExtendRequest, OpenAiVideoList, OpenAiVideoRemixRequest
+from ..models import DeleteResult, KlingAvatarCreateRequest, KlingImageToVideoRequest, KlingVideoGenerationRequest, KlingVideoGenerationTask, OpenAiVideo, OpenAiVideoCharacter, OpenAiVideoCharacterCreateRequest, OpenAiVideoCreateRequest, OpenAiVideoEditRequest, OpenAiVideoExtendRequest, OpenAiVideoList, OpenAiVideoRemixRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -205,6 +205,10 @@ class VideoApi:
         """Create video"""
         return self._client.post(f"/v1/videos", json=body)
 
+    def create_avatar_image2video(self, body: KlingAvatarCreateRequest) -> KlingVideoGenerationTask:
+        """Kling create avatar video"""
+        return self._client.post(f"/v1/videos/avatar/image2video", json=body)
+
     def create_character(self, body: OpenAiVideoCharacterCreateRequest) -> OpenAiVideoCharacter:
         """Create video character"""
         return self._client.post(f"/v1/videos/characters", json=body)
@@ -220,6 +224,22 @@ class VideoApi:
     def create_extension(self, body: OpenAiVideoExtendRequest) -> OpenAiVideo:
         """Extend video"""
         return self._client.post(f"/v1/videos/extensions", json=body)
+
+    def create_image2video(self, body: KlingImageToVideoRequest) -> KlingVideoGenerationTask:
+        """Kling image to video"""
+        return self._client.post(f"/v1/videos/image2video", json=body)
+
+    def list_image2video(self, task_id: str) -> KlingVideoGenerationTask:
+        """Kling retrieve image-to-video generation"""
+        return self._client.get(f"/v1/videos/image2video/{serialize_path_parameter(task_id, {'name': 'task_id', 'style': 'simple', 'explode': False})}")
+
+    def create_text2video(self, body: KlingVideoGenerationRequest) -> KlingVideoGenerationTask:
+        """Kling video generation"""
+        return self._client.post(f"/v1/videos/text2video", json=body)
+
+    def list_text2video(self, task_id: str) -> KlingVideoGenerationTask:
+        """Kling retrieve video generation"""
+        return self._client.get(f"/v1/videos/text2video/{serialize_path_parameter(task_id, {'name': 'task_id', 'style': 'simple', 'explode': False})}")
 
     def delete(self, video_id: str) -> DeleteResult:
         """Delete video"""

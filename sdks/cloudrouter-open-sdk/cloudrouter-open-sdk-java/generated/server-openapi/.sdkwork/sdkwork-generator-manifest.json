@@ -36,7 +36,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "b395d2aa8b661546fc21ae9dde31816968ac2ae51311aaa66f4d6ae5e29b0d23"
+      "sha256": "0d3f46683fb7808433f852146c1a61ce13777732850708843669721bf7c6b445"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -52,51 +52,31 @@
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/AudioAlibabaApi.java",
-      "sha256": "27ca3057883ef1ed702456d60efa2dbbeac1b963ea22173ddc6930e77aa5fdc1"
+      "sha256": "2e1ac5245e5612c70f67cc62695b9fdf251c626ae8a0b8638392871904929ee7"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/AudioApi.java",
-      "sha256": "5242fe41c702698300334fb7ab224505e9e83ad77c809d994ccc82e025893544"
+      "sha256": "0fc2fcede9af6e413a7d06307b014f93bfd93e8eea49c1566613dc731de7ca2c"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/AudioBytedanceApi.java",
-      "sha256": "a49f46c9e7d2bce6d84538a561e23b0d59a5ee022831db2f4efae968d739c85b"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/AudioElevenlabsApi.java",
-      "sha256": "1fe39782cd8f575fc189a592b2784ed9a50bd28b74d229ca017666421bf5444d"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/AudioKlingApi.java",
-      "sha256": "477c3acc000e52f9dbb9bdced06b11cf44e85c021b78a70de219572dceb1aa25"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/AudioMinimaxApi.java",
-      "sha256": "17333dfa6f369392850d01cf16707d472f2003ae6cbdfc5a46f0a552a00c02e2"
+      "sha256": "6b24f6bd6c9514f98a13851cdaefaf22a8b1ecc67db6e60959dcfa9e2b67c1a1"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/AudioStabilityAiApi.java",
-      "sha256": "944fcbbe10f2483079774eb5e65226b4fb35ecff68db47a4271e4e485e17652d"
+      "sha256": "f4fe9d725153d1837466efc69854e7dfb905ae58300fb8720d8fe5bfe965dea8"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/AudioViduApi.java",
-      "sha256": "5ef6e628fdabffaf9c9c8b947742f815ff98ef887d9f00aaed65c7acc9b0c542"
+      "sha256": "66212f4a615edb609aee39b9a94b4620bb9b99b400b9389f62072eac0900beee"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/AudioVolcengineApi.java",
-      "sha256": "bb17e0641411e6253bb138dbf7b38aab853784e6f4616052230999ff61459aa9"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/BatchesAnthropicApi.java",
-      "sha256": "3e668bfcb8d21b121526e8f657f8b8a88be535a489aefa91889671a665286aec"
+      "sha256": "8b2d414dd0a8ac96d79d498721b59c829ab4b17543ca8aaf9d08e216696f3d8f"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/BatchesApi.java",
       "sha256": "e1eef4284ae47822bfa5badfff1b81518715baa75ea17fee05876c922417f75b"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/ChatAnthropicApi.java",
-      "sha256": "4bed805f5b4e0121d2b404e8ca88ab3e900353d9848ba2d1037925c011fd3845"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/ChatApi.java",
@@ -104,11 +84,7 @@
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/ChatGoogleApi.java",
-      "sha256": "7c30e7f7b4b9378ce6ebad869545c756227e2f7f38f5624edeb35ac828fb6333"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/ChatTypesafeApi.java",
-      "sha256": "16cb3b07cba4fc3d042c2b1dbd203714efbab94dc7788822758116507044b097"
+      "sha256": "bbb24a4d5641c8d8980e6d66ee70db039eb2fd58ca607312313e8a43d0d33777"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/CompletionApi.java",
@@ -128,7 +104,7 @@
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/EmbeddingsGoogleApi.java",
-      "sha256": "c2ba95aad5e5b75dbb5b0927f064d72e8601100d8da094eccf3ae48b3ba13f36"
+      "sha256": "d765cb5a46c5ae898f178fa6a74eb30b0e7d38106c37e5b2b4b157ad7e414153"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/FilesAnthropicApi.java",
@@ -136,23 +112,31 @@
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/FilesApi.java",
-      "sha256": "7d728fc695a2cee66c691b27355d2bb204b5da1441f703ac54792ee62985627b"
+      "sha256": "d6b2fb0dfc11e27d8e8b3c15af36bc66aec4b5022d16810d4727ce097e45cb30"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/FilesGoogleApi.java",
-      "sha256": "b96ad4ba4ab725bc3511c48893b2bde460bc2efb1dc7560ebcf5d50cd1989bf5"
+      "sha256": "036a29278e1ff46a3a86c6dcae4c81a6f265f2b8e8a73b1868e11480c361651c"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/Flux3VideoApi.java",
+      "sha256": "69f26047abbe3e9caeae8fa215f4fbb43dc1b23837fc389a025d2d41cc0120ac"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/FluxModelApi.java",
+      "sha256": "a267c170acb0d40bb8a22e3da80c0bb9c92b7b7be364e28a83622ba896ddd7ee"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/GetResultApi.java",
+      "sha256": "22335b67578fc4fcf838bd1d0a1e7f37e0ec11a365ed2148208c0c7444f9e051"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/ImagesAlibabaApi.java",
-      "sha256": "4fb892c7a700fa6ed9074643e3fb37fb37486bf81d077d470fa0bd6466a39063"
+      "sha256": "427e60994fe783c30ead9ae02b966e6dca151ff3fe13d365476e9eae904f8596"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/ImagesApi.java",
-      "sha256": "2feedb8d9f5095cd3d5001d25ec2fcd39dadfbe042bf34211e6c63a72d33f8b6"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/ImagesBlackForestLabsApi.java",
-      "sha256": "73b27df8a25646e4eb1abf5b82ea9e922dc7dea520e096601735dd35d74fe38c"
+      "sha256": "bee01d171956dc93c1f1b332e95a4a8b873c18f5a479e25abb38f97e703f939b"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/ImagesBytedanceApi.java",
@@ -160,11 +144,11 @@
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/ImagesGoogleApi.java",
-      "sha256": "c06c64d04762127e71e6794540c103b3c26d1cc2e6b9af40774c80090c204662"
+      "sha256": "de40442aaba1c1a52b9b058995c7f27297c30dd85f48832e16b5c7e0c70d7f47"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/ImagesKlingApi.java",
-      "sha256": "05846db5bd04591901e5f23b413b62c16e907d58c654e1cff44724c28ee7db8e"
+      "sha256": "b29e163ee2468ab1c15f2edb349518a332a5db3e02bb96c0e3f788588ae2d898"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/ImagesMinimaxApi.java",
@@ -172,15 +156,15 @@
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/ImagesRunwayApi.java",
-      "sha256": "44ab10c2ce3fcfdd64fed68c1b939c6b7037eb8e57106cd643c00d68685531de"
+      "sha256": "a65ff21c7c7c07babddd1bf461e35435964db4837a904261a6e26eabad4ef88a"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/ImagesStabilityAiApi.java",
-      "sha256": "9927d4f600b7e72c26c7567d460e0bfb34b1abf62cd890d5016348cf8d63ddb5"
+      "sha256": "1be9d64f38cc13462f9b76ca0a56931b664efd1ed80719b52c3f356505769b40"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/ImagesViduApi.java",
-      "sha256": "dede52eb6364ef46b85c86dd0011c06e5e2d405ce0521fc34a402b30c73c9a49"
+      "sha256": "8f0553db48bb865e54d4fdc4af78b8338b565c198f14af590b943b504e7ce6f6"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/ImagesVolcengineApi.java",
@@ -188,11 +172,19 @@
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/ImagesXaiApi.java",
-      "sha256": "24afdc91135a6a11a4e57fc229de431180c9f5c7847e2aabc0cda646c165a37c"
+      "sha256": "b8e0d3ce463919048f31a0b06a0f0421420d76338f608380845d19103e45d30d"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/ImagesZhipuApi.java",
-      "sha256": "5f605a8543bcfeec21991453b805589e761b116f78fbf519599da2e3b46796bf"
+      "sha256": "a95161bb13d88afec52f193e6a6e4c6a54aa4e7bece3ce9ef317775caca7a303"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/ImageToVideoApi.java",
+      "sha256": "6241751c075319a703d8e2b238f2459058e9533de63f396aa81701b0a8c4bb44"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/MessageApi.java",
+      "sha256": "8c66d0e6651a81b59bda1624d528a507f3531ab8a5070eb50cc41eebf14587ce"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/ModelsApi.java",
@@ -203,24 +195,20 @@
       "sha256": "289cc9844534f44e5100847940ddc892bb174fdfe2da0b99d793a981bb4c9a96"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/MusicElevenlabsApi.java",
-      "sha256": "621f8086453e56af2a1cba7596aa01475e08c4b375d78082674641e28f139460"
+      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/MusicApi.java",
+      "sha256": "5527d32f96aaff8db1d8d4ed7d43e005c149a2cd91f9d65fa0743f4f97017b45"
     },
     {
-      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/MusicMinimaxApi.java",
-      "sha256": "80c02e29615e277b0486260287878c6afa56ca6f92dde3179f9728749f485c54"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/MusicMurekaApi.java",
-      "sha256": "2737f6fea4d129ad844e99aaeb2d8eb755bb659ae8431739ada7a48db4957bad"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/MusicSunoApi.java",
-      "sha256": "815942b977254b72ed4d49d7a6779419f4f2f5c914d424ecc3461eaa50fc52a5"
+      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/MusicGenerationApi.java",
+      "sha256": "fbc344f7405560caae0f1ccfe6fd3352406fb0ba632344adb08a8381d21fb0ff"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/package-info.java",
-      "sha256": "155fee335ee9a6fd2604b9d0cfdb6e1aa42c4e91ce1fabb62d6176c12739c693"
+      "sha256": "fcb29ec785a2dbb1db089a311cea257e6e358d5eb2a90ba7223cba9a3ab92067"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/QueryApi.java",
+      "sha256": "469f9cb1e92402a0bb1b6721b1c8b7544098d264eeea2e07722d16b1717374b1"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/RealtimeApi.java",
@@ -236,7 +224,35 @@
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/ResponsesGoogleApi.java",
-      "sha256": "2dcd13cab1a107d52e212e3fe25fbc596d221f985f56b6871bc878f71d21dd0d"
+      "sha256": "7be5c26fe12c9aff95a197c027e40a47420710fce9a615a5b26b51946fed69cd"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/SongApi.java",
+      "sha256": "e5e09dc326b84e29d282633ce039afef73e88ae6d4f5e7ed0e2709db1eb3c192"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/SoundGenerationApi.java",
+      "sha256": "3180a535157cc3af1b9298ec3a63c59216655c9c142e5fd5c6e24397b906a9c1"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/SystemoneApi.java",
+      "sha256": "eae86f6e1ed1f3ce28b30e606ba62f1f96bbe397fed0383c3dac6b79afe97eba"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/T2aV2Api.java",
+      "sha256": "90e0a5109c95615c6f54799c23d691b98ef21a7af5aa3c66557a24898a91907a"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/TextToImageApi.java",
+      "sha256": "a6b3d22605ca914c5518d82560fcd6ead14a6d43896c78b2c6c9b37acc682066"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/TextToSpeechApi.java",
+      "sha256": "adddea1ea49ef24bc1b36a229b210fd9c6b2b7d579703d62e138122ebf47948f"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/TextToVideoApi.java",
+      "sha256": "80f812dffcd12a768faa71ab20ade1eb7701531bfab4738b832c66b37f7f47bf"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/ThreadsApi.java",
@@ -256,15 +272,15 @@
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/VideoApi.java",
-      "sha256": "da24b11a55ce0e36725d0ef480a15ba55b0c24363a0074135035213150c1a23d"
+      "sha256": "de9be195b90e25d6f6fa69a399bab1857941d2c9467c511f715060968ce584c5"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/VideoGenerationApi.java",
+      "sha256": "84e0699af81e3b73c5d181b097e38addceb17f9c22dc6657b926a41acec30904"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/VideosAlibabaApi.java",
-      "sha256": "e01bae04d63a26120eb1e6dbe99c59dfec0f478874019a62e8076e664a96b17c"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/VideosBlackForestLabsApi.java",
-      "sha256": "fa307c9f35f5421d0a7afed209b163597d3327c8343b10ef8f6aea5185771272"
+      "sha256": "c517f1b282e118b2f1ccd0d8ad8a34a26613908bd2883404964947f1444a975c"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/VideosBytedanceApi.java",
@@ -272,7 +288,7 @@
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/VideosGoogleApi.java",
-      "sha256": "bd8a079a7f90073b0f9cf8009f1105fc335fb7d0e989aacfa775d0a83978a725"
+      "sha256": "b2f7e802904ae92346dab8ef11a2090a16f5d06d4b90a3b9f236f2f336a68570"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/VideosJimengApi.java",
@@ -280,27 +296,19 @@
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/VideosKlingApi.java",
-      "sha256": "b4de0545999bcc73ba82d6c0c829aebb41a61cf0956ef3deb7f6c4d561112c53"
+      "sha256": "d114dd92f9c25c8d31a8cd54b695395cf20fe8d209643239fd022182d3192273"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/VideosLumaAiApi.java",
-      "sha256": "464f47f6950872bf281b2b29db4898942e0c144075fc4543d16cd7b6044b69e8"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/VideosMinimaxApi.java",
-      "sha256": "3eff8bc9b93b1227cd97be55905f7cc1f7d76859251774350187d1f675eeb526"
+      "sha256": "356ebd454d2d4937607b9f43f9083f9a99f3ec1a3f5d400e385c2d30c6caf74f"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/VideosPixverseApi.java",
-      "sha256": "de50e5a40e597c49b0fea45426505a3103e795f8c08a573569136d3078d838c1"
-    },
-    {
-      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/VideosRunwayApi.java",
-      "sha256": "d25ba561d5997afca221b07e724145c41c3c18b5cd3380c4405f1d0af9b30ebf"
+      "sha256": "ea4abea3a6e51a7ac4c8aadca84eed8406422d8579cc74c64f89dafe628dec8f"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/VideosViduApi.java",
-      "sha256": "0bba0a4de0f7f1cc3c6213fa75576302e2a83839aff6cd7579465343a962a3ba"
+      "sha256": "daff806a7b4d5fcbd9bd998b823db602a653be8963a4048e1fb5a8c061a8a603"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/VideosVolcengineApi.java",
@@ -312,7 +320,11 @@
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/api/VideosZhipuApi.java",
-      "sha256": "2eddf0014e4c8c0f1b7da8243c5ef0007b15f59b4a4eb8fa606637bbd20f6ba2"
+      "sha256": "a6d7848ad20e7064ca65ccd9b8fb7ae914631f57934c8fb42b1121a764000b81"
+    },
+    {
+      "path": "src/main/java/com/sdkwork/cloudrouter/open/api/VoiceApi.java",
+      "sha256": "472e40806414e2d49df7058f5bf3e90e8c457d386d552efc35d116a33ee4f0df"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/http/HttpClient.java",
@@ -2040,7 +2052,7 @@
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/open/SdkworkAiClient.java",
-      "sha256": "3fce38e91e3ffcf79a1ffa134b3fcb2d1a23c88519dfcf594ba11065ec60a4d3"
+      "sha256": "79f41fd18bf0b5e4e6897489984e5fb65c7216f30298ba19352a80a38369c2e4"
     }
   ],
   "scaffoldFiles": [

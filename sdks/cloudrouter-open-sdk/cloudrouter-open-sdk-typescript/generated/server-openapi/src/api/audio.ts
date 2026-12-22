@@ -1,7 +1,7 @@
 import { aiApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { DeleteResult, OpenAiAudioTranscription, OpenAiAudioTranscriptionRequest, OpenAiAudioTranslation, OpenAiAudioTranslationRequest, OpenAiSpeechCreateRequest, OpenAiVoice, OpenAiVoiceConsent, OpenAiVoiceConsentCreateRequest, OpenAiVoiceConsentList, OpenAiVoiceConsentUpdateRequest, OpenAiVoiceCreateRequest, OpenAiVoiceList } from '../types';
+import type { DeleteResult, KlingAudioTask, KlingSoundGenerationRequest, KlingVideoToAudioRequest, OpenAiAudioTranscription, OpenAiAudioTranscriptionRequest, OpenAiAudioTranslation, OpenAiAudioTranslationRequest, OpenAiSpeechCreateRequest, OpenAiVoice, OpenAiVoiceConsent, OpenAiVoiceConsentCreateRequest, OpenAiVoiceConsentList, OpenAiVoiceConsentUpdateRequest, OpenAiVoiceCreateRequest, OpenAiVoiceList } from '../types';
 
 
 export interface AudioVoicesListParams {
@@ -88,6 +88,20 @@ export class AudioVoiceConsentsApi {
   }
 }
 
+export class AudioVideoToAudioApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** Kling video to audio */
+  async create(body: KlingVideoToAudioRequest, requestOptions?: ApiRequestOptions): Promise<KlingAudioTask> {
+    return this.client.request<KlingAudioTask>(aiApiPath(`/audio/video-to-audio`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  }
+}
+
 export class AudioTranslationsApi {
   private client: HttpClient;
 
@@ -116,6 +130,25 @@ export class AudioTranscriptionsApi {
   }
 }
 
+export class AudioTextToAudioApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** Kling text to audio */
+  async create(body: KlingSoundGenerationRequest, requestOptions?: ApiRequestOptions): Promise<KlingAudioTask> {
+    return this.client.request<KlingAudioTask>(aiApiPath(`/audio/text-to-audio`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  }
+
+/** Kling retrieve text to audio task */
+  async retrieve(taskId: string, requestOptions?: ApiRequestOptions): Promise<KlingAudioTask> {
+    return this.client.request<KlingAudioTask>(aiApiPath(`/audio/text-to-audio/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  }
+}
+
 export class AudioSpeechApi {
   private client: HttpClient;
 
@@ -132,15 +165,19 @@ export class AudioSpeechApi {
 
 export class AudioApi {
   public readonly speech: AudioSpeechApi;
+  public readonly textToAudio: AudioTextToAudioApi;
   public readonly transcriptions: AudioTranscriptionsApi;
   public readonly translations: AudioTranslationsApi;
+  public readonly videoToAudio: AudioVideoToAudioApi;
   public readonly voiceConsents: AudioVoiceConsentsApi;
   public readonly voices: AudioVoicesApi;
 
   constructor(client: HttpClient) {
     this.speech = new AudioSpeechApi(client);
+    this.textToAudio = new AudioTextToAudioApi(client);
     this.transcriptions = new AudioTranscriptionsApi(client);
     this.translations = new AudioTranslationsApi(client);
+    this.videoToAudio = new AudioVideoToAudioApi(client);
     this.voiceConsents = new AudioVoiceConsentsApi(client);
     this.voices = new AudioVoicesApi(client);
   }

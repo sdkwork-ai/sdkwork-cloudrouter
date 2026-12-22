@@ -39,6 +39,18 @@ namespace Sdkwork.CloudRouter.Open.Api
         }
 
         /// <summary>
+        /// MiniMax retrieve video file
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Open.Models.MinimaxFileRetrieveResponse?> ListRetrieveAsync(string? fileId = null)
+        {
+            var queryString = BuildQueryString(new[]
+            {
+                new QueryParameterSpec("file_id", fileId, "form", true, false, null),
+            });
+            return await _client.GetAsync<Sdkwork.CloudRouter.Open.Models.MinimaxFileRetrieveResponse>(ApiPaths.AppendQueryString(ApiPaths.AiPath("/files/retrieve"), queryString));
+        }
+
+        /// <summary>
         /// Delete file
         /// </summary>
         public async Task<Sdkwork.CloudRouter.Open.Models.DeleteResult?> DeleteAsync(string fileId)

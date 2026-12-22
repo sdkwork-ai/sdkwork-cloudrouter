@@ -5,7 +5,7 @@ use reqwest::Method;
 use crate::api::paths::ai_path;
 use crate::api::paths::append_query_string;
 use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{DeleteResult, OpenAiVideo, OpenAiVideoCharacter, OpenAiVideoCharacterCreateRequest, OpenAiVideoCreateRequest, OpenAiVideoEditRequest, OpenAiVideoExtendRequest, OpenAiVideoList, OpenAiVideoRemixRequest};
+use crate::models::{DeleteResult, KlingAvatarCreateRequest, KlingImageToVideoRequest, KlingVideoGenerationRequest, KlingVideoGenerationTask, OpenAiVideo, OpenAiVideoCharacter, OpenAiVideoCharacterCreateRequest, OpenAiVideoCreateRequest, OpenAiVideoEditRequest, OpenAiVideoExtendRequest, OpenAiVideoList, OpenAiVideoRemixRequest};
 
 #[derive(Clone)]
 pub struct VideoApi {
@@ -35,6 +35,12 @@ impl VideoApi {
         self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
+    /// Kling create avatar video
+    pub async fn create_avatar_image2video(&self, body: &KlingAvatarCreateRequest) -> Result<KlingVideoGenerationTask, SdkworkError> {
+        let path = ai_path(&"/videos/avatar/image2video".to_string());
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
+    }
+
     /// Create video character
     pub async fn create_character(&self, body: &OpenAiVideoCharacterCreateRequest) -> Result<OpenAiVideoCharacter, SdkworkError> {
         let path = ai_path(&"/videos/characters".to_string());
@@ -57,6 +63,30 @@ impl VideoApi {
     pub async fn create_extension(&self, body: &OpenAiVideoExtendRequest) -> Result<OpenAiVideo, SdkworkError> {
         let path = ai_path(&"/videos/extensions".to_string());
         self.client.post(&path, Some(body), None, None, Some("application/json")).await
+    }
+
+    /// Kling image to video
+    pub async fn create_image2video(&self, body: &KlingImageToVideoRequest) -> Result<KlingVideoGenerationTask, SdkworkError> {
+        let path = ai_path(&"/videos/image2video".to_string());
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
+    }
+
+    /// Kling retrieve image-to-video generation
+    pub async fn list_image2video(&self, task_id: &str) -> Result<KlingVideoGenerationTask, SdkworkError> {
+        let path = ai_path(&format!("/videos/image2video/{}", serialize_path_parameter(task_id, PathParameterSpec::new("task_id", "simple", false))));
+        self.client.get(&path, None, None).await
+    }
+
+    /// Kling video generation
+    pub async fn create_text2video(&self, body: &KlingVideoGenerationRequest) -> Result<KlingVideoGenerationTask, SdkworkError> {
+        let path = ai_path(&"/videos/text2video".to_string());
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
+    }
+
+    /// Kling retrieve video generation
+    pub async fn list_text2video(&self, task_id: &str) -> Result<KlingVideoGenerationTask, SdkworkError> {
+        let path = ai_path(&format!("/videos/text2video/{}", serialize_path_parameter(task_id, PathParameterSpec::new("task_id", "simple", false))));
+        self.client.get(&path, None, None).await
     }
 
     /// Delete video

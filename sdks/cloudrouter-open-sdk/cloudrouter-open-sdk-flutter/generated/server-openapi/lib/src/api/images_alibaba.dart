@@ -11,7 +11,7 @@ class ImagesAlibabaApi {
   ImagesAlibabaApi(this._client);
 
   /// Alibaba Wanx image generation
-  Future<AlibabaImageGenerationResponse?> createApiV1ServicesAigcText2imageImageSynthesi(AlibabaImageGenerationRequest body, String xDashScopeAsync) async {
+  Future<AlibabaImageGenerationResponse?> createImageSynthesi(AlibabaImageGenerationRequest body, String xDashScopeAsync) async {
     final requestHeaders = buildRequestHeaders(
       <String, HeaderParameterSpec>{
         'X-DashScope-Async': HeaderParameterSpec(xDashScopeAsync, 'simple', false, null),
@@ -19,7 +19,7 @@ class ImagesAlibabaApi {
       <String, HeaderParameterSpec>{},
     );
     final payload = body.toJson();
-    final response = await _client.post('/alibaba/api/v1/services/aigc/text2image/image-synthesis', body: payload, headers: requestHeaders, contentType: 'application/json');
+    final response = await _client.post('/api/v1/services/aigc/text2image/image-synthesis', body: payload, headers: requestHeaders, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : AlibabaImageGenerationResponse.fromJson(map);

@@ -31,6 +31,12 @@ public class VideoApi {
         return client.convertValue(raw, new TypeReference<OpenAiVideo>() {});
     }
 
+    /** Kling create avatar video */
+    public KlingVideoGenerationTask createAvatarImage2video(KlingAvatarCreateRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/videos/avatar/image2video"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<KlingVideoGenerationTask>() {});
+    }
+
     /** Create video character */
     public OpenAiVideoCharacter createCharacter(OpenAiVideoCharacterCreateRequest body) throws Exception {
         Object raw = client.post(ApiPaths.aiPath("/videos/characters"), body, null, null, "application/json");
@@ -53,6 +59,30 @@ public class VideoApi {
     public OpenAiVideo createExtension(OpenAiVideoExtendRequest body) throws Exception {
         Object raw = client.post(ApiPaths.aiPath("/videos/extensions"), body, null, null, "application/json");
         return client.convertValue(raw, new TypeReference<OpenAiVideo>() {});
+    }
+
+    /** Kling image to video */
+    public KlingVideoGenerationTask createImage2video(KlingImageToVideoRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/videos/image2video"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<KlingVideoGenerationTask>() {});
+    }
+
+    /** Kling retrieve image-to-video generation */
+    public KlingVideoGenerationTask listImage2video(String taskId) throws Exception {
+        Object raw = client.get(ApiPaths.aiPath("/videos/image2video/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + ""));
+        return client.convertValue(raw, new TypeReference<KlingVideoGenerationTask>() {});
+    }
+
+    /** Kling video generation */
+    public KlingVideoGenerationTask createText2video(KlingVideoGenerationRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/videos/text2video"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<KlingVideoGenerationTask>() {});
+    }
+
+    /** Kling retrieve video generation */
+    public KlingVideoGenerationTask listText2video(String taskId) throws Exception {
+        Object raw = client.get(ApiPaths.aiPath("/videos/text2video/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + ""));
+        return client.convertValue(raw, new TypeReference<KlingVideoGenerationTask>() {});
     }
 
     /** Delete video */

@@ -10,9 +10,9 @@ class AudioViduApi {
   AudioViduApi(this._client);
 
   /// Vidu text to audio
-  Future<ViduAudioGenerationTask?> createEntV2Text2audio(ViduTextToAudioRequest body) async {
+  Future<ViduAudioGenerationTask?> createText2audio(ViduTextToAudioRequest body) async {
     final payload = body.toJson();
-    final response = await _client.post('/vidu/ent/v2/text2audio', body: payload, contentType: 'application/json');
+    final response = await _client.post('/ent/v2/text2audio', body: payload, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : ViduAudioGenerationTask.fromJson(map);
@@ -20,9 +20,9 @@ class AudioViduApi {
   }
 
   /// Vidu timing to audio
-  Future<ViduAudioGenerationTask?> createEntV2Timing2audio(ViduTimingToAudioRequest body) async {
+  Future<ViduAudioGenerationTask?> createTiming2audio(ViduTimingToAudioRequest body) async {
     final payload = body.toJson();
-    final response = await _client.post('/vidu/ent/v2/timing2audio', body: payload, contentType: 'application/json');
+    final response = await _client.post('/ent/v2/timing2audio', body: payload, contentType: 'application/json');
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : ViduAudioGenerationTask.fromJson(map);

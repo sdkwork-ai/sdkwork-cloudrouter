@@ -12,7 +12,7 @@
   "generatedFiles": [
     {
       "path": "Api/Api.cs",
-      "sha256": "897f3dfd26f544c0acf8d557e0011bd9735da17ed780de171f421a520e17a3ec"
+      "sha256": "a5f4353bd9025bad95475092a1e079c3f0ebc0cb7a2c3e5e490c13743a11c861"
     },
     {
       "path": "Api/ApiPaths.cs",
@@ -24,51 +24,31 @@
     },
     {
       "path": "Api/AudioAlibabaApi.cs",
-      "sha256": "3ac55bd206577abaca0bc104184759ac605a681d67f7adc41a79a80897cca8b8"
+      "sha256": "ba1df850c63ec40f4bfa44603e5dc3d2edf91630dfce1a6954a12edf17594127"
     },
     {
       "path": "Api/AudioApi.cs",
-      "sha256": "88a0044cf046ba39f616b8e6f82a539dce350b42ee3be245e65b3670c8a65cb9"
+      "sha256": "dbd58bb45bc888c2ca7cb006107529dfbc61f78ec6f3be64fa1b6ce1d3d86ff6"
     },
     {
       "path": "Api/AudioBytedanceApi.cs",
-      "sha256": "f9775cd748202888622e2a53a02fca07cf8694f3de56254edd95a83a018868e2"
-    },
-    {
-      "path": "Api/AudioElevenlabsApi.cs",
-      "sha256": "6e255b8d264357dde323e103a3ae8a6b29ae330d281a7c49de3b4740b7c6d1db"
-    },
-    {
-      "path": "Api/AudioKlingApi.cs",
-      "sha256": "c7c5b3183dd8797ea206c810a340b64cf8b07664de3157dc072ef67c34d0a97e"
-    },
-    {
-      "path": "Api/AudioMinimaxApi.cs",
-      "sha256": "4c551aba26b646113e0a3a99c27cdac6ec4df4a50b2234231877921d079a231a"
+      "sha256": "285146ceae979e6c176d8c9587d942a7a69bcfcade3c2e1445d9b11e712c8213"
     },
     {
       "path": "Api/AudioStabilityAiApi.cs",
-      "sha256": "c6d14cb7cdabac4f5cef1beccdc786faf269535e3e7b8ee68f6426a218460188"
+      "sha256": "015e3b9a1268fda7c3cd65aa42f7da1a58ab4a5f353e09d6d7268cc29b258339"
     },
     {
       "path": "Api/AudioViduApi.cs",
-      "sha256": "bce7d3f07193b5ed90333c04b0d8eb5381066224627e407980359e241778f719"
+      "sha256": "89c23aff060b6d710277fcb7534630658d0becb87e8fe49b17ed4c13c16a2dfe"
     },
     {
       "path": "Api/AudioVolcengineApi.cs",
-      "sha256": "b7f78bfcd29d3c96fa5f891bda1c0e43abed923ba8d6369257e00f454f43cfe5"
-    },
-    {
-      "path": "Api/BatchesAnthropicApi.cs",
-      "sha256": "44a81771eda9606e80f7f422aad49d2886836eb5cf528ee6c970f9a96c2896d4"
+      "sha256": "15864f7f9d11f71faad5c8ecefbc4616611ed0755e1f381bc96c5d3840b88a62"
     },
     {
       "path": "Api/BatchesApi.cs",
       "sha256": "c8598c03a99836844768a0a4c2512b5c981d89d111c8d9cc7081bbfe6c622768"
-    },
-    {
-      "path": "Api/ChatAnthropicApi.cs",
-      "sha256": "317a6f76ad1d8aa38addca1a7122200357693792ab6b48070ee9505d351d794e"
     },
     {
       "path": "Api/ChatApi.cs",
@@ -76,11 +56,7 @@
     },
     {
       "path": "Api/ChatGoogleApi.cs",
-      "sha256": "6868f47c7b3adce6d3cb2c705ae75801d2d3eb6f6c00510d2731057d79fb5ba8"
-    },
-    {
-      "path": "Api/ChatTypesafeApi.cs",
-      "sha256": "7fd75ea9392bb31ba723df3c84968bb16570908cebeb2d95bceb97dd875cb246"
+      "sha256": "be611a5a98d3546b413b19b29633efa10afc58b93bcf73003e2874bcfc99d2a6"
     },
     {
       "path": "Api/CompletionApi.cs",
@@ -100,7 +76,7 @@
     },
     {
       "path": "Api/EmbeddingsGoogleApi.cs",
-      "sha256": "85b5367291f4ccf19338a772ada8b6e11ba8342737ed7adc7d9eda7bc032253e"
+      "sha256": "5473deaa851ec55809f0ddfb70cc76663edf848363f9e7ad4c88afa01e2c8d68"
     },
     {
       "path": "Api/FilesAnthropicApi.cs",
@@ -108,23 +84,31 @@
     },
     {
       "path": "Api/FilesApi.cs",
-      "sha256": "82c64555781575a5a6818e9302472bead8ee52f77f8c00c14aa4400abb33289e"
+      "sha256": "391e90ecfb5df6c7507dfd8389b60a6fed4948a4e346f7b5d4818ad71d1ed331"
     },
     {
       "path": "Api/FilesGoogleApi.cs",
-      "sha256": "7dbc3b61a65ff708828f484093b43d4fd0ade5b7f1b4868c15fb55c66aa9205b"
+      "sha256": "044f651a613c2a2b2ad7bbd0a8b1d3052cba4d095b41c42437c1edcaaa94dd9b"
+    },
+    {
+      "path": "Api/Flux3VideoApi.cs",
+      "sha256": "531be45da17df52990d963e765efabb24b8fdac8d5c46b1f86075807195204b8"
+    },
+    {
+      "path": "Api/FluxModelApi.cs",
+      "sha256": "8c2a803efbc2ef9f5ec6f21df35613ebf12a588995574cfc18a3da88add7417f"
+    },
+    {
+      "path": "Api/GetResultApi.cs",
+      "sha256": "f1626f25e996d32cad600b22d19416e0a9edd24882cd783873860a369429ed71"
     },
     {
       "path": "Api/ImagesAlibabaApi.cs",
-      "sha256": "397ce0477ec767fdae4da3c8755442bf9e53d6a8cb05932585a4c17fecbacd9a"
+      "sha256": "4336ba70a63c60da4f755daa59324e0b8a478e8d8d692377494ed3b16a5a7d68"
     },
     {
       "path": "Api/ImagesApi.cs",
-      "sha256": "575f21285b5c37752a95acbb86219c79e8e0e306ece177486297286666e7162f"
-    },
-    {
-      "path": "Api/ImagesBlackForestLabsApi.cs",
-      "sha256": "8bbe872c433d489a7610fe1ecb7f695279568592036f6c064cc374e057e6628d"
+      "sha256": "078f0aee246122ca98b9af95b8bea89bf712dc91941623d6ead1099d55746a1f"
     },
     {
       "path": "Api/ImagesBytedanceApi.cs",
@@ -132,11 +116,11 @@
     },
     {
       "path": "Api/ImagesGoogleApi.cs",
-      "sha256": "3e7dd9ab1be8172668473eade2de14a26834d39853f70c3811229949c3176c37"
+      "sha256": "2e150814aeca1593ff6f1f46357a1d2fe2ba27c2bd5d3852af76592dd63ae939"
     },
     {
       "path": "Api/ImagesKlingApi.cs",
-      "sha256": "5f170cd9da8d52d6009d44919e3bd1b8706c59ababac7da0a79cea57cc96ae63"
+      "sha256": "70c9ec1c86e196d6fc6d94f592ee5541cb9cd954fd5e994113468c5dce0e288b"
     },
     {
       "path": "Api/ImagesMinimaxApi.cs",
@@ -144,15 +128,15 @@
     },
     {
       "path": "Api/ImagesRunwayApi.cs",
-      "sha256": "1a7c50acb4d49688a3de5c40e4e54cdd679604b842a4082945a1d515d1b88cef"
+      "sha256": "d3946e543550611033c53e0245a8cf36d09afe0912c773b6b4d443a981652724"
     },
     {
       "path": "Api/ImagesStabilityAiApi.cs",
-      "sha256": "b463d0d47a4b3d084102b1d4c8d41421f3feca5e3d2ef323283ad8fa574351c7"
+      "sha256": "b1bb9727d297e403bcc36d25a0d7619d2da2fcb26f8c9dd9e39d3609c7e115b7"
     },
     {
       "path": "Api/ImagesViduApi.cs",
-      "sha256": "1df5cf4e33572f0e62bb8b8a00d2b7136994d3df5be16cb4ae81814c939f11e8"
+      "sha256": "5ec1192c11a41a2aa571659b57b152c667e4eb4c756ae23481b9ee57ac18e6e3"
     },
     {
       "path": "Api/ImagesVolcengineApi.cs",
@@ -160,11 +144,19 @@
     },
     {
       "path": "Api/ImagesXaiApi.cs",
-      "sha256": "3e9c58614dbe952096e0e81b150a0b2e7709c99a11f0e2a06c333f6a9efcf00f"
+      "sha256": "100cba157b27a8c5202e814e317b23c31b3e05531f76a4ae981a8fb086659f5b"
     },
     {
       "path": "Api/ImagesZhipuApi.cs",
-      "sha256": "20ba0dc355954a8701126225375f513dff161c50d43d7aefa2c878b5c9a97f05"
+      "sha256": "b28ecc4996f4b490d114cf6ff0382b8c336ef0493fb314429ec3aa6bb684bc4f"
+    },
+    {
+      "path": "Api/ImageToVideoApi.cs",
+      "sha256": "e07335691ecdeb2cc5a594d4f750ea1ffd374c63ffc59ef04b736e7c4fe87720"
+    },
+    {
+      "path": "Api/MessageApi.cs",
+      "sha256": "1c24ae21998e9da8c29172dc926b5b950a3aee6ad7f65524b016a46e194ef7a9"
     },
     {
       "path": "Api/ModelsApi.cs",
@@ -175,20 +167,16 @@
       "sha256": "105f867abd772f4c7604a24d5039c8a4c67a17c4526f4616c7f5431679e59d30"
     },
     {
-      "path": "Api/MusicElevenlabsApi.cs",
-      "sha256": "e4d5e20c9175531c07045645a1bdb17a44e25840b8b09003646ae767970adcea"
+      "path": "Api/MusicApi.cs",
+      "sha256": "4e44c3d12fcf799bb2491ece6caab28394960cd79bc48dd0909200ff97feffce"
     },
     {
-      "path": "Api/MusicMinimaxApi.cs",
-      "sha256": "37d65f79e8936aaeddb661dddb3c06b64f7d9915807cdadea227a9f9f4a9d419"
+      "path": "Api/MusicGenerationApi.cs",
+      "sha256": "058ce287c92542e70c10e264595300c266b66c769c18b2447c9217c397681aef"
     },
     {
-      "path": "Api/MusicMurekaApi.cs",
-      "sha256": "4be6be64407a277e9ae49c98af0a8af59ad3b6d41f9f128096d00cfffb28655a"
-    },
-    {
-      "path": "Api/MusicSunoApi.cs",
-      "sha256": "0a130adbc09ca88c521c1a023eb3321e92f89b9bfc0036b3d75c482926b1ca55"
+      "path": "Api/QueryApi.cs",
+      "sha256": "f8de9256d062e4adb5826cea793741d67c1c1999d2974646f835f0d4779db1cd"
     },
     {
       "path": "Api/RealtimeApi.cs",
@@ -204,7 +192,35 @@
     },
     {
       "path": "Api/ResponsesGoogleApi.cs",
-      "sha256": "5ee45d89983dfe92ccdbd31fa659bc89a51b31954f6dfbfeaafb9b54a3940b59"
+      "sha256": "6419eb69003cd9b4d71902d3ce58ccb0dcb2fc99c9400e7789ec3c6990cd747f"
+    },
+    {
+      "path": "Api/SongApi.cs",
+      "sha256": "a76244f0cfac11501d0d94d7fa79cc0ca993ca5ce6c562e6e0ac95f5c6346c4e"
+    },
+    {
+      "path": "Api/SoundGenerationApi.cs",
+      "sha256": "3562365cede02ba4e786310391f715e88d7e1f57a36df562c0659b2c39885e2a"
+    },
+    {
+      "path": "Api/SystemoneApi.cs",
+      "sha256": "012b76a21ace9386dde99645c3ab54003be9788d3dea998c31961bc725fb172b"
+    },
+    {
+      "path": "Api/T2aV2Api.cs",
+      "sha256": "e4c696e9680fcb08ecc02fa8261c3584465f386365b87a3d423f6500a32ee582"
+    },
+    {
+      "path": "Api/TextToImageApi.cs",
+      "sha256": "9ed5e0134a70598aff4603de500aa6e31612eac5e919f4395a7514cb5c0c7716"
+    },
+    {
+      "path": "Api/TextToSpeechApi.cs",
+      "sha256": "f4f51f4fafe77a84afbab497340504ea0bbae3a227799dc3d805dd1e04de04ee"
+    },
+    {
+      "path": "Api/TextToVideoApi.cs",
+      "sha256": "1b2c745469c30917436703a20fa5c45e2fb61ba6fecf6755a3afece3d99d1719"
     },
     {
       "path": "Api/ThreadsApi.cs",
@@ -224,15 +240,15 @@
     },
     {
       "path": "Api/VideoApi.cs",
-      "sha256": "7c7e136c30d252fdb702a9c80434254daceb0dc1d8c9b68bf141cb7be5cb58d2"
+      "sha256": "155a5163cf05774a5c48aa7064618ad25cd4eae792ad1958dd1f8d2e23996092"
+    },
+    {
+      "path": "Api/VideoGenerationApi.cs",
+      "sha256": "5f9d62692003281d5d28bba35dcba995bdf189061149e1d47f0dc55b4a7f29b9"
     },
     {
       "path": "Api/VideosAlibabaApi.cs",
-      "sha256": "597f9c1664370ac70926e69c2e3a27b1561af0d9cbbd0f50172f781c43346458"
-    },
-    {
-      "path": "Api/VideosBlackForestLabsApi.cs",
-      "sha256": "c48704e61642d9dc27b1df0400939feea6dd153cee1080b6bb02765b4b310913"
+      "sha256": "7c4a0a1d8f6edd9efdac3d43175cceb7e62adf563e8cea4cfa0d1f4460dc696b"
     },
     {
       "path": "Api/VideosBytedanceApi.cs",
@@ -240,7 +256,7 @@
     },
     {
       "path": "Api/VideosGoogleApi.cs",
-      "sha256": "424e1f3d07dfab6dc83c50b0e5160cb4717faf6e94de03e0b3b6518fb7cb0f50"
+      "sha256": "17d2e2ed3bc5db6ac78b8122dcc93cbb5e4633019eb1d6f6bce6b88ee66874f6"
     },
     {
       "path": "Api/VideosJimengApi.cs",
@@ -248,27 +264,19 @@
     },
     {
       "path": "Api/VideosKlingApi.cs",
-      "sha256": "804c58d8023a3c114d6ed083a24526d3b81408c0ead8ca49ab91b0fa74ce2f01"
+      "sha256": "1aa10ef38627dbb0459c72e5a9f23e62befbf6776bced99df3fe7eb99308331b"
     },
     {
       "path": "Api/VideosLumaAiApi.cs",
-      "sha256": "4ea0ab35044239dc0d8e13fe05a54cbf72d40b6b9a72d11802d7e77008a44ae3"
-    },
-    {
-      "path": "Api/VideosMinimaxApi.cs",
-      "sha256": "53dd49235ae240e0cde4ddbb29bcb79eb222bd1c4c7ac8fbda42b560312b05c1"
+      "sha256": "fa8fba5be932328d52bdcfb125eb3d926fbb27cf42a5ea382fba60b414602110"
     },
     {
       "path": "Api/VideosPixverseApi.cs",
-      "sha256": "fd1b6ffd902238bd4578088ec97c98c8e76a9e82b0946dd50d18ce233709395c"
-    },
-    {
-      "path": "Api/VideosRunwayApi.cs",
-      "sha256": "c77b9b29ab61e7ee23d67f810d5afd7a54ab98113a96063f1df4917192946d7c"
+      "sha256": "f73ddd36a4ae835e8116ab36352e72bf7e2363c317bacfcf52ebd1bfee476d8d"
     },
     {
       "path": "Api/VideosViduApi.cs",
-      "sha256": "35c64d78eedcc7667c9ea27be6b40b238ffc8fa8ea8e6e802a9121579fdc4373"
+      "sha256": "fdd2ce771ef04b28d9e1a6197353ccb6556cc7b54d6b23bbfb43d17fd3015bdc"
     },
     {
       "path": "Api/VideosVolcengineApi.cs",
@@ -280,7 +288,11 @@
     },
     {
       "path": "Api/VideosZhipuApi.cs",
-      "sha256": "6c8064f48eefc5941c572e5dd5beef6e7d18c8bafea78fdfc385bd2d4a2df6f4"
+      "sha256": "b0da56b0dfdc636a941035ca5a270970c2c6395e98bbfb2f171a8011dc517876"
+    },
+    {
+      "path": "Api/VoiceApi.cs",
+      "sha256": "8106c669fd4c4354760efcbe0af153156c4a648e4923fb50eccf4fd82bac7ff2"
     },
     {
       "path": "bin/publish-core.mjs",
@@ -2028,7 +2040,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "b1b2c9910a8ffda282947228409ec93aef4c524c8ec3837fdf940b80ce4423fd"
+      "sha256": "248d8f72398eb0cb9cf3497b04fcdc0e6152f71127459354a9e473895ef46e58"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -2040,7 +2052,7 @@
     },
     {
       "path": "SdkworkAiClient.cs",
-      "sha256": "befe09b4a86551b0e252c1f1df5feb7d14d4e3a09a8b9c849b1ffcf38d8e228d"
+      "sha256": "25a752a4e27b4cdea0c71bd2d10a3329e471de405877531c94195c20be913a4d"
     }
   ],
   "scaffoldFiles": [

@@ -43,6 +43,19 @@ func (a *FilesApi) Create(body sdktypes.OpenAiFileUploadRequest) (sdktypes.OpenA
     return decodeResult[sdktypes.OpenAiFile](raw)
 }
 
+// MiniMax retrieve video file
+func (a *FilesApi) ListRetrieve(fileId *string) (sdktypes.MinimaxFileRetrieveResponse, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "file_id", Value: func() interface{} { if fileId == nil { return nil }; return *fileId }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(AiApiPath("/files/retrieve"), query), nil, nil)
+    if err != nil {
+        var zero sdktypes.MinimaxFileRetrieveResponse
+        return zero, err
+    }
+    return decodeResult[sdktypes.MinimaxFileRetrieveResponse](raw)
+}
+
 // Delete file
 func (a *FilesApi) Delete(fileId string) (sdktypes.DeleteResult, error) {
     raw, err := a.client.Delete(AiApiPath(fmt.Sprintf("/files/%s", SerializePathParameter(fileId, PathParameterSpec{Name: "file_id", Style: "simple", Explode: false}))), nil, nil)

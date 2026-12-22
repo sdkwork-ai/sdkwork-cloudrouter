@@ -27,10 +27,13 @@ function officialDocuments() {
 
 test('every contract vendor namespace has an official-root OpenAPI view', () => {
   const namespaces = new Set();
-  for (const contractPath of Object.keys(aggregate.paths)) {
-    const first = contractPath.split('/').filter(Boolean)[0];
-    if (!first || first === 'v1' || first === 'v1beta' || first === 'responses') continue;
-    namespaces.add(first);
+  for (const item of Object.values(aggregate.paths)) {
+    const namespace =
+      item['x-sdkwork-vendor-namespace'] ??
+      Object.values(item).find(
+        (operation) => operation && typeof operation === 'object' && operation['x-sdkwork-vendor-namespace'],
+      )?.['x-sdkwork-vendor-namespace'];
+    if (namespace) namespaces.add(namespace);
   }
   const vendors = new Set(Object.keys(manifest.vendors));
   for (const namespace of namespaces) {
@@ -60,14 +63,16 @@ test('official vendor documents use official root paths and keep legacy paths as
           `${vendor} ${method} ${pathKey}: legacy contract path metadata`,
         );
         const legacy = operation['x-sdkwork-legacy-contract-path'];
-        assert.ok(
-          Object.hasOwn(aggregate.paths, legacy),
-          `${vendor}: legacy path ${legacy} must remain in the aggregate contract`,
-        );
-        assert.ok(
-          Object.hasOwn(aggregate.paths[legacy], method),
-          `${vendor}: legacy operation ${method} ${legacy} must remain in the aggregate contract`,
-        );
+        // Official root paths are the aggregate primary rows now. The legacy
+        // `/<vendor>/...` path is preserved as runtime compatibility and
+        // recorded in metadata; it is no longer required to be a second
+        // aggregate operation row. Collision paths remain primary legacy rows.
+        if (Object.hasOwn(aggregate.paths, legacy)) {
+          assert.ok(
+            Object.hasOwn(aggregate.paths[legacy], method),
+            `${vendor}: legacy operation ${method} ${legacy} must remain in the aggregate contract when published`,
+          );
+        }
         if (legacy.startsWith(`/${vendor}/`)) {
           nativeLegacyOperations.add(`${vendor} ${method} ${legacy}`);
         } else {
@@ -91,11 +96,14 @@ test('official vendor documents use official root paths and keep legacy paths as
 
   const aggregateNativeOperations = new Set();
   for (const [pathKey, item] of Object.entries(aggregate.paths)) {
-    const first = pathKey.split('/').filter(Boolean)[0];
-    if (!first || first === 'v1' || first === 'v1beta' || first === 'responses') continue;
     for (const method of METHODS) {
-      if (Object.hasOwn(item, method)) {
-        aggregateNativeOperations.add(`${first} ${method} ${pathKey}`);
+      const operation = item[method];
+      if (!operation) continue;
+      const vendor = operation['x-sdkwork-vendor-namespace'];
+      if (!vendor) continue;
+      const legacy = operation['x-sdkwork-legacy-contract-path'] ?? pathKey;
+      if (legacy.startsWith(`/${vendor}/`)) {
+        aggregateNativeOperations.add(`${vendor} ${method} ${legacy}`);
       }
     }
   }

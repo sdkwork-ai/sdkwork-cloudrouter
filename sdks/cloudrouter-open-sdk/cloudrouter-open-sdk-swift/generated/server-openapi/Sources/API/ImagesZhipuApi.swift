@@ -8,8 +8,8 @@ public class ImagesZhipuApi {
     }
 
     /// Zhipu CogView image generation
-    public func createApiPaasV4ImagesGeneration(body: ZhipuImageGenerationRequest) async throws -> ZhipuImageGenerationResponse? {
-        return try await client.post("/zhipu/api/paas/v4/images/generations", body: body, params: nil, headers: nil, contentType: "application/json", responseType: ZhipuImageGenerationResponse.self)
+    public func createGeneration(body: ZhipuImageGenerationRequest) async throws -> ZhipuImageGenerationResponse? {
+        return try await client.post("/api/paas/v4/images/generations", body: body, params: nil, headers: nil, contentType: "application/json", responseType: ZhipuImageGenerationResponse.self)
     }
 
 

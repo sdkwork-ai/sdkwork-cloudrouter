@@ -34,6 +34,7 @@ const OPEN_API_PREFIXES: &[&str] = &[
     "/upload/v1beta",
     "/ent/v2",
     "/dream-machine/v1",
+    "/motion-control",
     "/openapi/v2",
     "/v2beta",
     "/api/v3",

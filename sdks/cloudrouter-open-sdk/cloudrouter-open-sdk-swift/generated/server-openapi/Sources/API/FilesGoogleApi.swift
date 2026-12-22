@@ -8,22 +8,27 @@ public class FilesGoogleApi {
     }
 
     /// Google Gemini list files
-    public func listV1betaFiles(pageSize: Int? = nil, pageToken: String? = nil) async throws -> GoogleFileListResponse? {
+    public func listFile(pageSize: Int? = nil, pageToken: String? = nil) async throws -> GoogleFileListResponse? {
         let query = buildQueryString([
             QueryParameterSpec(name: "pageSize", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
             QueryParameterSpec(name: "pageToken", value: pageToken, style: "form", explode: true, allowReserved: false, contentType: nil)
         ])
-        return try await client.get(ApiPaths.appendQueryString("/google/v1beta/files", query), responseType: GoogleFileListResponse.self)
+        return try await client.get(ApiPaths.appendQueryString("/v1beta/files", query), responseType: GoogleFileListResponse.self)
     }
 
     /// Google Gemini upload file
-    public func createV1betaFile(body: GoogleFileUploadMultipartRequest) async throws -> GoogleFile? {
-        return try await client.post("/google/v1beta/files", body: body, params: nil, headers: nil, contentType: "multipart/form-data", responseType: GoogleFile.self)
+    public func createFile(body: GoogleFileUploadMultipartRequest) async throws -> GoogleFile? {
+        return try await client.post("/v1beta/files", body: body, params: nil, headers: nil, contentType: "multipart/form-data", responseType: GoogleFile.self)
     }
 
     /// Google Gemini delete file
-    public func deleteV1betaFiles(fileId: String) async throws -> GoogleEmptyResponse? {
-        return try await client.delete("/google/v1beta/files/\(serializePathParameter(fileId, PathParameterSpec(name: "file_id", style: "simple", explode: false)))", responseType: GoogleEmptyResponse.self)
+    public func deleteFile(fileId: String) async throws -> GoogleEmptyResponse? {
+        return try await client.delete("/v1beta/files/\(serializePathParameter(fileId, PathParameterSpec(name: "file_id", style: "simple", explode: false)))", responseType: GoogleEmptyResponse.self)
+    }
+
+    /// Google Gemini retrieve file
+    public func retrieveFile(fileId: String) async throws -> GoogleFile? {
+        return try await client.get("/v1beta/files/\(serializePathParameter(fileId, PathParameterSpec(name: "file_id", style: "simple", explode: false)))", responseType: GoogleFile.self)
     }
 
     private struct PathParameterSpec {

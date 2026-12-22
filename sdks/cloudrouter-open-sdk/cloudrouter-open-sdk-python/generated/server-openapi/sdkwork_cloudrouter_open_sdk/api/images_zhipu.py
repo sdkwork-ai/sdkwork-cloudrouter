@@ -20,6 +20,6 @@ class ImagesZhipuApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_api_paas_v4_images_generation(self, body: ZhipuImageGenerationRequest) -> ZhipuImageGenerationResponse:
+    def create_generations(self, body: ZhipuImageGenerationRequest) -> ZhipuImageGenerationResponse:
         """Zhipu CogView image generation"""
-        return self._client.post(f"/zhipu/api/paas/v4/images/generations", json=body)
+        return self._client.post(f"/api/paas/v4/images/generations", json=body)

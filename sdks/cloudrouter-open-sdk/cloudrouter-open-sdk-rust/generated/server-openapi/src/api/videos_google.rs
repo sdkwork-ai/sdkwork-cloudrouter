@@ -14,14 +14,14 @@ impl VideosGoogleApi {
     }
 
     /// Google Gemini retrieve video operation (Veo)
-    pub async fn list_v1beta_models_operations(&self, model: &str, operation_id: &str) -> Result<GeminiVideoOperation, SdkworkError> {
-        let path = format!("/google/v1beta/models/{}/operations/{}", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false)), serialize_path_parameter(operation_id, PathParameterSpec::new("operation_id", "simple", false)));
+    pub async fn retrieve_operations(&self, model: &str, operation_id: &str) -> Result<GeminiVideoOperation, SdkworkError> {
+        let path = format!("/v1beta/models/{}/operations/{}", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false)), serialize_path_parameter(operation_id, PathParameterSpec::new("operation_id", "simple", false)));
         self.client.get(&path, None, None).await
     }
 
     /// Google Gemini video generation (Veo)
-    pub async fn create_v1beta_models_model_generate_video(&self, model: &str, body: &GeminiVideoGenerationRequest) -> Result<GeminiVideoOperation, SdkworkError> {
-        let path = format!("/google/v1beta/models/{}:generateVideos", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false)));
+    pub async fn create_model_predict_long_running(&self, model: &str, body: &GeminiVideoGenerationRequest) -> Result<GeminiVideoOperation, SdkworkError> {
+        let path = format!("/v1beta/models/{}:predictLongRunning", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false)));
         self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
