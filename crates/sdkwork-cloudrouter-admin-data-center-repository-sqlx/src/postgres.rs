@@ -36,7 +36,7 @@ SELECT
         AND table_kind = 'landed'
         AND tenant_id = $1 AND organization_id = $2) AS TEXT) AS tables,
     CAST((SELECT COUNT(*) FROM dc_audit_log
-      WHERE status = 1 AND deleted_at IS NULL
+      WHERE status = 1
         AND audit_action = 'dml'
         AND created_at >= date_trunc('day', CURRENT_TIMESTAMP)
         AND tenant_id = $1 AND organization_id = $2) AS TEXT) AS today_instances,
@@ -156,7 +156,7 @@ SELECT
     audit_result,
     created_at
 FROM dc_audit_log
-WHERE status = 1 AND deleted_at IS NULL
+WHERE status = 1
   AND tenant_id = $1 AND organization_id = $2
   AND ($3::text IS NULL
     OR lower(actor) LIKE $3 ESCAPE '\'
@@ -175,7 +175,7 @@ LIMIT $4 OFFSET $5
 const COUNT_AUDITS: &str = r#"
 SELECT COUNT(*) AS total
 FROM dc_audit_log
-WHERE status = 1 AND deleted_at IS NULL
+WHERE status = 1
   AND tenant_id = $1 AND organization_id = $2
   AND ($3::text IS NULL
     OR lower(actor) LIKE $3 ESCAPE '\'
@@ -733,5 +733,21 @@ mod tests {
                 "data-center business and audit records must not fall back to the tenant-global bucket"
             );
         }
+    }
+
+    #[test]
+    fn audit_log_statements_do_not_filter_a_missing_soft_delete_column() {
+        // `dc_audit_log` is an immutable, retention-managed audit trail: its
+        // baseline and forward migration never define a `deleted_at` column.
+        // Filtering on it makes every overview/audit read fail at SQL
+        // preparation time (production returned 50001 for both operations).
+        assert!(!LIST_AUDITS.contains("deleted_at"));
+        assert!(!COUNT_AUDITS.contains("deleted_at"));
+        let audit_subquery = LOAD_OVERVIEW
+            .split("FROM dc_audit_log")
+            .nth(1)
+            .and_then(|rest| rest.split("AS today_instances").next())
+            .expect("overview must count today's dml audit actions");
+        assert!(!audit_subquery.contains("deleted_at"));
     }
 }
