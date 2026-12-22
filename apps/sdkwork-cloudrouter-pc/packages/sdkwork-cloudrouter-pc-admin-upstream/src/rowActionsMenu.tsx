@@ -65,13 +65,13 @@ export interface RowActionsMenuProps {
 }
 
 const PANEL_CLASS =
-  'fixed z-40 flex max-h-80 min-w-48 max-w-64 flex-col gap-0.5 overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 shadow-xl dark:border-zinc-800 dark:bg-zinc-900';
+  'fixed z-40 flex min-w-48 max-w-64 flex-col gap-0.5 rounded-lg border border-slate-200 bg-white p-1 shadow-xl dark:border-zinc-800 dark:bg-zinc-900';
 
 const ITEM_CLASS =
-  'flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-400 disabled:cursor-not-allowed disabled:opacity-50 dark:text-zinc-200 dark:hover:bg-zinc-800';
+  'flex w-full items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1.5 text-left text-sm text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-400 disabled:cursor-not-allowed disabled:opacity-50 dark:text-zinc-200 dark:hover:bg-zinc-800';
 
 const DANGER_ITEM_CLASS =
-  'flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm text-rose-600 transition-colors hover:bg-rose-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-400 disabled:cursor-not-allowed disabled:opacity-50 dark:text-rose-400 dark:hover:bg-rose-950/40';
+  'flex w-full items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1.5 text-left text-sm text-rose-600 transition-colors hover:bg-rose-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-400 disabled:cursor-not-allowed disabled:opacity-50 dark:text-rose-400 dark:hover:bg-rose-950/40';
 
 const DEFAULT_TRIGGER_CLASS = 'admin-button admin-button--secondary';
 
@@ -139,7 +139,10 @@ export function RowActionsMenu({
     const below = anchorRect.bottom + gap;
     const above = anchorRect.top - panelRect.height - gap;
     const fitsBelow = below + panelRect.height <= window.innerHeight - margin;
-    setPosition({ top: fitsBelow || above < margin ? below : above, left });
+    const desiredTop = fitsBelow || above < margin ? below : above;
+    const maxTop = Math.max(margin, window.innerHeight - panelRect.height - margin);
+    const top = Math.min(Math.max(margin, desiredTop), maxTop);
+    setPosition({ top, left });
   }, [open]);
 
   // Focus the first command once the panel is placed, so keyboard operators land
