@@ -451,34 +451,35 @@ where
             .account_group_bindings
             .iter()
             .filter(|binding| binding.account_group_id == account_group_id)
-            .any(|binding| {
-            binding
-                .resource_entitlements
-                .as_ref()
-                .is_some_and(|entitlements| {
-                    entitlements.iter().any(|entitlement| {
-                        entitlement
-                            .route_kind
-                            .as_deref()
-                            .is_none_or( |kind| kind.eq_ignore_ascii_case("model"))
-                            && model_keys.iter().any(|key| {
-                                entitlement
-                                    .catalog_key
+            .any(|binding| match binding.resource_entitlements.as_deref() {
+                // An account without explicit resource bindings is unrestricted
+                // at routing time (`account_route_allows_model_request` returns
+                // true for `None`), so the group can serve every model its
+                // access policy and support scope allow. Listing must not treat
+                // that account as entitled to nothing.
+                None => true,
+                Some(entitlements) => entitlements.iter().any(|entitlement| {
+                    entitlement
+                        .route_kind
+                        .as_deref()
+                        .is_none_or(|kind| kind.eq_ignore_ascii_case("model"))
+                        && model_keys.iter().any(|key| {
+                            entitlement
+                                .catalog_key
+                                .as_deref()
+                                .is_some_and(|value| value.eq_ignore_ascii_case(key))
+                                || entitlement
+                                    .model
                                     .as_deref()
                                     .is_some_and(|value| value.eq_ignore_ascii_case(key))
-                                    || entitlement
-                                        .model
-                                        .as_deref()
-                                        .is_some_and(|value| value.eq_ignore_ascii_case(key))
-                                    || entitlement.resource_code.eq_ignore_ascii_case(key)
-                                    || entitlement
-                                        .api_code
-                                        .as_deref()
-                                        .is_some_and(|value| value.eq_ignore_ascii_case(key))
-                            })
-                    })
-                })
-        })
+                                || entitlement.resource_code.eq_ignore_ascii_case(key)
+                                || entitlement
+                                    .api_code
+                                    .as_deref()
+                                    .is_some_and(|value| value.eq_ignore_ascii_case(key))
+                        })
+                }),
+            })
     });
     if serviceable {
         return true;
@@ -1091,6 +1092,16 @@ mod tests {
         route
     }
 
+    /// A callable account bound to the group with no `ai_resource_binding`
+    /// rows: routing treats the binding as unrestricted (`resource_entitlements
+    /// == None`), so it can serve any model the group declares.
+    fn unrestricted_route(account_id: i64, group_id: i64) -> UpstreamAccountRoute {
+        let mut route = UpstreamAccountRoute::new("openai", account_id)
+            .with_upstream_endpoint(Some("https://api.openai.com"), Some("vault://openai"));
+        route.account_group_bindings = vec![UpstreamAccountGroupBinding::new(group_id, 10, 100)];
+        route
+    }
+
     fn catalog() -> (InMemoryPricingCatalog, AiModel) {
         let mut catalog = InMemoryPricingCatalog::default();
         catalog.add_vendor(ModelVendorDefinition::new(
@@ -1148,6 +1159,93 @@ mod tests {
                 .iter()
                 .map(|group| group.group_id)
                 .collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn unrestricted_accounts_count_as_model_membership_like_routing_does() {
+        // Reported defect: a group configured with 支持模型 (supported_models)
+        // and a callable account, but no `ai_resource_binding` rows, was absent
+        // from the model group catalog / pricing group cards even though the
+        // dispatcher treats the account as unrestricted and routes to it.
+        let mut catalog = InMemoryPricingCatalog::default();
+        catalog.add_vendor(ModelVendorDefinition::new(
+            "openai",
+            ModelVendor::OpenAi,
+            "OpenAI",
+        ));
+        let model = AiModel::new("gpt-4o", "GPT-4o", "openai", vec!["chat"]);
+        let other = AiModel::new("gpt-4o-mini", "GPT-4o mini", "openai", vec!["chat"]);
+        catalog.add_model(model.clone());
+        catalog.add_model(other.clone());
+        catalog.add_upstream_account_group(group(10, "deepseek-peak", false));
+        catalog.set_upstream_account_group_modality_scope(10, AccountGroupModalityScope::mixed());
+        catalog.set_account_group_support_scope(
+            10,
+            AccountGroupSupportScope::new(
+                &[],
+                vec![SupportedModelEntry::new(
+                    "openai",
+                    vec!["gpt-4o".to_owned()],
+                )],
+            ),
+        );
+        catalog.add_upstream_account_route(unrestricted_route(1004, 10));
+
+        let index = ModelGroupRoutingIndex::build(&catalog);
+        let groups = index.groups_for_model(&catalog, &model, TENANT_ID, 0, None, None);
+        assert_eq!(
+            vec![10],
+            groups
+                .iter()
+                .map(|group| group.group_id)
+                .collect::<Vec<_>>(),
+            "a callable unrestricted account bound to the group serves the declared model"
+        );
+        assert!(
+            index
+                .groups_for_model(&catalog, &other, TENANT_ID, 0, None, None)
+                .is_empty(),
+            "the support declaration still narrows the unrestricted account to its listed models"
+        );
+    }
+
+    #[test]
+    fn unrestricted_binding_is_scoped_to_its_own_group() {
+        // The shared account is unrestricted in group 20 but explicitly
+        // entitled to only another model in group 10. Group 10 must not borrow
+        // group 20's unrestricted binding.
+        let mut catalog = InMemoryPricingCatalog::default();
+        catalog.add_vendor(ModelVendorDefinition::new(
+            "openai",
+            ModelVendor::OpenAi,
+            "OpenAI",
+        ));
+        let model = AiModel::new("gpt-4o", "GPT-4o", "openai", vec!["chat"]);
+        catalog.add_model(model.clone());
+        catalog.add_upstream_account_group(group(10, "restricted-group", false));
+        catalog.add_upstream_account_group(group(20, "unrestricted-group", false));
+        catalog.set_upstream_account_group_modality_scope(10, AccountGroupModalityScope::mixed());
+        catalog.set_upstream_account_group_modality_scope(20, AccountGroupModalityScope::mixed());
+        let mut shared_route = UpstreamAccountRoute::new("openai", 1005)
+            .with_upstream_endpoint(Some("https://api.openai.com"), Some("vault://openai"));
+        shared_route.account_group_bindings = vec![
+            UpstreamAccountGroupBinding::new(10, 10, 100).with_resource_entitlements(vec![
+                UpstreamResourceEntitlement::new("openai/gpt-4o-mini", "model")
+                    .with_route_kind("model"),
+            ]),
+            UpstreamAccountGroupBinding::new(20, 10, 100),
+        ];
+        catalog.add_upstream_account_route(shared_route);
+        let index = ModelGroupRoutingIndex::build(&catalog);
+        let groups = index.groups_for_model(&catalog, &model, TENANT_ID, 0, None, None);
+        assert_eq!(
+            vec![20],
+            groups
+                .iter()
+                .map(|group| group.group_id)
+                .collect::<Vec<_>>(),
+            "only the unrestricted binding's own group is listed"
         );
     }
 
