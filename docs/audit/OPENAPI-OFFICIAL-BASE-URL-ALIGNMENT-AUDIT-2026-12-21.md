@@ -207,12 +207,10 @@ GET/DELETE/子资源方法（`familyMatched = 13`），当前剩余 **3** 条 co
 - `cargo test -p sdkwork-cloudrouter-router-service --test openapi_billing_matrix`：
   15 passed（Kling image2video 加入后刷新 golden，226 操作 / Free 139 /
   metered 77 / ApiRequest 10）
-- `cargo test -p sdkwork-cloudrouter-edge-runtime --lib`：在 224 操作契约阶段
-  147 passed（含 `every_published_operation_keeps_namespaced_and_official_root_classification`
-  与 `every_catalog_protocol_base_prefix_classifies_common_protocol_operations`）；
-  Kling image2video 加入后的最新重跑被 sibling `sdkwork-generations-provider-adapter`
-  与生成 Rust SDK 的返回类型不匹配（`Result<Vec<u8>>` vs typed response）阻塞，
-  非本轮契约/路由代码编译错误。
+- `cargo test -p sdkwork-cloudrouter-edge-runtime --lib`：**149 passed**
+  （含 `every_published_operation_keeps_namespaced_and_official_root_classification`
+  与 `every_catalog_protocol_base_prefix_classifies_common_protocol_operations`；
+  226 操作全量旧路径 + 官方根路径分类验证）。
 - `node --test scripts/dev/openapi-official-root-paths.test.mjs`：4 passed
 - `node --test scripts/dev/openapi-official-vendor-documents.test.mjs`：4 passed
 - `python -B -m tools.cloudrouter_official_vendor_openapi --root . --check`：current
@@ -693,15 +691,14 @@ node tools/audit-openapi-official-alignment.mjs --root . --check    # 有缺口�
 - `cargo test -p sdkwork-cloudrouter-http --lib`：**92 passed，1 ignored**
 - `cargo test -p sdkwork-cloudrouter-router-service --lib`：**1081 passed**
 - `cargo test -p sdkwork-cloudrouter-router-service --test openapi_billing_matrix`：**15 passed**
+- `cargo test -p sdkwork-cloudrouter-edge-runtime --lib`：**149 passed**
 - `python -B -m tools.cloudrouter_official_vendor_openapi --root . --check`：current
 - `node tools/generate-mock-vendor-catalog.mjs --check`：226 operations, 21 vendors
 
 ### 10.4 说明
 
-- `sdkwork-cloudrouter-edge-runtime` 的最新全量重跑仍受 sibling
-  `sdkwork-generations-provider-adapter` / `sdkwork-agents-tool-cloudrouter`
-  对生成 Rust SDK 返回类型的编译错误阻塞；该问题不在本轮改动范围内。
-  本仓库的 HTTP/router 分类与计费回归均已通过，新增 Kling image2video 等
-  分类路径也由 router 定向测试覆盖。
+- `sdkwork-cloudrouter-edge-runtime` 全量回归已通过（149 passed）。sibling
+  `sdkwork-generations-provider-adapter` 与 `sdkwork-agents` 媒体工具已适配
+  生成 Rust SDK 的官方路径方法名；对应提交为 `deb19ae` 与 `c18b1a1`。
 - `sdks/cloudrouter-app-sdk` 与 `sdks/cloudrouter-backend-sdk` 的并发改动不属于
   本轮 open-api 路径迁移；本轮只提交 `sdks/cloudrouter-open-sdk` 与契约生成物。
