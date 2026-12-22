@@ -1563,7 +1563,7 @@ tables:
 - table: ai_model_access_policy
   domain: ai
   profile: tenant_entity
-  soft_delete_policy: full_lifecycle_unique
+  soft_delete_policy: active_unique
   compliance_level: L2
   system_of_record: true
   write_owner: ai-routing-service

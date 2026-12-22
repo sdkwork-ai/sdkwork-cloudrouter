@@ -1,6 +1,6 @@
 -- Generated from docs/schema-registry/sdkwork-cloudrouter.tables.yaml.
 -- Registry version: 0.5.0.
--- Registry SHA-256: 19976bd746cb16f2926eddc1a87e371549d12ed4c1b03b404dd3fbbc252e2727.
+-- Registry SHA-256: 7443e2d8de0688fcd8d53fcd5f9517c753ba98934d68419a7677e629eaec054e.
 -- Dialect: postgres.
 -- Materialize: python -B -m tools.schema_compiler --dialect postgres --materialize.
 -- Do not edit by hand; update Schema Registry and regenerate.
@@ -853,8 +853,8 @@ CREATE TABLE IF NOT EXISTS ai_model_access_policy (
     CONSTRAINT ck_ai_model_access_policy_effect CHECK (effect IN ('allow', 'deny') AND priority >= 0)
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_model_access_policy_uuid ON ai_model_access_policy (uuid);
-CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_model_access_policy_scope_rule ON ai_model_access_policy (tenant_id, organization_id, scope_type, scope_id, effect, vendor_code, model_pattern);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_model_access_policy_uuid ON ai_model_access_policy (uuid) WHERE deleted_at IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_model_access_policy_scope_rule ON ai_model_access_policy (tenant_id, organization_id, scope_type, scope_id, effect, vendor_code, model_pattern) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_ai_model_access_policy_scope_status ON ai_model_access_policy (tenant_id, organization_id, scope_type, scope_id, status, priority, id);
 
 CREATE TABLE IF NOT EXISTS ai_model_mapping_rule (

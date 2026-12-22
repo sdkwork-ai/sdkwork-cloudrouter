@@ -24,7 +24,7 @@ use crate::api::openai_contract::{
 };
 use crate::api::openai_error::openai_error;
 use crate::application::{
-    account_route_is_callable_for_group_with_mock, model_access_forbidden_reason,
+    account_route_is_callable_for_group_with_mock, model_access_forbidden_reason_for_spellings,
     ApiKeyAuthenticator, ApiKeySecretHasher, AuthenticateApiKeyQuery, AuthenticatedApiKeyContext,
 };
 use crate::ports::{PricingCatalog, UpstreamAccountRouteCatalog};
@@ -200,8 +200,13 @@ where
             return true;
         }
         if let Some(access) = model_access.as_ref() {
-            if model_access_forbidden_reason(Some(&model.vendor_code), &model.model, access)
-                .is_some()
+            let spellings = [model.model.clone(), model.catalog_key.clone()];
+            if model_access_forbidden_reason_for_spellings(
+                Some(&model.vendor_code),
+                &spellings,
+                access,
+            )
+            .is_some()
             {
                 return true;
             }

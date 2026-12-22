@@ -1007,20 +1007,16 @@ fn supported_vendors_json(vendors: &[String]) -> String {
 }
 
 /// Serializes the per-vendor model lists in the `{vendorCode, models[]}` shape
-/// the support scope and the model access policy both read.
+/// the support scope and the model access policy both read. Vendor codes are
+/// lowercase and duplicate rows/model spellings are collapsed case-insensitively
+/// so the stored declaration matches the router's case-insensitive matching.
 fn model_list_json(entries: &[AdminUpstreamModelListEntry]) -> String {
-    let payload = entries
-        .iter()
-        .filter(|entry| !entry.vendor_code.trim().is_empty())
-        .map(|entry| {
+    let payload = super::model_access::canonical_entries(entries)
+        .into_iter()
+        .map(|(vendor_code, models)| {
             serde_json::json!({
-                "vendorCode": entry.vendor_code.trim().to_ascii_lowercase(),
-                "models": entry
-                    .models
-                    .iter()
-                    .map(|model| model.trim())
-                    .filter(|model| !model.is_empty())
-                    .collect::<Vec<_>>(),
+                "vendorCode": vendor_code,
+                "models": models,
             })
         })
         .collect::<Vec<_>>();
@@ -1038,11 +1034,18 @@ fn parse_supported_vendors(value: String) -> DomainResult<Vec<String>> {
 fn parse_supported_models(value: String) -> DomainResult<Vec<AdminUpstreamModelListEntry>> {
     serde_json::from_str::<Vec<crate::domain::SupportedModelEntry>>(&value)
         .map(|entries| {
-            entries
+            let entries = entries
                 .into_iter()
                 .map(|entry| AdminUpstreamModelListEntry {
                     vendor_code: entry.vendor_code,
                     models: entry.models,
+                })
+                .collect::<Vec<_>>();
+            super::model_access::canonical_entries(&entries)
+                .into_iter()
+                .map(|(vendor_code, models)| AdminUpstreamModelListEntry {
+                    vendor_code,
+                    models,
                 })
                 .collect()
         })

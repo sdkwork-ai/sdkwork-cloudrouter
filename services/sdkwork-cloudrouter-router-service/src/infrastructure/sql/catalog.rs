@@ -444,9 +444,13 @@ fn index_account_group_support(
     let mut by_vendor: HashMap<String, BTreeSet<i64>> = HashMap::new();
     for (group_id, scope) in scopes {
         for entry in &scope.models {
+            let vendor_code = entry.vendor_code.trim().to_ascii_lowercase();
+            if vendor_code.is_empty() {
+                continue;
+            }
             if entry.covers_whole_vendor() {
                 by_vendor
-                    .entry(entry.vendor_code.clone())
+                    .entry(vendor_code)
                     .or_default()
                     .insert(*group_id);
                 continue;
@@ -468,12 +472,12 @@ fn index_account_group_support(
                     // catalog key (modulo a foreign prefix, which the bare
                     // segment and the vendor-qualified key below still cover).
                     by_model
-                        .entry(format!("{}/{}", entry.vendor_code, bare))
+                        .entry(format!("{vendor_code}/{bare}"))
                         .or_default()
                         .insert(*group_id);
                 } else {
                     by_model
-                        .entry(format!("{}/{}", entry.vendor_code, model))
+                        .entry(format!("{vendor_code}/{model}"))
                         .or_default()
                         .insert(*group_id);
                 }
@@ -483,12 +487,19 @@ fn index_account_group_support(
         // when no model entry narrows that vendor (the model-entry-wins rule
         // of `AccountGroupSupportScope::supports`).
         for vendor in &scope.vendors {
+            let vendor = vendor.trim().to_ascii_lowercase();
+            if vendor.is_empty() {
+                continue;
+            }
             let narrowed = scope
                 .models
                 .iter()
-                .any(|entry| entry.vendor_code == *vendor && !entry.covers_whole_vendor());
+                .any(|entry| {
+                    entry.vendor_code.eq_ignore_ascii_case(&vendor)
+                        && !entry.covers_whole_vendor()
+                });
             if !narrowed {
-                by_vendor.entry(vendor.clone()).or_default().insert(*group_id);
+                by_vendor.entry(vendor).or_default().insert(*group_id);
             }
         }
     }
@@ -2640,5 +2651,40 @@ mod support_index_tests {
         let (by_model, _) = index_account_group_support(&scopes);
         assert_eq!(vec![10], ids(by_model.get("gpt-4o").expect("bare segment")));
         assert_eq!(vec![10], ids(by_model.get("openai/gpt-4o").expect("qualified key")));
+    }
+
+    #[test]
+    fn declared_support_index_lookup_is_case_insensitive() {
+        let scopes: HashMap<i64, AccountGroupSupportScope> = vec![
+            scope(
+                10,
+                AccountGroupSupportScope::new(
+                    &[],
+                    vec![SupportedModelEntry::new(
+                        "OpenAI",
+                        vec!["GPT-4O".to_owned()],
+                    )],
+                ),
+            ),
+            scope(
+                11,
+                AccountGroupSupportScope::new(&["Anthropic"], Vec::new()),
+            ),
+        ]
+        .into_iter()
+        .collect();
+        let (by_model, by_vendor) = index_account_group_support(&scopes);
+        assert_eq!(
+            vec![10],
+            ids(by_model.get("gpt-4o").expect("lowercase bare key"))
+        );
+        assert_eq!(
+            vec![10],
+            ids(by_model.get("openai/gpt-4o").expect("lowercase qualified key"))
+        );
+        assert_eq!(
+            vec![11],
+            ids(by_vendor.get("anthropic").expect("lowercase vendor key"))
+        );
     }
 }

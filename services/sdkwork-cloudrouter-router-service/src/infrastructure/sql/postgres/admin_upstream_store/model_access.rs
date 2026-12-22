@@ -38,12 +38,8 @@ pub(super) async fn replace_scope_model_access(
     whitelist: &[AdminUpstreamModelListEntry],
 ) -> DomainResult<usize> {
     let mut rows = Vec::new();
-    for entry in blacklist {
-        expand_entries(&mut rows, "deny", entry);
-    }
-    for entry in whitelist {
-        expand_entries(&mut rows, "allow", entry);
-    }
+    expand_entries(&mut rows, "deny", blacklist);
+    expand_entries(&mut rows, "allow", whitelist);
     if rows.len() > MAX_MODEL_ACCESS_ROWS {
         return Err(DomainError::new(format!(
             "model access rules for scope {} exceed the {MAX_MODEL_ACCESS_ROWS} row limit",
@@ -51,8 +47,9 @@ pub(super) async fn replace_scope_model_access(
         )));
     }
 
-    // Soft-delete the previous rule set (keeps audit history; unique index is
-    // deleted_at-aware via the full_lifecycle_unique policy).
+    // Soft-delete the previous rule set (keeps audit history). The active_unique
+    // policy makes the natural-key unique indexes partial (`deleted_at IS NULL`),
+    // so unchanged rules can be re-inserted after the old set is retired.
     sqlx::query(
         r#"
         UPDATE ai_model_access_policy
@@ -113,27 +110,78 @@ pub(super) async fn replace_scope_model_access(
     Ok(rows.len())
 }
 
-/// Expands a vendor/model list entry into individual (effect, vendor, model) rows.
-/// An empty model list means every model of the vendor → one row with NULL pattern.
+/// Canonicalizes the vendor/model list entries to the same set semantics the
+/// router uses: vendor codes are lowercase, duplicate vendor rows are merged,
+/// and model names are trimmed and deduplicated case-insensitively (first
+/// spelling kept). An entry with no models is a whole-vendor declaration and
+/// wins over a narrower entry for the same vendor.
+pub(super) fn canonical_entries(
+    entries: &[AdminUpstreamModelListEntry],
+) -> Vec<(String, Vec<String>)> {
+    let mut canonical: Vec<(String, Vec<String>)> = Vec::new();
+    for entry in entries {
+        let vendor_code = entry.vendor_code.trim().to_ascii_lowercase();
+        if vendor_code.is_empty() {
+            continue;
+        }
+        let whole_vendor = entry.models.is_empty();
+        let models = entry
+            .models
+            .iter()
+            .map(|model| model.trim())
+            .filter(|model| !model.is_empty())
+            .fold(Vec::new(), |mut models, model| {
+                if !models
+                    .iter()
+                    .any(|existing: &String| existing.eq_ignore_ascii_case(model))
+                {
+                    models.push(model.to_owned());
+                }
+                models
+            });
+        match canonical
+            .iter_mut()
+            .find(|(existing, _)| *existing == vendor_code)
+        {
+            Some((_, existing)) => {
+                if whole_vendor {
+                    existing.clear();
+                } else if !existing.is_empty() {
+                    for model in models {
+                        if !existing
+                            .iter()
+                            .any(|current| current.eq_ignore_ascii_case(&model))
+                        {
+                            existing.push(model);
+                        }
+                    }
+                }
+            }
+            None => canonical.push((
+                vendor_code,
+                if whole_vendor { Vec::new() } else { models },
+            )),
+        }
+    }
+    canonical
+}
+
+/// Expands vendor/model list entries into individual (effect, vendor, model)
+/// rows. An empty model list means every model of the vendor → one row with
+/// NULL pattern.
 fn expand_entries(
     rows: &mut Vec<(&'static str, Option<String>, Option<String>)>,
     effect: &'static str,
-    entry: &AdminUpstreamModelListEntry,
+    entries: &[AdminUpstreamModelListEntry],
 ) {
-    let vendor_code = entry.vendor_code.trim();
-    if vendor_code.is_empty() {
-        return;
-    }
-    if entry.models.is_empty() {
-        rows.push((effect, Some(vendor_code.to_owned()), None));
-        return;
-    }
-    for model in &entry.models {
-        let model = model.trim();
-        if model.is_empty() {
+    for (vendor_code, models) in canonical_entries(entries) {
+        if models.is_empty() {
+            rows.push((effect, Some(vendor_code), None));
             continue;
         }
-        rows.push((effect, Some(vendor_code.to_owned()), Some(model.to_owned())));
+        for model in models {
+            rows.push((effect, Some(vendor_code.clone()), Some(model)));
+        }
     }
 }
 
@@ -198,32 +246,45 @@ fn push_aggregated(
     vendor_code: String,
     model_pattern: Option<String>,
 ) {
-    if let Some(model) = model_pattern {
-        if let Some(entry) = target
-            .iter_mut()
-            .find(|entry| entry.vendor_code == vendor_code)
-        {
-            entry.models.push(model);
-            return;
-        }
+    let vendor_code = vendor_code.trim().to_ascii_lowercase();
+    if vendor_code.is_empty() {
+        return;
+    }
+    let Some(entry) = target
+        .iter_mut()
+        .find(|entry| entry.vendor_code.eq_ignore_ascii_case(&vendor_code))
+    else {
+        let models = model_pattern
+            .as_deref()
+            .map(str::trim)
+            .filter(|model| !model.is_empty())
+            .map(|model| vec![model.to_owned()])
+            .unwrap_or_default();
         target.push(AdminUpstreamModelListEntry {
             vendor_code,
-            models: vec![model],
+            models,
         });
         return;
-    }
-    // NULL pattern = every model of the vendor → empty models list entry.
-    if let Some(entry) = target
-        .iter_mut()
-        .find(|entry| entry.vendor_code == vendor_code && entry.models.is_empty())
+    };
+    entry.vendor_code = vendor_code;
+    let Some(model) = model_pattern
+        .as_deref()
+        .map(str::trim)
+        .filter(|model| !model.is_empty())
+    else {
+        // NULL pattern = every model of the vendor → empty models list entry.
+        entry.models.clear();
+        return;
+    };
+    if entry.models.is_empty()
+        || entry
+            .models
+            .iter()
+            .any(|existing| existing.eq_ignore_ascii_case(model))
     {
-        let _ = entry;
         return;
     }
-    target.push(AdminUpstreamModelListEntry {
-        vendor_code,
-        models: Vec::new(),
-    });
+    entry.models.push(model.to_owned());
 }
 
 /// Loads model access rules for many scopes of one `scope_type` in a single
@@ -346,4 +407,72 @@ pub(super) async fn load_scope_model_access_in_tx(
         return Ok(None);
     }
     Ok(Some((blacklist, whitelist)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn entry(vendor: &str, models: &[&str]) -> AdminUpstreamModelListEntry {
+        AdminUpstreamModelListEntry {
+            vendor_code: vendor.to_owned(),
+            models: models.iter().map(|model| (*model).to_owned()).collect(),
+        }
+    }
+
+    #[test]
+    fn expanded_rules_normalize_vendor_and_dedupe_models_case_insensitively() {
+        let mut rows = Vec::new();
+        expand_entries(
+            &mut rows,
+            "allow",
+            &[
+                entry("DeepSeek", &["deepseek-flash", "DeepSeek-Flash"]),
+                entry("deepseek", &["DEEPSEEK-FLASH", "deepseek-chat"]),
+            ],
+        );
+        assert_eq!(
+            rows,
+            vec![
+                ("allow", Some("deepseek".to_owned()), Some("deepseek-flash".to_owned())),
+                ("allow", Some("deepseek".to_owned()), Some("deepseek-chat".to_owned())),
+            ]
+        );
+    }
+
+    #[test]
+    fn whole_vendor_declaration_wins_over_a_narrower_duplicate() {
+        let mut rows = Vec::new();
+        expand_entries(
+            &mut rows,
+            "deny",
+            &[entry("openai", &["gpt-4o"]), entry("OpenAI", &[])],
+        );
+        assert_eq!(rows, vec![("deny", Some("openai".to_owned()), None)]);
+    }
+
+    #[test]
+    fn loaded_rules_merge_duplicate_vendor_case_and_keep_whole_vendor() {
+        let mut target = Vec::new();
+        push_aggregated(&mut target, "OpenAI".to_owned(), None);
+        push_aggregated(&mut target, "openai".to_owned(), Some("GPT-4O".to_owned()));
+        assert_eq!(
+            target,
+            vec![AdminUpstreamModelListEntry {
+                vendor_code: "openai".to_owned(),
+                models: Vec::new(),
+            }]
+        );
+
+        let mut target = Vec::new();
+        push_aggregated(&mut target, "openai".to_owned(), Some("gpt-4o".to_owned()));
+        push_aggregated(&mut target, "OpenAI".to_owned(), Some("GPT-4O".to_owned()));
+        assert_eq!(
+            target,
+            vec![AdminUpstreamModelListEntry {
+                vendor_code: "openai".to_owned(),
+                models: vec!["gpt-4o".to_owned()],
+            }]
+        );
+    }
 }

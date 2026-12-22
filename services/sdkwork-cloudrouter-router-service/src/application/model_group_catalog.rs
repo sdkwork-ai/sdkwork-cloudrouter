@@ -982,13 +982,17 @@ where
         .filter(|key| !key.is_empty())
         .collect::<Vec<_>>();
     let declared = catalog.supported_group_ids_for_model(&keys);
-    // Fall back only when **no group anywhere** declares a support scope for
-    // this model. Distinguish that from "the declaring groups simply are not in
-    // this candidate list": consulting the per-group scopes keeps a narrowed
-    // vendor honest, because a group that declared `openai` but listed only
-    // `gpt-4o` must not serve `gpt-4o-mini` merely because no other group
-    // matched.
-    if declared.is_empty() && !any_candidate_declares_support(catalog, &candidates, &keys) {
+    // The support index is tenant-wide: only declarations of the groups in
+    // this request's candidate set may decide the fallback. A group in another
+    // tenant declaring the same model must not narrow an unconstrained
+    // candidate set here to empty.
+    let declared_in_candidates = candidates.iter().any(|id| declared.contains(id));
+    // Fall back only when **no candidate group** declares a support scope.
+    // Distinguish that from "the candidate group declares support for other
+    // models": consulting the per-group scopes keeps a narrowed vendor honest,
+    // because a group that declared `openai` but listed only `gpt-4o` must not
+    // serve `gpt-4o-mini` merely because no other group matched.
+    if !declared_in_candidates && !any_candidate_declares_support(catalog, &candidates, &keys) {
         return candidates;
     }
     candidates
@@ -1018,9 +1022,14 @@ pub fn group_model_access_forbids(
     let Some(access) = access else {
         return false;
     };
-    crate::application::model_access_forbidden_reason(
+    // Use the same spelling set as the runtime filter: a rule saved with the
+    // qualified catalog key (`openai/gpt-4o`) must allow the model in the
+    // listing/membership predicates too, or a listed group would be routed
+    // away as forbidden.
+    let spellings = [model.model.clone(), model.catalog_key.clone()];
+    crate::application::upstream_route_selector::model_access_forbidden_reason_for_spellings(
         Some(&model.vendor_code),
-        &model.model,
+        &spellings,
         access,
     )
     .is_some()
@@ -1304,13 +1313,18 @@ mod tests {
 
     #[test]
     fn declared_support_never_widens_the_reachable_set() {
-        // Only group 99 declares the model. Reachability passed group 10 to us,
-        // and 10 does not declare it, so the intersection is empty — the
-        // declaration excluded the group, but never added 99.
+        // Group 99 is not reachable and only declares openai; group 10 is the
+        // reachable candidate, and its own declaration excludes the model.
+        // The declaration must not add 99, and only candidate declarations
+        // decide the narrowing.
         let mut catalog = InMemoryPricingCatalog::default();
         catalog.set_account_group_support_scope(
             99,
             AccountGroupSupportScope::new(&["openai"], Vec::new()),
+        );
+        catalog.set_account_group_support_scope(
+            10,
+            AccountGroupSupportScope::new(&["anthropic"], Vec::new()),
         );
         let model = AiModel::new("gpt-4o", "GPT-4o", "openai", vec!["chat"]);
         assert!(
@@ -1341,6 +1355,74 @@ mod tests {
         assert!(
             narrow_candidates_to_declared_support(&catalog, &other, vec![10]).is_empty(),
             "a model entry that lists one model must not leak the vendor's other models"
+        );
+    }
+
+    #[test]
+    fn an_unrelated_declaring_group_does_not_narrow_unconstrained_candidates() {
+        // The support index is tenant-wide. A group outside this request's
+        // candidate set that declares the model must not turn an unconstrained
+        // candidate into "nobody supports this model".
+        let mut catalog = InMemoryPricingCatalog::default();
+        catalog.set_account_group_support_scope(
+            99,
+            AccountGroupSupportScope::new(
+                &[],
+                vec![SupportedModelEntry::new(
+                    "openai",
+                    vec!["gpt-4o".to_owned()],
+                )],
+            ),
+        );
+        let model = AiModel::new("gpt-4o", "GPT-4o", "openai", vec!["chat"]);
+        assert_eq!(
+            vec![10],
+            narrow_candidates_to_declared_support(&catalog, &model, vec![10]),
+            "group 10 is unconstrained; group 99 is not a candidate"
+        );
+    }
+
+    #[test]
+    fn declared_support_and_model_lookup_ignore_case() {
+        let mut catalog = InMemoryPricingCatalog::default();
+        catalog.set_account_group_support_scope(
+            10,
+            AccountGroupSupportScope::new(
+                &["OpenAI"],
+                vec![SupportedModelEntry::new(
+                    "OpenAI",
+                    vec!["GPT-4O".to_owned()],
+                )],
+            ),
+        );
+        let model = AiModel::new("gpt-4o", "GPT-4o", "openai", vec!["chat"]);
+        assert_eq!(
+            vec![10],
+            narrow_candidates_to_declared_support(&catalog, &model, vec![10]),
+            "mixed-case declarations must match the lowercase catalog model"
+        );
+        let uppercase_model = AiModel::new("GPT-4O", "GPT-4o", "OpenAI", vec!["chat"]);
+        assert_eq!(
+            vec![10],
+            narrow_candidates_to_declared_support(&catalog, &uppercase_model, vec![10]),
+            "uppercase request keys must match the declaration"
+        );
+    }
+
+    #[test]
+    fn qualified_whitelist_entry_does_not_forbid_the_catalog_model() {
+        let model = AiModel::new("gpt-4o", "GPT-4o", "openai", vec!["chat"]);
+        let access = crate::ports::AccountGroupModelAccess {
+            group_id: 10,
+            blacklist: Vec::new(),
+            whitelist: vec![crate::ports::VendorModelListEntry {
+                vendor_code: "openai".to_owned(),
+                models: vec!["openai/gpt-4o".to_owned()],
+            }],
+        };
+        assert!(
+            !group_model_access_forbids(Some(&access), &model),
+            "a whitelist rule saved with the qualified catalog key must match the bare model"
         );
     }
 }

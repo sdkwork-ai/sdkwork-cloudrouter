@@ -114,6 +114,17 @@ impl AccountGroupSupportScope {
                 .find(|existing| existing.vendor_code == entry.vendor_code)
             {
                 Some(existing) => {
+                    // A whole-vendor declaration covers every model, so
+                    // merging it with a narrower duplicate keeps the whole
+                    // vendor (the same rule the admin store's canonicalizer
+                    // applies before writing `supported_models`).
+                    if existing.covers_whole_vendor() {
+                        continue;
+                    }
+                    if entry.covers_whole_vendor() {
+                        existing.models.clear();
+                        continue;
+                    }
                     for model in entry.models {
                         if !existing.lists_model(&model) {
                             existing.models.push(model);
@@ -142,7 +153,7 @@ impl AccountGroupSupportScope {
                 || self
                     .models
                     .iter()
-                    .any(|entry| entry.vendor_code == vendor_code))
+                    .any(|entry| entry.vendor_code.eq_ignore_ascii_case(&vendor_code)))
     }
 
     /// Decides whether the group serves `(vendor_code, model)`.
@@ -170,7 +181,7 @@ impl AccountGroupSupportScope {
         if let Some(entry) = self
             .models
             .iter()
-            .find(|entry| entry.vendor_code == vendor_code)
+            .find(|entry| entry.vendor_code.eq_ignore_ascii_case(&vendor_code))
         {
             return Some(entry.covers_whole_vendor() || entry.lists_model(model));
         }
@@ -272,6 +283,21 @@ mod tests {
         assert_eq!(1, scope.models.len());
         assert_eq!(Some(true), scope.supports("openai", "gpt-4o"));
         assert_eq!(Some(true), scope.supports("openai", "o3"));
+    }
+
+    #[test]
+    fn whole_vendor_entry_wins_when_duplicate_vendor_entries_merge() {
+        let scope = AccountGroupSupportScope::new(
+            &[],
+            vec![
+                entry("openai", &["gpt-4o"]),
+                entry("OpenAI", &[]),
+                entry("openai", &["o3"]),
+            ],
+        );
+        assert_eq!(1, scope.models.len());
+        assert!(scope.models[0].models.is_empty());
+        assert_eq!(Some(true), scope.supports("openai", "gpt-4o-mini"));
     }
 
     #[test]

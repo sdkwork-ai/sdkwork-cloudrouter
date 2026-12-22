@@ -1114,7 +1114,7 @@ SELECT
               AND model.scope_type = policy.scope_type
               AND model.scope_id = policy.scope_id
               AND model.effect = policy.effect
-              AND model.vendor_code = policy.vendor_code
+              AND lower(model.vendor_code) = lower(policy.vendor_code)
               AND model.status = 1 AND model.deleted_at IS NULL
         ) model_access_models ON TRUE
         WHERE policy.tenant_id = account_group.tenant_id
@@ -1135,7 +1135,7 @@ SELECT
               AND model.scope_type = policy.scope_type
               AND model.scope_id = policy.scope_id
               AND model.effect = policy.effect
-              AND model.vendor_code = policy.vendor_code
+              AND lower(model.vendor_code) = lower(policy.vendor_code)
               AND model.status = 1 AND model.deleted_at IS NULL
         ) model_access_models ON TRUE
         WHERE policy.tenant_id = account_group.tenant_id
@@ -1292,7 +1292,7 @@ SELECT
               AND model.scope_type = policy.scope_type
               AND model.scope_id = policy.scope_id
               AND model.effect = policy.effect
-              AND model.vendor_code = policy.vendor_code
+              AND lower(model.vendor_code) = lower(policy.vendor_code)
               AND model.status = 1 AND model.deleted_at IS NULL
         ) model_access_models ON TRUE
         WHERE policy.tenant_id = supplier.tenant_id
@@ -1313,7 +1313,7 @@ SELECT
               AND model.scope_type = policy.scope_type
               AND model.scope_id = policy.scope_id
               AND model.effect = policy.effect
-              AND model.vendor_code = policy.vendor_code
+              AND lower(model.vendor_code) = lower(policy.vendor_code)
               AND model.status = 1 AND model.deleted_at IS NULL
         ) model_access_models ON TRUE
         WHERE policy.tenant_id = supplier.tenant_id
@@ -1346,7 +1346,7 @@ SELECT
               AND model.scope_type = policy.scope_type
               AND model.scope_id = policy.scope_id
               AND model.effect = policy.effect
-              AND model.vendor_code = policy.vendor_code
+              AND lower(model.vendor_code) = lower(policy.vendor_code)
               AND model.status = 1 AND model.deleted_at IS NULL
         ) model_access_models ON TRUE
         WHERE policy.tenant_id = account.tenant_id
@@ -1367,7 +1367,7 @@ SELECT
               AND model.scope_type = policy.scope_type
               AND model.scope_id = policy.scope_id
               AND model.effect = policy.effect
-              AND model.vendor_code = policy.vendor_code
+              AND lower(model.vendor_code) = lower(policy.vendor_code)
               AND model.status = 1 AND model.deleted_at IS NULL
         ) model_access_models ON TRUE
         WHERE policy.tenant_id = account.tenant_id

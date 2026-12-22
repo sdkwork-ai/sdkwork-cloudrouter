@@ -299,7 +299,8 @@ pub use upstream_credential_secret_codec::{
 };
 pub use upstream_route_selector::{
     model_access_forbidden_message, model_access_forbidden_reason,
-    model_access_forbidden_reason_lists, SelectUpstreamAccountRouteQuery,
+    model_access_forbidden_reason_for_spellings, model_access_forbidden_reason_lists,
+    SelectUpstreamAccountRouteQuery,
     SelectUpstreamModelRouteQuery, SelectedUpstreamAccountRoute, SelectedUpstreamModelRoute,
     SelectedUpstreamModelRoutePlan, SelectedUpstreamModelRoutePlanWithIdentity,
     UpstreamRouteSelectionError, UpstreamRouteSelectionErrorKind, UpstreamRouteSelector,

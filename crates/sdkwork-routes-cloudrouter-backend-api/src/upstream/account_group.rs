@@ -1192,23 +1192,53 @@ fn seeded_from_existing(
     existing: Option<Vec<ModelListEntryInput>>,
     selected_vendors: &[String],
 ) -> Vec<(String, Vec<String>)> {
-    existing
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|entry| !entry.vendor_code.trim().is_empty())
-        .map(|entry| {
-            (
-                entry.vendor_code.trim().to_ascii_lowercase(),
-                entry
-                    .models
+    let mut seeded: Vec<(String, Vec<String>)> = Vec::new();
+    for entry in existing.unwrap_or_default() {
+        let vendor_code = entry.vendor_code.trim().to_ascii_lowercase();
+        if vendor_code.is_empty()
+            || !selected_vendors
+                .iter()
+                .any(|vendor| vendor.eq_ignore_ascii_case(&vendor_code))
+        {
+            continue;
+        }
+        let whole_vendor = entry.models.is_empty();
+        let models = entry
+            .models
+            .iter()
+            .map(|model| model.trim())
+            .filter(|model| !model.is_empty())
+            .fold(Vec::new(), |mut models, model| {
+                if !models
                     .iter()
-                    .map(|model| model.trim().to_owned())
-                    .filter(|model| !model.is_empty())
-                    .collect(),
-            )
-        })
-        .filter(|(vendor_code, _)| selected_vendors.contains(vendor_code))
-        .collect()
+                    .any(|existing: &String| existing.eq_ignore_ascii_case(model))
+                {
+                    models.push(model.to_owned());
+                }
+                models
+            });
+        match seeded
+            .iter_mut()
+            .find(|(existing, _)| *existing == vendor_code)
+        {
+            Some((_, existing)) => {
+                if whole_vendor {
+                    existing.clear();
+                } else if !existing.is_empty() {
+                    for model in models {
+                        if !existing
+                            .iter()
+                            .any(|current| current.eq_ignore_ascii_case(&model))
+                        {
+                            existing.push(model);
+                        }
+                    }
+                }
+            }
+            None => seeded.push((vendor_code, if whole_vendor { Vec::new() } else { models })),
+        }
+    }
+    seeded
 }
 /// 校验并原样保存峰谷计费策略（存于分组 metadata.billingPolicy）。
 ///

@@ -4231,7 +4231,7 @@ tables:
     write_owner: ai-routing-service
     system_of_record: true
     tenant_scope: tenant_with_global_fallback
-    soft_delete_policy: full_lifecycle_unique
+    soft_delete_policy: active_unique
     columns:
       id:
         type: int64
@@ -4377,11 +4377,11 @@ tables:
       - name: uk_ai_model_access_policy_uuid
         columns: *id036
         unique: true
-        where: null
+        where: deleted_at IS NULL
       - name: uk_ai_model_access_policy_scope_rule
         columns: *id037
         unique: true
-        where: null
+        where: deleted_at IS NULL
       - name: idx_ai_model_access_policy_scope_status
         columns:
           - tenant_id

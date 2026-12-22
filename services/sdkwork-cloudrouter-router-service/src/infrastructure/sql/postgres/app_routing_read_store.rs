@@ -987,6 +987,13 @@ fn parse_supported_models(value: &str) -> DomainResult<Vec<AppRoutingSupportedMo
             .find(|existing| existing.vendor_code == vendor_code)
         {
             Some(existing) => {
+                if existing.models.is_empty() {
+                    continue;
+                }
+                if models.is_empty() {
+                    existing.models.clear();
+                    continue;
+                }
                 for model in models {
                     if !existing
                         .models
