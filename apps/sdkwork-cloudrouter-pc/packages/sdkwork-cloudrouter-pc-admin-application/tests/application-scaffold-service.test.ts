@@ -136,6 +136,34 @@ describe("application scaffold service", () => {
     ]);
   });
 
+  it("pages the app list within the deployments page-size cap and deduplicates apps", async () => {
+    const { transport } = createTransport();
+    const calls: Array<{ page?: number; pageSize?: number } | undefined> = [];
+    transport.app.list = async (params) => {
+      calls.push(params);
+      if (params?.page === 1) {
+        return { items: [{ id: "app-1", name: "First" }], pageInfo: { hasMore: true } };
+      }
+      return {
+        items: [
+          { id: "app-1", name: "First" },
+          { id: "app-2", name: "Second" },
+        ],
+        pageInfo: { hasMore: false },
+      };
+    };
+    const service = createApplicationScaffoldService(transport);
+
+    await expect(service.listApps()).resolves.toEqual([
+      { id: "app-1", name: "First" },
+      { id: "app-2", name: "Second" },
+    ]);
+    expect(calls).toEqual([
+      { page: 1, pageSize: 200 },
+      { page: 2, pageSize: 200 },
+    ]);
+  });
+
   it("creates and updates scaffolds with idempotency keys", async () => {
     const { transport, calls } = createTransport();
     const service = createApplicationScaffoldService(transport);

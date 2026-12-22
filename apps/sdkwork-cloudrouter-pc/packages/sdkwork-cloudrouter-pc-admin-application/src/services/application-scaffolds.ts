@@ -101,7 +101,11 @@ export class ApplicationScaffoldServiceError extends Error {
 
 const SCAFFOLD_PAGE_SIZE = 20;
 const VERSION_PAGE_SIZE = 100;
-const APP_PAGE_SIZE = 500;
+// Deployments caps one app list page at 200 (`page_size must be between 1 and
+// 200`). Fetch every page instead of asking for an out-of-range page that the
+// backend rejects with 40001.
+const APP_PAGE_SIZE = 200;
+const MAX_APP_PAGES = 50;
 const KNOWN_STATUSES = new Set<ApplicationScaffoldStatus>([
   "DRAFT",
   "PENDING_REVIEW",
@@ -129,11 +133,22 @@ export function createApplicationScaffoldService(
     },
 
     async listApps() {
-      const payload = await call("listApps", () =>
-        transport.app.list({ page: 1, pageSize: APP_PAGE_SIZE }));
-      return readItems(payload)
-        .map(mapApp)
-        .filter((app): app is DeployAppOption => app !== undefined);
+      const apps: DeployAppOption[] = [];
+      const seen = new Set<string>();
+      for (let page = 1; page <= MAX_APP_PAGES; page += 1) {
+        const payload = await call("listApps", () =>
+          transport.app.list({ page, pageSize: APP_PAGE_SIZE }));
+        const pageApps = readItems(payload)
+          .map(mapApp)
+          .filter((app): app is DeployAppOption => app !== undefined);
+        for (const app of pageApps) {
+          if (seen.has(app.id)) continue;
+          seen.add(app.id);
+          apps.push(app);
+        }
+        if (!hasMorePages(payload) || pageApps.length === 0) break;
+      }
+      return apps;
     },
 
     async listCategories() {
@@ -481,6 +496,13 @@ function readItems(payload: unknown): readonly unknown[] {
   }
   const data = asRecord(record.data);
   return Array.isArray(data.items) ? data.items : [];
+}
+
+function hasMorePages(payload: unknown): boolean {
+  const record = asRecord(payload);
+  const data = asRecord(record.data);
+  const pageInfo = asRecord(record.pageInfo ?? data.pageInfo);
+  return pageInfo.hasMore === true;
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
