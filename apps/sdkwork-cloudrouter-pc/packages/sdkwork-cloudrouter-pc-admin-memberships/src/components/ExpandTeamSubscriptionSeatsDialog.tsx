@@ -8,6 +8,7 @@ import {
   type MembershipsAdminTeamSubscription,
 } from '../membershipsService';
 import { formatMembershipDateTime } from '../membershipFormat';
+import { parseBackendTimestamp } from '../seatGrantTerm';
 import { MembershipDialog } from './MembershipDialog';
 import {
   MembershipFormError,
@@ -31,8 +32,8 @@ function newRequestId(): string {
 }
 
 function subscriptionIsExpired(subscription: MembershipsAdminTeamSubscription): boolean {
-  const expiresAt = new Date(subscription.expiresAt).getTime();
-  return Number.isFinite(expiresAt) && expiresAt <= Date.now();
+  const expiresAt = parseBackendTimestamp(subscription.expiresAt);
+  return Boolean(expiresAt && expiresAt.getTime() <= Date.now());
 }
 
 /**

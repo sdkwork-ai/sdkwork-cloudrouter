@@ -70,7 +70,7 @@ function activeSubscription(): Record<string, unknown> {
     planName: 'Team Plan',
     status: 'active',
     startsAt: '2026-01-01 00:00:00',
-    expiresAt: '2099-01-01 00:00:00',
+    expiresAt: '2099-01-01 00:00:00+00',
     seatsPurchased: '5',
     seatsUsed: '3',
     seatsAvailable: '2',
@@ -201,6 +201,29 @@ describe('operator seat expansion dialog', () => {
 
     expect(await screen.findByText('Enter a whole number of seats between 1 and 10000.')).toBeTruthy()
     expect(capture.expandBody).toBeUndefined()
+  })
+
+  it('recognizes an offset-qualified backend expiry before allowing expansion', async () => {
+    installDialogMock({}, {
+      currentSubscription: {
+        ...activeSubscription(),
+        expiresAt: '2020-01-01 00:00:00+00',
+      },
+    })
+    render(
+      <ExpandTeamSubscriptionSeatsDialog
+        organizationId="1001"
+        organizationName="Acme Trials"
+        onClose={() => undefined}
+      />,
+    )
+
+    expect(
+      await screen.findByText('Only an active, bound team subscription can be expanded. Open or renew it first.'),
+    ).toBeTruthy()
+    expect(
+      (screen.getByRole('button', { name: 'Expand seats' }) as HTMLButtonElement).disabled,
+    ).toBe(true)
   })
 
   it('explains the missing subscription and prevents submission when the organization has none', async () => {

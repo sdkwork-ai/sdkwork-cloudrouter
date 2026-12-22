@@ -393,7 +393,7 @@ export const adminMembershipsMessages = {
     'admin.commerce.memberships.tokenBankRates.withdrawal.rateLabel': 'Compute Credits per cash unit',
     'admin.commerce.memberships.tokenBankRates.withdrawal.save': 'Save Withdrawal Rate',
     'admin.commerce.memberships.tokenBankRates.withdrawal.error': 'Withdrawal rate could not be saved',
-    'admin.commerce.memberships.seatGrant.action': 'Open seat subscription',
+    'admin.commerce.memberships.seatGrant.action': 'Open / renew seat subscription',
     'admin.commerce.memberships.seatGrant.title': 'Open seat subscription',
     'admin.commerce.memberships.seatGrant.renewTitle': 'Extend seat subscription',
     'admin.commerce.memberships.seatGrant.description':
@@ -425,6 +425,10 @@ export const adminMembershipsMessages = {
     'admin.commerce.memberships.seatGrant.expiresOn': 'expires {{date}}',
     'admin.commerce.memberships.seatGrant.extendHint':
       'The new term starts when the current term ends.',
+    'admin.commerce.memberships.seatGrant.expandHint':
+      'Need more seats now? Expand the current subscription; added seats earn prorated Credits for this cycle.',
+    'admin.commerce.memberships.seatGrant.renewSeatsLockedHint':
+      'Renewal keeps the current seat count. To add seats now, use Expand seats.',
     'admin.commerce.memberships.seatGrant.package': 'Team package',
     'admin.commerce.memberships.seatGrant.packagePlaceholder': 'Select a team token package',
     'admin.commerce.memberships.seatGrant.packageRequired': 'Select a team package.',
@@ -464,6 +468,7 @@ export const adminMembershipsMessages = {
     'admin.commerce.memberships.seatGrant.error':
       'The seat subscription could not be opened.',
     'admin.commerce.memberships.seatGrant.successTitle': 'Seat subscription opened',
+    'admin.commerce.memberships.seatGrant.successRenewTitle': 'Seat subscription extended',
     'admin.commerce.memberships.seatGrant.successDescription':
       '{{organization}} can now use the team plan.',
     'admin.commerce.memberships.seatGrant.successExpireHint':
@@ -900,7 +905,7 @@ export const adminMembershipsMessages = {
     'admin.commerce.memberships.tokenBankRates.withdrawal.rateLabel': '每单位现金算力额度',
     'admin.commerce.memberships.tokenBankRates.withdrawal.save': '保存提现汇率',
     'admin.commerce.memberships.tokenBankRates.withdrawal.error': '提现汇率保存失败',
-    'admin.commerce.memberships.seatGrant.action': '开通席位订阅',
+    'admin.commerce.memberships.seatGrant.action': '开通 / 续期席位订阅',
     'admin.commerce.memberships.seatGrant.title': '开通席位订阅',
     'admin.commerce.memberships.seatGrant.renewTitle': '续期席位订阅',
     'admin.commerce.memberships.seatGrant.description':
@@ -931,6 +936,10 @@ export const adminMembershipsMessages = {
     'admin.commerce.memberships.seatGrant.currentTitle': '当前订阅',
     'admin.commerce.memberships.seatGrant.expiresOn': '{{date}} 到期',
     'admin.commerce.memberships.seatGrant.extendHint': '新时长将从当前订阅到期时间开始计算。',
+    'admin.commerce.memberships.seatGrant.expandHint':
+      '需要立即增加席位？请扩容当前订阅，新增席位会按本周期剩余时间比例补发团队额度。',
+    'admin.commerce.memberships.seatGrant.renewSeatsLockedHint':
+      '续期保持当前席位数量不变；如需立即增加席位，请使用“扩容席位”。',
     'admin.commerce.memberships.seatGrant.package': '团队套餐',
     'admin.commerce.memberships.seatGrant.packagePlaceholder': '请选择团队 Token 套餐',
     'admin.commerce.memberships.seatGrant.packageRequired': '请选择团队套餐。',
@@ -964,6 +973,7 @@ export const adminMembershipsMessages = {
     'admin.commerce.memberships.seatGrant.renewSubmit': '续期订阅',
     'admin.commerce.memberships.seatGrant.error': '席位订阅开通失败。',
     'admin.commerce.memberships.seatGrant.successTitle': '席位订阅已开通',
+    'admin.commerce.memberships.seatGrant.successRenewTitle': '席位订阅已续期',
     'admin.commerce.memberships.seatGrant.successDescription': '{{organization}} 现在可以使用该团队套餐。',
     'admin.commerce.memberships.seatGrant.successExpireHint':
       '订阅按所选套餐的订阅周期与生命周期生效，与付费购买一致。',

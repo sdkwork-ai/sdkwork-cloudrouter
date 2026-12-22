@@ -24,7 +24,7 @@ export function OrganizationSeatSubscriptionAction({
   return (
     <DropdownMenuItem onSelect={onOpen}>
       <TicketCheck aria-hidden="true" className="h-3.5 w-3.5" />
-      {t('admin.commerce.memberships.seatGrant.action', 'Open seat subscription')}
+      {t('admin.commerce.memberships.seatGrant.action', 'Open / renew seat subscription')}
     </DropdownMenuItem>
   );
 }

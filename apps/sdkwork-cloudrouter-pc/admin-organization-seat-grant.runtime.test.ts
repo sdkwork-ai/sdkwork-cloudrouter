@@ -102,6 +102,21 @@ describe('seat grant package term', () => {
     assert.equal(parseBackendTimestamp(undefined), undefined);
     assert.equal(parseBackendTimestamp('not-a-date'), undefined);
   });
+
+  it('keeps PostgreSQL short-offset and microsecond timestamps parseable', () => {
+    assert.equal(
+      parseBackendTimestamp('2027-12-20 04:55:33+00')?.toISOString(),
+      '2027-12-20T04:55:33.000Z',
+    );
+    assert.equal(
+      parseBackendTimestamp('2027-12-20 04:55:33.123456+00')?.toISOString(),
+      '2027-12-20T04:55:33.123Z',
+    );
+    assert.equal(
+      parseBackendTimestamp('2027-12-20 04:55:33+08:00')?.toISOString(),
+      '2027-12-19T20:55:33.000Z',
+    );
+  });
 });
 
 describe('seat grant service', () => {

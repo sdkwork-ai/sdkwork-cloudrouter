@@ -290,6 +290,13 @@ const LazyIamOrganizationsAdmin = lazy(async () => {
             <GrantTeamSubscriptionDialog
               organizationId={seatGrantTarget.organizationId}
               organizationName={seatGrantTarget.organizationName}
+              onExpandSeats={() => {
+                setSeatGrantTarget(null);
+                setSeatExpansionTarget({
+                  organizationId: seatGrantTarget.organizationId,
+                  organizationName: seatGrantTarget.organizationName,
+                });
+              }}
               onClose={() => setSeatGrantTarget(null)}
             />
           ) : null}

@@ -39,6 +39,8 @@ interface GrantTeamSubscriptionDialogProps {
   dialogId?: string;
   organizationId: string;
   organizationName: string;
+  /** Switches the row action to the dedicated expansion dialog. */
+  onExpandSeats?: () => void;
   onClose: () => void;
 }
 
@@ -171,6 +173,7 @@ export function GrantTeamSubscriptionDialog({
   dialogId,
   organizationId,
   organizationName,
+  onExpandSeats,
   onClose,
 }: GrantTeamSubscriptionDialogProps) {
   const { t, i18n } = useTranslation();
@@ -384,7 +387,9 @@ export function GrantTeamSubscriptionDialog({
       <MembershipDialog
         isOpen
         onClose={onClose}
-        title={t('admin.commerce.memberships.seatGrant.successTitle', 'Seat subscription opened')}
+        title={isExtending
+          ? t('admin.commerce.memberships.seatGrant.successRenewTitle', 'Seat subscription extended')
+          : t('admin.commerce.memberships.seatGrant.successTitle', 'Seat subscription opened')}
         footer={(
           <div className="flex justify-end">
             <button
@@ -523,6 +528,25 @@ export function GrantTeamSubscriptionDialog({
                   'The new term starts when the current term ends.',
                 )}
               </p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <p className="min-w-[220px] flex-1 text-xs">
+                  {t(
+                    'admin.commerce.memberships.seatGrant.expandHint',
+                    'Need more seats now? Expand the current subscription; added seats earn prorated Credits for this cycle.',
+                  )}
+                </p>
+                {onExpandSeats ? (
+                  <button
+                    className="inline-flex items-center gap-1.5 rounded-md border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-amber-500/40 dark:bg-transparent dark:text-amber-200 dark:hover:bg-amber-500/10"
+                    disabled={isSubmitting}
+                    onClick={onExpandSeats}
+                    type="button"
+                  >
+                    <UsersRound aria-hidden="true" className="h-3.5 w-3.5" />
+                    {t('admin.commerce.memberships.seatExpansion.action', 'Expand seats')}
+                  </button>
+                ) : null}
+              </div>
             </div>
           ) : null}
 
@@ -597,20 +621,25 @@ export function GrantTeamSubscriptionDialog({
                   return null;
                 }
                 const bounds = resolveTeamSeatBounds(activePackage);
-                const floor = isExtending && current && current.seatPolicy === 'strict'
-                  ? Math.max(bounds.min, current.seatsUsed)
-                  : bounds.min;
-                const draft = seatDrafts[group.planId]
-                  ?? String(
-                    isExtending && current
-                      ? Math.max(floor, Math.min(current.seatsPurchased, bounds.max))
-                      : floor,
-                  );
-                const parsedSeats = parseTeamSeatInput(draft, { min: floor, max: bounds.max });
-                const seats = clampTeamSeatCount(parsedSeats, { min: floor, max: bounds.max });
-                const draftOutOfBounds = !/^\d+$/.test(draft.trim())
-                  || parsedSeats < floor
-                  || parsedSeats > bounds.max;
+                // A renewal keeps the licensed seat quantity by backend
+                // contract. Lock the input to the current total; immediate
+                // growth is the separate `expand_seats` action.
+                const renewalSeats = isExtending && current
+                  ? current.seatsPurchased
+                  : undefined;
+                const draft = renewalSeats !== undefined
+                  ? String(renewalSeats)
+                  : seatDrafts[group.planId] ?? String(bounds.min);
+                const parsedSeats = parseTeamSeatInput(draft, { min: bounds.min, max: bounds.max });
+                const seats = renewalSeats !== undefined
+                  ? renewalSeats
+                  : clampTeamSeatCount(parsedSeats, { min: bounds.min, max: bounds.max });
+                const seatsOutOfBounds = seats < bounds.min || seats > bounds.max;
+                const draftOutOfBounds = renewalSeats !== undefined
+                  ? seatsOutOfBounds
+                  : !/^\d+$/.test(draft.trim())
+                    || parsedSeats < bounds.min
+                    || parsedSeats > bounds.max;
                 const total = computeTeamSeatTotal(activePackage.price, seats);
                 const unitPrice = formatTeamCnyAmount(Number(activePackage.price));
                 const originalPrice = activePackage.originalPrice
@@ -687,15 +716,15 @@ export function GrantTeamSubscriptionDialog({
                         <button
                           aria-label={`${t('admin.commerce.memberships.seatGrant.seats', 'Seats')} −`}
                           className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-600 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5"
-                          disabled={seats <= floor || isSubmitting}
-                          onClick={() => { setSeatDrafts((previous) => ({ ...previous, [group.planId]: String(Math.max(floor, seats - 1)) })) }}
+                          disabled={renewalSeats !== undefined || seats <= bounds.min || isSubmitting}
+                          onClick={() => { setSeatDrafts((previous) => ({ ...previous, [group.planId]: String(Math.max(bounds.min, seats - 1)) })) }}
                           type="button"
                         >
                           <Minus aria-hidden="true" className="h-4 w-4" />
                         </button>
                         <input
                           className="h-9 w-full min-w-0 rounded-md border border-slate-200 bg-white px-2 text-center text-sm font-semibold tabular-nums text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-white/10 dark:bg-zinc-900 dark:text-white"
-                          disabled={isSubmitting}
+                          disabled={isSubmitting || renewalSeats !== undefined}
                           id={`seat-grant-seats-${group.planId}`}
                           inputMode="numeric"
                           onBlur={() => { setSeatDrafts((previous) => ({ ...previous, [group.planId]: String(seats) })) }}
@@ -712,7 +741,7 @@ export function GrantTeamSubscriptionDialog({
                         <button
                           aria-label={`${t('admin.commerce.memberships.seatGrant.seats', 'Seats')} +`}
                           className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-600 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5"
-                          disabled={seats >= bounds.max || isSubmitting}
+                          disabled={renewalSeats !== undefined || seats >= bounds.max || isSubmitting}
                           onClick={() => { setSeatDrafts((previous) => ({ ...previous, [group.planId]: String(Math.min(bounds.max, seats + 1)) })) }}
                           type="button"
                         >
@@ -720,13 +749,18 @@ export function GrantTeamSubscriptionDialog({
                         </button>
                       </div>
                       <p className="min-h-4 text-xs text-amber-600 dark:text-amber-400" role="status">
-                        {seats < floor
-                          ? t('admin.commerce.memberships.seatGrant.seatsRange', 'Seats must be between {{min}} and {{max}}.', { min: floor, max: bounds.max })
-                          : null}
-                        {seats > bounds.max
-                          ? t('admin.commerce.memberships.seatGrant.seatsRange', 'Seats must be between {{min}} and {{max}}.', { min: floor, max: bounds.max })
+                        {seatsOutOfBounds
+                          ? t('admin.commerce.memberships.seatGrant.seatsRange', 'Seats must be between {{min}} and {{max}}.', { min: bounds.min, max: bounds.max })
                           : null}
                       </p>
+                      {renewalSeats !== undefined ? (
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          {t(
+                            'admin.commerce.memberships.seatGrant.renewSeatsLockedHint',
+                            'Renewal keeps the current seat count. To add seats now, use Expand seats.',
+                          )}
+                        </p>
+                      ) : null}
                     </div>
 
                     <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">

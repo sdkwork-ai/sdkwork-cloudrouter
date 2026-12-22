@@ -12,9 +12,8 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('react-i18next', () => ({
-      useTranslation: () => ({
-    t: (key: string, second?: unknown, third?: Record<string, unknown>) => {
+const translationMock = vi.hoisted(() => ({
+  t: (key: string, second?: unknown, third?: Record<string, unknown>) => {
       const template = typeof second === 'string' ? second : key
       const options = (typeof second === 'object' ? second : third) as
         | Record<string, unknown>
@@ -25,7 +24,11 @@ vi.mock('react-i18next', () => ({
       return template.replace(/\{\{(\w+)\}\}/g, (_match, name: string) =>
         String(options[name] ?? ''),
       )
-    },
+  },
+}))
+vi.mock('react-i18next', () => ({
+      useTranslation: () => ({
+    t: translationMock.t,
     i18n: { language: 'en-US', resolvedLanguage: 'en-US' },
   }),
 }))
@@ -261,7 +264,7 @@ describe('operator seat subscription dialog', () => {
         planName: 'Team Plan',
         status: 'active',
         startsAt: '2026-01-01 00:00:00',
-        expiresAt: '2099-01-01 00:00:00',
+        expiresAt: '2099-01-01 00:00:00+00',
         seatsPurchased: '8',
         seatsUsed: '2',
         seatsAvailable: '6',
@@ -285,19 +288,102 @@ describe('operator seat subscription dialog', () => {
       expect(screen.getByText('Extend seat subscription')).toBeTruthy()
     })
     expect(screen.getByText(/Current subscription/)).toBeTruthy()
-    const seatsInput = screen.getByDisplayValue('8')
+    const seatsInput = screen.getByDisplayValue('8') as HTMLInputElement
     expect(seatsInput).toBeTruthy()
+    expect(seatsInput.disabled).toBe(true)
+    expect(screen.getByText(/Renewal keeps the current seat count/)).toBeTruthy()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Extend · 8 seats' }))
+    fireEvent.click(await screen.findByRole('button', { name: /Extend .* 8 seats/ }))
 
     await waitFor(() => {
-      expect(screen.getByText('Seat subscription opened')).toBeTruthy()
+      expect(screen.getByText('Seat subscription extended')).toBeTruthy()
     })
     expect(capture.grantBody).toMatchObject({
       organizationId: '1001',
       packageId: '9007199254740993',
       seats: '8',
       extendExisting: true,
+    })
+  })
+
+  it('switches a running subscription to the dedicated expansion dialog', async () => {
+    const capture: Capture = {}
+    installDialogMock(capture, {
+      currentSubscription: {
+        subscriptionId: '9007199254740997',
+        organizationId: '1001',
+        planId: 'plan-team',
+        planName: 'Team Plan',
+        status: 'active',
+        startsAt: '2026-01-01 00:00:00+00',
+        expiresAt: '2099-01-01 00:00:00+00',
+        seatsPurchased: '8',
+        seatsUsed: '2',
+        seatsAvailable: '6',
+        seatPolicy: 'strict',
+        autoAssignSeat: true,
+        ownerUserId: '42',
+        organizationBindingStatus: 'bound',
+        createdAt: '2026-01-01 00:00:00+00',
+        updatedAt: '2026-01-01 00:00:00+00',
+      },
+    })
+    const onExpandSeats = vi.fn()
+    render(
+      <GrantTeamSubscriptionDialog
+        organizationId="1001"
+        organizationName="Acme Trials"
+        onExpandSeats={onExpandSeats}
+        onClose={() => undefined}
+      />,
+    )
+
+    expect(await screen.findByText('Extend seat subscription')).toBeTruthy()
+    fireEvent.click(await screen.findByRole('button', { name: 'Expand seats' }))
+    expect(onExpandSeats).toHaveBeenCalledTimes(1)
+    expect(capture.grantBody).toBeUndefined()
+  })
+
+  it('opens a fresh term for an expired subscription instead of extending it', async () => {
+    const capture: Capture = {}
+    installDialogMock(capture, {
+      currentSubscription: {
+        subscriptionId: '9007199254740997',
+        organizationId: '1001',
+        planId: 'plan-team',
+        planName: 'Team Plan',
+        status: 'expired',
+        startsAt: '2025-01-01 00:00:00+00',
+        expiresAt: '2026-01-01 00:00:00+00',
+        seatsPurchased: '8',
+        seatsUsed: '0',
+        seatsAvailable: '8',
+        seatPolicy: 'strict',
+        autoAssignSeat: true,
+        ownerUserId: '42',
+        organizationBindingStatus: 'bound',
+        createdAt: '2025-01-01 00:00:00+00',
+        updatedAt: '2026-01-01 00:00:00+00',
+      },
+    })
+    render(
+      <GrantTeamSubscriptionDialog
+        organizationId="1001"
+        organizationName="Acme Trials"
+        onClose={() => undefined}
+      />,
+    )
+
+    expect(await screen.findByText('Open seat subscription')).toBeTruthy()
+    expect(screen.queryByText(/Current subscription/)).toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: 'Open 5 seats' }))
+    await waitFor(() => {
+      expect(screen.getByText('Seat subscription opened')).toBeTruthy()
+    })
+    expect(capture.grantBody).toMatchObject({
+      organizationId: '1001',
+      seats: '5',
+      extendExisting: false,
     })
   })
 
@@ -317,7 +403,7 @@ describe('operator seat subscription dialog', () => {
 
     fireEvent.keyDown(screen.getByRole('button', { name: 'More actions' }), { key: 'Enter' })
     const menu = await screen.findByRole('menu')
-    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Open seat subscription' }))
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Open / renew seat subscription' }))
     await waitFor(() => expect(onOpen).toHaveBeenCalledTimes(1))
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
   })
