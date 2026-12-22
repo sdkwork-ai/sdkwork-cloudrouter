@@ -12,6 +12,7 @@ use crate::infrastructure::sql::rows::{
     AccountRateCardRow, AiModelRow, GatewayAccessPolicyRow, GatewayApiKeyRow, GatewayRiskRuleRow,
     ModelMappingRuleRow, ModelPriceRow, ModelVendorRow, PricingDefaultRegionRow, PricingPlanRow,
     PricingRuleRow, QuotaPolicyRow, UpstreamAccountGroupMetricSnapshotRow, UpstreamAccountGroupRow,
+    UpstreamAccountGroupMemberSupportScopeRow,
     UpstreamAccountModelAccessRow, UpstreamAccountRouteRow, UpstreamSupplierModelAccessRow,
     UserAccountGroupRouteRow,
 };
@@ -232,6 +233,21 @@ pub async fn load_user_account_group_routes(
             account_group_id: row.try_get("account_group_id")?,
             account_group_code: row.try_get("account_group_code")?,
             priority: row.try_get("priority")?,
+        })
+    })
+    .fetch(executor)
+    .await
+}
+
+pub async fn load_upstream_account_group_member_support_scopes(
+    executor: impl sqlx::Executor<'_, Database = sqlx::Postgres>,
+    sql: &'static str,
+) -> Result<Vec<UpstreamAccountGroupMemberSupportScopeRow>, sqlx::Error> {
+    map_query(sql, |row| {
+        Ok(UpstreamAccountGroupMemberSupportScopeRow {
+            account_group_id: row.try_get("account_group_id")?,
+            account_id: row.try_get("account_id")?,
+            supported_models_json: row.try_get("supported_models")?,
         })
     })
     .fetch(executor)

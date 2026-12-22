@@ -11,6 +11,7 @@ impl PricingCatalogSql {
             Self::load_pricing_rules(),
             Self::load_account_rate_cards(),
             Self::load_upstream_account_groups(),
+            Self::load_upstream_account_group_member_support_scopes(),
             Self::load_user_account_group_routes(),
             Self::load_upstream_supplier_model_access(),
             Self::load_upstream_account_model_access(),
@@ -1175,6 +1176,30 @@ JOIN LATERAL (
 WHERE account_group.deleted_at IS NULL
   AND account_group.status = 1
 ORDER BY account_group.updated_at DESC, account_group.id DESC
+"#
+    }
+
+    /// Per-membership supported-model declarations. Only active, enabled
+    /// memberships of active groups are loaded; the selector applies them after
+    /// the group itself has been screened as supporting the requested model.
+    pub fn load_upstream_account_group_member_support_scopes() -> &'static str {
+        r#"
+SELECT
+    member.account_group_id,
+    member.account_id,
+    COALESCE(member.supported_models::text, '[]') AS supported_models
+FROM ai_upstream_account_group_member member
+JOIN ai_upstream_account_group account_group
+  ON account_group.tenant_id = member.tenant_id
+ AND account_group.organization_id = member.organization_id
+ AND account_group.id = member.account_group_id
+ AND account_group.deleted_at IS NULL
+ AND account_group.status = 1
+WHERE member.deleted_at IS NULL
+  AND member.status = 1
+  AND member.enabled = TRUE
+  AND (member.effective_from IS NULL OR member.effective_from <= CURRENT_TIMESTAMP)
+  AND (member.effective_to IS NULL OR member.effective_to > CURRENT_TIMESTAMP)
 "#
     }
 

@@ -11,12 +11,13 @@ export async function syncAccountGroupMembership(
   shouldBeMember: boolean,
 ): Promise<void> {
   const members = await upstreamService.accountGroups.listMembers(group.id);
-  const existing = members.map(({ accountId: memberId, enabled, priority, routingWeight, status }) => ({
+  const existing = members.map(({ accountId: memberId, enabled, priority, routingWeight, status, supportedModels }) => ({
     accountId: memberId,
     enabled,
     priority,
     routingWeight,
     status,
+    supportedModels,
   }));
   const isMember = existing.some((member) => member.accountId === accountId);
   if (isMember === shouldBeMember) return;

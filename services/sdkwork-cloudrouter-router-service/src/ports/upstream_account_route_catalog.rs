@@ -306,6 +306,23 @@ pub trait UpstreamAccountRouteCatalog: PricingCatalog + PricingDefaultRegionProv
         None
     }
 
+    /// The supported-model declaration configured on one group membership
+    /// (`ai_upstream_account_group_member.supported_models`), or `None` when the
+    /// membership does not narrow its account.
+    ///
+    /// Same shape and semantics as [`Self::account_group_support_scope`]: an
+    /// empty declaration is "not configured" and the group-level declaration
+    /// stays the fallback, while a configured membership list overrides the
+    /// group for that account inside that group.
+    fn account_group_member_support_scope(
+        &self,
+        group_id: i64,
+        account_id: i64,
+    ) -> Option<crate::domain::AccountGroupSupportScope> {
+        let _ = (group_id, account_id);
+        None
+    }
+
     /// Returns the per-gate account-pool diagnosis captured while loading the
     /// snapshot when zero upstream account routes were loaded, so selection
     /// errors can state exactly which configuration gate blocks the pool.

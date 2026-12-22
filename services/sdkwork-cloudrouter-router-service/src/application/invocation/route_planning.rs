@@ -920,7 +920,9 @@ where
         return Ok(catalog_key.to_owned());
     }
     Err(route_error(format!(
-        "model is not available for route planning: {requested_model}"
+        "model is not available for route planning: {requested_model}; the model is not an \
+         active/routable entry in the catalog (it may be retired or disabled) — request an \
+         active catalog model"
     )))
 }
 

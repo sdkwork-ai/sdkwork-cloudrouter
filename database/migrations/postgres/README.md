@@ -141,6 +141,14 @@ development lifecycle history stays readable.
   Reversible: the down migration drops only these four tables. Design:
   `docs/architecture/tech/TECH-2026-11-28-ai-capability-collections.md`.
 
+- `0075_upstream_account_group_member_supported_models.up.sql` adds
+  `supported_models` (JSONB array of `{vendorCode, models}`) to
+  `ai_upstream_account_group_member`, reusing the account group
+  `supported_models` shape. An empty array means the membership is not
+  configured (the group list stays the fallback); a configured membership
+  overrides the group declaration for that account in that group. The baseline
+  carries the same column for clean installs.
+
 ## Historical migrations
 
 Folded into the baseline (`0001_cloudrouter_baseline.sql`) during pre-release

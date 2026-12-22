@@ -141,6 +141,12 @@ impl PostgresPricingCatalogLoader {
                 PricingCatalogSql::load_upstream_account_groups(),
             )
             .await?,
+            upstream_account_group_member_support_scopes:
+                row_mapping::load_upstream_account_group_member_support_scopes(
+                    &mut *tx,
+                    PricingCatalogSql::load_upstream_account_group_member_support_scopes(),
+                )
+                .await?,
             user_account_group_routes: row_mapping::load_user_account_group_routes(
                 &mut *tx,
                 PricingCatalogSql::load_user_account_group_routes(),

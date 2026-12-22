@@ -578,6 +578,9 @@ pub struct AdminUpstreamAccountGroupMemberItem {
     pub routing_weight: i32,
     pub enabled: bool,
     pub status: i32,
+    /// Per-membership supported model lists. Empty means the membership does
+    /// not narrow its account (the group declaration stays the fallback).
+    pub supported_models: Vec<AdminUpstreamModelListEntry>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -587,6 +590,8 @@ pub struct AdminUpstreamAccountGroupMemberInput {
     pub routing_weight: i32,
     pub enabled: bool,
     pub status: i32,
+    /// Per-membership supported model lists. Empty means "not configured".
+    pub supported_models: Vec<AdminUpstreamModelListEntry>,
 }
 
 pub trait AdminUpstreamStore: Send + Sync {

@@ -17,8 +17,8 @@ use crate::infrastructure::sql::rows::{
     GroupResourcePriceRow, ModelApiEndpointRow, ModelMappingRuleRow, ModelPriceRow,
     ModelUpstreamRouteRow, ModelVendorRow, ModelVideoProfileRow, PricingDefaultRegionRow,
     PricingPlanRow, PricingRuleRow, QuotaPolicyRow, UpstreamAccountGroupMetricSnapshotRow,
-    UpstreamAccountGroupRow, UpstreamAccountModelAccessRow, UpstreamAccountRouteRow,
-    UpstreamSupplierModelAccessRow,
+    UpstreamAccountGroupMemberSupportScopeRow, UpstreamAccountGroupRow,
+    UpstreamAccountModelAccessRow, UpstreamAccountRouteRow, UpstreamSupplierModelAccessRow,
 };
 use crate::ports::{
     AccountBaseUrlConfig, AccountGroupModelAccess, AccountModelAccess, AdminLlmProtocolConfig,
@@ -41,6 +41,10 @@ pub struct PricingCatalogRows {
     pub pricing_rules: Vec<PricingRuleRow>,
     pub account_rate_cards: Vec<AccountRateCardRow>,
     pub upstream_account_groups: Vec<UpstreamAccountGroupRow>,
+    /// Per-membership supported-model declarations
+    /// (`ai_upstream_account_group_member.supported_models`).
+    pub upstream_account_group_member_support_scopes:
+        Vec<UpstreamAccountGroupMemberSupportScopeRow>,
     /// User-scoped model → account-group rules (`ai_user_account_group_route`).
     pub user_account_group_routes: Vec<crate::infrastructure::sql::rows::UserAccountGroupRouteRow>,
     pub upstream_supplier_model_access: Vec<UpstreamSupplierModelAccessRow>,
@@ -151,6 +155,12 @@ pub struct SqlPricingCatalogSnapshot {
     /// account group. Unconstrained groups are stored too, so callers can tell
     /// "declares nothing" from "group absent".
     support_scope_by_group: HashMap<i64, crate::domain::AccountGroupSupportScope>,
+    /// Support scope configured on one group membership, keyed by
+    /// `(account_group_id, account_id)`. Only configured (non-unconstrained)
+    /// memberships are stored, so absence means "the group declaration is the
+    /// fallback".
+    support_scope_by_group_member:
+        HashMap<(i64, i64), crate::domain::AccountGroupSupportScope>,
     /// Model spelling (lowercase bare model id **and** `vendor/model` catalog
     /// key) → groups declaring support for it. Built once so the routing hot
     /// path turns "which pools can serve this model" into a hash lookup
@@ -872,6 +882,17 @@ impl SqlPricingCatalogSnapshot {
         }
         let (supported_groups_by_model, supported_groups_by_vendor) =
             index_account_group_support(&support_scope_by_group);
+        // Membership-level supported models: only configured entries are kept,
+        // so an absent key means "not configured" and never overrides the group.
+        let support_scope_by_group_member = rows
+            .upstream_account_group_member_support_scopes
+            .iter()
+            .filter_map(|row| {
+                let scope = row.support_scope();
+                (!scope.is_unconstrained())
+                    .then_some(((row.account_group_id, row.account_id), scope))
+            })
+            .collect::<HashMap<_, _>>();
         // One corrupt rule must not fail the whole catalog: an unknown scope or
         // an out-of-scope row is dropped and routing falls back to the account
         // default, exactly as before the table existed.
@@ -908,6 +929,7 @@ impl SqlPricingCatalogSnapshot {
             user_account_group_routes,
             group_modality_scopes,
             support_scope_by_group,
+            support_scope_by_group_member,
             supported_groups_by_model,
             supported_groups_by_vendor,
             api_keys: map_rows(rows.api_keys, GatewayApiKeyRow::try_into_domain)?,
@@ -1259,6 +1281,15 @@ impl UpstreamAccountRouteCatalog for RefreshableSqlPricingCatalog {
         group_id: i64,
     ) -> Option<crate::domain::AccountGroupSupportScope> {
         self.current_snapshot().account_group_support_scope(group_id)
+    }
+
+    fn account_group_member_support_scope(
+        &self,
+        group_id: i64,
+        account_id: i64,
+    ) -> Option<crate::domain::AccountGroupSupportScope> {
+        self.current_snapshot()
+            .account_group_member_support_scope(group_id, account_id)
     }
 
     fn supplier_model_access(&self, supplier_code: &str) -> Option<SupplierModelAccess> {
@@ -1929,6 +1960,16 @@ impl UpstreamAccountRouteCatalog for SqlPricingCatalogSnapshot {
         group_id: i64,
     ) -> Option<crate::domain::AccountGroupSupportScope> {
         self.support_scope_by_group.get(&group_id).cloned()
+    }
+
+    fn account_group_member_support_scope(
+        &self,
+        group_id: i64,
+        account_id: i64,
+    ) -> Option<crate::domain::AccountGroupSupportScope> {
+        self.support_scope_by_group_member
+            .get(&(group_id, account_id))
+            .cloned()
     }
 
     fn supplier_model_access(&self, supplier_code: &str) -> Option<SupplierModelAccess> {

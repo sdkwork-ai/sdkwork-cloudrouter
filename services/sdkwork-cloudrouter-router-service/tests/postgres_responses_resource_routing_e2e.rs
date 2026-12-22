@@ -638,6 +638,7 @@ async fn seed_routing_topology(
                     routing_weight: 100,
                     enabled: true,
                     status: 1,
+                    supported_models: Vec::new(),
                 },
                 AdminUpstreamAccountGroupMemberInput {
                     account_id: account_b.id,
@@ -645,6 +646,7 @@ async fn seed_routing_topology(
                     routing_weight: 50,
                     enabled: true,
                     status: 1,
+                    supported_models: Vec::new(),
                 },
             ],
             REQUESTED_AT.to_owned(),

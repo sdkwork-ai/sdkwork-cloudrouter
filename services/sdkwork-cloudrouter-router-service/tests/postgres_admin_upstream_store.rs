@@ -304,6 +304,7 @@ async fn postgres_upstream_store_enforces_scope_concurrency_and_secret_safety() 
                 routing_weight: 100,
                 enabled: true,
                 status: 1,
+                supported_models: Vec::new(),
             }],
             REQUESTED_AT.to_owned(),
         )
@@ -939,6 +940,7 @@ async fn postgres_upstream_store_account_resources_scope_runtime_routes() {
                 routing_weight: 100,
                 enabled: true,
                 status: 1,
+                supported_models: Vec::new(),
             }],
             REQUESTED_AT.to_owned(),
         )

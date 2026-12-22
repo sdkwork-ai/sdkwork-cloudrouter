@@ -344,7 +344,7 @@ export function AccountAdminPanel() {
         const group = groups.find((item) => item.id === groupId);
         if (!group) return;
         const members = await upstreamService.accountGroups.listMembers(group.id);
-        const existing = members.map(({ accountId, enabled, priority, routingWeight, status }) => ({ accountId, enabled, priority, routingWeight, status }));
+        const existing = members.map(({ accountId, enabled, priority, routingWeight, status, supportedModels }) => ({ accountId, enabled, priority, routingWeight, status, supportedModels }));
         if (existing.some((member) => member.accountId === account.id)) return;
         await upstreamService.accountGroups.replaceMembers(group, { items: [...existing, { accountId: account.id, priority: 100, routingWeight: 100, enabled: true, status: 1 }] });
       };
@@ -414,7 +414,7 @@ export function AccountAdminPanel() {
       const members = await upstreamService.accountGroups.listMembers(group.id);
       const remaining = members
         .filter((member) => member.accountId !== account.id)
-        .map(({ accountId, enabled, priority, routingWeight, status }) => ({ accountId, enabled, priority, routingWeight, status }));
+        .map(({ accountId, enabled, priority, routingWeight, status, supportedModels }) => ({ accountId, enabled, priority, routingWeight, status, supportedModels }));
       await upstreamService.accountGroups.replaceMembers(group, { items: remaining });
     }));
   };

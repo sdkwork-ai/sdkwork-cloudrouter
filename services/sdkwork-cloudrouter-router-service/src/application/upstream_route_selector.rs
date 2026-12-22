@@ -609,11 +609,53 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
 
         let model_routes = self.catalog.list_model_upstream_routes(&query.catalog_key);
         let model_routes_loaded = model_routes.len();
-        let routes =
+        // 分组筛选通过后，再按分组成员的“支持模型”声明过滤该分组内的账号：
+        // 成员未配置 → 全部支持（分组声明兜底）；已配置 → 以成员声明为准。
+        let member_vendor_code = resolve_model_vendor_code(
+            self.catalog,
+            &query.requested_model,
+            Some(&query.catalog_key),
+        );
+        let member_spellings = model_access_spellings(
+            self.catalog,
+            &query.requested_model,
+            Some(&query.catalog_key),
+        );
+        let member_allows = |account_id: i64| {
+            account_group_member_allows_model(
+                self.catalog,
+                query.context.group_id,
+                account_id,
+                member_vendor_code.as_deref(),
+                &member_spellings,
+            )
+        };
+        let group_scoped_model_routes =
             self.group_scoped_model_routes(model_routes, &account_routes, &account_group_bindings);
-        let account_routes =
+        let group_scoped_account_routes =
             self.group_scoped_account_routes(&account_routes, &account_group_bindings);
+        let member_filter_removed_candidates = !group_scoped_model_routes.is_empty()
+            || !group_scoped_account_routes.is_empty();
+        let routes = group_scoped_model_routes
+            .into_iter()
+            .filter(|route| member_allows(route.account_id))
+            .collect::<Vec<_>>();
+        let account_routes = group_scoped_account_routes
+            .into_iter()
+            .filter(|route| member_allows(route.account_id))
+            .collect::<Vec<_>>();
         if routes.is_empty() && account_routes.is_empty() {
+            if member_filter_removed_candidates {
+                return Err(UpstreamRouteSelectionError::upstream_route_unavailable(
+                    with_organization_scope_hint(
+                        format!(
+                            "upstream route is not available for model {}: every group-bound account route in account group {} (id {}) is excluded by its member-level supportedModels declaration",
+                            query.catalog_key, query.context.group_code, query.context.group_id,
+                        ),
+                        query.context.organization_id,
+                    ),
+                ));
+            }
             log_unavailable_model_route_diagnostics(
                 &query,
                 model_routes_loaded,
@@ -858,7 +900,67 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
             query.capability,
         );
         let routes = self.group_scoped_account_routes(&account_routes, &account_group_bindings);
+        let scoped_route_count = routes.len();
+        // 先分组、后成员：分组通过后按成员级支持模型声明过滤账号；成员未配置
+        // 表示全部支持，配置后覆盖分组声明。
+        let screening_model = query
+            .requested_model
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned)
+            .or_else(|| {
+                query
+                    .pricing_catalog_key
+                    .as_deref()
+                    .and_then(|key| parse_model_catalog_identity(key.trim()))
+                    .map(|identity| identity.model_id())
+                    .filter(|model| !model.trim().is_empty())
+            });
+        let routes = match screening_model.as_deref() {
+            Some(model) => {
+                let vendor_code = resolve_model_vendor_code(
+                    self.catalog,
+                    model,
+                    query.pricing_catalog_key.as_deref(),
+                );
+                let spellings = model_access_spellings(
+                    self.catalog,
+                    model,
+                    query.pricing_catalog_key.as_deref(),
+                );
+                routes
+                    .into_iter()
+                    .filter(|route| {
+                        account_group_member_allows_model(
+                            self.catalog,
+                            query.context.group_id,
+                            route.account_id,
+                            vendor_code.as_deref(),
+                            &spellings,
+                        )
+                    })
+                    .collect::<Vec<_>>()
+            }
+            None => routes,
+        };
         if routes.is_empty() {
+            if scoped_route_count > 0 {
+                let member_model = screening_model.as_deref().unwrap_or(query.api_code.as_str());
+                return Err(UpstreamRouteSelectionError::upstream_route_unavailable(
+                    with_organization_scope_hint(
+                        format!(
+                            "upstream route is not available for configured upstream account route: all {} upstream account route(s) in account group {} (id {}) on api scope {} are excluded by member-level supportedModels for model {}",
+                            scoped_route_count,
+                            query.context.group_code,
+                            query.context.group_id,
+                            query.api_code,
+                            member_model,
+                        ),
+                        query.context.organization_id,
+                    ),
+                ));
+            }
             // Name the group the request actually resolved to. This is the
             // symptom operators hit hardest: a session whose group grants only
             // some vendors gets here for every other vendor's api scope, and
@@ -868,7 +970,7 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
             // is what tells an operator which rule step picked the pool.
             let message = with_organization_scope_hint(
                 format!(
-                    "upstream route is not available for configured upstream account route: no upstream account routes are configured for account group {} (id {}) on api scope {}",
+                    "upstream route is not available for configured upstream account route: no upstream account routes are configured for account group {} (id {}) on api scope {} (verify an allow binding for this scope, group membership, and an enabled upstream account credential)",
                     query.context.group_code, query.context.group_id, query.api_code,
                 ),
                 query.context.organization_id,
@@ -1279,6 +1381,16 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
             .filter(|route| account_route_matches_candidate_group(route, candidate))
             .cloned()
             .collect::<Vec<_>>();
+        let member_vendor_code = resolve_model_vendor_code(
+            self.catalog,
+            &query.requested_model,
+            Some(&query.catalog_key),
+        );
+        let member_spellings = model_access_spellings(
+            self.catalog,
+            &query.requested_model,
+            Some(&query.catalog_key),
+        );
         let account_routes = candidate_group_accounts
             .iter()
             .filter(|route| {
@@ -1286,6 +1398,13 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
                     && candidate_region_matches(
                         &route.region_code,
                         candidate.region_code.as_deref(),
+                    )
+                    && account_group_member_allows_model(
+                        self.catalog,
+                        candidate.account_group_id,
+                        route.account_id,
+                        member_vendor_code.as_deref(),
+                        &member_spellings,
                     )
             })
             .filter(|route| self.account_route_is_callable(route))
@@ -3249,6 +3368,41 @@ where
     ))
 }
 
+/// 分组成员级支持模型（`ai_upstream_account_group_member.supported_models`）
+/// 门禁：分组已通过支持范围筛选后，再按成员声明决定哪些账号留在候选池里。
+///
+/// * 成员未配置（`None` 或空声明）→ 全部支持，分组声明继续兜底；
+/// * 成员已配置 → 以成员声明为准：只有声明覆盖该模型的账号才可用。
+///
+/// 与分组级支持范围一致，这是供应声明而不是封禁：vendor 或模型拼写无法解析
+/// 时放行，避免把未知模型误判为“不提供”。
+fn account_group_member_allows_model<C>(
+    catalog: &C,
+    group_id: i64,
+    account_id: i64,
+    vendor_code: Option<&str>,
+    spellings: &[String],
+) -> bool
+where
+    C: UpstreamAccountRouteCatalog + ?Sized,
+{
+    let Some(scope) = catalog.account_group_member_support_scope(group_id, account_id) else {
+        return true;
+    };
+    if scope.is_unconstrained() {
+        return true;
+    }
+    let Some(vendor_code) = vendor_code.map(str::trim).filter(|value| !value.is_empty()) else {
+        return true;
+    };
+    if spellings.is_empty() {
+        return true;
+    }
+    spellings
+        .iter()
+        .any(|spelling| scope.allows(vendor_code, spelling))
+}
+
 #[cfg(test)]
 mod pricing_dimension_tests {
     use super::{is_video_meter, output_type_for_meter};
@@ -3328,8 +3482,8 @@ mod pricing_dimension_tests {
 #[cfg(test)]
 mod model_access_spellings_tests {
     use super::{
-        account_group_support_rejection, model_access_forbidden_reason_for_spellings,
-        model_access_spellings, AccountGroupModelAccess,
+        account_group_member_allows_model, account_group_support_rejection,
+        model_access_forbidden_reason_for_spellings, model_access_spellings, AccountGroupModelAccess,
     };
     use crate::domain::{AccountGroupSupportScope, AiModel, SupportedModelEntry};
     use crate::infrastructure::InMemoryPricingCatalog;
@@ -3489,6 +3643,55 @@ mod model_access_spellings_tests {
         assert!(spellings.contains(&"claude-opus-4-5".to_owned()));
         // 空请求名保持空。
         assert!(model_access_spellings(&catalog, "   ", None).is_empty());
+    }
+
+    #[test]
+    fn member_support_scope_narrows_only_configured_memberships() {
+        let mut catalog = InMemoryPricingCatalog::default();
+        catalog.add_model(AiModel::new("gpt-4o", "GPT-4o", "openai", vec!["chat"]));
+        catalog.set_account_group_member_support_scope(
+            10,
+            1,
+            AccountGroupSupportScope::new(
+                &[],
+                vec![SupportedModelEntry::new(
+                    "openai",
+                    vec!["gpt-4o".to_owned()],
+                )],
+            ),
+        );
+        let allowed = model_access_spellings(&catalog, "gpt-4o", Some("openai/gpt-4o"));
+        let denied = model_access_spellings(&catalog, "gpt-4", Some("openai/gpt-4"));
+        assert!(account_group_member_allows_model(
+            &catalog,
+            10,
+            1,
+            Some("openai"),
+            &allowed
+        ));
+        assert!(!account_group_member_allows_model(
+            &catalog,
+            10,
+            1,
+            Some("openai"),
+            &denied
+        ));
+        // A membership without its own declaration keeps the group fallback.
+        assert!(account_group_member_allows_model(
+            &catalog,
+            10,
+            2,
+            Some("openai"),
+            &denied
+        ));
+        // An unresolvable vendor/model is a supply declaration, not a ban.
+        assert!(account_group_member_allows_model(
+            &catalog,
+            10,
+            1,
+            None,
+            &denied
+        ));
     }
 }
 

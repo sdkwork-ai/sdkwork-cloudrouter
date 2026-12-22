@@ -25862,6 +25862,34 @@
                   "status": {
                     "format": "int32",
                     "type": "integer"
+                  },
+                  "supportedModels": {
+                    "description": "Per-membership supported model lists. Same shape as the group declaration: an entry with an empty models array supports every model of that vendor, and an empty array (the default) means the membership is not configured and the group declaration stays the fallback. When configured it overrides the group list for this account in this group.",
+                    "items": {
+                      "additionalProperties": false,
+                      "name": "UpstreamAccountGroupModelListEntry",
+                      "properties": {
+                        "models": {
+                          "items": {
+                            "maxLength": 256,
+                            "type": "string"
+                          },
+                          "maxItems": 200,
+                          "type": "array"
+                        },
+                        "vendorCode": {
+                          "maxLength": 64,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "vendorCode",
+                        "models"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 100,
+                    "type": "array"
                   }
                 },
                 "required": [
@@ -25872,7 +25900,8 @@
                   "priority",
                   "routingWeight",
                   "enabled",
-                  "status"
+                  "status",
+                  "supportedModels"
                 ],
                 "type": "object"
               },
@@ -28414,6 +28443,34 @@
                     "format": "int32",
                     "nullable": true,
                     "type": "integer"
+                  },
+                  "supportedModels": {
+                    "description": "Per-membership supported model lists. Same shape as the group declaration: an entry with an empty models array supports every model of that vendor, and an empty array (or omitted field) means the membership is not configured and the group declaration stays the fallback.",
+                    "items": {
+                      "additionalProperties": false,
+                      "name": "UpstreamAccountGroupModelListEntry",
+                      "properties": {
+                        "models": {
+                          "items": {
+                            "maxLength": 256,
+                            "type": "string"
+                          },
+                          "maxItems": 200,
+                          "type": "array"
+                        },
+                        "vendorCode": {
+                          "maxLength": 64,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "vendorCode",
+                        "models"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 100,
+                    "type": "array"
                   }
                 },
                 "required": [

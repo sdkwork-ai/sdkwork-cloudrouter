@@ -52,10 +52,10 @@ const RETIRED_UPSTREAM_TABLES: [&str; 16] = [
 #[test]
 fn snapshot_query_set_is_complete_and_uses_only_postgresql_upstream_authorities() {
     let queries = PricingCatalogSql::snapshot_load_queries();
-    // 19 snapshot queries: the pricing default-region loader joined the set when
-    // per-region pricing landed; keep this in step so a new loader is never
-    // added without its completeness assertions.
-    assert_eq!(19, queries.len());
+    // 20 snapshot queries: the membership supported-model loader joined the set
+    // with the per-membership supported model declaration; keep this in step so
+    // a new loader is never added without its completeness assertions.
+    assert_eq!(20, queries.len());
 
     let sql = queries.join("\n");
     for table in CANONICAL_UPSTREAM_TABLES {

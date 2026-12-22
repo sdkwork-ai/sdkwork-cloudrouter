@@ -116,6 +116,10 @@ struct MemberRequestItem {
     routing_weight: Option<i32>,
     enabled: Option<bool>,
     status: Option<i32>,
+    /// Per-membership supported model lists, same shape as the group's
+    /// `supportedModels`. Omitted/empty means the membership does not narrow
+    /// the account (the group declaration stays the fallback).
+    supported_models: Option<Vec<ModelListEntryInput>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -279,6 +283,7 @@ struct MemberResponse {
     routing_weight: i32,
     enabled: bool,
     status: i32,
+    supported_models: Vec<ModelListEntryResponse>,
 }
 
 /// One tag dictionary entry. `labelI18n` is a JSON object of locale → label,
@@ -1708,6 +1713,7 @@ fn member_inputs(
                 routing_weight: non_negative(item.routing_weight.unwrap_or(100), "routingWeight")?,
                 enabled: item.enabled.unwrap_or(true),
                 status: status(item.status.unwrap_or(1))?,
+                supported_models: model_list("accountGroup", item.supported_models)?,
             })
         })
         .collect()
@@ -2302,6 +2308,14 @@ impl From<AdminUpstreamAccountGroupMemberItem> for MemberResponse {
             routing_weight: item.routing_weight,
             enabled: item.enabled,
             status: item.status,
+            supported_models: item
+                .supported_models
+                .into_iter()
+                .map(|entry| ModelListEntryResponse {
+                    vendor_code: entry.vendor_code,
+                    models: entry.models,
+                })
+                .collect(),
         }
     }
 }

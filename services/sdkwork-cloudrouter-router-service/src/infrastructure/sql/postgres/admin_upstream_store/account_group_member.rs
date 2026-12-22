@@ -14,6 +14,9 @@ use crate::ports::{
     AdminUpstreamAccountGroupMemberInput, AdminUpstreamAccountGroupMemberItem, AdminUpstreamSubject,
 };
 
+const MAX_SUPPORTED_MODEL_ENTRIES: usize = 100;
+const MAX_SUPPORTED_MODEL_NAMES: usize = 200;
+
 const MEMBER_COLUMNS: &str = r#"
     member.id,
     member.account_id,
@@ -22,7 +25,8 @@ const MEMBER_COLUMNS: &str = r#"
     member.priority,
     member.routing_weight,
     member.enabled,
-    member.status
+    member.status,
+    COALESCE(member.supported_models::text, '[]') AS supported_models
 "#;
 
 pub(super) async fn list(
@@ -80,16 +84,18 @@ pub(super) async fn replace(
 
     for item in &items {
         let member_id = next_cloud_runtime_id("upstream account group member")?;
+        let supported_models = member_supported_models_json(&item.supported_models);
         sqlx::query(
             r#"
             INSERT INTO ai_upstream_account_group_member (
                 id, uuid, tenant_id, organization_id, data_scope, status,
                 created_at, updated_at, version, metadata,
-                account_group_id, account_id, priority, routing_weight, enabled
+                account_group_id, account_id, priority, routing_weight, enabled,
+                supported_models
             ) VALUES (
                 $1, $2, $3, $4, $5, $6,
                 $7::timestamptz, $7::timestamptz, 0, '{}'::jsonb,
-                $8, $9, $10, $11, $12
+                $8, $9, $10, $11, $12, $13::jsonb
             )
             ON CONFLICT (tenant_id, organization_id, account_group_id, account_id)
             DO UPDATE SET
@@ -97,6 +103,7 @@ pub(super) async fn replace(
                 routing_weight = EXCLUDED.routing_weight,
                 enabled = EXCLUDED.enabled,
                 status = EXCLUDED.status,
+                supported_models = EXCLUDED.supported_models,
                 deleted_at = NULL,
                 deleted_by = NULL,
                 version = ai_upstream_account_group_member.version + 1,
@@ -115,6 +122,7 @@ pub(super) async fn replace(
         .bind(item.priority)
         .bind(item.routing_weight)
         .bind(item.enabled)
+        .bind(supported_models)
         .execute(&mut *tx)
         .await
         .map_err(|error| store_error("failed to upsert account group member", error))?;
@@ -260,8 +268,60 @@ fn validate_inputs(items: &[AdminUpstreamAccountGroupMemberInput]) -> DomainResu
                 "member priority and routingWeight must be non-negative",
             ));
         }
+        if item.supported_models.len() > MAX_SUPPORTED_MODEL_ENTRIES {
+            return Err(DomainError::new(
+                "member supportedModels exceeds the bounded maximum entry count",
+            ));
+        }
+        for entry in &item.supported_models {
+            if entry.vendor_code.trim().is_empty() {
+                return Err(DomainError::new(
+                    "member supportedModels vendorCode must not be blank",
+                ));
+            }
+            if entry.models.len() > MAX_SUPPORTED_MODEL_NAMES {
+                return Err(DomainError::new(
+                    "member supportedModels entry exceeds the bounded maximum model count",
+                ));
+            }
+        }
     }
     Ok(())
+}
+
+fn member_supported_models_json(entries: &[crate::ports::AdminUpstreamModelListEntry]) -> String {
+    let canonical = super::model_access::canonical_entries(entries);
+    let payload = canonical
+        .into_iter()
+        .map(|(vendor_code, models)| {
+            serde_json::json!({"vendorCode": vendor_code, "models": models})
+        })
+        .collect::<Vec<_>>();
+    serde_json::to_string(&payload).unwrap_or_else(|_| "[]".to_owned())
+}
+
+fn parse_supported_models(value: String) -> DomainResult<Vec<crate::ports::AdminUpstreamModelListEntry>> {
+    let parsed = serde_json::from_str::<Vec<crate::domain::SupportedModelEntry>>(&value)
+        .map_err(|error| {
+            DomainError::new(format!(
+                "failed to parse account group member supported models: {error}"
+            ))
+        })?;
+    Ok(super::model_access::canonical_entries(
+        &parsed
+            .into_iter()
+            .map(|entry| crate::ports::AdminUpstreamModelListEntry {
+                vendor_code: entry.vendor_code,
+                models: entry.models,
+            })
+            .collect::<Vec<_>>(),
+    )
+    .into_iter()
+    .map(|(vendor_code, models)| crate::ports::AdminUpstreamModelListEntry {
+        vendor_code,
+        models,
+    })
+    .collect())
 }
 
 fn map_row(row: PgRow) -> DomainResult<AdminUpstreamAccountGroupMemberItem> {
@@ -298,5 +358,10 @@ fn map_row(row: PgRow) -> DomainResult<AdminUpstreamAccountGroupMemberItem> {
             "failed to map account group member enabled state",
         )?,
         status: column(&row, "status", "failed to map account group member status")?,
+        supported_models: parse_supported_models(column(
+            &row,
+            "supported_models",
+            "failed to map account group member supported models",
+        )?)?,
     })
 }

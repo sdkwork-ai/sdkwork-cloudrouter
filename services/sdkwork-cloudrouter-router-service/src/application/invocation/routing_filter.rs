@@ -141,6 +141,34 @@ impl CandidateFilter for ModelAccessFilter {
                         message,
                     });
                 }
+                // 分组成员级支持模型声明：分组已通过后，成员配置覆盖分组声明，
+                // 只淘汰该成员账号；成员未配置时分组声明继续兜底。
+                if let Some(scope) =
+                    ctx.catalog
+                        .account_group_member_support_scope(group_id, candidate.account_id)
+                {
+                    if !scope.is_unconstrained() && !spellings.is_empty() {
+                        let allowed = vendor_code
+                            .map(str::trim)
+                            .filter(|value| !value.is_empty())
+                            .map(|vendor| {
+                                spellings
+                                    .iter()
+                                    .any(|spelling| scope.allows(vendor, spelling))
+                            })
+                            .unwrap_or(true);
+                        if !allowed {
+                            dropped_rejection.get_or_insert(FilterRejection {
+                                kind: FilterRejectionKind::ModelForbidden,
+                                message: format!(
+                                    "model {requested_model} is not allowed by account group member {} in account group {group_code} (supported model list)",
+                                    candidate.account_id
+                                ),
+                            });
+                            continue;
+                        }
+                    }
+                }
             }
             // 供应商级黑白名单：只淘汰该候选，保留其它供应商账号参与故障转移。
             if let Some(access) = ctx
@@ -624,6 +652,66 @@ mod tests {
     }
 
     #[test]
+    fn member_support_scope_filters_only_its_account() {
+        use crate::domain::{AccountGroupSupportScope, SupportedModelEntry};
+        let mut catalog = test_catalog();
+        catalog.set_account_group_member_support_scope(
+            7,
+            1,
+            AccountGroupSupportScope::new(
+                &[],
+                vec![SupportedModelEntry::new("openai", vec!["gpt-4o".to_owned()])],
+            ),
+        );
+        let chain = RoutingFilterChain::new();
+        let mut context = ctx(&catalog);
+        context.requested_model_vendor_code = Some("openai".to_owned());
+        context.requested_model_catalog_key = Some("openai/gpt-4");
+        let selected = chain
+            .select_account(
+                &context,
+                vec![
+                    candidate(1, Some(7), InvocationRouteCandidateKind::Model),
+                    candidate(2, Some(7), InvocationRouteCandidateKind::Model),
+                ],
+            )
+            .expect("the unrestricted member stays eligible");
+        assert_eq!(selected.account.account_id, 2);
+    }
+
+    #[test]
+    fn configured_member_scope_overrides_the_group_fallback() {
+        use crate::domain::{AccountGroupSupportScope, SupportedModelEntry};
+        let mut catalog = test_catalog();
+        // The group itself stays unconstrained; the membership narrows account 1
+        // to gpt-4o only, so the gpt-4 request cannot use it.
+        catalog.set_account_group_support_scope(
+            7,
+            AccountGroupSupportScope::unconstrained(),
+        );
+        catalog.set_account_group_member_support_scope(
+            7,
+            1,
+            AccountGroupSupportScope::new(
+                &[],
+                vec![SupportedModelEntry::new("openai", vec!["gpt-4o".to_owned()])],
+            ),
+        );
+        let chain = RoutingFilterChain::new();
+        let mut context = ctx(&catalog);
+        context.requested_model_vendor_code = Some("openai".to_owned());
+        context.requested_model_catalog_key = Some("openai/gpt-4");
+        let rejection = chain
+            .select_account(
+                &context,
+                vec![candidate(1, Some(7), InvocationRouteCandidateKind::Model)],
+            )
+            .expect_err("the member list rejects the model for that account");
+        assert_eq!(rejection.kind, FilterRejectionKind::ModelForbidden);
+        assert!(rejection.message.contains("account group member 1"));
+    }
+
+    #[test]
     fn group_support_scope_rejects_undeclared_model() {
         use crate::domain::{AccountGroupSupportScope, AiModel, SupportedModelEntry};
         let mut catalog = test_catalog();
@@ -677,6 +765,68 @@ mod tests {
             )
             .expect("declared model routed");
         assert_eq!(selected.account.account_id, 1);
+    }
+
+    #[test]
+    fn member_support_scope_drops_only_the_restricted_member_candidate() {
+        use crate::domain::{AccountGroupSupportScope, SupportedModelEntry};
+        let mut catalog = test_catalog();
+        catalog.set_account_group_member_support_scope(
+            7,
+            1,
+            AccountGroupSupportScope::new(
+                &[],
+                vec![SupportedModelEntry::new(
+                    "openai",
+                    vec!["gpt-4o".to_owned()],
+                )],
+            ),
+        );
+        let chain = RoutingFilterChain::new();
+        let mut context = ctx(&catalog);
+        context.requested_model_vendor_code = Some("openai".to_owned());
+        let selected = chain
+            .select_account(
+                &context,
+                vec![
+                    candidate(1, Some(7), InvocationRouteCandidateKind::Model),
+                    candidate(2, Some(7), InvocationRouteCandidateKind::Model),
+                ],
+            )
+            .expect("the unrestricted member keeps serving the model");
+        assert_eq!(selected.account.account_id, 2);
+    }
+
+    #[test]
+    fn member_support_scope_rejects_when_every_member_excludes_the_model() {
+        use crate::domain::{AccountGroupSupportScope, SupportedModelEntry};
+        let mut catalog = test_catalog();
+        let only_gpt_4o = || {
+            AccountGroupSupportScope::new(
+                &[],
+                vec![SupportedModelEntry::new(
+                    "openai",
+                    vec!["gpt-4o".to_owned()],
+                )],
+            )
+        };
+        catalog.set_account_group_member_support_scope(7, 1, only_gpt_4o());
+        catalog.set_account_group_member_support_scope(7, 2, only_gpt_4o());
+        let chain = RoutingFilterChain::new();
+        let mut context = ctx(&catalog);
+        context.requested_model_vendor_code = Some("openai".to_owned());
+        let rejection = chain
+            .select_account(
+                &context,
+                vec![
+                    candidate(1, Some(7), InvocationRouteCandidateKind::Model),
+                    candidate(2, Some(7), InvocationRouteCandidateKind::Model),
+                ],
+            )
+            .expect_err("every member excludes the model");
+        assert_eq!(rejection.kind, FilterRejectionKind::ModelForbidden);
+        assert!(rejection.message.contains("supported model list"));
+        assert!(rejection.message.contains("account group member 1"));
     }
 
     #[test]

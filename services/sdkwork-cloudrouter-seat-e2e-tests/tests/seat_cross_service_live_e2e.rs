@@ -1013,6 +1013,7 @@ async fn seed_routing_topology(
                 routing_weight: 100,
                 enabled: true,
                 status: 1,
+                supported_models: Vec::new(),
             }],
             REQUESTED_AT.to_owned(),
         )

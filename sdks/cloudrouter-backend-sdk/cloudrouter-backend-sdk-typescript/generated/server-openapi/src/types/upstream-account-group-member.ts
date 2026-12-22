@@ -1,3 +1,5 @@
+import type { UpstreamAccountGroupModelListEntry } from './upstream-account-group-model-list-entry';
+
 /** Upstream account group member schema exposed by Cloud Router. */
 export interface UpstreamAccountGroupMember {
   /** Account code field on upstream account group member. */
@@ -16,4 +18,6 @@ export interface UpstreamAccountGroupMember {
   routingWeight: number;
   /** Status field on upstream account group member. */
   status: number;
+  /** Per-membership supported model lists. Same shape as the group declaration: an entry with an empty models array supports every model of that vendor, and an empty array (the default) means the membership is not configured and the group declaration stays the fallback. When configured it overrides the group list for this account in this group. */
+  supportedModels: UpstreamAccountGroupModelListEntry[];
 }

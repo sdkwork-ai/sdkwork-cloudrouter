@@ -33,8 +33,9 @@ use sdkwork_cloudrouter_router_service::application::{
     OpenApiModelExposureCache, PostgresOpenApiModelExposureSource,
     PaymentReconciliationRuntimeStore, PaymentReconciliationWorker,
     PaymentReconciliationWorkerConfig, RetryingGatewayUsageRecorder, RuntimeCacheManager,
-    RuntimeInvocationReaper, RuntimeInvocationReaperConfig, RuntimeStreamBus, TenantInflightConfig,
-    UpstreamCredentialRotationConfig, UpstreamCredentialRotationWorker,
+    RuntimeInvocationReaper, RuntimeInvocationReaperConfig, RuntimeStreamBus,
+    SqlGenerationsPricingEstimator, TenantInflightConfig, UpstreamCredentialRotationConfig,
+    UpstreamCredentialRotationWorker,
     UpstreamCredentialSecretCodec, UsageRetentionConfig, UsageRetentionWorker,
     UsageSettlementWorker, UsageSettlementWorkerConfig,
 };
@@ -2027,6 +2028,20 @@ pub async fn all_in_one_in_process_upstreams_from_env() -> anyhow::Result<EdgeIn
         .ok_or_else(|| {
             anyhow::Error::msg("all-in-one runtime requires a PostgreSQL database pool")
         })?;
+    // The platform gateway mounts the Generations app surface as its own module
+    // while Cloud Router owns the credit-pricing engine. Publish the estimator
+    // built from this runtime's shared, refreshable catalog so the gateway can
+    // inject it into that module instead of serving `pricing/estimate` as an
+    // unconfigured 501.
+    let pricing_estimator_installed =
+        crate::generations_pricing_bridge::install_generations_pricing_estimator(Arc::new(
+            SqlGenerationsPricingEstimator::new(Arc::clone(&context.catalog), pool.clone()),
+        ));
+    if !pricing_estimator_installed {
+        tracing::debug!(
+            "generations pricing estimator was already installed; keeping the first pricing catalog"
+        );
+    }
     // Federated commerce capabilities (promotion/order/membership/payment)
     // share one commerce database. The payment service host (and its
     // commerce pool) is bootstrapped once inside

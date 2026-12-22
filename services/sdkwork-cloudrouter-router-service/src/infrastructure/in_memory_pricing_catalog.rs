@@ -40,6 +40,10 @@ pub struct InMemoryPricingCatalog {
     /// Support scopes declared per account group, mirroring the snapshot's
     /// `supported_vendors` / `supported_models` columns.
     support_scope_by_group: HashMap<i64, crate::domain::AccountGroupSupportScope>,
+    /// Per-membership supported-model declarations, mirroring
+    /// `ai_upstream_account_group_member.supported_models`. Only configured
+    /// (non-unconstrained) memberships are stored.
+    support_scope_by_group_member: HashMap<(i64, i64), crate::domain::AccountGroupSupportScope>,
     supplier_model_access: HashMap<String, SupplierModelAccess>,
     account_model_access: HashMap<i64, AccountModelAccess>,
     supplier_default_base_urls: HashMap<String, String>,
@@ -239,6 +243,18 @@ impl InMemoryPricingCatalog {
         scope: crate::domain::AccountGroupSupportScope,
     ) {
         self.support_scope_by_group.insert(group_id, scope);
+    }
+
+    /// Declares the supported-model scope of one group membership for tests
+    /// that exercise the member-level override routing path.
+    pub fn set_account_group_member_support_scope(
+        &mut self,
+        group_id: i64,
+        account_id: i64,
+        scope: crate::domain::AccountGroupSupportScope,
+    ) {
+        self.support_scope_by_group_member
+            .insert((group_id, account_id), scope);
     }
 
     /// Stores the account-pool gate diagnosis reported by selection errors
@@ -541,6 +557,16 @@ impl UpstreamAccountRouteCatalog for InMemoryPricingCatalog {
         group_id: i64,
     ) -> Option<crate::domain::AccountGroupSupportScope> {
         self.support_scope_by_group.get(&group_id).cloned()
+    }
+
+    fn account_group_member_support_scope(
+        &self,
+        group_id: i64,
+        account_id: i64,
+    ) -> Option<crate::domain::AccountGroupSupportScope> {
+        self.support_scope_by_group_member
+            .get(&(group_id, account_id))
+            .cloned()
     }
 
     fn supplier_model_access(&self, supplier_code: &str) -> Option<SupplierModelAccess> {

@@ -691,6 +691,39 @@ impl UpstreamAccountGroupRow {
     }
 }
 
+/// One configured membership-level supported-model declaration
+/// (`ai_upstream_account_group_member.supported_models`).
+pub struct UpstreamAccountGroupMemberSupportScopeRow {
+    pub account_group_id: i64,
+    pub account_id: i64,
+    /// `ai_upstream_account_group_member.supported_models` as the raw JSON
+    /// text. An empty array means the membership is not configured.
+    pub supported_models_json: String,
+}
+
+impl UpstreamAccountGroupMemberSupportScopeRow {
+    /// The support scope the membership declares. Malformed payloads degrade to
+    /// "unconstrained" (not configured) with a warning instead of failing the
+    /// whole catalog load, mirroring the group-level parsing rule.
+    pub fn support_scope(&self) -> crate::domain::AccountGroupSupportScope {
+        let models = match serde_json::from_str::<Vec<crate::domain::SupportedModelEntry>>(
+            &self.supported_models_json,
+        ) {
+            Ok(entries) => entries,
+            Err(error) => {
+                tracing::warn!(
+                    account_group_id = self.account_group_id,
+                    account_id = self.account_id,
+                    %error,
+                    "account group member supported_models is malformed; treating the membership as unconfigured"
+                );
+                return crate::domain::AccountGroupSupportScope::unconstrained();
+            }
+        };
+        crate::domain::AccountGroupSupportScope::new(&[], models)
+    }
+}
+
 /// One user-scoped model → account-group routing rule
 /// (`ai_user_account_group_route`). Modality / vendor / model are stored as the
 /// exact catalog vocabulary so the snapshot resolver can compare them without

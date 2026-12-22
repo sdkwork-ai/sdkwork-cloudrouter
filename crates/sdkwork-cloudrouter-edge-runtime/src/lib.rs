@@ -21,6 +21,7 @@ mod edge_server_runtime_config;
 mod gateway_api_key_auth;
 mod gateway_balance_account;
 mod gateway_billing_account;
+pub mod generations_pricing_bridge;
 mod iam_auth_token_authenticator;
 mod iam_auth_token_cache;
 mod internal_gateway_replay_store;
