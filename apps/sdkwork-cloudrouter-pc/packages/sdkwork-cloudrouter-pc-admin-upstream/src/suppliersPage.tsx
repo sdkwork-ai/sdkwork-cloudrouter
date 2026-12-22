@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Building2, Check, CheckCircle2, ChevronDown, Copy, Edit3, ExternalLink, Loader2, Plus, RefreshCw, Settings2, Share2, Sparkles, Trash2, Wallet, X } from 'lucide-react';
+import { Building2, Check, CheckCircle2, ChevronDown, ExternalLink, Loader2, Plus, RefreshCw, Share2, Sparkles, Trash2, X } from 'lucide-react';
 import { AdminTableShell, ConfirmDialog } from '@sdkwork/cloudroutes-pc-commons';
 import { SdkworkSearchableSelect } from '@sdkwork/appbase-pc-react';
 import { useTranslation } from 'react-i18next';
@@ -20,6 +20,7 @@ import { emptyResourceSelection, ResourcePicker, toEntitlements, toSelection, ty
 import { uniqueSupplierCopyName } from './supplierCopy';
 import { formatRechargeMoney } from './supplierRechargeCopy';
 import { SupplierRechargeDialog } from './supplierRechargeDialog';
+import { SupplierRowActions } from './supplierRowActions';
 import {
   dangerButtonClass,
   errorMessage,
@@ -48,6 +49,8 @@ interface SupplierEditorState {
   mode: SupplierDrawerMode;
   /** 编辑或复制的来源供应商；新建时为 null。 */
   supplier: UpstreamSupplier | null;
+  /** 可选：直接打开右侧指定页签（例如从行菜单进入模型访问策略）。 */
+  initialRightTab?: 'groups' | 'resources' | 'modelBlacklist';
 }
 
 interface SupplierFormValues {
@@ -178,9 +181,13 @@ export function SupplierAdminPanel() {
   const [catalog, setCatalog] = useState<UpstreamResourceCatalogResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [statusPendingId, setStatusPendingId] = useState<string | null>(null);
+  const [initializing, setInitializing] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editor, setEditor] = useState<SupplierEditorState | null>(null);
   const [selected, setSelected] = useState<UpstreamSupplier | null>(null);
+  const [capabilitySection, setCapabilitySection] = useState<'endpoints' | 'authMethods' | 'resources'>('endpoints');
   const [deleteTarget, setDeleteTarget] = useState<UpstreamSupplier | null>(null);
   const [rechargeTarget, setRechargeTarget] = useState<UpstreamSupplier | null>(null);
 
@@ -346,8 +353,55 @@ export function SupplierAdminPanel() {
   };
 
   const updateSelected = (supplier: UpstreamSupplier) => {
-    setSelected(supplier);
     setItems((current) => current.map((item) => item.id === supplier.id ? supplier : item));
+    setSelected((current) => current?.id === supplier.id ? supplier : current);
+  };
+
+  const openSupplierCapabilities = (
+    supplier: UpstreamSupplier,
+    section: 'endpoints' | 'authMethods' | 'resources' = 'endpoints',
+  ) => {
+    setCapabilitySection(section);
+    setSelected(supplier);
+  };
+
+  const toggleSupplierStatus = async (supplier: UpstreamSupplier) => {
+    if (busy || statusPendingId) return;
+    setBusy(true);
+    setStatusPendingId(supplier.id);
+    setError(null);
+    setNotice(null);
+    try {
+      const updated = await upstreamService.suppliers.update(supplier, {
+        status: supplier.status === 1 ? 0 : 1,
+      });
+      updateSelected(updated);
+    } catch (cause) {
+      setError(errorMessageI18n(cause, t('admin.upstream.common.errors.operationFailed'), t));
+    } finally {
+      setBusy(false);
+      setStatusPendingId(null);
+    }
+  };
+
+  const initializeSuppliers = async () => {
+    if (initializing || busy) return;
+    setInitializing(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await upstreamService.suppliers.initialize();
+      await load();
+      setNotice(t('admin.upstream.supplier.initialize.success', {
+        created: result.created,
+        updated: result.updated,
+        skipped: result.skipped,
+      }));
+    } catch (cause) {
+      setError(errorMessageI18n(cause, t('admin.upstream.common.errors.operationFailed'), t));
+    } finally {
+      setInitializing(false);
+    }
   };
 
   const typeFilterOptions: { value: 'all' | SupplierType; label: string }[] = [
@@ -380,6 +434,18 @@ export function SupplierAdminPanel() {
             <span className="inline-flex items-center gap-1"><Share2 className="h-3.5 w-3.5 text-amber-500" />{t('admin.upstream.supplier.stats.relay', { count: relayCount })}</span>
           </div>
           <div className="flex gap-2">
+            <button
+              type="button"
+              className={secondaryButtonClass}
+              onClick={() => void initializeSuppliers()}
+              disabled={initializing || loading || busy}
+              title={t('admin.upstream.supplier.actions.initializeHint')}
+            >
+              {initializing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+              {initializing
+                ? t('admin.upstream.supplier.actions.initializing')
+                : t('admin.upstream.supplier.actions.initialize')}
+            </button>
             <button type="button" className={secondaryButtonClass} onClick={() => void load()} disabled={loading} title={t('common.actions.refresh')}>
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
               {t('common.actions.refresh')}
@@ -392,6 +458,12 @@ export function SupplierAdminPanel() {
         </div>
       </div>
       <InlineError message={error} />
+      {notice ? (
+        <div role="status" className="flex items-start gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-200">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+          <span className="min-w-0 break-words">{notice}</span>
+        </div>
+      ) : null}
       <AdminTableShell>
         <table className="w-full min-w-[980px] text-left text-sm">
           <thead className="sticky top-0 z-10 bg-slate-50 text-xs uppercase text-slate-500 dark:bg-[#111] dark:text-slate-400">
@@ -409,7 +481,7 @@ export function SupplierAdminPanel() {
             {filteredItems.length === 0 ? <TableState loading={loading} empty={t('admin.upstream.supplier.empty')} colSpan={7} /> : filteredItems.map((supplier) => (
               <tr key={supplier.id} className="text-slate-700 hover:bg-slate-50/80 dark:text-slate-200 dark:hover:bg-white/[0.03]">
                 <td className="px-4 py-3">
-                  <button type="button" onClick={() => setSelected(supplier)} className="text-left">
+                  <button type="button" onClick={() => openSupplierCapabilities(supplier)} className="text-left">
                     <span className="block font-semibold text-slate-900 dark:text-white">{supplier.displayName}</span>
                     <span className="mt-0.5 block font-mono text-xs text-slate-500">{supplier.supplierCode}</span>
                   </button>
@@ -428,38 +500,33 @@ export function SupplierAdminPanel() {
                 </td>
                 <td className="px-4 py-3">{supplier.regionCode || '-'}</td>
                 <td className="px-4 py-3">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="whitespace-nowrap font-mono text-sm text-slate-700 dark:text-slate-200"
-                      title={supplier.balanceUpdatedAt ?? undefined}
-                    >
-                      {supplier.balanceAmount
-                        ? supplier.balanceCurrency
-                          ? formatRechargeMoney(supplier.balanceAmount, supplier.balanceCurrency)
-                          : supplier.balanceAmount
-                        : '-'}
-                    </span>
-                    {supplier.supplierType === 'relay' ? (
-                      <button
-                        type="button"
-                        className={secondaryButtonClass}
-                        onClick={() => setRechargeTarget(supplier)}
-                        title={t('admin.upstream.supplier.recharge.actions.recharge')}
-                      >
-                        <Wallet className="h-4 w-4" />
-                        {t('admin.upstream.supplier.recharge.actions.recharge')}
-                      </button>
-                    ) : null}
-                  </div>
+                  <span
+                    className="whitespace-nowrap font-mono text-sm text-slate-700 dark:text-slate-200"
+                    title={supplier.balanceUpdatedAt ?? undefined}
+                  >
+                    {supplier.balanceAmount
+                      ? supplier.balanceCurrency
+                        ? formatRechargeMoney(supplier.balanceAmount, supplier.balanceCurrency)
+                        : supplier.balanceAmount
+                      : '-'}
+                  </span>
                 </td>
                 <td className="px-4 py-3"><StatusBadge status={supplier.status} healthy={supplier.healthStatus} /></td>
                 <td className="px-4 py-3">
-                  <div className="flex justify-end gap-1">
-                    <button type="button" className={secondaryButtonClass} onClick={() => setSelected(supplier)} title={t('admin.upstream.common.actions.configure')}><Settings2 className="h-4 w-4" /></button>
-                    <button type="button" className={secondaryButtonClass} onClick={() => setEditor({ mode: 'edit', supplier })} title={t('common.actions.edit')}><Edit3 className="h-4 w-4" /></button>
-                    <button type="button" className={secondaryButtonClass} onClick={() => setEditor({ mode: 'copy', supplier })} title={t('admin.upstream.supplier.actions.copy')} aria-label={t('admin.upstream.supplier.actions.copy')}><Copy className="h-4 w-4" /></button>
-                    <button type="button" className={dangerButtonClass} onClick={() => setDeleteTarget(supplier)} title={t('common.actions.delete')}><Trash2 className="h-4 w-4" /></button>
-                  </div>
+                  <SupplierRowActions
+                    supplier={supplier}
+                    disabled={busy}
+                    statusPending={statusPendingId === supplier.id}
+                    onEdit={() => setEditor({ mode: 'edit', supplier })}
+                    onToggleStatus={() => void toggleSupplierStatus(supplier)}
+                    onEndpoints={() => openSupplierCapabilities(supplier, 'endpoints')}
+                    onAuthMethods={() => openSupplierCapabilities(supplier, 'authMethods')}
+                    onResources={() => openSupplierCapabilities(supplier, 'resources')}
+                    onModelPolicy={() => setEditor({ mode: 'edit', supplier, initialRightTab: 'modelBlacklist' })}
+                    onCopy={() => setEditor({ mode: 'copy', supplier })}
+                    onRecharge={() => setRechargeTarget(supplier)}
+                    onDelete={() => setDeleteTarget(supplier)}
+                  />
                 </td>
               </tr>
             ))}
@@ -476,6 +543,7 @@ export function SupplierAdminPanel() {
         <SupplierDrawer
           mode={editor.mode}
           supplier={editor.supplier}
+          initialRightTab={editor.initialRightTab}
           suggestedSupplierName={editor.mode === 'copy' && editor.supplier ? uniqueSupplierCopyName(editor.supplier, items) : undefined}
           catalog={catalog}
           busy={busy}
@@ -484,7 +552,13 @@ export function SupplierAdminPanel() {
         />
       ) : null}
       {selected ? (
-        <SupplierCapabilities supplier={selected} onChanged={updateSelected} onClose={() => setSelected(null)} />
+        <SupplierCapabilities
+          key={`${selected.id}:${capabilitySection}`}
+          supplier={selected}
+          initialSection={capabilitySection}
+          onChanged={updateSelected}
+          onClose={() => setSelected(null)}
+        />
       ) : null}
       {rechargeTarget ? (
         <SupplierRechargeDialog
@@ -512,9 +586,10 @@ export function SupplierAdminPanel() {
   );
 }
 
-function SupplierDrawer({ mode, supplier, suggestedSupplierName, catalog, busy, onSubmit, onClose }: {
+function SupplierDrawer({ mode, supplier, initialRightTab, suggestedSupplierName, catalog, busy, onSubmit, onClose }: {
   mode: SupplierDrawerMode;
   supplier: UpstreamSupplier | null;
+  initialRightTab?: 'groups' | 'resources' | 'modelBlacklist';
   /** 复制模式的默认供应商名称（已去重），避免与原记录重名。 */
   suggestedSupplierName?: string;
   catalog: UpstreamResourceCatalogResponse | null;
@@ -548,7 +623,7 @@ function SupplierDrawer({ mode, supplier, suggestedSupplierName, catalog, busy, 
   // 模型黑白名单（结构 {vendorCode, models}，与账号分组一致）
   const [modelBlacklist, setModelBlacklist] = useState<UpstreamSupplierModelListEntry[]>(() => supplier?.modelBlacklist ?? []);
   const [modelWhitelist, setModelWhitelist] = useState<UpstreamSupplierModelListEntry[]>(() => supplier?.modelWhitelist ?? []);
-  const [rightTab, setRightTab] = useState<'groups' | 'resources' | 'modelBlacklist'>('groups');
+  const [rightTab, setRightTab] = useState<'groups' | 'resources' | 'modelBlacklist'>(initialRightTab ?? 'groups');
   const [resourcesLoading, setResourcesLoading] = useState(Boolean(supplier));
   // 复制/编辑还要读取来源端点：未读完就提交会把「复制内容」变成静默丢端点
   const [endpointsLoading, setEndpointsLoading] = useState(Boolean(supplier));
@@ -1174,14 +1249,19 @@ function DrawerField({ label, required, hint, className, children }: { label: st
   );
 }
 
-function SupplierCapabilities({ supplier, onChanged, onClose }: { supplier: UpstreamSupplier; onChanged: (supplier: UpstreamSupplier) => void; onClose: () => void }) {
+function SupplierCapabilities({ supplier, initialSection = 'endpoints', onChanged, onClose }: {
+  supplier: UpstreamSupplier;
+  initialSection?: 'endpoints' | 'authMethods' | 'resources';
+  onChanged: (supplier: UpstreamSupplier) => void;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const [endpoints, setEndpoints] = useState<UpstreamSupplierEndpointInput[]>([]);
   const [authMethods, setAuthMethods] = useState<UpstreamSupplierAuthMethodInput[]>([]);
   const [resources, setResources] = useState<UpstreamResourceEntitlementInput[]>([]);
   const [catalog, setCatalog] = useState<UpstreamResourceCatalogResponse | null>(null);
   const [resourcePickerOpen, setResourcePickerOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState<'endpoints' | 'authMethods' | 'resources'>('endpoints');
+  const [activeSection, setActiveSection] = useState<'endpoints' | 'authMethods' | 'resources'>(initialSection);
   const [loading, setLoading] = useState(true);
   const [busySection, setBusySection] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

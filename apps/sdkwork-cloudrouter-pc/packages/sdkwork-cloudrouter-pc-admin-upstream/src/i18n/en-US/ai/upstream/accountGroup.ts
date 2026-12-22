@@ -8,7 +8,11 @@ export const upstreamAccountGroupEnUsMessages = {
   'admin.upstream.accountGroup.actions.billingTest': 'Billing test',
   'admin.upstream.accountGroup.actions.prices': "Resource pricing",
   'admin.upstream.accountGroup.actions.resources': 'Resource grants',
+  'admin.upstream.accountGroup.actions.supportedModels': 'Set supported models',
   'admin.upstream.accountGroup.actions.explain': 'Route explain',
+  'admin.upstream.accountGroup.actions.more': 'More actions',
+  'admin.upstream.accountGroup.actions.enable': 'Enable',
+  'admin.upstream.accountGroup.actions.disable': 'Disable',
   'admin.upstream.accountGroup.modelBlacklist.title': 'Model blacklist management',
   'admin.upstream.accountGroup.modelBlacklist.save': 'Save model blacklist',
   'admin.upstream.accountGroup.table.group': 'Account group',
@@ -173,6 +177,8 @@ export const upstreamAccountGroupEnUsMessages = {
   // Supported models are the group's only allow-side declaration: the former
   // "supported range" tab was merged into it, so the two no longer exist side by side.
   'admin.upstream.accountGroup.supportedModels.title': 'Supported models',
+  'admin.upstream.accountGroup.supportedModels.modalTitle': 'Set supported models',
+  'admin.upstream.accountGroup.supportedModels.save': 'Save supported models',
   'admin.upstream.accountGroup.supportedModels.hint': 'Adding a vendor from the catalog fills in the models it publishes for the current group type; if the catalog has none yet, that vendor is initialized from sdkwork-models automatically. Models are shown as a list where you can edit or remove rows, or search to add them; newly added models appear at the top. An empty supported-models list means unconstrained; when non-empty the group serves only the listed models, and the forbidden (blacklist) entries still win.',
   'admin.upstream.accountGroup.supportedModels.summary': '{{vendors}} vendors · {{models}} models',
   'admin.upstream.accountGroup.supportedModels.empty': 'No vendor added yet; an empty supported-models list means supported models are unconstrained.',

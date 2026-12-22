@@ -39,7 +39,7 @@ const EMPTY_MEMBERSHIP: ReadonlyMap<string, readonly string[]> = new Map();
 
 export function PricingPage() {
   const { t } = useTranslation();
-  const [category, setCategory] = useState<PricingCategoryCode>('all');
+  const [category, setCategory] = useState<PricingCategoryCode>('llm');
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [vendorCode, setVendorCode] = useState('');

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { CircleDollarSign, Copy, Edit3, Layers, Plus, RefreshCw, Search, ShieldOff, Star, Tags, Trash2, Calculator } from 'lucide-react';
+import { CircleDollarSign, Layers, Plus, RefreshCw, ShieldOff } from 'lucide-react';
 import { AdminTableShell, ConfirmDialog } from '@sdkwork/cloudroutes-pc-commons';
 import { formatDecimalDisplay } from '@sdkwork/cloudroutes-pc-commons/runtime';
 import { normalizeBillingPolicy, type BillingPolicy } from './billingPolicy';
@@ -26,7 +26,6 @@ import { GroupBillingTestPanel } from './groupBillingTestPanel';
 import { ModelSupportEditor } from './modelSupportEditor';
 import { normalizeSupportedModelEntries } from './modelSupport';
 import {
-  dangerButtonClass,
   EMPTY_MULTIPLIER_RANGE,
   errorMessage,
   errorMessageI18n,
@@ -61,6 +60,8 @@ import {
 } from './components';
 import { loadAccountGroupSnapshot } from './accountGroupPagination';
 import { buildDecimalFacetOptions, matchesDecimalFacet } from './decimalFacet';
+import { AccountGroupRowActions } from './accountGroupRowActions';
+import { GroupSupportedModelsModal } from './groupSupportedModelsModal';
 
 type TranslationFunction = ReturnType<typeof useTranslation>['t'];
 
@@ -108,6 +109,7 @@ export function AccountGroupAdminPanel() {
   const selectableTags = useMemo(() => tagOptions.filter((option) => option.status === 1), [tagOptions]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [statusPendingId, setStatusPendingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<UpstreamAccountGroup | null | undefined>(undefined);
   const [priceTarget, setPriceTarget] = useState<UpstreamAccountGroup | null>(null);
@@ -119,6 +121,7 @@ export function AccountGroupAdminPanel() {
   const [deleteTarget, setDeleteTarget] = useState<UpstreamAccountGroup | null>(null);
   const [defaultTarget, setDefaultTarget] = useState<UpstreamAccountGroup | null>(null);
   const [tagsTarget, setTagsTarget] = useState<UpstreamAccountGroup | null>(null);
+  const [supportedModelsTarget, setSupportedModelsTarget] = useState<UpstreamAccountGroup | null>(null);
   const [tagManagerOpen, setTagManagerOpen] = useState(false);
 
   const load = useCallback(async () => {
@@ -222,6 +225,24 @@ export function AccountGroupAdminPanel() {
     }
   };
 
+  const toggleGroupStatus = async (group: UpstreamAccountGroup) => {
+    if (busy || statusPendingId) return;
+    setBusy(true);
+    setStatusPendingId(group.id);
+    setError(null);
+    try {
+      const updated = await upstreamService.accountGroups.update(group, {
+        status: group.status === 1 ? 0 : 1,
+      });
+      setItems((current) => current.map((item) => item.id === group.id ? updated : item));
+    } catch (cause) {
+      setError(errorMessageI18n(cause, t('admin.upstream.common.errors.operationFailed'), t));
+    } finally {
+      setBusy(false);
+      setStatusPendingId(null);
+    }
+  };
+
   const visibleItems = useMemo(() => {
     let next = typeFilter === 'all' ? items : items.filter((group) => group.groupType === typeFilter);
     if (multiplierValue !== '') next = next.filter((group) => matchesDecimalFacet(group.saleMultiplier, multiplierValue));
@@ -280,7 +301,25 @@ export function AccountGroupAdminPanel() {
                 <td className="px-4 py-3"><div className="flex max-w-44 flex-wrap gap-1">{group.tags?.map((tag) => <TagBadge key={tag} code={tag} tag={tagOptionByCode.get(tag)} small />)}</div></td>
                 <td className="px-4 py-3"><GroupModelScopeCell group={group} /></td>
                 <td className="px-4 py-3">{labelStrategy(group.routingStrategy, t)}</td><td className="px-4 py-3">{labelFallback(group.fallbackMode, t)}</td><td className="px-4 py-3 font-mono">×{formatDecimalDisplay(group.saleMultiplier)}</td><td className="px-4 py-3"><StatusBadge status={group.status} /></td>
-                <td className="px-4 py-3"><div className="flex justify-end gap-1">{!group.isDefault ? <button type="button" className={secondaryButtonClass} onClick={() => setDefaultTarget(group)} title={t('admin.upstream.accountGroup.actions.setDefault')}><Star className="h-4 w-4" /></button> : null}<button type="button" className={secondaryButtonClass} onClick={() => setResourceTarget(group)} title={t('admin.upstream.accountGroup.actions.resources')}><Layers className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setPriceTarget(group)} title={t('admin.upstream.accountGroup.actions.prices')}><CircleDollarSign className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setBillingTestTarget(group)} title={t('admin.upstream.accountGroup.actions.billingTest')}><Calculator className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setExplainTarget(group)} title={t('admin.upstream.accountGroup.actions.explain')}><Search className="h-4 w-4" /></button><button type="button" className={dangerButtonClass} onClick={() => setBlacklistTarget(group)} title={t('admin.upstream.accountGroup.actions.modelBlacklist')}><ShieldOff className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setTagsTarget(group)} title={t('admin.upstream.accountGroup.actions.tags')}><Tags className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setCopying(group)} title={t('admin.upstream.accountGroup.actions.copy')}><Copy className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setEditing(group)} title={t('common.actions.edit')}><Edit3 className="h-4 w-4" /></button><button type="button" className={dangerButtonClass} onClick={() => setDeleteTarget(group)} title={t('common.actions.delete')}><Trash2 className="h-4 w-4" /></button></div></td>
+                <td className="px-4 py-3">
+                  <AccountGroupRowActions
+                    group={group}
+                    disabled={busy}
+                    statusPending={statusPendingId === group.id}
+                    onEdit={() => setEditing(group)}
+                    onToggleStatus={() => void toggleGroupStatus(group)}
+                    onSetDefault={() => setDefaultTarget(group)}
+                    onResources={() => setResourceTarget(group)}
+                    onSupportedModels={() => setSupportedModelsTarget(group)}
+                    onPrices={() => setPriceTarget(group)}
+                    onBillingTest={() => setBillingTestTarget(group)}
+                    onExplain={() => setExplainTarget(group)}
+                    onModelBlacklist={() => setBlacklistTarget(group)}
+                    onTags={() => setTagsTarget(group)}
+                    onCopy={() => setCopying(group)}
+                    onDelete={() => setDeleteTarget(group)}
+                  />
+                </td>
               </tr>
             ))}
           </tbody>
@@ -300,6 +339,13 @@ export function AccountGroupAdminPanel() {
       {billingTestTarget ? <GroupBillingTestPanel group={billingTestTarget} onClose={() => setBillingTestTarget(null)} /> : null}
       {deleteTarget ? <ConfirmDialog title={t('admin.upstream.accountGroup.delete.title')} description={t('admin.upstream.accountGroup.delete.description', { name: resolveGroupDisplayName(deleteTarget, i18n.language) })} confirmLabel={t('common.actions.delete')} tone="danger" isBusy={busy} onCancel={() => setDeleteTarget(null)} onConfirm={() => void deleteGroup()} /> : null}
       {defaultTarget ? <ConfirmDialog title={t('admin.upstream.accountGroup.setDefault.title')} description={t('admin.upstream.accountGroup.setDefault.description', { name: resolveGroupDisplayName(defaultTarget, i18n.language) })} confirmLabel={t('admin.upstream.accountGroup.actions.setDefault')} isBusy={busy} onCancel={() => setDefaultTarget(null)} onConfirm={() => void setDefaultGroup()} /> : null}
+      {supportedModelsTarget ? (
+        <GroupSupportedModelsModal
+          group={supportedModelsTarget}
+          onSaved={(group) => setItems((current) => current.map((item) => item.id === group.id ? group : item))}
+          onClose={() => setSupportedModelsTarget(null)}
+        />
+      ) : null}
       {tagsTarget ? <GroupTagsModal group={tagsTarget} tags={tagOptions} onSaved={(group) => setItems((current) => current.map((item) => item.id === group.id ? group : item))} onClose={() => setTagsTarget(null)} /> : null}
       {tagManagerOpen ? <AccountGroupTagManager onSaved={() => void loadTags()} onClose={() => setTagManagerOpen(false)} /> : null}
     </div>

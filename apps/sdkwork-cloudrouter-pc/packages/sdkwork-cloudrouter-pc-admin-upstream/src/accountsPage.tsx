@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { CheckCircle2, ChevronRight, Copy, Edit3, Eye, EyeOff, Layers3, Plus, Power, PowerOff, RefreshCw, RotateCcw, Search, Settings2, SlidersHorizontal, Trash2, X, XCircle } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Eye, EyeOff, Layers3, Plus, RefreshCw, RotateCcw, Search, SlidersHorizontal, Trash2, X, XCircle } from 'lucide-react';
 import { SdkworkSearchableSelect } from '@sdkwork/appbase-pc-react';
 import { AdminTableShell, BottomPagination, ConfirmDialog } from '@sdkwork/cloudroutes-pc-commons';
 import { formatDecimalDisplay } from '@sdkwork/cloudroutes-pc-commons/runtime';
@@ -57,6 +57,8 @@ import {
 import { loadAccountGroupSnapshot } from './accountGroupPagination';
 import { groupMemberCounts, type AccountGroupMembershipCache } from './accountGroupCounts';
 import { buildDecimalFacetOptions, matchesDecimalFacet } from './decimalFacet';
+import { AccountRowActions } from './accountRowActions';
+import { syncAccountGroupMembership } from './accountGroupMembership';
 
 type TranslationFunction = ReturnType<typeof useTranslation>['t'];
 
@@ -168,9 +170,18 @@ export function AccountAdminPanel() {
   const [loading, setLoading] = useState(true);
   const [membersLoading, setMembersLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [statusPendingId, setStatusPendingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [editor, setEditor] = useState<AccountEditorState | null>(null);
   const [selected, setSelected] = useState<UpstreamAccount | null>(null);
+  const [selectedSection, setSelectedSection] = useState<'credentials' | 'resources' | 'verification'>('credentials');
+  const [autoVerifySelected, setAutoVerifySelected] = useState(false);
+  const [groupsTarget, setGroupsTarget] = useState<UpstreamAccount | null>(null);
+  const [transferTarget, setTransferTarget] = useState<{
+    account: UpstreamAccount;
+    mode: 'move' | 'copy';
+  } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<UpstreamAccount | null>(null);
   const [deleteTargetGroups, setDeleteTargetGroups] = useState<UpstreamAccountGroup[]>([]);
   const [groupsChecking, setGroupsChecking] = useState(false);
@@ -432,7 +443,9 @@ export function AccountAdminPanel() {
   };
 
   const toggleAccountStatus = async (account: UpstreamAccount) => {
+    if (busy || statusPendingId) return;
     setBusy(true);
+    setStatusPendingId(account.id);
     setError(null);
     try {
       const updated = await upstreamService.accounts.update(account, { status: account.status === 1 ? 0 : 1 });
@@ -450,7 +463,41 @@ export function AccountAdminPanel() {
       setError(errorMessageI18n(cause, t('admin.upstream.common.errors.operationFailed'), t));
     } finally {
       setBusy(false);
+      setStatusPendingId(null);
     }
+  };
+
+  const openAccountDetails = (
+    account: UpstreamAccount,
+    section: 'credentials' | 'resources' | 'verification' = 'credentials',
+    autoVerify = false,
+  ) => {
+    setSelected(account);
+    setSelectedSection(section);
+    setAutoVerifySelected(autoVerify);
+  };
+
+  const closeAccountDetails = () => {
+    setSelected(null);
+    setSelectedSection('credentials');
+    setAutoVerifySelected(false);
+  };
+
+  const completeAccountTransfer = async (message: string) => {
+    setTransferTarget(null);
+    setError(null);
+    setNotice(message);
+    await load();
+  };
+
+  const openAccountGroups = (account: UpstreamAccount) => {
+    setNotice(null);
+    setGroupsTarget(account);
+  };
+
+  const openAccountTransfer = (account: UpstreamAccount, mode: 'move' | 'copy') => {
+    setNotice(null);
+    setTransferTarget({ account, mode });
   };
 
   const supplierName = (supplierId: string) => suppliers.find((item) => item.id === supplierId)?.displayName ?? supplierId;
@@ -570,6 +617,12 @@ export function AccountAdminPanel() {
           <span className="ml-1 shrink-0 text-xs text-slate-400">{t('admin.upstream.account.groups.accountCount', { count: visibleItems.length })}</span>
         </nav>
         <InlineError message={error} />
+        {notice ? (
+          <div role="status" className="flex items-start gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-200">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+            <span className="min-w-0 break-words">{notice}</span>
+          </div>
+        ) : null}
         <AdminTableShell>
           <table className="w-full min-w-[1040px] text-left text-sm">
             <thead className="sticky top-0 z-10 bg-slate-50 text-xs uppercase text-slate-500 dark:bg-[#111] dark:text-slate-400">
@@ -578,13 +631,29 @@ export function AccountAdminPanel() {
             <tbody className="divide-y divide-slate-100 dark:divide-white/5">
               {visibleItems.length === 0 ? <TableState loading={loading || membersLoading} empty={emptyText} colSpan={7} /> : visibleItems.map((account) => (
               <tr key={account.id} className="text-slate-700 hover:bg-slate-50/80 dark:text-slate-200 dark:hover:bg-white/[0.03]">
-                <td className="px-4 py-3"><button type="button" className="text-left" onClick={() => setSelected(account)}><span className="block font-semibold text-slate-900 dark:text-white">{account.accountName}</span><span className="block font-mono text-xs text-slate-500">{account.accountCode}</span>{account.mockEnabled ? <span className="mt-1 inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">{t('admin.upstream.account.table.mock')}</span> : null}</button></td>
+                <td className="px-4 py-3"><button type="button" className="text-left" onClick={() => openAccountDetails(account)}><span className="block font-semibold text-slate-900 dark:text-white">{account.accountName}</span><span className="block font-mono text-xs text-slate-500">{account.accountCode}</span>{account.mockEnabled ? <span className="mt-1 inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">{t('admin.upstream.account.table.mock')}</span> : null}</button></td>
                 <td className="px-4 py-3"><span className="font-medium">{supplierName(account.supplierId)}</span><span className="block text-xs text-slate-500">{account.supplierCode}</span></td>
                 <td className="px-4 py-3"><span className="font-mono text-xs">{account.authMethodCode}</span></td>
                 <td className="px-4 py-3 font-mono">{formatDecimalDisplay(account.contractCostMultiplier)}</td>
                 <td className="px-4 py-3"><span>{formatDecimalDisplay(account.quotaUsed, '0')} / {formatDecimalDisplay(account.quotaLimit)}</span><span className="block text-xs text-slate-500">{t('admin.upstream.account.table.rpm', { value: account.rpmLimit ?? '-' })}</span></td>
                 <td className="px-4 py-3"><StatusBadge status={account.status} healthy={account.healthStatus} /></td>
-                <td className="px-4 py-3"><div className="flex justify-end gap-1">{account.status === 1 ? <button type="button" className={dangerButtonClass} onClick={() => void toggleAccountStatus(account)} title={t('admin.upstream.account.actions.disable')}><PowerOff className="h-4 w-4" /></button> : <button type="button" className={secondaryButtonClass} onClick={() => void toggleAccountStatus(account)} title={t('admin.upstream.account.actions.enable')}><Power className="h-4 w-4" /></button>}<button type="button" className={secondaryButtonClass} onClick={() => setSelected(account)} title={t('admin.upstream.account.actions.credentials')}><Settings2 className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setEditor({ mode: 'edit', account })} title={t('common.actions.edit')}><Edit3 className="h-4 w-4" /></button><button type="button" className={secondaryButtonClass} onClick={() => setEditor({ mode: 'copy', account })} title={t('admin.upstream.account.actions.copy')} aria-label={t('admin.upstream.account.actions.copy')}><Copy className="h-4 w-4" /></button><button type="button" className={dangerButtonClass} onClick={() => void openDeleteDialog(account)} title={t('common.actions.delete')}><Trash2 className="h-4 w-4" /></button></div></td>
+                <td className="px-4 py-3">
+                  <AccountRowActions
+                    account={account}
+                    disabled={busy}
+                    statusPending={statusPendingId === account.id}
+                    onEdit={() => setEditor({ mode: 'edit', account })}
+                    onToggleStatus={() => void toggleAccountStatus(account)}
+                    onCredentials={() => openAccountDetails(account, 'credentials')}
+                    onResources={() => openAccountDetails(account, 'resources')}
+                    onVerify={() => openAccountDetails(account, 'verification', true)}
+                    onGroups={() => openAccountGroups(account)}
+                    onMove={() => openAccountTransfer(account, 'move')}
+                    onCopyTo={() => openAccountTransfer(account, 'copy')}
+                    onCopy={() => setEditor({ mode: 'copy', account })}
+                    onDelete={() => void openDeleteDialog(account)}
+                  />
+                </td>
               </tr>
             ))}
           </tbody>
@@ -619,7 +688,38 @@ export function AccountAdminPanel() {
             onClose={() => setEditor(null)}
           />
         ) : null}
-        {selected ? <AccountCredentials account={selected} supplier={suppliers.find((item) => item.id === selected.supplierId) ?? null} onClose={() => setSelected(null)} onAccountChanged={(account) => { setSelected(account); setItems((current) => current.map((item) => item.id === account.id ? account : item)); }} /> : null}
+        {selected ? (
+          <AccountCredentials
+            account={selected}
+            supplier={suppliers.find((item) => item.id === selected.supplierId) ?? null}
+            focusSection={selectedSection}
+            autoVerify={autoVerifySelected}
+            onClose={closeAccountDetails}
+            onAccountChanged={(account) => {
+              setSelected(account);
+              setItems((current) => current.map((item) => item.id === account.id ? account : item));
+            }}
+          />
+        ) : null}
+        {groupsTarget ? (
+          <AccountGroupsModal
+            account={groupsTarget}
+            groups={groups}
+            groupsTruncated={groupsTruncated}
+            onSaved={() => load()}
+            onClose={() => setGroupsTarget(null)}
+          />
+        ) : null}
+        {transferTarget ? (
+          <AccountTransferModal
+            account={transferTarget.account}
+            groups={groups}
+            groupsTruncated={groupsTruncated}
+            mode={transferTarget.mode}
+            onCompleted={completeAccountTransfer}
+            onClose={() => setTransferTarget(null)}
+          />
+        ) : null}
         {deleteTarget ? <ConfirmDialog
           title={t('admin.upstream.account.delete.title')}
           description={deleteTargetGroups.length > 0
@@ -986,7 +1086,344 @@ function AccountModal({ mode, account, suppliers, groups, initialGroupId, busy, 
   );
 }
 
-function AccountCredentials({ account, supplier, onAccountChanged, onClose }: { account: UpstreamAccount; supplier: UpstreamSupplier | null; onAccountChanged: (account: UpstreamAccount) => void; onClose: () => void }) {
+function AccountGroupsModal({
+  account,
+  groups,
+  groupsTruncated = false,
+  onSaved,
+  onClose,
+}: {
+  account: UpstreamAccount;
+  groups: UpstreamAccountGroup[];
+  groupsTruncated?: boolean;
+  onSaved: () => Promise<void> | void;
+  onClose: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [initialIds, setInitialIds] = useState<Set<string>>(new Set());
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    Promise.all(groups.map(async (group) => {
+      const members = await upstreamService.accountGroups.listMembers(group.id);
+      return { groupId: group.id, member: members.some((item) => item.accountId === account.id) };
+    }))
+      .then((results) => {
+        if (cancelled) return;
+        const memberIds = new Set(results.filter((item) => item.member).map((item) => item.groupId));
+        setInitialIds(new Set(memberIds));
+        setSelectedIds(new Set(memberIds));
+      })
+      .catch((cause) => {
+        if (!cancelled) setError(errorMessageI18n(cause, t('admin.upstream.common.errors.operationFailed'), t));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [account.id, groups, t]);
+
+  const toggle = (groupId: string) => {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (next.has(groupId)) next.delete(groupId);
+      else next.add(groupId);
+      return next;
+    });
+  };
+
+  const save = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSaving(true);
+    setError(null);
+    try {
+      for (const group of groups) {
+        const wasMember = initialIds.has(group.id);
+        const willBeMember = selectedIds.has(group.id);
+        if (wasMember === willBeMember) continue;
+        await syncAccountGroupMembership(account.id, group, willBeMember);
+      }
+      await onSaved();
+      onClose();
+    } catch (cause) {
+      setError(errorMessageI18n(cause, t('admin.upstream.common.errors.operationFailed'), t));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal
+      title={t('admin.upstream.account.groups.manageTitle')}
+      description={t('admin.upstream.account.groups.manageDescription', { name: account.accountName })}
+      busy={saving || loading}
+      submitLabel={t('admin.upstream.account.groups.manageSave')}
+      onSubmit={(event) => void save(event)}
+      onClose={onClose}
+    >
+      <div className="grid gap-3">
+        <InlineError message={error} />
+        <p className="text-xs text-slate-500 dark:text-slate-400">{t('admin.upstream.account.groups.manageHint')}</p>
+        {loading ? (
+          <p className="py-8 text-center text-sm text-slate-500">{t('admin.upstream.common.status.loading')}</p>
+        ) : groups.length === 0 ? (
+          <p className="py-8 text-center text-sm text-slate-500">{t('admin.upstream.account.groups.manageEmpty')}</p>
+        ) : (
+          <div className="grid max-h-80 gap-2 overflow-y-auto pr-1">
+            {groups.map((group) => {
+              const checked = selectedIds.has(group.id);
+              return (
+                <label
+                  key={group.id}
+                  className={`flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2 transition-colors ${checked ? 'border-lobster-200 bg-lobster-50/60 dark:border-lobster-500/30 dark:bg-lobster-500/10' : 'border-slate-200 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5'}`}
+                >
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-lobster-600"
+                    checked={checked}
+                    onChange={() => toggle(group.id)}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="truncate text-sm font-medium text-slate-900 dark:text-white">{resolveGroupDisplayName(group, i18n.language)}</span>
+                      <span className="shrink-0 font-mono text-xs text-slate-500">×{formatDecimalDisplay(group.saleMultiplier)}</span>
+                    </span>
+                    <span className="block truncate font-mono text-xs text-slate-400">{group.groupCode}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        )}
+        {groupsTruncated ? (
+          <p className="text-xs text-amber-600 dark:text-amber-400">{t('admin.upstream.account.groups.manageTruncated')}</p>
+        ) : null}
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          {t('admin.upstream.account.groups.selectedCount', { count: selectedIds.size })}
+        </p>
+      </div>
+    </Modal>
+  );
+}
+
+function AccountTransferModal({
+  account,
+  groups,
+  groupsTruncated = false,
+  mode,
+  onCompleted,
+  onClose,
+}: {
+  account: UpstreamAccount;
+  groups: UpstreamAccountGroup[];
+  groupsTruncated?: boolean;
+  mode: 'move' | 'copy';
+  onCompleted: (message: string) => Promise<void> | void;
+  onClose: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const isMove = mode === 'move';
+  const [selectedGroupId, setSelectedGroupId] = useState('');
+  const [currentGroupIds, setCurrentGroupIds] = useState<Set<string>>(new Set());
+  const [loading, setLoading] = useState(isMove);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isMove) {
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    Promise.all(groups.map(async (group) => {
+      const members = await upstreamService.accountGroups.listMembers(group.id);
+      return { groupId: group.id, member: members.some((item) => item.accountId === account.id) };
+    }))
+      .then((results) => {
+        if (cancelled) return;
+        setCurrentGroupIds(new Set(results.filter((item) => item.member).map((item) => item.groupId)));
+      })
+      .catch((cause) => {
+        if (!cancelled) setError(errorMessageI18n(cause, t('admin.upstream.common.errors.operationFailed'), t));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [account.id, groups, isMove, t]);
+
+  const currentGroupNames = groups
+    .filter((group) => currentGroupIds.has(group.id))
+    .map((group) => resolveGroupDisplayName(group, i18n.language));
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const targetGroup = groups.find((group) => group.id === selectedGroupId);
+    if (!targetGroup) {
+      setError(t('admin.upstream.account.transfer.selectGroup'));
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      if (isMove) {
+        for (const group of groups) {
+          const shouldBeMember = group.id === targetGroup.id;
+          if (currentGroupIds.has(group.id) === shouldBeMember) continue;
+          await syncAccountGroupMembership(account.id, group, shouldBeMember);
+        }
+        await onCompleted(t('admin.upstream.account.transfer.moveSuccess', {
+          name: account.accountName,
+          group: resolveGroupDisplayName(targetGroup, i18n.language),
+        }));
+      } else {
+        const created = await upstreamService.accounts.create({
+          accountName: accountCopyName(account.accountName, t('admin.upstream.account.form.copyNameSuffix')),
+          accountType: account.accountType,
+          supplierId: account.supplierId,
+          authMethodCode: account.authMethodCode,
+          contractCostMultiplier: account.contractCostMultiplier,
+          quotaLimit: account.quotaLimit,
+          rpmLimit: account.rpmLimit,
+          timeoutMs: account.timeoutMs,
+          status: account.status,
+          mockEnabled: account.mockEnabled,
+          defaultBaseUrl: account.defaultBaseUrl,
+          preferredEndpointId: account.preferredEndpointId,
+          protocols: account.protocols,
+          environment: account.environment,
+          externalAccountId: account.externalAccountId,
+          regionCode: account.regionCode,
+          upstreamBalanceCurrency: account.upstreamBalanceCurrency,
+        });
+        const sourceResources = await upstreamService.accounts.listResources(account.id);
+        if (sourceResources.length > 0) {
+          await upstreamService.accounts.replaceResources(created, {
+            items: sourceResources.map(({ resourceCode, resourceGroupCode, grantType, priority, status }) => ({
+              resourceCode,
+              resourceGroupCode,
+              grantType,
+              priority,
+              status,
+            })),
+          });
+        }
+        await syncAccountGroupMembership(created.id, targetGroup, true);
+        await onCompleted(t('admin.upstream.account.transfer.copySuccess', {
+          name: account.accountName,
+          group: resolveGroupDisplayName(targetGroup, i18n.language),
+        }));
+      }
+    } catch (cause) {
+      setError(errorMessageI18n(cause, t('admin.upstream.common.errors.operationFailed'), t));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal
+      title={isMove
+        ? t('admin.upstream.account.transfer.moveTitle')
+        : t('admin.upstream.account.transfer.copyTitle')}
+      description={isMove
+        ? t('admin.upstream.account.transfer.moveDescription', { name: account.accountName })
+        : t('admin.upstream.account.transfer.copyDescription', { name: account.accountName })}
+      busy={saving || loading}
+      submitLabel={isMove
+        ? t('admin.upstream.account.transfer.moveSave')
+        : t('admin.upstream.account.transfer.copySave')}
+      onSubmit={(event) => void submit(event)}
+      onClose={onClose}
+    >
+      <div className="grid gap-3">
+        <InlineError message={error} />
+        {isMove ? (
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            {currentGroupNames.length > 0
+              ? t('admin.upstream.account.transfer.currentGroups', {
+                groups: currentGroupNames.join(i18n.language.toLowerCase().startsWith('zh') ? '、' : ', '),
+              })
+              : t('admin.upstream.account.transfer.noCurrentGroups')}
+          </p>
+        ) : null}
+        <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+          {isMove
+            ? t('admin.upstream.account.transfer.moveHint')
+            : t('admin.upstream.account.transfer.copyHint')}
+        </p>
+        {loading ? (
+          <p className="py-8 text-center text-sm text-slate-500">{t('admin.upstream.common.status.loading')}</p>
+        ) : groups.length === 0 ? (
+          <p className="py-8 text-center text-sm text-slate-500">{t('admin.upstream.account.groups.manageEmpty')}</p>
+        ) : (
+          <fieldset className="grid max-h-80 gap-2 overflow-y-auto pr-1">
+            <legend className="sr-only">{t('admin.upstream.account.transfer.targetGroup')}</legend>
+            {groups.map((group) => {
+              const checked = selectedGroupId === group.id;
+              const current = isMove && currentGroupIds.has(group.id);
+              return (
+                <label
+                  key={group.id}
+                  className={`flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2 transition-colors ${checked ? 'border-lobster-200 bg-lobster-50/60 dark:border-lobster-500/30 dark:bg-lobster-500/10' : 'border-slate-200 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5'}`}
+                >
+                  <input
+                    type="radio"
+                    name="targetGroup"
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-lobster-600"
+                    checked={checked}
+                    onChange={() => setSelectedGroupId(group.id)}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="truncate text-sm font-medium text-slate-900 dark:text-white">{resolveGroupDisplayName(group, i18n.language)}</span>
+                        {current ? (
+                          <span className="shrink-0 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-300">
+                            {t('admin.upstream.account.transfer.currentBadge')}
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="shrink-0 font-mono text-xs text-slate-500">×{formatDecimalDisplay(group.saleMultiplier)}</span>
+                    </span>
+                    <span className="block truncate font-mono text-xs text-slate-400">{group.groupCode}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </fieldset>
+        )}
+        {groupsTruncated ? (
+          <p className="text-xs text-amber-600 dark:text-amber-400">{t('admin.upstream.account.groups.manageTruncated')}</p>
+        ) : null}
+      </div>
+    </Modal>
+  );
+}
+
+function AccountCredentials({
+  account,
+  supplier,
+  focusSection = 'credentials',
+  autoVerify = false,
+  onAccountChanged,
+  onClose,
+}: {
+  account: UpstreamAccount;
+  supplier: UpstreamSupplier | null;
+  focusSection?: 'credentials' | 'resources' | 'verification';
+  autoVerify?: boolean;
+  onAccountChanged: (account: UpstreamAccount) => void;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const [credentials, setCredentials] = useState<UpstreamAccountCredential[]>([]);
   const [endpoints, setEndpoints] = useState<UpstreamSupplierEndpoint[]>([]);
@@ -1002,6 +1439,7 @@ function AccountCredentials({ account, supplier, onAccountChanged, onClose }: { 
   const [credentialId, setCredentialId] = useState('');
   const [endpointId, setEndpointId] = useState('');
   const [showSecret, setShowSecret] = useState(false);
+  const autoVerifyAttempted = useRef(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -1092,7 +1530,7 @@ function AccountCredentials({ account, supplier, onAccountChanged, onClose }: { 
     }
   };
 
-  const verify = async () => {
+  const verify = useCallback(async () => {
     setBusy(true);
     setError(null);
     setVerification(null);
@@ -1108,7 +1546,28 @@ function AccountCredentials({ account, supplier, onAccountChanged, onClose }: { 
     } finally {
       setBusy(false);
     }
-  };
+  }, [account.id, account.timeoutMs, credentialId, endpointId, onAccountChanged, t]);
+
+  useEffect(() => {
+    if (loading) return;
+    const sectionId = focusSection === 'resources'
+      ? 'account-resources-section'
+      : focusSection === 'verification'
+        ? 'account-verification-section'
+        : 'account-credentials-section';
+    const section = document.getElementById(sectionId);
+    if (section && typeof section.scrollIntoView === 'function') {
+      section.scrollIntoView({ block: 'start' });
+    }
+  }, [focusSection, loading]);
+
+  useEffect(() => {
+    if (!autoVerify || loading || autoVerifyAttempted.current) return;
+    autoVerifyAttempted.current = true;
+    if (credentials.some((credential) => credential.status === 1 && credential.isActive)) {
+      void verify();
+    }
+  }, [autoVerify, credentials, loading, verify]);
 
   const resourceSelection: ResourceSelection = toSelection(resources);
   const setResourceSelection = (next: ResourceSelection) => {
@@ -1148,6 +1607,7 @@ function AccountCredentials({ account, supplier, onAccountChanged, onClose }: { 
           && !credentials.some((credential) => credential.status === 1 && credential.isActive)
           ? <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">{t('admin.upstream.account.credentials.missingActiveWarning')}</div>
           : null}
+        <div id="account-credentials-section" className="scroll-mt-4">
         <Section title={t('admin.upstream.account.credentials.title')} action={<button type="button" className={secondaryButtonClass} onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" />{t('admin.upstream.account.credentials.add')}</button>}>
           <div className="grid gap-2">
             {credentials.map((credential) => (
@@ -1159,6 +1619,8 @@ function AccountCredentials({ account, supplier, onAccountChanged, onClose }: { 
             {!loading && credentials.length === 0 ? <p className="py-6 text-center text-sm text-slate-500">{t('admin.upstream.account.credentials.empty')}</p> : null}
           </div>
         </Section>
+        </div>
+        <div id="account-resources-section" className="scroll-mt-4">
         <Section title={t('admin.upstream.account.resources.title')} action={<button type="button" className={secondaryButtonClass} onClick={() => setResourcePickerOpen((current) => !current)}><Plus className="h-4 w-4" />{t('admin.upstream.account.resources.add')}</button>}>
           <div className="grid gap-3">
             {resourcePickerOpen && catalog ? (
@@ -1179,6 +1641,8 @@ function AccountCredentials({ account, supplier, onAccountChanged, onClose }: { 
             <button type="button" className={primaryButtonClass} disabled={resourcesBusy} onClick={() => void saveResources()}>{t('admin.upstream.account.resources.save')}</button>
           </div>
         </Section>
+        </div>
+        <div id="account-verification-section" className="scroll-mt-4">
         <Section title={t('admin.upstream.account.verification.title')}>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label={t('admin.upstream.account.verification.credential')}><select className={selectClass} value={credentialId} onChange={(event) => setCredentialId(event.currentTarget.value)}><option value="">{t('admin.upstream.account.form.automatic')}</option>{credentials.map((credential) => <option key={credential.id} value={credential.id}>{credential.credentialName}</option>)}</select></Field>
@@ -1187,6 +1651,7 @@ function AccountCredentials({ account, supplier, onAccountChanged, onClose }: { 
             {verification ? <div className={`flex items-start gap-2 rounded-md border px-3 py-3 text-sm sm:col-span-2 ${verification.success ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-200' : 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-200'}`}>{verification.success ? <CheckCircle2 className="h-5 w-5 shrink-0" /> : <XCircle className="h-5 w-5 shrink-0" />}<div><span className="font-semibold">{verification.message}</span><span className="block text-xs opacity-80">{t('admin.upstream.account.verification.resultMeta', { status: verification.statusCode ?? '-', latency: verification.latencyMs })}</span></div></div> : null}
           </div>
         </Section>
+        </div>
       </div>
       {createOpen ? <Modal title={t('admin.upstream.account.credentials.createTitle')} busy={busy} submitLabel={t('admin.upstream.account.credentials.store')} onSubmit={createCredential} onClose={() => setCreateOpen(false)}><div className="grid gap-4"><Field label={t('admin.upstream.account.credentials.name')} required><input name="credentialName" className={inputClass} required /></Field><Field label={t('admin.upstream.account.credentials.secret')} required hint={t('admin.upstream.account.credentials.secretHint')}><div className="relative"><input name="secret" type={showSecret ? 'text' : 'password'} autoComplete="new-password" className={`${inputClass} pr-10`} required /><button type="button" title={showSecret ? t('admin.upstream.account.credentials.hideSecret') : t('admin.upstream.account.credentials.showSecret')} aria-label={showSecret ? t('admin.upstream.account.credentials.hideSecret') : t('admin.upstream.account.credentials.showSecret')} className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:text-slate-500 dark:hover:bg-white/10 dark:hover:text-slate-200" onClick={() => setShowSecret((current) => !current)}>{showSecret ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div></Field><div className="grid gap-4 sm:grid-cols-2"><Field label={t('admin.upstream.common.fields.priority')}><input name="priority" type="number" min="0" className={inputClass} defaultValue="100" /></Field><Field label={t('admin.upstream.account.credentials.expiresAt')}><input name="expiresAt" type="datetime-local" className={inputClass} /></Field></div></div></Modal> : null}
     </SidePanel>
