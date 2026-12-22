@@ -1,9 +1,7 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{MurekaMusicGenerationRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{MurekaMusicGenerationRequest, MurekaMusicGenerationTask};
 
 #[derive(Clone)]
 pub struct MusicMurekaApi {
@@ -16,29 +14,15 @@ impl MusicMurekaApi {
     }
 
     /// Mureka song generation
-    pub async fn create_v1_song_generate(&self, body: &MurekaMusicGenerationRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1_song_generate(&self, body: &MurekaMusicGenerationRequest) -> Result<MurekaMusicGenerationTask, SdkworkError> {
         let path = "/mureka/v1/song/generate".to_string();
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1_song_generate_stream(&self, body: &MurekaMusicGenerationRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/mureka/v1/song/generate".to_string();
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Mureka retrieve song generation
-    pub async fn list_v1_song_query(&self, task_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_v1_song_query(&self, task_id: &str) -> Result<MurekaMusicGenerationTask, SdkworkError> {
         let path = format!("/mureka/v1/song/query/{}", serialize_path_parameter(task_id, PathParameterSpec::new("task_id", "simple", false)));
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_v1_song_query_stream(&self, task_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = format!("/mureka/v1/song/query/{}", serialize_path_parameter(task_id, PathParameterSpec::new("task_id", "simple", false)));
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
 }

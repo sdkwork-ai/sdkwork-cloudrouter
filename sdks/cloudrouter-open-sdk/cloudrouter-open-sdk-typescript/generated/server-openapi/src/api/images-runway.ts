@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { RunwayTextToImageRequest } from '../types';
+import type { RunwayTask, RunwayTaskAccepted, RunwayTextToImageRequest } from '../types';
 
 
 export interface ImagesRunwayV1TextToImageCreateParams {
@@ -16,14 +16,14 @@ export class ImagesRunwayV1TextToImageApi {
 
 
 /** Runway image generation */
-  async create(body: RunwayTextToImageRequest, params: ImagesRunwayV1TextToImageCreateParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
+  async create(body: RunwayTextToImageRequest, params: ImagesRunwayV1TextToImageCreateParams, requestOptions?: ApiRequestOptions): Promise<RunwayTaskAccepted> {
     const requestHeaders = buildRequestHeaders(
       {
         'X-Runway-Version': { value: params.xRunwayVersion, style: 'simple', explode: false },
       },
       {}
     );
-    return this.client.request<Blob>(`/runway/v1/text_to_image`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), binaryResponse: true });
+    return this.client.request<RunwayTaskAccepted>(`/runway/v1/text_to_image`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
   }
 }
 
@@ -40,14 +40,14 @@ export class ImagesRunwayV1TasksApi {
 
 
 /** Runway retrieve task */
-  async retrieve(taskId: string, params: ImagesRunwayV1TasksRetrieveParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
+  async retrieve(taskId: string, params: ImagesRunwayV1TasksRetrieveParams, requestOptions?: ApiRequestOptions): Promise<RunwayTask> {
     const requestHeaders = buildRequestHeaders(
       {
         'X-Runway-Version': { value: params.xRunwayVersion, style: 'simple', explode: false },
       },
       {}
     );
-    return this.client.request<Blob>(`/runway/v1/tasks/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), binaryResponse: true });
+    return this.client.request<RunwayTask>(`/runway/v1/tasks/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
   }
 }
 

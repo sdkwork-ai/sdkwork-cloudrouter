@@ -12,27 +12,27 @@
   "generatedFiles": [
     {
       "path": "api/assistants.go",
-      "sha256": "8584ee53a8b24facef5a2b266b550d9bbbcb60d51622336ae95b94ab7c7da7e4"
+      "sha256": "4c2c0d8edb55e952c69335f51f38e3fc79562db24554568c32955312de48c667"
     },
     {
       "path": "api/audio_alibaba.go",
-      "sha256": "a30faf3ae0687851767be0784b446d303ec2a09e5ccc9d30e77509a1b8e962b2"
+      "sha256": "79a8c5f0bd5fa865061393c61516627257b4b98fd4ae1db2163335df567b1ec3"
     },
     {
       "path": "api/audio_bytedance.go",
-      "sha256": "0d6c9a877708544fd46d57d6d176aa1ce97d21a2f34815b434afaf15560381b9"
+      "sha256": "559a53a76ef1b28dd63b0fb120facded082283e8ec1ab598c100e443a060dffe"
     },
     {
       "path": "api/audio_elevenlabs.go",
-      "sha256": "7946c0ec7d7ef2977084657ce10d285721f59d0d38511b691dbcad287722862c"
+      "sha256": "96c4ea501fd5dc585bdeb58239b50243b89fce71620aea8376af5d49511c5121"
     },
     {
       "path": "api/audio_kling.go",
-      "sha256": "e61203fc77861b834dd997863e75d2a331ece587db0840f67c86ab2ded968d72"
+      "sha256": "9b3a8072406092266b5d98498a573866834663ad388ddcdb358d4b0901944ee7"
     },
     {
       "path": "api/audio_minimax.go",
-      "sha256": "19c01149effc0ddf923feb78b1babb06f8289875bdbdb5a6a3b3f888409e49ae"
+      "sha256": "83f19f6462959f162653b37de751762735783ccaa16c94e719050d7dad3d973a"
     },
     {
       "path": "api/audio_stability_ai.go",
@@ -40,7 +40,7 @@
     },
     {
       "path": "api/audio_vidu.go",
-      "sha256": "20dab7d4fc2c9e8a23df250b5a9944d4dad429b9b69a313da948c5b252d3a464"
+      "sha256": "361757143dc1cf4bd38e4cb978b1cb2116a252e799b2f36003a3f9ece2388bb1"
     },
     {
       "path": "api/audio_volcengine.go",
@@ -48,7 +48,7 @@
     },
     {
       "path": "api/audio.go",
-      "sha256": "68fb5815a5882353041f62dc673838468b11d6988add9d262dfbc8b94e927e76"
+      "sha256": "8018dbf148a1d19875c2dc0fa6ce8e6af7761b764d5d4804bb05afb6553224f2"
     },
     {
       "path": "api/base.go",
@@ -56,39 +56,39 @@
     },
     {
       "path": "api/batches_anthropic.go",
-      "sha256": "fdc740be80c31852eb28966da64861b61ba4048ada945549470ede56e45f2ce7"
+      "sha256": "ebc307469a0055c337fc8da2b6d6e3a89fe08c6e6c5de850de446abf191b96e5"
     },
     {
       "path": "api/batches.go",
-      "sha256": "ab5f7e04e70041e0e345f8c883e619f1bc6c6a2dda0dc213e21436230c313f13"
+      "sha256": "cf761e77069a32c89abfffff8038066c7818b61196104f409333adb9ccec1253"
     },
     {
       "path": "api/chat_anthropic.go",
-      "sha256": "9020718f2284401b0c97a3b7489c350fd5b481d01ecb992f010ff03d74f68a23"
+      "sha256": "4ca19b90a042d17681abe91b26598bd22d11615e2256117f3a2bfab8ddf664d5"
     },
     {
       "path": "api/chat_google.go",
-      "sha256": "4a66849c41d15d2da747ffb73c27b4ec6dfc1a9b8c2a7a83bd3006edc79b719c"
+      "sha256": "d0e1e8fd7b19809e4c58ee2a1483a759205eb03a29f116738d758023e0718f08"
     },
     {
       "path": "api/chat_typesafe.go",
-      "sha256": "e995d6b06bd1b2be769796b58c82aee23e90a221b79c62b36b10e9faae3d3855"
+      "sha256": "f7547788eac887c8cde1b35757cb05e077fdf59ab03e1aca282cc1d57305c573"
     },
     {
       "path": "api/chat.go",
-      "sha256": "1d4fe8971089c218a758aa16bf86b0e5e458626ca3bcf0afba42dc389c68fe5a"
+      "sha256": "256e3c67cb2e6a73560241074e1c04fca20a84755a7f08d1086348fd5cba75ee"
     },
     {
       "path": "api/completion.go",
-      "sha256": "6f862a70c4503187c84d9dc617c860290bc5114135d36f4a5a26be071709c979"
+      "sha256": "2ac023966c485ea5a2fe53c1e3e887408dcc9a4ef53449bc91a21cd95106d42b"
     },
     {
       "path": "api/container.go",
-      "sha256": "aaecdc4d52d143b98a0615ff53524286860a15af4a41100e5c7bb04997819ae3"
+      "sha256": "07ed68e8cc3f06f996fc9b5579497793cc96688965ea7f980d5498d5f4cb60ef"
     },
     {
       "path": "api/conversation.go",
-      "sha256": "4425dadebe802d43985cedef2f5a21110da08dd241d7bc5e2eea3ddedcc0d67c"
+      "sha256": "18571699842c8c5de26f8583150ac3322138976754eb5756410740042af5fa52"
     },
     {
       "path": "api/doc.go",
@@ -96,83 +96,83 @@
     },
     {
       "path": "api/embeddings_google.go",
-      "sha256": "07d55cdc04117ecf7a47200fed48d373c9bd7822ddb230fe1e42dcdc2dec4272"
+      "sha256": "6850048db6738bdbccd2382daba952a6da13d51a0ed348c79ef4e5997354c657"
     },
     {
       "path": "api/embeddings.go",
-      "sha256": "e0e0715da7f4ff3010921f7f11baa084a479e5400c8db0a780389cdc3eb7df46"
+      "sha256": "53167cebf149ee1590ff56f4627f946902b31f5af652712a3999c65cfd37a2eb"
     },
     {
       "path": "api/files_anthropic.go",
-      "sha256": "f48b30b0d166f1889a7b9938e696eb5c822d138128b459581c1b30fdb7680f6a"
+      "sha256": "12ba3f1cde3f335f9d6153504e2040e837e86e7e7481a1456e7b482ac7aaa7d9"
     },
     {
       "path": "api/files_google.go",
-      "sha256": "de457d8ce8c1e7268ca6233848eab8992cbcb5d304b77982531c9959be28f884"
+      "sha256": "9bbd971ea6b411560122b6ea3ae39e357e043ae638e21b07145142291cdd7afc"
     },
     {
       "path": "api/files.go",
-      "sha256": "4731d5eb7e374e5aa76be80eb5662f496338fa4a6cb8539584423330f50238d7"
+      "sha256": "f51086aec5a994e7735d8ae405b286062fdb5b6461daa3334503d70736e78ebd"
     },
     {
       "path": "api/images_alibaba.go",
-      "sha256": "a4f2bc1ab9b5bfd1df3d5e02498684ebd2d4400a357e49aa0749177c1003110c"
+      "sha256": "6afb53967f9b0b1e2d8ad61d48f79b6138b97b637ddae7142c7ab93c7c88a550"
     },
     {
       "path": "api/images_black_forest_labs.go",
-      "sha256": "86d7de336962055e0475f8961bedb94deb93b924ef03d8cac79af0fbca77e2f0"
+      "sha256": "a19cec7015ba08ac7d754ca346b91c182da1035ede5920e0abade4fad428c40c"
     },
     {
       "path": "api/images_bytedance.go",
-      "sha256": "ca5438df57562f0b349e15e9f992179d77664f240315c16663148fc4a533db7a"
+      "sha256": "7514bd07c853a06fa399b9f54d4b7e7de20e65d809810a38b832a323c6aa8792"
     },
     {
       "path": "api/images_google.go",
-      "sha256": "72a791960b8a93043b361337ba5860ac442bdc5eb049c89751d04dc1f029f7f9"
+      "sha256": "d44d7ca22133d4ebebf637db97a835391912fdd5d7b021c43b55ac8434971f38"
     },
     {
       "path": "api/images_kling.go",
-      "sha256": "daa80cbd43fef0aff38c29e4922605f4247dd8dd3e34e93bcf86c8b0ca199c3b"
+      "sha256": "52ac3bb64fdadecc7564855ea803c531bc55595569406407a487b633d4b6b440"
     },
     {
       "path": "api/images_minimax.go",
-      "sha256": "8b770c22c68ce79ff893913ab22346b253d27b93d1ee54a2d8ba3b7c5d50065d"
+      "sha256": "5728fb5ac48d7abc81e7ad6d6105de4e850b0ac7e8e9620e4382565cb87fb8eb"
     },
     {
       "path": "api/images_runway.go",
-      "sha256": "aa5c4e46d7109ec66dbfccd9e69f6b3e9ad015d8c412ea0ed6000e57f54493d0"
+      "sha256": "1a3928ea3aafd6f0857f4cd28c4756d7809b00f2df3f38addf10f7a02e85f55c"
     },
     {
       "path": "api/images_stability_ai.go",
-      "sha256": "47e115df98465a2cd8217c4000001c92ca1fdfa42bbb647a9b05f4a5af649dde"
+      "sha256": "b197c768e66d5339ee751b52be4d1d2dfcb8f0948a26985dd87c708cfc1191ac"
     },
     {
       "path": "api/images_vidu.go",
-      "sha256": "86b619375a859bf17ed0de0c3d4cfd0ce6ff426b14d2964ac2d32de28be11966"
+      "sha256": "c31cf002e6716c82ff0305079e34c4293539472983c485c003762bb5fafbac41"
     },
     {
       "path": "api/images_volcengine.go",
-      "sha256": "f2c7a7341ba9c975b8908ddc052dd072bf6f86db616702ae4cff7604f9fda5f0"
+      "sha256": "887bf29b49abc5f166311598523d2c2898a62f72cfa2ac517eb946f1dbf196c4"
     },
     {
       "path": "api/images_xai.go",
-      "sha256": "1dae71f11c4f1f477c374677a1f94d4c4c769be00b737f4e4888c56b5647b3ed"
+      "sha256": "cbd9f593d23e8ea2a4e84fb3843036668d53225cd62aa8248e7a91093e5acae8"
     },
     {
       "path": "api/images_zhipu.go",
-      "sha256": "216a4f97f14995229a34ea66fbe67985b80f10277f482272bb5827ce272f4f6f"
+      "sha256": "73854b52168cbcca7ec89bd9ca562c1c670581e7893a288d0b4978b51a2a2999"
     },
     {
       "path": "api/images.go",
-      "sha256": "cbd1215a783ecb6cde7525d988fad3df362828d2181d12c9fdd8952ed07004b8"
+      "sha256": "03f1d3d48f0bab10dc1af027fae4158cf34bb93a70885fbe6fb5fb7dfb75b50e"
     },
     {
       "path": "api/models.go",
-      "sha256": "2eb105e511872ed6d5d97b7a48111d5e4d29748020f45dab84e02f7a34067daf"
+      "sha256": "6d8e723852de2a075d5612fcc2d17b0e5fa1bfeca997ae69b22ee11b98302543"
     },
     {
       "path": "api/moderations.go",
-      "sha256": "c19b7cc0e12231ceebef91df7b8aa10116bfcd3fcaeb151a8006465a4b00587b"
+      "sha256": "0f7f211894576118c3b7ae307873288688acfef1ab127c956b7138698ba7a6cd"
     },
     {
       "path": "api/music_elevenlabs.go",
@@ -180,15 +180,15 @@
     },
     {
       "path": "api/music_minimax.go",
-      "sha256": "8aa8357926144dd6e3e9fa60172040d5b899cd4650f1a5d4ba20ab79a77c0034"
+      "sha256": "6f4dbdeaaca9f096251311fd3c0e56ab2d257cf139435c05481c1773968b064a"
     },
     {
       "path": "api/music_mureka.go",
-      "sha256": "6987c1323f789b98ba2c7ac56c472af4ae58f9d10f924c5af7ec86b629c0c4f7"
+      "sha256": "9335b7d115b911ddb3fbcbdb03182a0c5d7360136143156dc92503cdcd65891c"
     },
     {
       "path": "api/music_suno.go",
-      "sha256": "fbdb4f68444a5950ed19b3706e295c7ab4e02bf40c46a0f12e649d585be8770d"
+      "sha256": "d88ce36f0a86de005bdb44740635040a948fb6e519da9f729784228d9f45b6c7"
     },
     {
       "path": "api/paths.go",
@@ -196,7 +196,7 @@
     },
     {
       "path": "api/realtime.go",
-      "sha256": "99c7c673f953d2789114166244d62fe0381b165ec122f8614f93a430f1a1fccf"
+      "sha256": "ff4bc0d67dbbae6a84b50ded4fafd599acd0b472458ff14a27495b2188ef3c21"
     },
     {
       "path": "api/recharge.go",
@@ -204,87 +204,87 @@
     },
     {
       "path": "api/responses_google.go",
-      "sha256": "3e86a66574e8845dc805f3846e2868556f0fcd04ab6c16dbbdd4be7024e6a1dd"
+      "sha256": "495ad69c98d4ea740fa5c2ea4bb71744496259c008c1edd2c782b4d9791cd525"
     },
     {
       "path": "api/responses.go",
-      "sha256": "cac219421b415caff0da6897ab3f1d8de8297873b68ab567025b949f12912dd6"
+      "sha256": "1854d00491ad96ca3b951dd2faacadbc55dee98556ac489b5990d99e384ec50b"
     },
     {
       "path": "api/threads.go",
-      "sha256": "60cdc65af815bf65ade7c7203abc94438a3ea66eb54b827c908d0690b81fae84"
+      "sha256": "9c766ae9823e8eba1cedcbd60b12023b5db95d46c33d45307c590eee5936c8a5"
     },
     {
       "path": "api/tool.go",
-      "sha256": "b9bdd2eda7456078fb56a18b80552cd136dce68fe4f949006420b42ff83ba434"
+      "sha256": "9c23114fe20d911068eef1061ea8fa12216faa261e8be2fefa62861fb89d742c"
     },
     {
       "path": "api/uploads.go",
-      "sha256": "ab1b0da4c1e0f9db5b81a78416c04a46e4e911ddd301b5dbdaed34bb7b523dce"
+      "sha256": "b5b6454e5adbf079958d6b7a27b865612dee114907c7f462f36cab775f5c1a09"
     },
     {
       "path": "api/vector_stores.go",
-      "sha256": "c0b328fe919ed4570b140177fc0f4d88ca82d1190b204e75d0a2ebd5588ee831"
+      "sha256": "0f0bde8101b799b2edddbd4ed292c41876c2b652471e069f42f63775b14bcdd4"
     },
     {
       "path": "api/video.go",
-      "sha256": "46b7aa34e1e91f6ef95cdb3d25fe197641248a8aa700e762e877df914002ef6e"
+      "sha256": "e73a0e93da4e074c32b7d7aede7625e373f10df89bae3b73a9c8d21f0bff498a"
     },
     {
       "path": "api/videos_alibaba.go",
-      "sha256": "0c9cf0c42d065171503c8cedef7eacf02f31fbcbc6832add41a722483f24548c"
+      "sha256": "b84c644803b68a5a0ff45e139dee8f5cc6eb3ef5395be79f492636501f380d52"
     },
     {
       "path": "api/videos_black_forest_labs.go",
-      "sha256": "94ba19c68e87f83c597d16872818a9b2ca09cb0933a1ee691646df09ab3f4c81"
+      "sha256": "e1097d7a6675eb992995267d4c3ee2246efc2ba3eb0e23642eae03682433ade2"
     },
     {
       "path": "api/videos_bytedance.go",
-      "sha256": "1d386172a6b225e1a96c79738fbc14e80d7076481891b79bc7fedb4de92d5263"
+      "sha256": "f16305c57140e5d5ce466c1f6e489035761f027b91a5570a9badc5f048c06267"
     },
     {
       "path": "api/videos_google.go",
-      "sha256": "877339348c1b53b54c96dde02e9327bab18d785d4d8f2b7050b24272a5428a67"
+      "sha256": "9ff3e7cbee7f373616b7a542ccb596db2fa7cfc3e65624818fde7571712fb753"
     },
     {
       "path": "api/videos_jimeng.go",
-      "sha256": "bf232169af55c749c9cea272d2de9b9a2c1fae82c401279cdf14aa2f9501e3f9"
+      "sha256": "b5dce8a89e9b23587f7d195f848c3cc89ee29d0bf98e15031c6734cc204a74ea"
     },
     {
       "path": "api/videos_kling.go",
-      "sha256": "067127959e4c22bbbd26e15f3bd2ce2c47e4e7cc4e703b644148eedc3f6826c2"
+      "sha256": "47c47a2f7a1abc19b042fedde1ec69dc060dd121d4de4660127418a7f642302f"
     },
     {
       "path": "api/videos_luma_ai.go",
-      "sha256": "291c412381a0e529c9a111b9baf80eaa66fcfbf74201f9dfc7019ffa48821be5"
+      "sha256": "cef7f55874a493a97ff26faa3dedf3c5a8000f2ba84e611c75bc05772065b694"
     },
     {
       "path": "api/videos_minimax.go",
-      "sha256": "b7e511e3a7d95e410bdddfeb76ba0ccb3306e8788cb99a1082f411d972f2921c"
+      "sha256": "40be4df19d0b924c986a10753e89b659d991623c463c9f071dddb0cbc9820467"
     },
     {
       "path": "api/videos_pixverse.go",
-      "sha256": "a5a9d209e5a52c21195b706709a35108fec9daa3748b13511ba04a155842dacb"
+      "sha256": "e2e2a9279afd8ee38c76ea6061ff9e55d3a8f6f980a42aab59cbae1c8433b010"
     },
     {
       "path": "api/videos_runway.go",
-      "sha256": "018c55db9e27fb2de1876f1d57a8a37b5c6353336774b9cb000115404ec2bc1e"
+      "sha256": "97cdb6ea455fbe73bbd6c7343252b778fd8242e64c98184758ae25626f8372f4"
     },
     {
       "path": "api/videos_vidu.go",
-      "sha256": "a9d88fe22f436002abd1b88bd902eac9d77ae5d00f61a19aa5a544837917ebe6"
+      "sha256": "cecedd8b341dba919758e1bafbc9cbf0ee2a7e53bbee42230784ac4ad0514c51"
     },
     {
       "path": "api/videos_volcengine.go",
-      "sha256": "7515d76f8e930a7b55d5ad10e7fb107d885b753004493f2fab06c81b8d16acd6"
+      "sha256": "defe417226e69622fa1ee9ee5a1aa60851d745b3fa4a26f48d76e1978aa83522"
     },
     {
       "path": "api/videos_xai.go",
-      "sha256": "ea685d8c7331a061155d2c7fe68add000ca381d35e270c71c69b68701dbcec56"
+      "sha256": "d41bee0f130be5ae73c884f2dc6a1482b27da41c823832c274b86ab1cf831087"
     },
     {
       "path": "api/videos_zhipu.go",
-      "sha256": "9d1d565ee785cb9f0f4438ca29a763861e0ae4ea721e7073fe32e4ef18f868c7"
+      "sha256": "a227de2925fb0f72c7a3ff5e6acceabfb4861fdacffdd33704dafdbfe453cb09"
     },
     {
       "path": "bin/publish-core.mjs",

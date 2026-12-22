@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { XaiVideoEditRequest, XaiVideoExtensionRequest, XaiVideoGenerationRequest } from '../types';
+import type { XaiVideoEditRequest, XaiVideoExtensionRequest, XaiVideoGenerationRequest, XaiVideoGenerationTask, XaiVideoStartResponse } from '../types';
 
 
 export class VideosXaiV1VideosGenerationsApi {
@@ -12,8 +12,8 @@ export class VideosXaiV1VideosGenerationsApi {
 
 
 /** xAI Grok Imagine video generation */
-  async create(body: XaiVideoGenerationRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(`/xai/v1/videos/generations`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async create(body: XaiVideoGenerationRequest, requestOptions?: ApiRequestOptions): Promise<XaiVideoStartResponse> {
+    return this.client.request<XaiVideoStartResponse>(`/xai/v1/videos/generations`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
@@ -26,8 +26,8 @@ export class VideosXaiV1VideosExtensionsApi {
 
 
 /** xAI Grok Imagine video extension */
-  async create(body: XaiVideoExtensionRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(`/xai/v1/videos/extensions`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async create(body: XaiVideoExtensionRequest, requestOptions?: ApiRequestOptions): Promise<XaiVideoStartResponse> {
+    return this.client.request<XaiVideoStartResponse>(`/xai/v1/videos/extensions`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
@@ -40,8 +40,8 @@ export class VideosXaiV1VideosEditsApi {
 
 
 /** xAI Grok Imagine video edit */
-  async create(body: XaiVideoEditRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(`/xai/v1/videos/edits`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async create(body: XaiVideoEditRequest, requestOptions?: ApiRequestOptions): Promise<XaiVideoStartResponse> {
+    return this.client.request<XaiVideoStartResponse>(`/xai/v1/videos/edits`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
@@ -60,8 +60,8 @@ export class VideosXaiV1VideosApi {
 
 
 /** xAI Grok Imagine retrieve video generation */
-  async retrieve(requestId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(`/xai/v1/videos/${serializePathParameter(requestId, { name: 'request_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
+  async retrieve(requestId: string, requestOptions?: ApiRequestOptions): Promise<XaiVideoGenerationTask> {
+    return this.client.request<XaiVideoGenerationTask>(`/xai/v1/videos/${serializePathParameter(requestId, { name: 'request_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
   }
 }
 

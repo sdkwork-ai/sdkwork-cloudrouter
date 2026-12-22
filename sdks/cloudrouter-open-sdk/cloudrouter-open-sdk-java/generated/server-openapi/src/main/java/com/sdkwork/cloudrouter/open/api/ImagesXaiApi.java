@@ -14,18 +14,21 @@ public class ImagesXaiApi {
     }
 
     /** xAI Grok Imagine image edit */
-    public byte[] createV1ImagesEdit(XaiImageEditRequest body) throws Exception {
-        return client.requestBytes("POST", "/xai/v1/images/edits", body, null, null, "application/json", false, false);
+    public XaiImageGenerationResponse createV1ImagesEdit(XaiImageEditRequest body) throws Exception {
+        Object raw = client.post("/xai/v1/images/edits", body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<XaiImageGenerationResponse>() {});
     }
 
     /** xAI Grok Imagine image generation */
-    public byte[] createV1ImagesGeneration(XaiImageGenerationRequest body) throws Exception {
-        return client.requestBytes("POST", "/xai/v1/images/generations", body, null, null, "application/json", false, false);
+    public XaiImageGenerationResponse createV1ImagesGeneration(XaiImageGenerationRequest body) throws Exception {
+        Object raw = client.post("/xai/v1/images/generations", body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<XaiImageGenerationResponse>() {});
     }
 
     /** xAI Grok Imagine retrieve deferred image */
-    public byte[] listV1Images(String requestId) throws Exception {
-        return client.requestBytes("GET", "/xai/v1/images/" + serializePathParameter(requestId, new PathParameterSpec("request_id", "simple", false)) + "", null, null, null, null, false, false);
+    public XaiDeferredImageResponse listV1Images(String requestId) throws Exception {
+        Object raw = client.get("/xai/v1/images/" + serializePathParameter(requestId, new PathParameterSpec("request_id", "simple", false)) + "");
+        return client.convertValue(raw, new TypeReference<XaiDeferredImageResponse>() {});
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

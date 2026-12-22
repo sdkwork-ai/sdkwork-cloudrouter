@@ -1,9 +1,7 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{XaiImageEditRequest, XaiImageGenerationRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{XaiDeferredImageResponse, XaiImageEditRequest, XaiImageGenerationRequest, XaiImageGenerationResponse};
 
 #[derive(Clone)]
 pub struct ImagesXaiApi {
@@ -16,42 +14,21 @@ impl ImagesXaiApi {
     }
 
     /// xAI Grok Imagine image edit
-    pub async fn create_v1_images_edit(&self, body: &XaiImageEditRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1_images_edit(&self, body: &XaiImageEditRequest) -> Result<XaiImageGenerationResponse, SdkworkError> {
         let path = "/xai/v1/images/edits".to_string();
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1_images_edit_stream(&self, body: &XaiImageEditRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/xai/v1/images/edits".to_string();
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// xAI Grok Imagine image generation
-    pub async fn create_v1_images_generation(&self, body: &XaiImageGenerationRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1_images_generation(&self, body: &XaiImageGenerationRequest) -> Result<XaiImageGenerationResponse, SdkworkError> {
         let path = "/xai/v1/images/generations".to_string();
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1_images_generation_stream(&self, body: &XaiImageGenerationRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/xai/v1/images/generations".to_string();
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// xAI Grok Imagine retrieve deferred image
-    pub async fn list_v1_images(&self, request_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_v1_images(&self, request_id: &str) -> Result<XaiDeferredImageResponse, SdkworkError> {
         let path = format!("/xai/v1/images/{}", serialize_path_parameter(request_id, PathParameterSpec::new("request_id", "simple", false)));
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_v1_images_stream(&self, request_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = format!("/xai/v1/images/{}", serialize_path_parameter(request_id, PathParameterSpec::new("request_id", "simple", false)));
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
 }

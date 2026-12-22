@@ -1,7 +1,7 @@
 import { aiApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { OpenAiRealtimeCallActionRequest, OpenAiRealtimeCallCreateRequest, OpenAiRealtimeCallReferRequest, OpenAiRealtimeCallRejectRequest, OpenAiRealtimeClientSecretCreateRequest, OpenAiRealtimeSessionCreateRequest, OpenAiRealtimeTranscriptionSessionCreateRequest, OpenAiRealtimeTranslationSessionCreateRequest } from '../types';
+import type { OpenAiRealtimeCall, OpenAiRealtimeCallActionRequest, OpenAiRealtimeCallCreateRequest, OpenAiRealtimeCallReferRequest, OpenAiRealtimeCallRejectRequest, OpenAiRealtimeClientSecret, OpenAiRealtimeClientSecretCreateRequest, OpenAiRealtimeSession, OpenAiRealtimeSessionCreateRequest, OpenAiRealtimeTranscriptionSession, OpenAiRealtimeTranscriptionSessionCreateRequest, OpenAiRealtimeTranslationSession, OpenAiRealtimeTranslationSessionCreateRequest, SdpResponse } from '../types';
 
 
 export class RealtimeTranslationsApi {
@@ -13,8 +13,8 @@ export class RealtimeTranslationsApi {
 
 
 /** Create realtime translation session */
-  async create(body: OpenAiRealtimeTranslationSessionCreateRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/realtime/translations`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async create(body: OpenAiRealtimeTranslationSessionCreateRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiRealtimeTranslationSession> {
+    return this.client.request<OpenAiRealtimeTranslationSession>(aiApiPath(`/realtime/translations`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
@@ -27,8 +27,8 @@ export class RealtimeTranscriptionSessionsApi {
 
 
 /** Create realtime transcription session */
-  async create(body: OpenAiRealtimeTranscriptionSessionCreateRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/realtime/transcription_sessions`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async create(body: OpenAiRealtimeTranscriptionSessionCreateRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiRealtimeTranscriptionSession> {
+    return this.client.request<OpenAiRealtimeTranscriptionSession>(aiApiPath(`/realtime/transcription_sessions`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
@@ -41,8 +41,8 @@ export class RealtimeSessionsApi {
 
 
 /** Create realtime session */
-  async create(body: OpenAiRealtimeSessionCreateRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/realtime/sessions`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async create(body: OpenAiRealtimeSessionCreateRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiRealtimeSession> {
+    return this.client.request<OpenAiRealtimeSession>(aiApiPath(`/realtime/sessions`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
@@ -55,8 +55,8 @@ export class RealtimeClientSecretsApi {
 
 
 /** Create realtime client secret */
-  async create(body: OpenAiRealtimeClientSecretCreateRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/realtime/client_secrets`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async create(body: OpenAiRealtimeClientSecretCreateRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiRealtimeClientSecret> {
+    return this.client.request<OpenAiRealtimeClientSecret>(aiApiPath(`/realtime/client_secrets`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
@@ -69,8 +69,8 @@ export class RealtimeCallsRejectApi {
 
 
 /** Reject realtime call */
-  async create(callId: string, body: OpenAiRealtimeCallRejectRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/realtime/calls/${serializePathParameter(callId, { name: 'call_id', style: 'simple', explode: false })}/reject`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async create(callId: string, body: OpenAiRealtimeCallRejectRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiRealtimeCall> {
+    return this.client.request<OpenAiRealtimeCall>(aiApiPath(`/realtime/calls/${serializePathParameter(callId, { name: 'call_id', style: 'simple', explode: false })}/reject`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
@@ -83,8 +83,8 @@ export class RealtimeCallsReferApi {
 
 
 /** Refer realtime call */
-  async create(callId: string, body: OpenAiRealtimeCallReferRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/realtime/calls/${serializePathParameter(callId, { name: 'call_id', style: 'simple', explode: false })}/refer`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async create(callId: string, body: OpenAiRealtimeCallReferRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiRealtimeCall> {
+    return this.client.request<OpenAiRealtimeCall>(aiApiPath(`/realtime/calls/${serializePathParameter(callId, { name: 'call_id', style: 'simple', explode: false })}/refer`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
@@ -97,8 +97,8 @@ export class RealtimeCallsHangupApi {
 
 
 /** Hang up realtime call */
-  async create(callId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/realtime/calls/${serializePathParameter(callId, { name: 'call_id', style: 'simple', explode: false })}/hangup`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, binaryResponse: true });
+  async create(callId: string, requestOptions?: ApiRequestOptions): Promise<OpenAiRealtimeCall> {
+    return this.client.request<OpenAiRealtimeCall>(aiApiPath(`/realtime/calls/${serializePathParameter(callId, { name: 'call_id', style: 'simple', explode: false })}/hangup`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any });
   }
 }
 
@@ -111,8 +111,8 @@ export class RealtimeCallsAcceptApi {
 
 
 /** Accept realtime call */
-  async create(callId: string, body: OpenAiRealtimeCallActionRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/realtime/calls/${serializePathParameter(callId, { name: 'call_id', style: 'simple', explode: false })}/accept`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async create(callId: string, body: OpenAiRealtimeCallActionRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiRealtimeCall> {
+    return this.client.request<OpenAiRealtimeCall>(aiApiPath(`/realtime/calls/${serializePathParameter(callId, { name: 'call_id', style: 'simple', explode: false })}/accept`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
@@ -133,8 +133,8 @@ export class RealtimeCallsApi {
 
 
 /** Create realtime call */
-  async create(body: OpenAiRealtimeCallCreateRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/realtime/calls`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async create(body: OpenAiRealtimeCallCreateRequest, requestOptions?: ApiRequestOptions): Promise<SdpResponse> {
+    return this.client.request<SdpResponse>(aiApiPath(`/realtime/calls`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 

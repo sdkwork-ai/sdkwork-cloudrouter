@@ -14,21 +14,23 @@ public class ChatAnthropicApi {
     }
 
     /** Anthropic Claude message */
-    public byte[] createV1Message(AnthropicMessageCreateRequest body, String anthropicVersion) throws Exception {
+    public AnthropicMessage createV1Message(AnthropicMessageCreateRequest body, String anthropicVersion) throws Exception {
         Map<String, String> requestHeaders = buildRequestHeaders(
                 Map.of("anthropic-version", new HeaderParameterSpec(anthropicVersion, "simple", false, null)),
                 Map.of()
         );
-        return client.requestBytes("POST", "/anthropic/v1/messages", body, null, requestHeaders, "application/json", false, false);
+        Object raw = client.post("/anthropic/v1/messages", body, null, requestHeaders, "application/json");
+        return client.convertValue(raw, new TypeReference<AnthropicMessage>() {});
     }
 
     /** Anthropic count message tokens */
-    public byte[] createV1MessagesCountToken(AnthropicCountMessageTokensRequest body, String anthropicVersion) throws Exception {
+    public AnthropicCountMessageTokensResponse createV1MessagesCountToken(AnthropicCountMessageTokensRequest body, String anthropicVersion) throws Exception {
         Map<String, String> requestHeaders = buildRequestHeaders(
                 Map.of("anthropic-version", new HeaderParameterSpec(anthropicVersion, "simple", false, null)),
                 Map.of()
         );
-        return client.requestBytes("POST", "/anthropic/v1/messages/count_tokens", body, null, requestHeaders, "application/json", false, false);
+        Object raw = client.post("/anthropic/v1/messages/count_tokens", body, null, requestHeaders, "application/json");
+        return client.convertValue(raw, new TypeReference<AnthropicCountMessageTokensResponse>() {});
     }
 
 

@@ -1,9 +1,7 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{LumaVideoGenerationRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{LumaVideoGenerationRequest, LumaVideoGenerationTask};
 
 #[derive(Clone)]
 pub struct VideosLumaAiApi {
@@ -16,29 +14,15 @@ impl VideosLumaAiApi {
     }
 
     /// Luma Dream Machine video generation
-    pub async fn create_generations(&self, body: &LumaVideoGenerationRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_generations(&self, body: &LumaVideoGenerationRequest) -> Result<LumaVideoGenerationTask, SdkworkError> {
         let path = "/luma_ai/dream-machine/v1/generations".to_string();
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_generations_stream(&self, body: &LumaVideoGenerationRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/luma_ai/dream-machine/v1/generations".to_string();
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Luma retrieve video generation
-    pub async fn retrieve_generations(&self, generation_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn retrieve_generations(&self, generation_id: &str) -> Result<LumaVideoGenerationTask, SdkworkError> {
         let path = format!("/luma_ai/dream-machine/v1/generations/{}", serialize_path_parameter(generation_id, PathParameterSpec::new("generation_id", "simple", false)));
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn retrieve_generations_stream(&self, generation_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = format!("/luma_ai/dream-machine/v1/generations/{}", serialize_path_parameter(generation_id, PathParameterSpec::new("generation_id", "simple", false)));
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
 }

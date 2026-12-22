@@ -18,24 +18,39 @@ func NewVideosMinimaxApi(client *sdkhttp.Client) *VideosMinimaxApi {
 }
 
 // MiniMax retrieve video file
-func (a *VideosMinimaxApi) ListV1FilesRetrieve(fileId *string) ([]byte, error) {
+func (a *VideosMinimaxApi) ListV1FilesRetrieve(fileId *string) (sdktypes.MinimaxFileRetrieveResponse, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "file_id", Value: func() interface{} { if fileId == nil { return nil }; return *fileId }(), Style: "form", Explode: true, AllowReserved: false},
     })
-    return a.client.RequestBytes("GET", AppendQueryString("/minimax/v1/files/retrieve", query), nil, nil, nil, "", false, false)
+    raw, err := a.client.Get(AppendQueryString("/minimax/v1/files/retrieve", query), nil, nil)
+    if err != nil {
+        var zero sdktypes.MinimaxFileRetrieveResponse
+        return zero, err
+    }
+    return decodeResult[sdktypes.MinimaxFileRetrieveResponse](raw)
 }
 
 // MiniMax retrieve video generation task
-func (a *VideosMinimaxApi) ListV1QueryVideoGeneration(taskId *string) ([]byte, error) {
+func (a *VideosMinimaxApi) ListV1QueryVideoGeneration(taskId *string) (sdktypes.MinimaxVideoGenerationTask, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "task_id", Value: func() interface{} { if taskId == nil { return nil }; return *taskId }(), Style: "form", Explode: true, AllowReserved: false},
     })
-    return a.client.RequestBytes("GET", AppendQueryString("/minimax/v1/query/video_generation", query), nil, nil, nil, "", false, false)
+    raw, err := a.client.Get(AppendQueryString("/minimax/v1/query/video_generation", query), nil, nil)
+    if err != nil {
+        var zero sdktypes.MinimaxVideoGenerationTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.MinimaxVideoGenerationTask](raw)
 }
 
 // MiniMax video generation
-func (a *VideosMinimaxApi) CreateV1VideoGeneration(body sdktypes.MinimaxVideoGenerationRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", "/minimax/v1/video_generation", body, nil, nil, "application/json", false, false)
+func (a *VideosMinimaxApi) CreateV1VideoGeneration(body sdktypes.MinimaxVideoGenerationRequest) (sdktypes.MinimaxVideoGenerationTask, error) {
+    raw, err := a.client.Post("/minimax/v1/video_generation", body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.MinimaxVideoGenerationTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.MinimaxVideoGenerationTask](raw)
 }
 
 

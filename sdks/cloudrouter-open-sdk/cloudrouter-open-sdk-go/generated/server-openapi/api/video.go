@@ -18,49 +18,89 @@ func NewVideoApi(client *sdkhttp.Client) *VideoApi {
 }
 
 // List videos
-func (a *VideoApi) List(limit *int, order *string, after *string, before *string) ([]byte, error) {
+func (a *VideoApi) List(limit *int, order *string, after *string, before *string) (sdktypes.OpenAiVideoList, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "limit", Value: func() interface{} { if limit == nil { return nil }; return *limit }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "order", Value: func() interface{} { if order == nil { return nil }; return *order }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "after", Value: func() interface{} { if after == nil { return nil }; return *after }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "before", Value: func() interface{} { if before == nil { return nil }; return *before }(), Style: "form", Explode: true, AllowReserved: false},
     })
-    return a.client.RequestBytes("GET", AppendQueryString(AiApiPath("/videos"), query), nil, nil, nil, "", false, false)
+    raw, err := a.client.Get(AppendQueryString(AiApiPath("/videos"), query), nil, nil)
+    if err != nil {
+        var zero sdktypes.OpenAiVideoList
+        return zero, err
+    }
+    return decodeResult[sdktypes.OpenAiVideoList](raw)
 }
 
 // Create video
-func (a *VideoApi) Create(body sdktypes.OpenAiVideoCreateRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", AiApiPath("/videos"), body, nil, nil, "application/json", false, false)
+func (a *VideoApi) Create(body sdktypes.OpenAiVideoCreateRequest) (sdktypes.OpenAiVideo, error) {
+    raw, err := a.client.Post(AiApiPath("/videos"), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.OpenAiVideo
+        return zero, err
+    }
+    return decodeResult[sdktypes.OpenAiVideo](raw)
 }
 
 // Create video character
-func (a *VideoApi) CreateCharacter(body sdktypes.OpenAiVideoCharacterCreateRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", AiApiPath("/videos/characters"), body, nil, nil, "application/json", false, false)
+func (a *VideoApi) CreateCharacter(body sdktypes.OpenAiVideoCharacterCreateRequest) (sdktypes.OpenAiVideoCharacter, error) {
+    raw, err := a.client.Post(AiApiPath("/videos/characters"), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.OpenAiVideoCharacter
+        return zero, err
+    }
+    return decodeResult[sdktypes.OpenAiVideoCharacter](raw)
 }
 
 // Retrieve video character
-func (a *VideoApi) ListCharacters(characterId string) ([]byte, error) {
-    return a.client.RequestBytes("GET", AiApiPath(fmt.Sprintf("/videos/characters/%s", SerializePathParameter(characterId, PathParameterSpec{Name: "character_id", Style: "simple", Explode: false}))), nil, nil, nil, "", false, false)
+func (a *VideoApi) ListCharacters(characterId string) (sdktypes.OpenAiVideoCharacter, error) {
+    raw, err := a.client.Get(AiApiPath(fmt.Sprintf("/videos/characters/%s", SerializePathParameter(characterId, PathParameterSpec{Name: "character_id", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero sdktypes.OpenAiVideoCharacter
+        return zero, err
+    }
+    return decodeResult[sdktypes.OpenAiVideoCharacter](raw)
 }
 
 // Edit video
-func (a *VideoApi) CreateEdit(body sdktypes.OpenAiVideoEditRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", AiApiPath("/videos/edits"), body, nil, nil, "application/json", false, false)
+func (a *VideoApi) CreateEdit(body sdktypes.OpenAiVideoEditRequest) (sdktypes.OpenAiVideo, error) {
+    raw, err := a.client.Post(AiApiPath("/videos/edits"), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.OpenAiVideo
+        return zero, err
+    }
+    return decodeResult[sdktypes.OpenAiVideo](raw)
 }
 
 // Extend video
-func (a *VideoApi) CreateExtension(body sdktypes.OpenAiVideoExtendRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", AiApiPath("/videos/extensions"), body, nil, nil, "application/json", false, false)
+func (a *VideoApi) CreateExtension(body sdktypes.OpenAiVideoExtendRequest) (sdktypes.OpenAiVideo, error) {
+    raw, err := a.client.Post(AiApiPath("/videos/extensions"), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.OpenAiVideo
+        return zero, err
+    }
+    return decodeResult[sdktypes.OpenAiVideo](raw)
 }
 
 // Delete video
-func (a *VideoApi) Delete(videoId string) ([]byte, error) {
-    return a.client.RequestBytes("DELETE", AiApiPath(fmt.Sprintf("/videos/%s", SerializePathParameter(videoId, PathParameterSpec{Name: "video_id", Style: "simple", Explode: false}))), nil, nil, nil, "", false, false)
+func (a *VideoApi) Delete(videoId string) (sdktypes.DeleteResult, error) {
+    raw, err := a.client.Delete(AiApiPath(fmt.Sprintf("/videos/%s", SerializePathParameter(videoId, PathParameterSpec{Name: "video_id", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero sdktypes.DeleteResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.DeleteResult](raw)
 }
 
 // Retrieve video
-func (a *VideoApi) Retrieve(videoId string) ([]byte, error) {
-    return a.client.RequestBytes("GET", AiApiPath(fmt.Sprintf("/videos/%s", SerializePathParameter(videoId, PathParameterSpec{Name: "video_id", Style: "simple", Explode: false}))), nil, nil, nil, "", false, false)
+func (a *VideoApi) Retrieve(videoId string) (sdktypes.OpenAiVideo, error) {
+    raw, err := a.client.Get(AiApiPath(fmt.Sprintf("/videos/%s", SerializePathParameter(videoId, PathParameterSpec{Name: "video_id", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero sdktypes.OpenAiVideo
+        return zero, err
+    }
+    return decodeResult[sdktypes.OpenAiVideo](raw)
 }
 
 // Retrieve video content
@@ -69,8 +109,13 @@ func (a *VideoApi) Content(videoId string) ([]byte, error) {
 }
 
 // Remix video
-func (a *VideoApi) CreateRemix(videoId string, body sdktypes.OpenAiVideoRemixRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", AiApiPath(fmt.Sprintf("/videos/%s/remix", SerializePathParameter(videoId, PathParameterSpec{Name: "video_id", Style: "simple", Explode: false}))), body, nil, nil, "application/json", false, false)
+func (a *VideoApi) CreateRemix(videoId string, body sdktypes.OpenAiVideoRemixRequest) (sdktypes.OpenAiVideo, error) {
+    raw, err := a.client.Post(AiApiPath(fmt.Sprintf("/videos/%s/remix", SerializePathParameter(videoId, PathParameterSpec{Name: "video_id", Style: "simple", Explode: false}))), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.OpenAiVideo
+        return zero, err
+    }
+    return decodeResult[sdktypes.OpenAiVideo](raw)
 }
 
 type PathParameterSpec struct {

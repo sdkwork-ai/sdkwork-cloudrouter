@@ -17,33 +17,63 @@ func NewVideosKlingApi(client *sdkhttp.Client) *VideosKlingApi {
 }
 
 // Kling create avatar video
-func (a *VideosKlingApi) CreateV1VideosAvatar(body sdktypes.KlingAvatarCreateRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", "/kling/v1/videos/avatar", body, nil, nil, "application/json", false, false)
+func (a *VideosKlingApi) CreateV1VideosAvatar(body sdktypes.KlingAvatarCreateRequest) (sdktypes.KlingVideoGenerationTask, error) {
+    raw, err := a.client.Post("/kling/v1/videos/avatar", body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.KlingVideoGenerationTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.KlingVideoGenerationTask](raw)
 }
 
 // Kling video generation
-func (a *VideosKlingApi) CreateV1VideosGeneration(body sdktypes.KlingVideoGenerationRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", "/kling/v1/videos/generations", body, nil, nil, "application/json", false, false)
+func (a *VideosKlingApi) CreateV1VideosGeneration(body sdktypes.KlingVideoGenerationRequest) (sdktypes.KlingVideoGenerationTask, error) {
+    raw, err := a.client.Post("/kling/v1/videos/generations", body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.KlingVideoGenerationTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.KlingVideoGenerationTask](raw)
 }
 
 // Kling retrieve video generation
-func (a *VideosKlingApi) ListV1VideosGenerations(taskId string) ([]byte, error) {
-    return a.client.RequestBytes("GET", fmt.Sprintf("/kling/v1/videos/generations/%s", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false})), nil, nil, nil, "", false, false)
+func (a *VideosKlingApi) ListV1VideosGenerations(taskId string) (sdktypes.KlingVideoGenerationTask, error) {
+    raw, err := a.client.Get(fmt.Sprintf("/kling/v1/videos/generations/%s", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false})), nil, nil)
+    if err != nil {
+        var zero sdktypes.KlingVideoGenerationTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.KlingVideoGenerationTask](raw)
 }
 
 // Kling image to video
-func (a *VideosKlingApi) CreateV1VideosImage2video(body sdktypes.KlingImageToVideoRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", "/kling/v1/videos/image2video", body, nil, nil, "application/json", false, false)
+func (a *VideosKlingApi) CreateV1VideosImage2video(body sdktypes.KlingImageToVideoRequest) (sdktypes.KlingVideoGenerationTask, error) {
+    raw, err := a.client.Post("/kling/v1/videos/image2video", body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.KlingVideoGenerationTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.KlingVideoGenerationTask](raw)
 }
 
 // Kling retrieve image-to-video generation
-func (a *VideosKlingApi) ListV1VideosImage2video(taskId string) ([]byte, error) {
-    return a.client.RequestBytes("GET", fmt.Sprintf("/kling/v1/videos/image2video/%s", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false})), nil, nil, nil, "", false, false)
+func (a *VideosKlingApi) ListV1VideosImage2video(taskId string) (sdktypes.KlingVideoGenerationTask, error) {
+    raw, err := a.client.Get(fmt.Sprintf("/kling/v1/videos/image2video/%s", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false})), nil, nil)
+    if err != nil {
+        var zero sdktypes.KlingVideoGenerationTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.KlingVideoGenerationTask](raw)
 }
 
 // Kling create motion control video
-func (a *VideosKlingApi) CreateV1VideosMotionControl(body sdktypes.KlingMotionControlRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", "/kling/v1/videos/motion-control", body, nil, nil, "application/json", false, false)
+func (a *VideosKlingApi) CreateV1VideosMotionControl(body sdktypes.KlingMotionControlRequest) (sdktypes.KlingVideoGenerationTask, error) {
+    raw, err := a.client.Post("/kling/v1/videos/motion-control", body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.KlingVideoGenerationTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.KlingVideoGenerationTask](raw)
 }
 
 type PathParameterSpec struct {

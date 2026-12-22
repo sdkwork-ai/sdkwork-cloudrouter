@@ -14,21 +14,23 @@ public class ImagesRunwayApi {
     }
 
     /** Runway retrieve task */
-    public byte[] listV1Tasks(String taskId, String xRunwayVersion) throws Exception {
+    public RunwayTask listV1Tasks(String taskId, String xRunwayVersion) throws Exception {
         Map<String, String> requestHeaders = buildRequestHeaders(
                 Map.of("X-Runway-Version", new HeaderParameterSpec(xRunwayVersion, "simple", false, null)),
                 Map.of()
         );
-        return client.requestBytes("GET", "/runway/v1/tasks/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + "", null, null, requestHeaders, null, false, false);
+        Object raw = client.get("/runway/v1/tasks/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + "", null, requestHeaders);
+        return client.convertValue(raw, new TypeReference<RunwayTask>() {});
     }
 
     /** Runway image generation */
-    public byte[] createV1TextToImage(RunwayTextToImageRequest body, String xRunwayVersion) throws Exception {
+    public RunwayTaskAccepted createV1TextToImage(RunwayTextToImageRequest body, String xRunwayVersion) throws Exception {
         Map<String, String> requestHeaders = buildRequestHeaders(
                 Map.of("X-Runway-Version", new HeaderParameterSpec(xRunwayVersion, "simple", false, null)),
                 Map.of()
         );
-        return client.requestBytes("POST", "/runway/v1/text_to_image", body, null, requestHeaders, "application/json", false, false);
+        Object raw = client.post("/runway/v1/text_to_image", body, null, requestHeaders, "application/json");
+        return client.convertValue(raw, new TypeReference<RunwayTaskAccepted>() {});
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

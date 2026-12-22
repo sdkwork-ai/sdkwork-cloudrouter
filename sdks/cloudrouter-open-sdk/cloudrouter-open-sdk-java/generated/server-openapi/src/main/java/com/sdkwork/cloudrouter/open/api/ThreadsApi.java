@@ -14,81 +14,93 @@ public class ThreadsApi {
     }
 
     /** Create thread */
-    public byte[] create(OpenAiThreadCreateRequest body) throws Exception {
-        return client.requestBytes("POST", ApiPaths.aiPath("/threads"), body, null, null, "application/json", false, false);
+    public OpenAiThread create(OpenAiThreadCreateRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/threads"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<OpenAiThread>() {});
     }
 
     /** Create thread and run */
-    public byte[] createRun(OpenAiThreadAndRunCreateRequest body) throws Exception {
-        return client.requestBytes("POST", ApiPaths.aiPath("/threads/runs"), body, null, null, "application/json", false, false);
+    public OpenAiRun createRun(OpenAiThreadAndRunCreateRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/threads/runs"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<OpenAiRun>() {});
     }
 
     /** Delete thread */
-    public byte[] delete(String threadId) throws Exception {
-        return client.requestBytes("DELETE", ApiPaths.aiPath("/threads/" + serializePathParameter(threadId, new PathParameterSpec("thread_id", "simple", false)) + ""), null, null, null, null, false, false);
+    public DeleteResult delete(String threadId) throws Exception {
+        Object raw = client.delete(ApiPaths.aiPath("/threads/" + serializePathParameter(threadId, new PathParameterSpec("thread_id", "simple", false)) + ""));
+        return client.convertValue(raw, new TypeReference<DeleteResult>() {});
     }
 
     /** Retrieve thread */
-    public byte[] retrieve(String threadId) throws Exception {
-        return client.requestBytes("GET", ApiPaths.aiPath("/threads/" + serializePathParameter(threadId, new PathParameterSpec("thread_id", "simple", false)) + ""), null, null, null, null, false, false);
+    public OpenAiThread retrieve(String threadId) throws Exception {
+        Object raw = client.get(ApiPaths.aiPath("/threads/" + serializePathParameter(threadId, new PathParameterSpec("thread_id", "simple", false)) + ""));
+        return client.convertValue(raw, new TypeReference<OpenAiThread>() {});
     }
 
     /** Modify thread */
-    public byte[] update(String threadId, OpenAiThreadUpdateRequest body) throws Exception {
-        return client.requestBytes("POST", ApiPaths.aiPath("/threads/" + serializePathParameter(threadId, new PathParameterSpec("thread_id", "simple", false)) + ""), body, null, null, "application/json", false, false);
+    public OpenAiThread update(String threadId, OpenAiThreadUpdateRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/threads/" + serializePathParameter(threadId, new PathParameterSpec("thread_id", "simple", false)) + ""), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<OpenAiThread>() {});
     }
 
     /** List thread messages */
-    public byte[] listMessages(String threadId, Integer limit, String order, String after, String before) throws Exception {
+    public OpenAiThreadMessageList listMessages(String threadId, Integer limit, String order, String after, String before) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("limit", limit, "form", true, false, null),
             new QueryParameterSpec("order", order, "form", true, false, null),
             new QueryParameterSpec("after", after, "form", true, false, null),
             new QueryParameterSpec("before", before, "form", true, false, null)
         ));
-        return client.requestBytes("GET", ApiPaths.appendQueryString(ApiPaths.aiPath("/threads/" + serializePathParameter(threadId, new PathParameterSpec("thread_id", "simple", false)) + "/messages"), query), null, null, null, null, false, false);
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.aiPath("/threads/" + serializePathParameter(threadId, new PathParameterSpec("thread_id", "simple", false)) + "/messages"), query));
+        return client.convertValue(raw, new TypeReference<OpenAiThreadMessageList>() {});
     }
 
     /** Create thread message */
-    public byte[] createMessage(String threadId, OpenAiThreadMessageCreateRequest body) throws Exception {
-        return client.requestBytes("POST", ApiPaths.aiPath("/threads/" + serializePathParameter(threadId, new PathParameterSpec("thread_id", "simple", false)) + "/messages"), body, null, null, "application/json", false, false);
+    public OpenAiThreadMessage createMessage(String threadId, OpenAiThreadMessageCreateRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/threads/" + serializePathParameter(threadId, new PathParameterSpec("thread_id", "simple", false)) + "/messages"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<OpenAiThreadMessage>() {});
     }
 
     /** Delete thread message */
-    public byte[] deleteMessages(String threadId, String messageId) throws Exception {
-        return client.requestBytes("DELETE", ApiPaths.aiPath("/threads/" + serializePathParameter(threadId, new PathParameterSpec("thread_id", "simple", false)) + "/messages/" + serializePathParameter(messageId, new PathParameterSpec("message_id", "simple", false)) + ""), null, null, null, null, false, false);
+    public DeleteResult deleteMessages(String threadId, String messageId) throws Exception {
+        Object raw = client.delete(ApiPaths.aiPath("/threads/" + serializePathParameter(threadId, new PathParameterSpec("thread_id", "simple", false)) + "/messages/" + serializePathParameter(messageId, new PathParameterSpec("message_id", "simple", false)) + ""));
+        return client.convertValue(raw, new TypeReference<DeleteResult>() {});
     }
 
     /** List thread runs */
-    public byte[] listRuns(String threadId, Integer limit, String order, String after, String before) throws Exception {
+    public OpenAiRunList listRuns(String threadId, Integer limit, String order, String after, String before) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("limit", limit, "form", true, false, null),
             new QueryParameterSpec("order", order, "form", true, false, null),
             new QueryParameterSpec("after", after, "form", true, false, null),
             new QueryParameterSpec("before", before, "form", true, false, null)
         ));
-        return client.requestBytes("GET", ApiPaths.appendQueryString(ApiPaths.aiPath("/threads/" + serializePathParameter(threadId, new PathParameterSpec("thread_id", "simple", false)) + "/runs"), query), null, null, null, null, false, false);
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.aiPath("/threads/" + serializePathParameter(threadId, new PathParameterSpec("thread_id", "simple", false)) + "/runs"), query));
+        return client.convertValue(raw, new TypeReference<OpenAiRunList>() {});
     }
 
     /** Cancel thread run */
-    public byte[] createRunsCancel(String threadId, String runId) throws Exception {
-        return client.requestBytes("POST", ApiPaths.aiPath("/threads/" + serializePathParameter(threadId, new PathParameterSpec("thread_id", "simple", false)) + "/runs/" + serializePathParameter(runId, new PathParameterSpec("run_id", "simple", false)) + "/cancel"), null, null, null, null, false, false);
+    public OpenAiRun createRunsCancel(String threadId, String runId) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/threads/" + serializePathParameter(threadId, new PathParameterSpec("thread_id", "simple", false)) + "/runs/" + serializePathParameter(runId, new PathParameterSpec("run_id", "simple", false)) + "/cancel"), null);
+        return client.convertValue(raw, new TypeReference<OpenAiRun>() {});
     }
 
     /** List run steps */
-    public byte[] listRunsSteps(String threadId, String runId, Integer limit, String order, String after, String before) throws Exception {
+    public OpenAiRunStepList listRunsSteps(String threadId, String runId, Integer limit, String order, String after, String before) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("limit", limit, "form", true, false, null),
             new QueryParameterSpec("order", order, "form", true, false, null),
             new QueryParameterSpec("after", after, "form", true, false, null),
             new QueryParameterSpec("before", before, "form", true, false, null)
         ));
-        return client.requestBytes("GET", ApiPaths.appendQueryString(ApiPaths.aiPath("/threads/" + serializePathParameter(threadId, new PathParameterSpec("thread_id", "simple", false)) + "/runs/" + serializePathParameter(runId, new PathParameterSpec("run_id", "simple", false)) + "/steps"), query), null, null, null, null, false, false);
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.aiPath("/threads/" + serializePathParameter(threadId, new PathParameterSpec("thread_id", "simple", false)) + "/runs/" + serializePathParameter(runId, new PathParameterSpec("run_id", "simple", false)) + "/steps"), query));
+        return client.convertValue(raw, new TypeReference<OpenAiRunStepList>() {});
     }
 
     /** Submit run tool outputs */
-    public byte[] createRunsSubmitToolOutput(String threadId, String runId, OpenAiRunSubmitToolOutputsRequest body) throws Exception {
-        return client.requestBytes("POST", ApiPaths.aiPath("/threads/" + serializePathParameter(threadId, new PathParameterSpec("thread_id", "simple", false)) + "/runs/" + serializePathParameter(runId, new PathParameterSpec("run_id", "simple", false)) + "/submit_tool_outputs"), body, null, null, "application/json", false, false);
+    public OpenAiRun createRunsSubmitToolOutput(String threadId, String runId, OpenAiRunSubmitToolOutputsRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/threads/" + serializePathParameter(threadId, new PathParameterSpec("thread_id", "simple", false)) + "/runs/" + serializePathParameter(runId, new PathParameterSpec("run_id", "simple", false)) + "/submit_tool_outputs"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<OpenAiRun>() {});
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

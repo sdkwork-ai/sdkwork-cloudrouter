@@ -14,13 +14,15 @@ public class VideosLumaAiApi {
     }
 
     /** Luma Dream Machine video generation */
-    public byte[] createGeneration(LumaVideoGenerationRequest body) throws Exception {
-        return client.requestBytes("POST", "/luma_ai/dream-machine/v1/generations", body, null, null, "application/json", false, false);
+    public LumaVideoGenerationTask createGeneration(LumaVideoGenerationRequest body) throws Exception {
+        Object raw = client.post("/luma_ai/dream-machine/v1/generations", body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<LumaVideoGenerationTask>() {});
     }
 
     /** Luma retrieve video generation */
-    public byte[] retrieveGeneration(String generationId) throws Exception {
-        return client.requestBytes("GET", "/luma_ai/dream-machine/v1/generations/" + serializePathParameter(generationId, new PathParameterSpec("generation_id", "simple", false)) + "", null, null, null, null, false, false);
+    public LumaVideoGenerationTask retrieveGeneration(String generationId) throws Exception {
+        Object raw = client.get("/luma_ai/dream-machine/v1/generations/" + serializePathParameter(generationId, new PathParameterSpec("generation_id", "simple", false)) + "");
+        return client.convertValue(raw, new TypeReference<LumaVideoGenerationTask>() {});
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

@@ -1,7 +1,7 @@
 import { aiApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { OpenAiContainerCreateRequest, OpenAiContainerFileCreateMultipartRequest } from '../types';
+import type { DeleteResult, OpenAiContainer, OpenAiContainerCreateRequest, OpenAiContainerFile, OpenAiContainerFileCreateMultipartRequest, OpenAiContainerFileList, OpenAiContainerList } from '../types';
 
 
 export interface ContainerFilesListParams {
@@ -20,29 +20,29 @@ export class ContainerFilesApi {
 
 
 /** List container files */
-  async list(containerId: string, params?: ContainerFilesListParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
+  async list(containerId: string, params?: ContainerFilesListParams, requestOptions?: ApiRequestOptions): Promise<OpenAiContainerFileList> {
     const query = buildQueryString([
       { name: 'limit', value: params?.limit, style: 'form', explode: true, allowReserved: false },
       { name: 'order', value: params?.order, style: 'form', explode: true, allowReserved: false },
       { name: 'after', value: params?.after, style: 'form', explode: true, allowReserved: false },
       { name: 'before', value: params?.before, style: 'form', explode: true, allowReserved: false },
     ]);
-    return this.client.request<Blob>(appendQueryString(aiApiPath(`/containers/${serializePathParameter(containerId, { name: 'container_id', style: 'simple', explode: false })}/files`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
+    return this.client.request<OpenAiContainerFileList>(appendQueryString(aiApiPath(`/containers/${serializePathParameter(containerId, { name: 'container_id', style: 'simple', explode: false })}/files`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
   }
 
 /** Create container file */
-  async create(containerId: string, body: OpenAiContainerFileCreateMultipartRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/containers/${serializePathParameter(containerId, { name: 'container_id', style: 'simple', explode: false })}/files`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'multipart/form-data', binaryResponse: true });
+  async create(containerId: string, body: OpenAiContainerFileCreateMultipartRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiContainerFile> {
+    return this.client.request<OpenAiContainerFile>(aiApiPath(`/containers/${serializePathParameter(containerId, { name: 'container_id', style: 'simple', explode: false })}/files`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'multipart/form-data' });
   }
 
 /** Delete container file */
-  async delete(containerId: string, fileId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/containers/${serializePathParameter(containerId, { name: 'container_id', style: 'simple', explode: false })}/files/${serializePathParameter(fileId, { name: 'file_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any, binaryResponse: true });
+  async delete(containerId: string, fileId: string, requestOptions?: ApiRequestOptions): Promise<DeleteResult> {
+    return this.client.request<DeleteResult>(aiApiPath(`/containers/${serializePathParameter(containerId, { name: 'container_id', style: 'simple', explode: false })}/files/${serializePathParameter(fileId, { name: 'file_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any });
   }
 
 /** Retrieve container file */
-  async retrieve(containerId: string, fileId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/containers/${serializePathParameter(containerId, { name: 'container_id', style: 'simple', explode: false })}/files/${serializePathParameter(fileId, { name: 'file_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
+  async retrieve(containerId: string, fileId: string, requestOptions?: ApiRequestOptions): Promise<OpenAiContainerFile> {
+    return this.client.request<OpenAiContainerFile>(aiApiPath(`/containers/${serializePathParameter(containerId, { name: 'container_id', style: 'simple', explode: false })}/files/${serializePathParameter(fileId, { name: 'file_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
   }
 
 /** Retrieve container file content */
@@ -69,29 +69,29 @@ export class ContainerApi {
 
 
 /** List containers */
-  async list(params?: ContainerListParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
+  async list(params?: ContainerListParams, requestOptions?: ApiRequestOptions): Promise<OpenAiContainerList> {
     const query = buildQueryString([
       { name: 'limit', value: params?.limit, style: 'form', explode: true, allowReserved: false },
       { name: 'order', value: params?.order, style: 'form', explode: true, allowReserved: false },
       { name: 'after', value: params?.after, style: 'form', explode: true, allowReserved: false },
       { name: 'before', value: params?.before, style: 'form', explode: true, allowReserved: false },
     ]);
-    return this.client.request<Blob>(appendQueryString(aiApiPath(`/containers`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
+    return this.client.request<OpenAiContainerList>(appendQueryString(aiApiPath(`/containers`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
   }
 
 /** Create container */
-  async create(body: OpenAiContainerCreateRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/containers`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async create(body: OpenAiContainerCreateRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiContainer> {
+    return this.client.request<OpenAiContainer>(aiApiPath(`/containers`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 
 /** Delete container */
-  async delete(containerId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/containers/${serializePathParameter(containerId, { name: 'container_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any, binaryResponse: true });
+  async delete(containerId: string, requestOptions?: ApiRequestOptions): Promise<DeleteResult> {
+    return this.client.request<DeleteResult>(aiApiPath(`/containers/${serializePathParameter(containerId, { name: 'container_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any });
   }
 
 /** Retrieve container */
-  async retrieve(containerId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/containers/${serializePathParameter(containerId, { name: 'container_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
+  async retrieve(containerId: string, requestOptions?: ApiRequestOptions): Promise<OpenAiContainer> {
+    return this.client.request<OpenAiContainer>(aiApiPath(`/containers/${serializePathParameter(containerId, { name: 'container_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
   }
 }
 

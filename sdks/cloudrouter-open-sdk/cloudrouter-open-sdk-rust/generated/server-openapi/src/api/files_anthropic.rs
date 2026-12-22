@@ -5,7 +5,7 @@ use reqwest::Method;
 use crate::api::base::{RequestHeaders};
 use crate::api::paths::append_query_string;
 use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{AnthropicFileUploadMultipartRequest};
+use crate::models::{AnthropicDeleteResponse, AnthropicFile, AnthropicFileListResponse, AnthropicFileUploadMultipartRequest};
 
 #[derive(Clone)]
 pub struct FilesAnthropicApi {
@@ -18,7 +18,7 @@ impl FilesAnthropicApi {
     }
 
     /// Anthropic list files
-    pub async fn list_v1_files(&self, anthropic_version: &str, before_id: Option<&str>, after_id: Option<&str>, limit: Option<i64>) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_v1_files(&self, anthropic_version: &str, before_id: Option<&str>, after_id: Option<&str>, limit: Option<i64>) -> Result<AnthropicFileListResponse, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("before_id", before_id, "form", true, false, None),
             QueryParameterSpec::new("after_id", after_id, "form", true, false, None),
@@ -31,29 +31,11 @@ impl FilesAnthropicApi {
             ],
             &[],
         );
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, headers.as_ref(), None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_v1_files_stream(&self, anthropic_version: &str, before_id: Option<&str>, after_id: Option<&str>, limit: Option<i64>) -> Result<BinaryResponseStream, SdkworkError> {
-        let query = build_query_string(&[
-            QueryParameterSpec::new("before_id", before_id, "form", true, false, None),
-            QueryParameterSpec::new("after_id", after_id, "form", true, false, None),
-            QueryParameterSpec::new("limit", limit, "form", true, false, None),
-        ]);
-        let path = append_query_string("/anthropic/v1/files".to_string(), &query);
-        let headers = build_request_headers(
-            &[
-                ("anthropic-version", HeaderParameterSpec::new(anthropic_version, "simple", false, None)),
-            ],
-            &[],
-        );
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, headers.as_ref(), None, false, false).await
+        self.client.get(&path, None, headers.as_ref()).await
     }
 
     /// Anthropic upload file
-    pub async fn create_v1_file(&self, body: &AnthropicFileUploadMultipartRequest, anthropic_version: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1_file(&self, body: &AnthropicFileUploadMultipartRequest, anthropic_version: &str) -> Result<AnthropicFile, SdkworkError> {
         let path = "/anthropic/v1/files".to_string();
         let headers = build_request_headers(
             &[
@@ -61,24 +43,11 @@ impl FilesAnthropicApi {
             ],
             &[],
         );
-        self.client.request_bytes(Method::POST, &path, Some(body), None, headers.as_ref(), Some("multipart/form-data"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1_file_stream(&self, body: &AnthropicFileUploadMultipartRequest, anthropic_version: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/anthropic/v1/files".to_string();
-        let headers = build_request_headers(
-            &[
-                ("anthropic-version", HeaderParameterSpec::new(anthropic_version, "simple", false, None)),
-            ],
-            &[],
-        );
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, headers.as_ref(), Some("multipart/form-data"), false, false).await
+        self.client.post(&path, Some(body), None, headers.as_ref(), Some("multipart/form-data")).await
     }
 
     /// Anthropic delete file
-    pub async fn delete_v1_files(&self, file_id: &str, anthropic_version: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn delete_v1_files(&self, file_id: &str, anthropic_version: &str) -> Result<AnthropicDeleteResponse, SdkworkError> {
         let path = format!("/anthropic/v1/files/{}", serialize_path_parameter(file_id, PathParameterSpec::new("file_id", "simple", false)));
         let headers = build_request_headers(
             &[
@@ -86,20 +55,7 @@ impl FilesAnthropicApi {
             ],
             &[],
         );
-        self.client.request_bytes(Method::DELETE, &path, Option::<&serde_json::Value>::None, None, headers.as_ref(), None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn delete_v1_files_stream(&self, file_id: &str, anthropic_version: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = format!("/anthropic/v1/files/{}", serialize_path_parameter(file_id, PathParameterSpec::new("file_id", "simple", false)));
-        let headers = build_request_headers(
-            &[
-                ("anthropic-version", HeaderParameterSpec::new(anthropic_version, "simple", false, None)),
-            ],
-            &[],
-        );
-        self.client.request_bytes_stream(Method::DELETE, &path, Option::<&serde_json::Value>::None, None, headers.as_ref(), None, false, false).await
+        self.client.delete(&path, None, headers.as_ref()).await
     }
 
     /// Anthropic retrieve file content

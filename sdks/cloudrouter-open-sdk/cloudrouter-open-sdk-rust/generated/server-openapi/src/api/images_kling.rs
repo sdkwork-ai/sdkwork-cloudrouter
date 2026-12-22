@@ -1,9 +1,7 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{KlingImageGenerationRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{KlingImageGenerationRequest, KlingImageGenerationTask};
 
 #[derive(Clone)]
 pub struct ImagesKlingApi {
@@ -16,29 +14,15 @@ impl ImagesKlingApi {
     }
 
     /// Kling image generation
-    pub async fn create_v1_images_generation(&self, body: &KlingImageGenerationRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1_images_generation(&self, body: &KlingImageGenerationRequest) -> Result<KlingImageGenerationTask, SdkworkError> {
         let path = "/kling/v1/images/generations".to_string();
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1_images_generation_stream(&self, body: &KlingImageGenerationRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/kling/v1/images/generations".to_string();
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Kling retrieve image generation task
-    pub async fn list_v1_tasks(&self, task_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_v1_tasks(&self, task_id: &str) -> Result<KlingImageGenerationTask, SdkworkError> {
         let path = format!("/kling/v1/tasks/{}", serialize_path_parameter(task_id, PathParameterSpec::new("task_id", "simple", false)));
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_v1_tasks_stream(&self, task_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = format!("/kling/v1/tasks/{}", serialize_path_parameter(task_id, PathParameterSpec::new("task_id", "simple", false)));
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
 }

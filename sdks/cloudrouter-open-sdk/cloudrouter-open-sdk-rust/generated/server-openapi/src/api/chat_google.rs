@@ -1,9 +1,7 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{GoogleCountTokensRequest, GoogleGenerateContentRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{GoogleCountTokensRequest, GoogleCountTokensResponse, GoogleGenerateContentRequest, GoogleGenerateContentResponse};
 
 #[derive(Clone)]
 pub struct ChatGoogleApi {
@@ -16,42 +14,21 @@ impl ChatGoogleApi {
     }
 
     /// Google Gemini count tokens
-    pub async fn create_v1beta_models_model_count_token(&self, model: &str, body: &GoogleCountTokensRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1beta_models_model_count_token(&self, model: &str, body: &GoogleCountTokensRequest) -> Result<GoogleCountTokensResponse, SdkworkError> {
         let path = format!("/google/v1beta/models/{}:countTokens", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false)));
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1beta_models_model_count_token_stream(&self, model: &str, body: &GoogleCountTokensRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = format!("/google/v1beta/models/{}:countTokens", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false)));
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Google Gemini generate content
-    pub async fn create_v1beta_models_model_generate_content(&self, model: &str, body: &GoogleGenerateContentRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1beta_models_model_generate_content(&self, model: &str, body: &GoogleGenerateContentRequest) -> Result<GoogleGenerateContentResponse, SdkworkError> {
         let path = format!("/google/v1beta/models/{}:generateContent", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false)));
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1beta_models_model_generate_content_stream(&self, model: &str, body: &GoogleGenerateContentRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = format!("/google/v1beta/models/{}:generateContent", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false)));
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Google Gemini stream generate content
-    pub async fn create_v1beta_models_model_stream_generate_content(&self, model: &str, body: &GoogleGenerateContentRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1beta_models_model_stream_generate_content(&self, model: &str, body: &GoogleGenerateContentRequest) -> Result<GoogleGenerateContentResponse, SdkworkError> {
         let path = format!("/google/v1beta/models/{}:streamGenerateContent", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false)));
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1beta_models_model_stream_generate_content_stream(&self, model: &str, body: &GoogleGenerateContentRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = format!("/google/v1beta/models/{}:streamGenerateContent", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false)));
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
 }

@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { MiniMaxMusicGenerationRequest } from '../types';
+import type { MiniMaxMusicGenerationRequest, MiniMaxMusicGenerationResponse } from '../types';
 
 
 export class MusicMinimaxV1MusicGenerationApi {
@@ -12,8 +12,8 @@ export class MusicMinimaxV1MusicGenerationApi {
 
 
 /** Minimax create music generation */
-  async create(body: MiniMaxMusicGenerationRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(`/minimax/v1/music_generation`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async create(body: MiniMaxMusicGenerationRequest, requestOptions?: ApiRequestOptions): Promise<MiniMaxMusicGenerationResponse> {
+    return this.client.request<MiniMaxMusicGenerationResponse>(`/minimax/v1/music_generation`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 

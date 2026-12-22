@@ -14,13 +14,15 @@ public class ToolApi {
     }
 
     /** Fetch a web page */
-    public byte[] createFetch(OpenAiDeepSeekWebFetchRequest body) throws Exception {
-        return client.requestBytes("POST", ApiPaths.aiPath("/tools/fetch"), body, null, null, "application/json", false, false);
+    public OpenAiDeepSeekWebFetchResponse createFetch(OpenAiDeepSeekWebFetchRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/tools/fetch"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<OpenAiDeepSeekWebFetchResponse>() {});
     }
 
     /** Search the web */
-    public byte[] search(OpenAiDeepSeekWebSearchRequest body) throws Exception {
-        return client.requestBytes("POST", ApiPaths.aiPath("/tools/search"), body, null, null, "application/json", false, false);
+    public OpenAiDeepSeekWebSearchResponse search(OpenAiDeepSeekWebSearchRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/tools/search"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<OpenAiDeepSeekWebSearchResponse>() {});
     }
 
 

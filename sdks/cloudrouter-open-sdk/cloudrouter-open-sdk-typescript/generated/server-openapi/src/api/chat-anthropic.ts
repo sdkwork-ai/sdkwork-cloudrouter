@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { AnthropicCountMessageTokensRequest, AnthropicMessageCreateRequest } from '../types';
+import type { AnthropicCountMessageTokensRequest, AnthropicCountMessageTokensResponse, AnthropicMessage, AnthropicMessageCreateRequest } from '../types';
 
 
 export interface ChatAnthropicV1MessagesCountTokensCreateParams {
@@ -16,14 +16,14 @@ export class ChatAnthropicV1MessagesCountTokensApi {
 
 
 /** Anthropic count message tokens */
-  async create(body: AnthropicCountMessageTokensRequest, params: ChatAnthropicV1MessagesCountTokensCreateParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
+  async create(body: AnthropicCountMessageTokensRequest, params: ChatAnthropicV1MessagesCountTokensCreateParams, requestOptions?: ApiRequestOptions): Promise<AnthropicCountMessageTokensResponse> {
     const requestHeaders = buildRequestHeaders(
       {
         'anthropic-version': { value: params.anthropicVersion, style: 'simple', explode: false },
       },
       {}
     );
-    return this.client.request<Blob>(`/anthropic/v1/messages/count_tokens`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), binaryResponse: true });
+    return this.client.request<AnthropicCountMessageTokensResponse>(`/anthropic/v1/messages/count_tokens`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
   }
 }
 
@@ -42,14 +42,14 @@ export class ChatAnthropicV1MessagesApi {
 
 
 /** Anthropic Claude message */
-  async create(body: AnthropicMessageCreateRequest, params: ChatAnthropicV1MessagesCreateParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
+  async create(body: AnthropicMessageCreateRequest, params: ChatAnthropicV1MessagesCreateParams, requestOptions?: ApiRequestOptions): Promise<AnthropicMessage> {
     const requestHeaders = buildRequestHeaders(
       {
         'anthropic-version': { value: params.anthropicVersion, style: 'simple', explode: false },
       },
       {}
     );
-    return this.client.request<Blob>(`/anthropic/v1/messages`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), binaryResponse: true });
+    return this.client.request<AnthropicMessage>(`/anthropic/v1/messages`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}) });
   }
 }
 

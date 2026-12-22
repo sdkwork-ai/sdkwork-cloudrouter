@@ -1,10 +1,8 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
 use crate::api::paths::append_query_string;
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{MinimaxVideoGenerationRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{MinimaxFileRetrieveResponse, MinimaxVideoGenerationRequest, MinimaxVideoGenerationTask};
 
 #[derive(Clone)]
 pub struct VideosMinimaxApi {
@@ -17,54 +15,27 @@ impl VideosMinimaxApi {
     }
 
     /// MiniMax retrieve video file
-    pub async fn list_v1_files_retrieve(&self, file_id: Option<&str>) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_v1_files_retrieve(&self, file_id: Option<&str>) -> Result<MinimaxFileRetrieveResponse, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("file_id", file_id, "form", true, false, None),
         ]);
         let path = append_query_string("/minimax/v1/files/retrieve".to_string(), &query);
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_v1_files_retrieve_stream(&self, file_id: Option<&str>) -> Result<BinaryResponseStream, SdkworkError> {
-        let query = build_query_string(&[
-            QueryParameterSpec::new("file_id", file_id, "form", true, false, None),
-        ]);
-        let path = append_query_string("/minimax/v1/files/retrieve".to_string(), &query);
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// MiniMax retrieve video generation task
-    pub async fn list_v1_query_video_generation(&self, task_id: Option<&str>) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_v1_query_video_generation(&self, task_id: Option<&str>) -> Result<MinimaxVideoGenerationTask, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("task_id", task_id, "form", true, false, None),
         ]);
         let path = append_query_string("/minimax/v1/query/video_generation".to_string(), &query);
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_v1_query_video_generation_stream(&self, task_id: Option<&str>) -> Result<BinaryResponseStream, SdkworkError> {
-        let query = build_query_string(&[
-            QueryParameterSpec::new("task_id", task_id, "form", true, false, None),
-        ]);
-        let path = append_query_string("/minimax/v1/query/video_generation".to_string(), &query);
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// MiniMax video generation
-    pub async fn create_v1_video_generation(&self, body: &MinimaxVideoGenerationRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1_video_generation(&self, body: &MinimaxVideoGenerationRequest) -> Result<MinimaxVideoGenerationTask, SdkworkError> {
         let path = "/minimax/v1/video_generation".to_string();
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1_video_generation_stream(&self, body: &MinimaxVideoGenerationRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/minimax/v1/video_generation".to_string();
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
 }

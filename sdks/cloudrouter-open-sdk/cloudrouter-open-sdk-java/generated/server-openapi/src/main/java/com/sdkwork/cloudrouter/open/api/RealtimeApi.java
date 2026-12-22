@@ -14,48 +14,57 @@ public class RealtimeApi {
     }
 
     /** Create realtime call */
-    public byte[] createCall(OpenAiRealtimeCallCreateRequest body) throws Exception {
-        return client.requestBytes("POST", ApiPaths.aiPath("/realtime/calls"), body, null, null, "application/json", false, false);
+    public String createCall(OpenAiRealtimeCallCreateRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/realtime/calls"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<String>() {});
     }
 
     /** Accept realtime call */
-    public byte[] createCallsAccept(String callId, OpenAiRealtimeCallActionRequest body) throws Exception {
-        return client.requestBytes("POST", ApiPaths.aiPath("/realtime/calls/" + serializePathParameter(callId, new PathParameterSpec("call_id", "simple", false)) + "/accept"), body, null, null, "application/json", false, false);
+    public OpenAiRealtimeCall createCallsAccept(String callId, OpenAiRealtimeCallActionRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/realtime/calls/" + serializePathParameter(callId, new PathParameterSpec("call_id", "simple", false)) + "/accept"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<OpenAiRealtimeCall>() {});
     }
 
     /** Hang up realtime call */
-    public byte[] createCallsHangup(String callId) throws Exception {
-        return client.requestBytes("POST", ApiPaths.aiPath("/realtime/calls/" + serializePathParameter(callId, new PathParameterSpec("call_id", "simple", false)) + "/hangup"), null, null, null, null, false, false);
+    public OpenAiRealtimeCall createCallsHangup(String callId) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/realtime/calls/" + serializePathParameter(callId, new PathParameterSpec("call_id", "simple", false)) + "/hangup"), null);
+        return client.convertValue(raw, new TypeReference<OpenAiRealtimeCall>() {});
     }
 
     /** Refer realtime call */
-    public byte[] createCallsRefer(String callId, OpenAiRealtimeCallReferRequest body) throws Exception {
-        return client.requestBytes("POST", ApiPaths.aiPath("/realtime/calls/" + serializePathParameter(callId, new PathParameterSpec("call_id", "simple", false)) + "/refer"), body, null, null, "application/json", false, false);
+    public OpenAiRealtimeCall createCallsRefer(String callId, OpenAiRealtimeCallReferRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/realtime/calls/" + serializePathParameter(callId, new PathParameterSpec("call_id", "simple", false)) + "/refer"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<OpenAiRealtimeCall>() {});
     }
 
     /** Reject realtime call */
-    public byte[] createCallsReject(String callId, OpenAiRealtimeCallRejectRequest body) throws Exception {
-        return client.requestBytes("POST", ApiPaths.aiPath("/realtime/calls/" + serializePathParameter(callId, new PathParameterSpec("call_id", "simple", false)) + "/reject"), body, null, null, "application/json", false, false);
+    public OpenAiRealtimeCall createCallsReject(String callId, OpenAiRealtimeCallRejectRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/realtime/calls/" + serializePathParameter(callId, new PathParameterSpec("call_id", "simple", false)) + "/reject"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<OpenAiRealtimeCall>() {});
     }
 
     /** Create realtime client secret */
-    public byte[] createClientSecret(OpenAiRealtimeClientSecretCreateRequest body) throws Exception {
-        return client.requestBytes("POST", ApiPaths.aiPath("/realtime/client_secrets"), body, null, null, "application/json", false, false);
+    public OpenAiRealtimeClientSecret createClientSecret(OpenAiRealtimeClientSecretCreateRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/realtime/client_secrets"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<OpenAiRealtimeClientSecret>() {});
     }
 
     /** Create realtime session */
-    public byte[] createSession(OpenAiRealtimeSessionCreateRequest body) throws Exception {
-        return client.requestBytes("POST", ApiPaths.aiPath("/realtime/sessions"), body, null, null, "application/json", false, false);
+    public OpenAiRealtimeSession createSession(OpenAiRealtimeSessionCreateRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/realtime/sessions"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<OpenAiRealtimeSession>() {});
     }
 
     /** Create realtime transcription session */
-    public byte[] createTranscriptionSession(OpenAiRealtimeTranscriptionSessionCreateRequest body) throws Exception {
-        return client.requestBytes("POST", ApiPaths.aiPath("/realtime/transcription_sessions"), body, null, null, "application/json", false, false);
+    public OpenAiRealtimeTranscriptionSession createTranscriptionSession(OpenAiRealtimeTranscriptionSessionCreateRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/realtime/transcription_sessions"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<OpenAiRealtimeTranscriptionSession>() {});
     }
 
     /** Create realtime translation session */
-    public byte[] createTranslation(OpenAiRealtimeTranslationSessionCreateRequest body) throws Exception {
-        return client.requestBytes("POST", ApiPaths.aiPath("/realtime/translations"), body, null, null, "application/json", false, false);
+    public OpenAiRealtimeTranslationSession createTranslation(OpenAiRealtimeTranslationSessionCreateRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/realtime/translations"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<OpenAiRealtimeTranslationSession>() {});
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

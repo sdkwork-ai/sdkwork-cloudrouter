@@ -14,7 +14,7 @@ public class BatchesAnthropicApi {
     }
 
     /** Anthropic list message batches */
-    public byte[] listV1MessagesBatches(String anthropicVersion, String beforeId, String afterId, Integer limit) throws Exception {
+    public AnthropicMessageBatchListResponse listV1MessagesBatches(String anthropicVersion, String beforeId, String afterId, Integer limit) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("before_id", beforeId, "form", true, false, null),
             new QueryParameterSpec("after_id", afterId, "form", true, false, null),
@@ -24,25 +24,28 @@ public class BatchesAnthropicApi {
                 Map.of("anthropic-version", new HeaderParameterSpec(anthropicVersion, "simple", false, null)),
                 Map.of()
         );
-        return client.requestBytes("GET", ApiPaths.appendQueryString("/anthropic/v1/messages/batches", query), null, null, requestHeaders, null, false, false);
+        Object raw = client.get(ApiPaths.appendQueryString("/anthropic/v1/messages/batches", query), null, requestHeaders);
+        return client.convertValue(raw, new TypeReference<AnthropicMessageBatchListResponse>() {});
     }
 
     /** Anthropic create message batch */
-    public byte[] createV1MessagesBatch(AnthropicMessageBatchCreateRequest body, String anthropicVersion) throws Exception {
+    public AnthropicMessageBatch createV1MessagesBatch(AnthropicMessageBatchCreateRequest body, String anthropicVersion) throws Exception {
         Map<String, String> requestHeaders = buildRequestHeaders(
                 Map.of("anthropic-version", new HeaderParameterSpec(anthropicVersion, "simple", false, null)),
                 Map.of()
         );
-        return client.requestBytes("POST", "/anthropic/v1/messages/batches", body, null, requestHeaders, "application/json", false, false);
+        Object raw = client.post("/anthropic/v1/messages/batches", body, null, requestHeaders, "application/json");
+        return client.convertValue(raw, new TypeReference<AnthropicMessageBatch>() {});
     }
 
     /** Anthropic cancel message batch */
-    public byte[] createV1MessagesBatchesCancel(String batchId, String anthropicVersion) throws Exception {
+    public AnthropicMessageBatch createV1MessagesBatchesCancel(String batchId, String anthropicVersion) throws Exception {
         Map<String, String> requestHeaders = buildRequestHeaders(
                 Map.of("anthropic-version", new HeaderParameterSpec(anthropicVersion, "simple", false, null)),
                 Map.of()
         );
-        return client.requestBytes("POST", "/anthropic/v1/messages/batches/" + serializePathParameter(batchId, new PathParameterSpec("batch_id", "simple", false)) + "/cancel", null, null, requestHeaders, null, false, false);
+        Object raw = client.post("/anthropic/v1/messages/batches/" + serializePathParameter(batchId, new PathParameterSpec("batch_id", "simple", false)) + "/cancel", null, null, requestHeaders);
+        return client.convertValue(raw, new TypeReference<AnthropicMessageBatch>() {});
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

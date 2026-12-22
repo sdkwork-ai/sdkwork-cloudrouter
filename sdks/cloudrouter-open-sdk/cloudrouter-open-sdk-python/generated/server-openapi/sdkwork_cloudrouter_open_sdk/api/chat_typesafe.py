@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import TypeSafeSystemOneRequest
+from ..models import TypeSafeSystemOneRequest, TypeSafeSystemOneResponse
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -20,6 +20,6 @@ class ChatTypesafeApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_v1_systemone(self, body: TypeSafeSystemOneRequest) -> bytes:
+    def create_v1_systemone(self, body: TypeSafeSystemOneRequest) -> TypeSafeSystemOneResponse:
         """TypeSafe AI System One decision"""
-        return self._client.request_bytes('POST', f"/typesafe/v1/systemone", json=body)
+        return self._client.post(f"/typesafe/v1/systemone", json=body)

@@ -14,12 +14,13 @@ public class AudioBytedanceApi {
     }
 
     /** ByteDance Seed TTS speech synthesis */
-    public byte[] createApiV3TtsUnidirectional(BytedanceSpeechRequest body, String xApiResourceId, String xApiRequestId) throws Exception {
+    public BytedanceSpeechChunk createApiV3TtsUnidirectional(BytedanceSpeechRequest body, String xApiResourceId, String xApiRequestId) throws Exception {
         Map<String, String> requestHeaders = buildRequestHeaders(
                 Map.of("X-Api-Resource-Id", new HeaderParameterSpec(xApiResourceId, "simple", false, null), "X-Api-Request-Id", new HeaderParameterSpec(xApiRequestId, "simple", false, null)),
                 Map.of()
         );
-        return client.requestBytes("POST", "/bytedance/api/v3/tts/unidirectional", body, null, requestHeaders, "application/json", false, false);
+        Object raw = client.post("/bytedance/api/v3/tts/unidirectional", body, null, requestHeaders, "application/json");
+        return client.convertValue(raw, new TypeReference<BytedanceSpeechChunk>() {});
     }
 
 

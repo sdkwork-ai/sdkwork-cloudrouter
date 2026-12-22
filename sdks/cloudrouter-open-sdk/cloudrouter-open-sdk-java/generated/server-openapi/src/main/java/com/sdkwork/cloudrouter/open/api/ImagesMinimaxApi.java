@@ -14,8 +14,9 @@ public class ImagesMinimaxApi {
     }
 
     /** MiniMax image generation */
-    public byte[] createV1ImageGeneration(MinimaxImageGenerationRequest body) throws Exception {
-        return client.requestBytes("POST", "/minimax/v1/image_generation", body, null, null, "application/json", false, false);
+    public MinimaxImageGenerationResponse createV1ImageGeneration(MinimaxImageGenerationRequest body) throws Exception {
+        Object raw = client.post("/minimax/v1/image_generation", body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<MinimaxImageGenerationResponse>() {});
     }
 
 

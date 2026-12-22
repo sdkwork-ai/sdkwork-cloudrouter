@@ -1,9 +1,7 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{ZhipuVideoGenerationRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{ZhipuVideoGenerationRequest, ZhipuVideoGenerationTask};
 
 #[derive(Clone)]
 pub struct VideosZhipuApi {
@@ -16,29 +14,15 @@ impl VideosZhipuApi {
     }
 
     /// Zhipu retrieve video generation task
-    pub async fn list_api_paas_v4_async_result(&self, task_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_api_paas_v4_async_result(&self, task_id: &str) -> Result<ZhipuVideoGenerationTask, SdkworkError> {
         let path = format!("/zhipu/api/paas/v4/async-result/{}", serialize_path_parameter(task_id, PathParameterSpec::new("task_id", "simple", false)));
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_api_paas_v4_async_result_stream(&self, task_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = format!("/zhipu/api/paas/v4/async-result/{}", serialize_path_parameter(task_id, PathParameterSpec::new("task_id", "simple", false)));
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// Zhipu CogVideoX video generation
-    pub async fn create_api_paas_v4_videos_generation(&self, body: &ZhipuVideoGenerationRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_api_paas_v4_videos_generation(&self, body: &ZhipuVideoGenerationRequest) -> Result<ZhipuVideoGenerationTask, SdkworkError> {
         let path = "/zhipu/api/paas/v4/videos/generations".to_string();
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_api_paas_v4_videos_generation_stream(&self, body: &ZhipuVideoGenerationRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/zhipu/api/paas/v4/videos/generations".to_string();
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
 }

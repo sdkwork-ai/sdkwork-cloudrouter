@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import OpenAiContainerCreateRequest, OpenAiContainerFileCreateMultipartRequest
+from ..models import DeleteResult, OpenAiContainer, OpenAiContainerCreateRequest, OpenAiContainerFile, OpenAiContainerFileCreateMultipartRequest, OpenAiContainerFileList, OpenAiContainerList
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -191,7 +191,7 @@ class ContainerApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def list(self, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> bytes:
+    def list(self, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> OpenAiContainerList:
         """List containers"""
         query = build_query_string([
             {'name': 'limit', 'value': limit, 'style': 'form', 'explode': True, 'allow_reserved': False},
@@ -199,21 +199,21 @@ class ContainerApi:
             {'name': 'after', 'value': after, 'style': 'form', 'explode': True, 'allow_reserved': False},
             {'name': 'before', 'value': before, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
-        return self._client.request_bytes('GET', _append_query_string(f"/v1/containers", query))
+        return self._client.get(_append_query_string(f"/v1/containers", query))
 
-    def create(self, body: OpenAiContainerCreateRequest) -> bytes:
+    def create(self, body: OpenAiContainerCreateRequest) -> OpenAiContainer:
         """Create container"""
-        return self._client.request_bytes('POST', f"/v1/containers", json=body)
+        return self._client.post(f"/v1/containers", json=body)
 
-    def delete(self, container_id: str) -> bytes:
+    def delete(self, container_id: str) -> DeleteResult:
         """Delete container"""
-        return self._client.request_bytes('DELETE', f"/v1/containers/{serialize_path_parameter(container_id, {'name': 'container_id', 'style': 'simple', 'explode': False})}")
+        return self._client.delete(f"/v1/containers/{serialize_path_parameter(container_id, {'name': 'container_id', 'style': 'simple', 'explode': False})}")
 
-    def retrieve(self, container_id: str) -> bytes:
+    def retrieve(self, container_id: str) -> OpenAiContainer:
         """Retrieve container"""
-        return self._client.request_bytes('GET', f"/v1/containers/{serialize_path_parameter(container_id, {'name': 'container_id', 'style': 'simple', 'explode': False})}")
+        return self._client.get(f"/v1/containers/{serialize_path_parameter(container_id, {'name': 'container_id', 'style': 'simple', 'explode': False})}")
 
-    def list_files(self, container_id: str, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> bytes:
+    def list_files(self, container_id: str, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> OpenAiContainerFileList:
         """List container files"""
         query = build_query_string([
             {'name': 'limit', 'value': limit, 'style': 'form', 'explode': True, 'allow_reserved': False},
@@ -221,15 +221,15 @@ class ContainerApi:
             {'name': 'after', 'value': after, 'style': 'form', 'explode': True, 'allow_reserved': False},
             {'name': 'before', 'value': before, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
-        return self._client.request_bytes('GET', _append_query_string(f"/v1/containers/{serialize_path_parameter(container_id, {'name': 'container_id', 'style': 'simple', 'explode': False})}/files", query))
+        return self._client.get(_append_query_string(f"/v1/containers/{serialize_path_parameter(container_id, {'name': 'container_id', 'style': 'simple', 'explode': False})}/files", query))
 
-    def create_file(self, container_id: str, body: OpenAiContainerFileCreateMultipartRequest) -> bytes:
+    def create_file(self, container_id: str, body: OpenAiContainerFileCreateMultipartRequest) -> OpenAiContainerFile:
         """Create container file"""
-        return self._client.request_bytes('POST', f"/v1/containers/{serialize_path_parameter(container_id, {'name': 'container_id', 'style': 'simple', 'explode': False})}/files", data=body)
+        return self._client.post(f"/v1/containers/{serialize_path_parameter(container_id, {'name': 'container_id', 'style': 'simple', 'explode': False})}/files", data=body)
 
-    def delete_files(self, container_id: str, file_id: str) -> bytes:
+    def delete_files(self, container_id: str, file_id: str) -> DeleteResult:
         """Delete container file"""
-        return self._client.request_bytes('DELETE', f"/v1/containers/{serialize_path_parameter(container_id, {'name': 'container_id', 'style': 'simple', 'explode': False})}/files/{serialize_path_parameter(file_id, {'name': 'file_id', 'style': 'simple', 'explode': False})}")
+        return self._client.delete(f"/v1/containers/{serialize_path_parameter(container_id, {'name': 'container_id', 'style': 'simple', 'explode': False})}/files/{serialize_path_parameter(file_id, {'name': 'file_id', 'style': 'simple', 'explode': False})}")
 
     def list_files_content(self, container_id: str, file_id: str) -> bytes:
         """Retrieve container file content"""

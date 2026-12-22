@@ -18,12 +18,17 @@ func NewImagesAlibabaApi(client *sdkhttp.Client) *ImagesAlibabaApi {
 }
 
 // Alibaba Wanx image generation
-func (a *ImagesAlibabaApi) CreateApiV1ServicesAigcText2imageImageSynthesi(body sdktypes.AlibabaImageGenerationRequest, xDashScopeAsync string) ([]byte, error) {
+func (a *ImagesAlibabaApi) CreateApiV1ServicesAigcText2imageImageSynthesi(body sdktypes.AlibabaImageGenerationRequest, xDashScopeAsync string) (sdktypes.AlibabaImageGenerationResponse, error) {
     headers := BuildRequestHeaders(
         map[string]ParameterSpec{"X-DashScope-Async": ParameterSpec{Value: xDashScopeAsync, Style: "simple", Explode: false},},
         map[string]ParameterSpec{},
     )
-    return a.client.RequestBytes("POST", "/alibaba/api/v1/services/aigc/text2image/image-synthesis", body, nil, headers, "application/json", false, false)
+    raw, err := a.client.Post("/alibaba/api/v1/services/aigc/text2image/image-synthesis", body, nil, headers, "application/json")
+    if err != nil {
+        var zero sdktypes.AlibabaImageGenerationResponse
+        return zero, err
+    }
+    return decodeResult[sdktypes.AlibabaImageGenerationResponse](raw)
 }
 
 

@@ -17,13 +17,23 @@ func NewImagesKlingApi(client *sdkhttp.Client) *ImagesKlingApi {
 }
 
 // Kling image generation
-func (a *ImagesKlingApi) CreateV1ImagesGeneration(body sdktypes.KlingImageGenerationRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", "/kling/v1/images/generations", body, nil, nil, "application/json", false, false)
+func (a *ImagesKlingApi) CreateV1ImagesGeneration(body sdktypes.KlingImageGenerationRequest) (sdktypes.KlingImageGenerationTask, error) {
+    raw, err := a.client.Post("/kling/v1/images/generations", body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.KlingImageGenerationTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.KlingImageGenerationTask](raw)
 }
 
 // Kling retrieve image generation task
-func (a *ImagesKlingApi) ListV1Tasks(taskId string) ([]byte, error) {
-    return a.client.RequestBytes("GET", fmt.Sprintf("/kling/v1/tasks/%s", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false})), nil, nil, nil, "", false, false)
+func (a *ImagesKlingApi) ListV1Tasks(taskId string) (sdktypes.KlingImageGenerationTask, error) {
+    raw, err := a.client.Get(fmt.Sprintf("/kling/v1/tasks/%s", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false})), nil, nil)
+    if err != nil {
+        var zero sdktypes.KlingImageGenerationTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.KlingImageGenerationTask](raw)
 }
 
 type PathParameterSpec struct {

@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import RunwayTextToImageRequest
+from ..models import RunwayTask, RunwayTaskAccepted, RunwayTextToImageRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -134,7 +134,7 @@ class ImagesRunwayApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def list_v1_tasks(self, task_id: str, x_runway_version: str) -> bytes:
+    def list_v1_tasks(self, task_id: str, x_runway_version: str) -> RunwayTask:
         """Runway retrieve task"""
         request_headers = build_request_headers(
             {
@@ -142,9 +142,9 @@ class ImagesRunwayApi:
             },
             {}
         )
-        return self._client.request_bytes('GET', f"/runway/v1/tasks/{serialize_path_parameter(task_id, {'name': 'task_id', 'style': 'simple', 'explode': False})}", headers=request_headers)
+        return self._client.get(f"/runway/v1/tasks/{serialize_path_parameter(task_id, {'name': 'task_id', 'style': 'simple', 'explode': False})}", headers=request_headers)
 
-    def create_v1_text_to_image(self, body: RunwayTextToImageRequest, x_runway_version: str) -> bytes:
+    def create_v1_text_to_image(self, body: RunwayTextToImageRequest, x_runway_version: str) -> RunwayTaskAccepted:
         """Runway image generation"""
         request_headers = build_request_headers(
             {
@@ -152,4 +152,4 @@ class ImagesRunwayApi:
             },
             {}
         )
-        return self._client.request_bytes('POST', f"/runway/v1/text_to_image", json=body, headers=request_headers)
+        return self._client.post(f"/runway/v1/text_to_image", json=body, headers=request_headers)

@@ -1,7 +1,7 @@
 import { aiApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { OpenAiDeepSeekWebFetchRequest, OpenAiDeepSeekWebSearchRequest } from '../types';
+import type { OpenAiDeepSeekWebFetchRequest, OpenAiDeepSeekWebFetchResponse, OpenAiDeepSeekWebSearchRequest, OpenAiDeepSeekWebSearchResponse } from '../types';
 
 
 export class ToolFetchApi {
@@ -13,8 +13,8 @@ export class ToolFetchApi {
 
 
 /** Fetch a web page */
-  async create(body: OpenAiDeepSeekWebFetchRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/tools/fetch`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async create(body: OpenAiDeepSeekWebFetchRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiDeepSeekWebFetchResponse> {
+    return this.client.request<OpenAiDeepSeekWebFetchResponse>(aiApiPath(`/tools/fetch`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
@@ -29,8 +29,8 @@ export class ToolApi {
 
 
 /** Search the web */
-  async search(body: OpenAiDeepSeekWebSearchRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/tools/search`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async search(body: OpenAiDeepSeekWebSearchRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiDeepSeekWebSearchResponse> {
+    return this.client.request<OpenAiDeepSeekWebSearchResponse>(aiApiPath(`/tools/search`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 

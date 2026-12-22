@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import AnthropicCountMessageTokensRequest, AnthropicMessageCreateRequest
+from ..models import AnthropicCountMessageTokensRequest, AnthropicCountMessageTokensResponse, AnthropicMessage, AnthropicMessageCreateRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -73,7 +73,7 @@ class ChatAnthropicApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_v1_message(self, body: AnthropicMessageCreateRequest, anthropic_version: str) -> bytes:
+    def create_v1_message(self, body: AnthropicMessageCreateRequest, anthropic_version: str) -> AnthropicMessage:
         """Anthropic Claude message"""
         request_headers = build_request_headers(
             {
@@ -81,9 +81,9 @@ class ChatAnthropicApi:
             },
             {}
         )
-        return self._client.request_bytes('POST', f"/anthropic/v1/messages", json=body, headers=request_headers)
+        return self._client.post(f"/anthropic/v1/messages", json=body, headers=request_headers)
 
-    def create_v1_messages_count_token(self, body: AnthropicCountMessageTokensRequest, anthropic_version: str) -> bytes:
+    def create_v1_messages_count_token(self, body: AnthropicCountMessageTokensRequest, anthropic_version: str) -> AnthropicCountMessageTokensResponse:
         """Anthropic count message tokens"""
         request_headers = build_request_headers(
             {
@@ -91,4 +91,4 @@ class ChatAnthropicApi:
             },
             {}
         )
-        return self._client.request_bytes('POST', f"/anthropic/v1/messages/count_tokens", json=body, headers=request_headers)
+        return self._client.post(f"/anthropic/v1/messages/count_tokens", json=body, headers=request_headers)

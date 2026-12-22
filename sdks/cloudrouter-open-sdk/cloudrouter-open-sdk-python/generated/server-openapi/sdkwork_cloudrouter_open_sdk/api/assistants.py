@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import OpenAiAssistantCreateRequest, OpenAiAssistantUpdateRequest
+from ..models import DeleteResult, OpenAiAssistant, OpenAiAssistantCreateRequest, OpenAiAssistantList, OpenAiAssistantUpdateRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -191,7 +191,7 @@ class AssistantsApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def list(self, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> bytes:
+    def list(self, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> OpenAiAssistantList:
         """List assistants"""
         query = build_query_string([
             {'name': 'limit', 'value': limit, 'style': 'form', 'explode': True, 'allow_reserved': False},
@@ -199,20 +199,20 @@ class AssistantsApi:
             {'name': 'after', 'value': after, 'style': 'form', 'explode': True, 'allow_reserved': False},
             {'name': 'before', 'value': before, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
-        return self._client.request_bytes('GET', _append_query_string(f"/v1/assistants", query))
+        return self._client.get(_append_query_string(f"/v1/assistants", query))
 
-    def create(self, body: OpenAiAssistantCreateRequest) -> bytes:
+    def create(self, body: OpenAiAssistantCreateRequest) -> OpenAiAssistant:
         """Create assistant"""
-        return self._client.request_bytes('POST', f"/v1/assistants", json=body)
+        return self._client.post(f"/v1/assistants", json=body)
 
-    def delete(self, assistant_id: str) -> bytes:
+    def delete(self, assistant_id: str) -> DeleteResult:
         """Delete assistant"""
-        return self._client.request_bytes('DELETE', f"/v1/assistants/{serialize_path_parameter(assistant_id, {'name': 'assistant_id', 'style': 'simple', 'explode': False})}")
+        return self._client.delete(f"/v1/assistants/{serialize_path_parameter(assistant_id, {'name': 'assistant_id', 'style': 'simple', 'explode': False})}")
 
-    def retrieve(self, assistant_id: str) -> bytes:
+    def retrieve(self, assistant_id: str) -> OpenAiAssistant:
         """Retrieve assistant"""
-        return self._client.request_bytes('GET', f"/v1/assistants/{serialize_path_parameter(assistant_id, {'name': 'assistant_id', 'style': 'simple', 'explode': False})}")
+        return self._client.get(f"/v1/assistants/{serialize_path_parameter(assistant_id, {'name': 'assistant_id', 'style': 'simple', 'explode': False})}")
 
-    def update(self, assistant_id: str, body: OpenAiAssistantUpdateRequest) -> bytes:
+    def update(self, assistant_id: str, body: OpenAiAssistantUpdateRequest) -> OpenAiAssistant:
         """Modify assistant"""
-        return self._client.request_bytes('POST', f"/v1/assistants/{serialize_path_parameter(assistant_id, {'name': 'assistant_id', 'style': 'simple', 'explode': False})}", json=body)
+        return self._client.post(f"/v1/assistants/{serialize_path_parameter(assistant_id, {'name': 'assistant_id', 'style': 'simple', 'explode': False})}", json=body)

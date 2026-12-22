@@ -5,7 +5,7 @@ use reqwest::Method;
 use crate::api::paths::ai_path;
 use crate::api::paths::append_query_string;
 use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{OpenAiContainerCreateRequest, OpenAiContainerFileCreateMultipartRequest};
+use crate::models::{DeleteResult, OpenAiContainer, OpenAiContainerCreateRequest, OpenAiContainerFile, OpenAiContainerFileCreateMultipartRequest, OpenAiContainerFileList, OpenAiContainerList};
 
 #[derive(Clone)]
 pub struct ContainerApi {
@@ -18,7 +18,7 @@ impl ContainerApi {
     }
 
     /// List containers
-    pub async fn list(&self, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list(&self, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<OpenAiContainerList, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("limit", limit, "form", true, false, None),
             QueryParameterSpec::new("order", order, "form", true, false, None),
@@ -26,63 +26,29 @@ impl ContainerApi {
             QueryParameterSpec::new("before", before, "form", true, false, None),
         ]);
         let path = append_query_string(ai_path(&"/containers".to_string()), &query);
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_stream(&self, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<BinaryResponseStream, SdkworkError> {
-        let query = build_query_string(&[
-            QueryParameterSpec::new("limit", limit, "form", true, false, None),
-            QueryParameterSpec::new("order", order, "form", true, false, None),
-            QueryParameterSpec::new("after", after, "form", true, false, None),
-            QueryParameterSpec::new("before", before, "form", true, false, None),
-        ]);
-        let path = append_query_string(ai_path(&"/containers".to_string()), &query);
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// Create container
-    pub async fn create(&self, body: &OpenAiContainerCreateRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create(&self, body: &OpenAiContainerCreateRequest) -> Result<OpenAiContainer, SdkworkError> {
         let path = ai_path(&"/containers".to_string());
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_stream(&self, body: &OpenAiContainerCreateRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&"/containers".to_string());
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Delete container
-    pub async fn delete(&self, container_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn delete(&self, container_id: &str) -> Result<DeleteResult, SdkworkError> {
         let path = ai_path(&format!("/containers/{}", serialize_path_parameter(container_id, PathParameterSpec::new("container_id", "simple", false))));
-        self.client.request_bytes(Method::DELETE, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn delete_stream(&self, container_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/containers/{}", serialize_path_parameter(container_id, PathParameterSpec::new("container_id", "simple", false))));
-        self.client.request_bytes_stream(Method::DELETE, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.delete(&path, None, None).await
     }
 
     /// Retrieve container
-    pub async fn retrieve(&self, container_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn retrieve(&self, container_id: &str) -> Result<OpenAiContainer, SdkworkError> {
         let path = ai_path(&format!("/containers/{}", serialize_path_parameter(container_id, PathParameterSpec::new("container_id", "simple", false))));
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn retrieve_stream(&self, container_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/containers/{}", serialize_path_parameter(container_id, PathParameterSpec::new("container_id", "simple", false))));
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// List container files
-    pub async fn list_files(&self, container_id: &str, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_files(&self, container_id: &str, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<OpenAiContainerFileList, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("limit", limit, "form", true, false, None),
             QueryParameterSpec::new("order", order, "form", true, false, None),
@@ -90,46 +56,19 @@ impl ContainerApi {
             QueryParameterSpec::new("before", before, "form", true, false, None),
         ]);
         let path = append_query_string(ai_path(&format!("/containers/{}/files", serialize_path_parameter(container_id, PathParameterSpec::new("container_id", "simple", false)))), &query);
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_files_stream(&self, container_id: &str, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<BinaryResponseStream, SdkworkError> {
-        let query = build_query_string(&[
-            QueryParameterSpec::new("limit", limit, "form", true, false, None),
-            QueryParameterSpec::new("order", order, "form", true, false, None),
-            QueryParameterSpec::new("after", after, "form", true, false, None),
-            QueryParameterSpec::new("before", before, "form", true, false, None),
-        ]);
-        let path = append_query_string(ai_path(&format!("/containers/{}/files", serialize_path_parameter(container_id, PathParameterSpec::new("container_id", "simple", false)))), &query);
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// Create container file
-    pub async fn create_file(&self, container_id: &str, body: &OpenAiContainerFileCreateMultipartRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_file(&self, container_id: &str, body: &OpenAiContainerFileCreateMultipartRequest) -> Result<OpenAiContainerFile, SdkworkError> {
         let path = ai_path(&format!("/containers/{}/files", serialize_path_parameter(container_id, PathParameterSpec::new("container_id", "simple", false))));
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("multipart/form-data"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_file_stream(&self, container_id: &str, body: &OpenAiContainerFileCreateMultipartRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/containers/{}/files", serialize_path_parameter(container_id, PathParameterSpec::new("container_id", "simple", false))));
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("multipart/form-data"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("multipart/form-data")).await
     }
 
     /// Delete container file
-    pub async fn delete_files(&self, container_id: &str, file_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn delete_files(&self, container_id: &str, file_id: &str) -> Result<DeleteResult, SdkworkError> {
         let path = ai_path(&format!("/containers/{}/files/{}", serialize_path_parameter(container_id, PathParameterSpec::new("container_id", "simple", false)), serialize_path_parameter(file_id, PathParameterSpec::new("file_id", "simple", false))));
-        self.client.request_bytes(Method::DELETE, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn delete_files_stream(&self, container_id: &str, file_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/containers/{}/files/{}", serialize_path_parameter(container_id, PathParameterSpec::new("container_id", "simple", false)), serialize_path_parameter(file_id, PathParameterSpec::new("file_id", "simple", false))));
-        self.client.request_bytes_stream(Method::DELETE, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.delete(&path, None, None).await
     }
 
     /// Retrieve container file content

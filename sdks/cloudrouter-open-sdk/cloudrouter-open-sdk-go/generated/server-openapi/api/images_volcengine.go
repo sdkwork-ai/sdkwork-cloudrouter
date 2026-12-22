@@ -14,6 +14,11 @@ func NewImagesVolcengineApi(client *sdkhttp.Client) *ImagesVolcengineApi {
 }
 
 // Volcengine Ark image generation
-func (a *ImagesVolcengineApi) CreateApiV3ImagesGeneration(body sdktypes.VolcengineImageGenerationRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", "/volcengine/api/v3/images/generations", body, nil, nil, "application/json", false, false)
+func (a *ImagesVolcengineApi) CreateApiV3ImagesGeneration(body sdktypes.VolcengineImageGenerationRequest) (sdktypes.VolcengineImageGenerationResponse, error) {
+    raw, err := a.client.Post("/volcengine/api/v3/images/generations", body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.VolcengineImageGenerationResponse
+        return zero, err
+    }
+    return decodeResult[sdktypes.VolcengineImageGenerationResponse](raw)
 }

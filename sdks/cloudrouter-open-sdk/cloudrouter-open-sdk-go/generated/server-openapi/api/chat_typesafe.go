@@ -14,6 +14,11 @@ func NewChatTypesafeApi(client *sdkhttp.Client) *ChatTypesafeApi {
 }
 
 // TypeSafe AI System One decision
-func (a *ChatTypesafeApi) CreateV1Systemone(body sdktypes.TypeSafeSystemOneRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", "/typesafe/v1/systemone", body, nil, nil, "application/json", false, false)
+func (a *ChatTypesafeApi) CreateV1Systemone(body sdktypes.TypeSafeSystemOneRequest) (sdktypes.TypeSafeSystemOneResponse, error) {
+    raw, err := a.client.Post("/typesafe/v1/systemone", body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.TypeSafeSystemOneResponse
+        return zero, err
+    }
+    return decodeResult[sdktypes.TypeSafeSystemOneResponse](raw)
 }

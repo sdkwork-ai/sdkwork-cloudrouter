@@ -1,10 +1,8 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
 use crate::api::paths::append_query_string;
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{BlackForestLabsImageGenerationRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{BlackForestLabsImageGenerationRequest, BlackForestLabsImageGenerationTask};
 
 #[derive(Clone)]
 pub struct ImagesBlackForestLabsApi {
@@ -17,35 +15,18 @@ impl ImagesBlackForestLabsApi {
     }
 
     /// Black Forest Labs FLUX image generation
-    pub async fn create_flux_model(&self, model: &str, body: &BlackForestLabsImageGenerationRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_flux_model(&self, model: &str, body: &BlackForestLabsImageGenerationRequest) -> Result<BlackForestLabsImageGenerationTask, SdkworkError> {
         let path = format!("/black_forest_labs/v1/flux-{}", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false)));
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_flux_model_stream(&self, model: &str, body: &BlackForestLabsImageGenerationRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = format!("/black_forest_labs/v1/flux-{}", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false)));
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Black Forest Labs retrieve generation result
-    pub async fn list_get_result(&self, id: Option<&str>) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_get_result(&self, id: Option<&str>) -> Result<BlackForestLabsImageGenerationTask, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("id", id, "form", true, false, None),
         ]);
         let path = append_query_string("/black_forest_labs/v1/get_result".to_string(), &query);
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_get_result_stream(&self, id: Option<&str>) -> Result<BinaryResponseStream, SdkworkError> {
-        let query = build_query_string(&[
-            QueryParameterSpec::new("id", id, "form", true, false, None),
-        ]);
-        let path = append_query_string("/black_forest_labs/v1/get_result".to_string(), &query);
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
 }

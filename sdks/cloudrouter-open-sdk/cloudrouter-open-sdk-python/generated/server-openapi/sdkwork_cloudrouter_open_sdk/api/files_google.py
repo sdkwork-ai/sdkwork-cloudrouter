@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import GoogleFileUploadMultipartRequest
+from ..models import GoogleEmptyResponse, GoogleFile, GoogleFileListResponse, GoogleFileUploadMultipartRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -191,18 +191,18 @@ class FilesGoogleApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def list_v1beta_files(self, page_size: Optional[int] = None, page_token: Optional[str] = None) -> bytes:
+    def list_v1beta_files(self, page_size: Optional[int] = None, page_token: Optional[str] = None) -> GoogleFileListResponse:
         """Google Gemini list files"""
         query = build_query_string([
             {'name': 'pageSize', 'value': page_size, 'style': 'form', 'explode': True, 'allow_reserved': False},
             {'name': 'pageToken', 'value': page_token, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
-        return self._client.request_bytes('GET', _append_query_string(f"/google/v1beta/files", query))
+        return self._client.get(_append_query_string(f"/google/v1beta/files", query))
 
-    def create_v1beta_file(self, body: GoogleFileUploadMultipartRequest) -> bytes:
+    def create_v1beta_file(self, body: GoogleFileUploadMultipartRequest) -> GoogleFile:
         """Google Gemini upload file"""
-        return self._client.request_bytes('POST', f"/google/v1beta/files", data=body)
+        return self._client.post(f"/google/v1beta/files", data=body)
 
-    def delete_v1beta_files(self, file_id: str) -> bytes:
+    def delete_v1beta_files(self, file_id: str) -> GoogleEmptyResponse:
         """Google Gemini delete file"""
-        return self._client.request_bytes('DELETE', f"/google/v1beta/files/{serialize_path_parameter(file_id, {'name': 'file_id', 'style': 'simple', 'explode': False})}")
+        return self._client.delete(f"/google/v1beta/files/{serialize_path_parameter(file_id, {'name': 'file_id', 'style': 'simple', 'explode': False})}")

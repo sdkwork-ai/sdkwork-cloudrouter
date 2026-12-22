@@ -1,10 +1,8 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
 use crate::api::base::{RequestHeaders};
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{StabilityImageGenerationRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{StabilityImageGenerationRequest, StabilityImageGenerationResponse};
 
 #[derive(Clone)]
 pub struct ImagesStabilityAiApi {
@@ -17,7 +15,7 @@ impl ImagesStabilityAiApi {
     }
 
     /// Stability AI image generation
-    pub async fn create_generate(&self, mode: &str, body: &StabilityImageGenerationRequest, accept: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_generate(&self, mode: &str, body: &StabilityImageGenerationRequest, accept: &str) -> Result<StabilityImageGenerationResponse, SdkworkError> {
         let path = format!("/stability_ai/v2beta/stable-image/generate/{}", serialize_path_parameter(mode, PathParameterSpec::new("mode", "simple", false)));
         let headers = build_request_headers(
             &[
@@ -25,20 +23,7 @@ impl ImagesStabilityAiApi {
             ],
             &[],
         );
-        self.client.request_bytes(Method::POST, &path, Some(body), None, headers.as_ref(), Some("multipart/form-data"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_generate_stream(&self, mode: &str, body: &StabilityImageGenerationRequest, accept: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = format!("/stability_ai/v2beta/stable-image/generate/{}", serialize_path_parameter(mode, PathParameterSpec::new("mode", "simple", false)));
-        let headers = build_request_headers(
-            &[
-                ("Accept", HeaderParameterSpec::new(accept, "simple", false, None)),
-            ],
-            &[],
-        );
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, headers.as_ref(), Some("multipart/form-data"), false, false).await
+        self.client.post(&path, Some(body), None, headers.as_ref(), Some("multipart/form-data")).await
     }
 
 }

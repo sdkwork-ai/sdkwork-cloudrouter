@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { KlingSoundGenerationRequest, KlingVideoToAudioRequest } from '../types';
+import type { KlingAudioTask, KlingSoundGenerationRequest, KlingVideoToAudioRequest } from '../types';
 
 
 export class AudioKlingV1AudioVideoToAudioApi {
@@ -12,8 +12,8 @@ export class AudioKlingV1AudioVideoToAudioApi {
 
 
 /** Kling video to audio */
-  async create(body: KlingVideoToAudioRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(`/kling/v1/audio/video-to-audio`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async create(body: KlingVideoToAudioRequest, requestOptions?: ApiRequestOptions): Promise<KlingAudioTask> {
+    return this.client.request<KlingAudioTask>(`/kling/v1/audio/video-to-audio`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
@@ -26,13 +26,13 @@ export class AudioKlingV1AudioTextToAudioApi {
 
 
 /** Kling text to audio */
-  async create(body: KlingSoundGenerationRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(`/kling/v1/audio/text-to-audio`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async create(body: KlingSoundGenerationRequest, requestOptions?: ApiRequestOptions): Promise<KlingAudioTask> {
+    return this.client.request<KlingAudioTask>(`/kling/v1/audio/text-to-audio`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 
 /** Kling retrieve text to audio task */
-  async retrieve(taskId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(`/kling/v1/audio/text-to-audio/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
+  async retrieve(taskId: string, requestOptions?: ApiRequestOptions): Promise<KlingAudioTask> {
+    return this.client.request<KlingAudioTask>(`/kling/v1/audio/text-to-audio/${serializePathParameter(taskId, { name: 'task_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
   }
 }
 

@@ -1,11 +1,9 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
 use crate::api::paths::ai_path;
 use crate::api::paths::append_query_string;
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{OpenAiChatCompletionRequest, OpenAiChatCompletionUpdateRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{DeleteResult, OpenAiChatCompletion, OpenAiChatCompletionList, OpenAiChatCompletionMessageList, OpenAiChatCompletionRequest, OpenAiChatCompletionUpdateRequest};
 
 #[derive(Clone)]
 pub struct ChatApi {
@@ -18,7 +16,7 @@ impl ChatApi {
     }
 
     /// List stored chat completions
-    pub async fn list(&self, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>, model: Option<&str>, metadata: Option<&str>) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list(&self, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>, model: Option<&str>, metadata: Option<&str>) -> Result<OpenAiChatCompletionList, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("limit", limit, "form", true, false, None),
             QueryParameterSpec::new("order", order, "form", true, false, None),
@@ -28,78 +26,35 @@ impl ChatApi {
             QueryParameterSpec::new("metadata", metadata, "form", true, false, None),
         ]);
         let path = append_query_string(ai_path(&"/chat/completions".to_string()), &query);
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_stream(&self, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>, model: Option<&str>, metadata: Option<&str>) -> Result<BinaryResponseStream, SdkworkError> {
-        let query = build_query_string(&[
-            QueryParameterSpec::new("limit", limit, "form", true, false, None),
-            QueryParameterSpec::new("order", order, "form", true, false, None),
-            QueryParameterSpec::new("after", after, "form", true, false, None),
-            QueryParameterSpec::new("before", before, "form", true, false, None),
-            QueryParameterSpec::new("model", model, "form", true, false, None),
-            QueryParameterSpec::new("metadata", metadata, "form", true, false, None),
-        ]);
-        let path = append_query_string(ai_path(&"/chat/completions".to_string()), &query);
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// Create chat completion
-    pub async fn create(&self, body: &OpenAiChatCompletionRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create(&self, body: &OpenAiChatCompletionRequest) -> Result<OpenAiChatCompletion, SdkworkError> {
         let path = ai_path(&"/chat/completions".to_string());
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_stream(&self, body: &OpenAiChatCompletionRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&"/chat/completions".to_string());
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Delete stored chat completion
-    pub async fn delete(&self, completion_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn delete(&self, completion_id: &str) -> Result<DeleteResult, SdkworkError> {
         let path = ai_path(&format!("/chat/completions/{}", serialize_path_parameter(completion_id, PathParameterSpec::new("completion_id", "simple", false))));
-        self.client.request_bytes(Method::DELETE, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn delete_stream(&self, completion_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/chat/completions/{}", serialize_path_parameter(completion_id, PathParameterSpec::new("completion_id", "simple", false))));
-        self.client.request_bytes_stream(Method::DELETE, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.delete(&path, None, None).await
     }
 
     /// Retrieve stored chat completion
-    pub async fn retrieve(&self, completion_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn retrieve(&self, completion_id: &str) -> Result<OpenAiChatCompletion, SdkworkError> {
         let path = ai_path(&format!("/chat/completions/{}", serialize_path_parameter(completion_id, PathParameterSpec::new("completion_id", "simple", false))));
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn retrieve_stream(&self, completion_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/chat/completions/{}", serialize_path_parameter(completion_id, PathParameterSpec::new("completion_id", "simple", false))));
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// Modify stored chat completion
-    pub async fn update(&self, completion_id: &str, body: &OpenAiChatCompletionUpdateRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn update(&self, completion_id: &str, body: &OpenAiChatCompletionUpdateRequest) -> Result<OpenAiChatCompletion, SdkworkError> {
         let path = ai_path(&format!("/chat/completions/{}", serialize_path_parameter(completion_id, PathParameterSpec::new("completion_id", "simple", false))));
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn update_stream(&self, completion_id: &str, body: &OpenAiChatCompletionUpdateRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/chat/completions/{}", serialize_path_parameter(completion_id, PathParameterSpec::new("completion_id", "simple", false))));
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// List stored chat completion messages
-    pub async fn list_messages(&self, completion_id: &str, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_messages(&self, completion_id: &str, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<OpenAiChatCompletionMessageList, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("limit", limit, "form", true, false, None),
             QueryParameterSpec::new("order", order, "form", true, false, None),
@@ -107,20 +62,7 @@ impl ChatApi {
             QueryParameterSpec::new("before", before, "form", true, false, None),
         ]);
         let path = append_query_string(ai_path(&format!("/chat/completions/{}/messages", serialize_path_parameter(completion_id, PathParameterSpec::new("completion_id", "simple", false)))), &query);
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_messages_stream(&self, completion_id: &str, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<BinaryResponseStream, SdkworkError> {
-        let query = build_query_string(&[
-            QueryParameterSpec::new("limit", limit, "form", true, false, None),
-            QueryParameterSpec::new("order", order, "form", true, false, None),
-            QueryParameterSpec::new("after", after, "form", true, false, None),
-            QueryParameterSpec::new("before", before, "form", true, false, None),
-        ]);
-        let path = append_query_string(ai_path(&format!("/chat/completions/{}/messages", serialize_path_parameter(completion_id, PathParameterSpec::new("completion_id", "simple", false)))), &query);
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
 }

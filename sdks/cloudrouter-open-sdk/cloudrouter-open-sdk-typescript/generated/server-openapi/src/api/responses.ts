@@ -1,7 +1,7 @@
 import { aiApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { OpenAiResponseCompactRequest, OpenAiResponseInputTokenCountRequest, OpenAiResponsesRequest } from '../types';
+import type { DeleteResult, OpenAiResponse, OpenAiResponseCompactRequest, OpenAiResponseInputItemList, OpenAiResponseInputTokenCount, OpenAiResponseInputTokenCountRequest, OpenAiResponsesRequest } from '../types';
 
 
 export interface ResponsesInputItemsListParams {
@@ -21,7 +21,7 @@ export class ResponsesInputItemsApi {
 
 
 /** List response input items */
-  async list(responseId: string, params?: ResponsesInputItemsListParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
+  async list(responseId: string, params?: ResponsesInputItemsListParams, requestOptions?: ApiRequestOptions): Promise<OpenAiResponseInputItemList> {
     const query = buildQueryString([
       { name: 'limit', value: params?.limit, style: 'form', explode: true, allowReserved: false },
       { name: 'order', value: params?.order, style: 'form', explode: true, allowReserved: false },
@@ -29,7 +29,7 @@ export class ResponsesInputItemsApi {
       { name: 'before', value: params?.before, style: 'form', explode: true, allowReserved: false },
       { name: 'include[]', value: params?.include, style: 'form', explode: true, allowReserved: false },
     ]);
-    return this.client.request<Blob>(appendQueryString(aiApiPath(`/responses/${serializePathParameter(responseId, { name: 'response_id', style: 'simple', explode: false })}/input_items`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
+    return this.client.request<OpenAiResponseInputItemList>(appendQueryString(aiApiPath(`/responses/${serializePathParameter(responseId, { name: 'response_id', style: 'simple', explode: false })}/input_items`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
   }
 }
 
@@ -42,8 +42,8 @@ export class ResponsesInputTokensApi {
 
 
 /** Count response input tokens */
-  async create(body: OpenAiResponseInputTokenCountRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/responses/input_tokens`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async create(body: OpenAiResponseInputTokenCountRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiResponseInputTokenCount> {
+    return this.client.request<OpenAiResponseInputTokenCount>(aiApiPath(`/responses/input_tokens`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
@@ -64,31 +64,31 @@ export class ResponsesApi {
 
 
 /** Create response */
-  async create(body: OpenAiResponsesRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/responses`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async create(body: OpenAiResponsesRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiResponse> {
+    return this.client.request<OpenAiResponse>(aiApiPath(`/responses`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 
 /** Compact response */
-  async compact(body: OpenAiResponseCompactRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/responses/compact`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async compact(body: OpenAiResponseCompactRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiResponse> {
+    return this.client.request<OpenAiResponse>(aiApiPath(`/responses/compact`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 
 /** Delete response */
-  async delete(responseId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/responses/${serializePathParameter(responseId, { name: 'response_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any, binaryResponse: true });
+  async delete(responseId: string, requestOptions?: ApiRequestOptions): Promise<DeleteResult> {
+    return this.client.request<DeleteResult>(aiApiPath(`/responses/${serializePathParameter(responseId, { name: 'response_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any });
   }
 
 /** Retrieve response */
-  async retrieve(responseId: string, params?: ResponsesRetrieveParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
+  async retrieve(responseId: string, params?: ResponsesRetrieveParams, requestOptions?: ApiRequestOptions): Promise<OpenAiResponse> {
     const query = buildQueryString([
       { name: 'include[]', value: params?.include, style: 'form', explode: true, allowReserved: false },
     ]);
-    return this.client.request<Blob>(appendQueryString(aiApiPath(`/responses/${serializePathParameter(responseId, { name: 'response_id', style: 'simple', explode: false })}`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
+    return this.client.request<OpenAiResponse>(appendQueryString(aiApiPath(`/responses/${serializePathParameter(responseId, { name: 'response_id', style: 'simple', explode: false })}`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
   }
 
 /** Cancel response */
-  async cancel(responseId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/responses/${serializePathParameter(responseId, { name: 'response_id', style: 'simple', explode: false })}/cancel`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, binaryResponse: true });
+  async cancel(responseId: string, requestOptions?: ApiRequestOptions): Promise<OpenAiResponse> {
+    return this.client.request<OpenAiResponse>(aiApiPath(`/responses/${serializePathParameter(responseId, { name: 'response_id', style: 'simple', explode: false })}/cancel`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any });
   }
 }
 

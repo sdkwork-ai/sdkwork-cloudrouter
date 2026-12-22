@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import StabilityImageGenerationRequest
+from ..models import StabilityImageGenerationRequest, StabilityImageGenerationResponse
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -134,7 +134,7 @@ class ImagesStabilityAiApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_generate(self, mode: str, body: StabilityImageGenerationRequest, accept: str) -> bytes:
+    def create_generate(self, mode: str, body: StabilityImageGenerationRequest, accept: str) -> StabilityImageGenerationResponse:
         """Stability AI image generation"""
         request_headers = build_request_headers(
             {
@@ -142,4 +142,4 @@ class ImagesStabilityAiApi:
             },
             {}
         )
-        return self._client.request_bytes('POST', f"/stability_ai/v2beta/stable-image/generate/{serialize_path_parameter(mode, {'name': 'mode', 'style': 'simple', 'explode': False})}", data=body, headers=request_headers)
+        return self._client.post(f"/stability_ai/v2beta/stable-image/generate/{serialize_path_parameter(mode, {'name': 'mode', 'style': 'simple', 'explode': False})}", data=body, headers=request_headers)

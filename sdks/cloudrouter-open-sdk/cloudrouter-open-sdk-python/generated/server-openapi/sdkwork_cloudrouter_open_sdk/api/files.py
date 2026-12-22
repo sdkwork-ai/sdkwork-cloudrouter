@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import OpenAiFileUploadRequest
+from ..models import DeleteResult, OpenAiFile, OpenAiFileList, OpenAiFileUploadRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -191,7 +191,7 @@ class FilesApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def list(self, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> bytes:
+    def list(self, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> OpenAiFileList:
         """List files"""
         query = build_query_string([
             {'name': 'limit', 'value': limit, 'style': 'form', 'explode': True, 'allow_reserved': False},
@@ -199,19 +199,19 @@ class FilesApi:
             {'name': 'after', 'value': after, 'style': 'form', 'explode': True, 'allow_reserved': False},
             {'name': 'before', 'value': before, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
-        return self._client.request_bytes('GET', _append_query_string(f"/v1/files", query))
+        return self._client.get(_append_query_string(f"/v1/files", query))
 
-    def create(self, body: OpenAiFileUploadRequest) -> bytes:
+    def create(self, body: OpenAiFileUploadRequest) -> OpenAiFile:
         """Upload file"""
-        return self._client.request_bytes('POST', f"/v1/files", data=body)
+        return self._client.post(f"/v1/files", data=body)
 
-    def delete(self, file_id: str) -> bytes:
+    def delete(self, file_id: str) -> DeleteResult:
         """Delete file"""
-        return self._client.request_bytes('DELETE', f"/v1/files/{serialize_path_parameter(file_id, {'name': 'file_id', 'style': 'simple', 'explode': False})}")
+        return self._client.delete(f"/v1/files/{serialize_path_parameter(file_id, {'name': 'file_id', 'style': 'simple', 'explode': False})}")
 
-    def retrieve(self, file_id: str) -> bytes:
+    def retrieve(self, file_id: str) -> OpenAiFile:
         """Retrieve file"""
-        return self._client.request_bytes('GET', f"/v1/files/{serialize_path_parameter(file_id, {'name': 'file_id', 'style': 'simple', 'explode': False})}")
+        return self._client.get(f"/v1/files/{serialize_path_parameter(file_id, {'name': 'file_id', 'style': 'simple', 'explode': False})}")
 
     def content(self, file_id: str) -> bytes:
         """Retrieve file content"""

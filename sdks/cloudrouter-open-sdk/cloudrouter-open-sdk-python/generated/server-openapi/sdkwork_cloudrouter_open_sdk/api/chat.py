@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import OpenAiChatCompletionRequest, OpenAiChatCompletionUpdateRequest
+from ..models import DeleteResult, OpenAiChatCompletion, OpenAiChatCompletionList, OpenAiChatCompletionMessageList, OpenAiChatCompletionRequest, OpenAiChatCompletionUpdateRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -191,7 +191,7 @@ class ChatApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def list(self, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None, model: Optional[str] = None, metadata: Optional[str] = None) -> bytes:
+    def list(self, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None, model: Optional[str] = None, metadata: Optional[str] = None) -> OpenAiChatCompletionList:
         """List stored chat completions"""
         query = build_query_string([
             {'name': 'limit', 'value': limit, 'style': 'form', 'explode': True, 'allow_reserved': False},
@@ -201,25 +201,25 @@ class ChatApi:
             {'name': 'model', 'value': model, 'style': 'form', 'explode': True, 'allow_reserved': False},
             {'name': 'metadata', 'value': metadata, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
-        return self._client.request_bytes('GET', _append_query_string(f"/v1/chat/completions", query))
+        return self._client.get(_append_query_string(f"/v1/chat/completions", query))
 
-    def create(self, body: OpenAiChatCompletionRequest) -> bytes:
+    def create(self, body: OpenAiChatCompletionRequest) -> OpenAiChatCompletion:
         """Create chat completion"""
-        return self._client.request_bytes('POST', f"/v1/chat/completions", json=body)
+        return self._client.post(f"/v1/chat/completions", json=body)
 
-    def delete(self, completion_id: str) -> bytes:
+    def delete(self, completion_id: str) -> DeleteResult:
         """Delete stored chat completion"""
-        return self._client.request_bytes('DELETE', f"/v1/chat/completions/{serialize_path_parameter(completion_id, {'name': 'completion_id', 'style': 'simple', 'explode': False})}")
+        return self._client.delete(f"/v1/chat/completions/{serialize_path_parameter(completion_id, {'name': 'completion_id', 'style': 'simple', 'explode': False})}")
 
-    def retrieve(self, completion_id: str) -> bytes:
+    def retrieve(self, completion_id: str) -> OpenAiChatCompletion:
         """Retrieve stored chat completion"""
-        return self._client.request_bytes('GET', f"/v1/chat/completions/{serialize_path_parameter(completion_id, {'name': 'completion_id', 'style': 'simple', 'explode': False})}")
+        return self._client.get(f"/v1/chat/completions/{serialize_path_parameter(completion_id, {'name': 'completion_id', 'style': 'simple', 'explode': False})}")
 
-    def update(self, completion_id: str, body: OpenAiChatCompletionUpdateRequest) -> bytes:
+    def update(self, completion_id: str, body: OpenAiChatCompletionUpdateRequest) -> OpenAiChatCompletion:
         """Modify stored chat completion"""
-        return self._client.request_bytes('POST', f"/v1/chat/completions/{serialize_path_parameter(completion_id, {'name': 'completion_id', 'style': 'simple', 'explode': False})}", json=body)
+        return self._client.post(f"/v1/chat/completions/{serialize_path_parameter(completion_id, {'name': 'completion_id', 'style': 'simple', 'explode': False})}", json=body)
 
-    def list_messages(self, completion_id: str, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> bytes:
+    def list_messages(self, completion_id: str, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> OpenAiChatCompletionMessageList:
         """List stored chat completion messages"""
         query = build_query_string([
             {'name': 'limit', 'value': limit, 'style': 'form', 'explode': True, 'allow_reserved': False},
@@ -227,4 +227,4 @@ class ChatApi:
             {'name': 'after', 'value': after, 'style': 'form', 'explode': True, 'allow_reserved': False},
             {'name': 'before', 'value': before, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
-        return self._client.request_bytes('GET', _append_query_string(f"/v1/chat/completions/{serialize_path_parameter(completion_id, {'name': 'completion_id', 'style': 'simple', 'explode': False})}/messages", query))
+        return self._client.get(_append_query_string(f"/v1/chat/completions/{serialize_path_parameter(completion_id, {'name': 'completion_id', 'style': 'simple', 'explode': False})}/messages", query))

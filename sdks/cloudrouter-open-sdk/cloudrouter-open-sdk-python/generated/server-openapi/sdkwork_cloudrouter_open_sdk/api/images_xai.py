@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import XaiImageEditRequest, XaiImageGenerationRequest
+from ..models import XaiDeferredImageResponse, XaiImageEditRequest, XaiImageGenerationRequest, XaiImageGenerationResponse
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -81,14 +81,14 @@ class ImagesXaiApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_v1_images_edit(self, body: XaiImageEditRequest) -> bytes:
+    def create_v1_images_edit(self, body: XaiImageEditRequest) -> XaiImageGenerationResponse:
         """xAI Grok Imagine image edit"""
-        return self._client.request_bytes('POST', f"/xai/v1/images/edits", json=body)
+        return self._client.post(f"/xai/v1/images/edits", json=body)
 
-    def create_v1_images_generation(self, body: XaiImageGenerationRequest) -> bytes:
+    def create_v1_images_generation(self, body: XaiImageGenerationRequest) -> XaiImageGenerationResponse:
         """xAI Grok Imagine image generation"""
-        return self._client.request_bytes('POST', f"/xai/v1/images/generations", json=body)
+        return self._client.post(f"/xai/v1/images/generations", json=body)
 
-    def list_v1_images(self, request_id: str) -> bytes:
+    def list_v1_images(self, request_id: str) -> XaiDeferredImageResponse:
         """xAI Grok Imagine retrieve deferred image"""
-        return self._client.request_bytes('GET', f"/xai/v1/images/{serialize_path_parameter(request_id, {'name': 'request_id', 'style': 'simple', 'explode': False})}")
+        return self._client.get(f"/xai/v1/images/{serialize_path_parameter(request_id, {'name': 'request_id', 'style': 'simple', 'explode': False})}")

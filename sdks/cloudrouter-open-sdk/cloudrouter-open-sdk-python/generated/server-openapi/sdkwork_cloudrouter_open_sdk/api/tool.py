@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import OpenAiDeepSeekWebFetchRequest, OpenAiDeepSeekWebSearchRequest
+from ..models import OpenAiDeepSeekWebFetchRequest, OpenAiDeepSeekWebFetchResponse, OpenAiDeepSeekWebSearchRequest, OpenAiDeepSeekWebSearchResponse
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -20,10 +20,10 @@ class ToolApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_fetch(self, body: OpenAiDeepSeekWebFetchRequest) -> bytes:
+    def create_fetch(self, body: OpenAiDeepSeekWebFetchRequest) -> OpenAiDeepSeekWebFetchResponse:
         """Fetch a web page"""
-        return self._client.request_bytes('POST', f"/v1/tools/fetch", json=body)
+        return self._client.post(f"/v1/tools/fetch", json=body)
 
-    def search(self, body: OpenAiDeepSeekWebSearchRequest) -> bytes:
+    def search(self, body: OpenAiDeepSeekWebSearchRequest) -> OpenAiDeepSeekWebSearchResponse:
         """Search the web"""
-        return self._client.request_bytes('POST', f"/v1/tools/search", json=body)
+        return self._client.post(f"/v1/tools/search", json=body)

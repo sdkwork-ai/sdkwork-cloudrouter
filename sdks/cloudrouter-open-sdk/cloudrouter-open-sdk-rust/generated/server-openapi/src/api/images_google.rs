@@ -1,9 +1,7 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{GeminiImageGenerationRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{GeminiImageGenerationRequest, GeminiImageGenerationResponse};
 
 #[derive(Clone)]
 pub struct ImagesGoogleApi {
@@ -16,16 +14,9 @@ impl ImagesGoogleApi {
     }
 
     /// Google Gemini image generation
-    pub async fn create_v1beta_models_model_generate_image(&self, model: &str, body: &GeminiImageGenerationRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1beta_models_model_generate_image(&self, model: &str, body: &GeminiImageGenerationRequest) -> Result<GeminiImageGenerationResponse, SdkworkError> {
         let path = format!("/google/v1beta/models/{}:generateImages", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false)));
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1beta_models_model_generate_image_stream(&self, model: &str, body: &GeminiImageGenerationRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = format!("/google/v1beta/models/{}:generateImages", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false)));
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
 }

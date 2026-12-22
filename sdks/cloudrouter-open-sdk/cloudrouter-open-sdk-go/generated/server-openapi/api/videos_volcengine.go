@@ -17,13 +17,23 @@ func NewVideosVolcengineApi(client *sdkhttp.Client) *VideosVolcengineApi {
 }
 
 // Volcengine Ark content generation task
-func (a *VideosVolcengineApi) CreateApiV3ContentsGenerationsTask(body sdktypes.VolcengineContentGenerationTaskCreateRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", "/volcengine/api/v3/contents/generations/tasks", body, nil, nil, "application/json", false, false)
+func (a *VideosVolcengineApi) CreateApiV3ContentsGenerationsTask(body sdktypes.VolcengineContentGenerationTaskCreateRequest) (sdktypes.VolcengineContentGenerationTaskCreateResponse, error) {
+    raw, err := a.client.Post("/volcengine/api/v3/contents/generations/tasks", body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.VolcengineContentGenerationTaskCreateResponse
+        return zero, err
+    }
+    return decodeResult[sdktypes.VolcengineContentGenerationTaskCreateResponse](raw)
 }
 
 // Volcengine Ark retrieve content generation task
-func (a *VideosVolcengineApi) ListApiV3ContentsGenerationsTasks(taskId string) ([]byte, error) {
-    return a.client.RequestBytes("GET", fmt.Sprintf("/volcengine/api/v3/contents/generations/tasks/%s", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false})), nil, nil, nil, "", false, false)
+func (a *VideosVolcengineApi) ListApiV3ContentsGenerationsTasks(taskId string) (sdktypes.VolcengineContentGenerationTask, error) {
+    raw, err := a.client.Get(fmt.Sprintf("/volcengine/api/v3/contents/generations/tasks/%s", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false})), nil, nil)
+    if err != nil {
+        var zero sdktypes.VolcengineContentGenerationTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.VolcengineContentGenerationTask](raw)
 }
 
 type PathParameterSpec struct {

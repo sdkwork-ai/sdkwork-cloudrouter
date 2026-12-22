@@ -14,33 +14,39 @@ public class VideosViduApi {
     }
 
     /** Vidu image to video */
-    public byte[] createEntV2Img2video(ViduImageToVideoRequest body) throws Exception {
-        return client.requestBytes("POST", "/vidu/ent/v2/img2video", body, null, null, "application/json", false, false);
+    public ViduVideoGenerationTask createEntV2Img2video(ViduImageToVideoRequest body) throws Exception {
+        Object raw = client.post("/vidu/ent/v2/img2video", body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<ViduVideoGenerationTask>() {});
     }
 
     /** Vidu reference to video */
-    public byte[] createEntV2Reference2video(ViduReferenceToVideoRequest body) throws Exception {
-        return client.requestBytes("POST", "/vidu/ent/v2/reference2video", body, null, null, "application/json", false, false);
+    public ViduVideoGenerationTask createEntV2Reference2video(ViduReferenceToVideoRequest body) throws Exception {
+        Object raw = client.post("/vidu/ent/v2/reference2video", body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<ViduVideoGenerationTask>() {});
     }
 
     /** Vidu start-end to video */
-    public byte[] createEntV2StartEnd2video(ViduStartEndToVideoRequest body) throws Exception {
-        return client.requestBytes("POST", "/vidu/ent/v2/start-end2video", body, null, null, "application/json", false, false);
+    public ViduVideoGenerationTask createEntV2StartEnd2video(ViduStartEndToVideoRequest body) throws Exception {
+        Object raw = client.post("/vidu/ent/v2/start-end2video", body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<ViduVideoGenerationTask>() {});
     }
 
     /** Vidu get task creations */
-    public byte[] listEntV2TasksCreations(String taskId) throws Exception {
-        return client.requestBytes("GET", "/vidu/ent/v2/tasks/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + "/creations", null, null, null, null, false, false);
+    public ViduTaskCreationsResponse listEntV2TasksCreations(String taskId) throws Exception {
+        Object raw = client.get("/vidu/ent/v2/tasks/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + "/creations");
+        return client.convertValue(raw, new TypeReference<ViduTaskCreationsResponse>() {});
     }
 
     /** Vidu create template video */
-    public byte[] createEntV2Template(ViduTemplateRequest body) throws Exception {
-        return client.requestBytes("POST", "/vidu/ent/v2/template", body, null, null, "application/json", false, false);
+    public ViduTemplateTask createEntV2Template(ViduTemplateRequest body) throws Exception {
+        Object raw = client.post("/vidu/ent/v2/template", body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<ViduTemplateTask>() {});
     }
 
     /** Vidu text to video */
-    public byte[] createEntV2Text2video(ViduTextToVideoRequest body) throws Exception {
-        return client.requestBytes("POST", "/vidu/ent/v2/text2video", body, null, null, "application/json", false, false);
+    public ViduVideoGenerationTask createEntV2Text2video(ViduTextToVideoRequest body) throws Exception {
+        Object raw = client.post("/vidu/ent/v2/text2video", body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<ViduVideoGenerationTask>() {});
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

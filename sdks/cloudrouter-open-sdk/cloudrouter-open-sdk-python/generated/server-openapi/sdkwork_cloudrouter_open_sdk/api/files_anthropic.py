@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import AnthropicFileUploadMultipartRequest
+from ..models import AnthropicDeleteResponse, AnthropicFile, AnthropicFileListResponse, AnthropicFileUploadMultipartRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -244,7 +244,7 @@ class FilesAnthropicApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def list_v1_files(self, anthropic_version: str, before_id: Optional[str] = None, after_id: Optional[str] = None, limit: Optional[int] = None) -> bytes:
+    def list_v1_files(self, anthropic_version: str, before_id: Optional[str] = None, after_id: Optional[str] = None, limit: Optional[int] = None) -> AnthropicFileListResponse:
         """Anthropic list files"""
         query = build_query_string([
             {'name': 'before_id', 'value': before_id, 'style': 'form', 'explode': True, 'allow_reserved': False},
@@ -257,9 +257,9 @@ class FilesAnthropicApi:
             },
             {}
         )
-        return self._client.request_bytes('GET', _append_query_string(f"/anthropic/v1/files", query), headers=request_headers)
+        return self._client.get(_append_query_string(f"/anthropic/v1/files", query), headers=request_headers)
 
-    def create_v1_file(self, body: AnthropicFileUploadMultipartRequest, anthropic_version: str) -> bytes:
+    def create_v1_file(self, body: AnthropicFileUploadMultipartRequest, anthropic_version: str) -> AnthropicFile:
         """Anthropic upload file"""
         request_headers = build_request_headers(
             {
@@ -267,9 +267,9 @@ class FilesAnthropicApi:
             },
             {}
         )
-        return self._client.request_bytes('POST', f"/anthropic/v1/files", data=body, headers=request_headers)
+        return self._client.post(f"/anthropic/v1/files", data=body, headers=request_headers)
 
-    def delete_v1_files(self, file_id: str, anthropic_version: str) -> bytes:
+    def delete_v1_files(self, file_id: str, anthropic_version: str) -> AnthropicDeleteResponse:
         """Anthropic delete file"""
         request_headers = build_request_headers(
             {
@@ -277,7 +277,7 @@ class FilesAnthropicApi:
             },
             {}
         )
-        return self._client.request_bytes('DELETE', f"/anthropic/v1/files/{serialize_path_parameter(file_id, {'name': 'file_id', 'style': 'simple', 'explode': False})}", headers=request_headers)
+        return self._client.delete(f"/anthropic/v1/files/{serialize_path_parameter(file_id, {'name': 'file_id', 'style': 'simple', 'explode': False})}", headers=request_headers)
 
     def list_v1_files_content(self, file_id: str, anthropic_version: str) -> bytes:
         """Anthropic retrieve file content"""

@@ -1,10 +1,8 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
 use crate::api::paths::append_query_string;
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{GoogleFileUploadMultipartRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{GoogleEmptyResponse, GoogleFile, GoogleFileListResponse, GoogleFileUploadMultipartRequest};
 
 #[derive(Clone)]
 pub struct FilesGoogleApi {
@@ -17,50 +15,25 @@ impl FilesGoogleApi {
     }
 
     /// Google Gemini list files
-    pub async fn list_v1beta_files(&self, page_size: Option<i64>, page_token: Option<&str>) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_v1beta_files(&self, page_size: Option<i64>, page_token: Option<&str>) -> Result<GoogleFileListResponse, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("pageSize", page_size, "form", true, false, None),
             QueryParameterSpec::new("pageToken", page_token, "form", true, false, None),
         ]);
         let path = append_query_string("/google/v1beta/files".to_string(), &query);
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_v1beta_files_stream(&self, page_size: Option<i64>, page_token: Option<&str>) -> Result<BinaryResponseStream, SdkworkError> {
-        let query = build_query_string(&[
-            QueryParameterSpec::new("pageSize", page_size, "form", true, false, None),
-            QueryParameterSpec::new("pageToken", page_token, "form", true, false, None),
-        ]);
-        let path = append_query_string("/google/v1beta/files".to_string(), &query);
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// Google Gemini upload file
-    pub async fn create_v1beta_file(&self, body: &GoogleFileUploadMultipartRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1beta_file(&self, body: &GoogleFileUploadMultipartRequest) -> Result<GoogleFile, SdkworkError> {
         let path = "/google/v1beta/files".to_string();
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("multipart/form-data"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1beta_file_stream(&self, body: &GoogleFileUploadMultipartRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/google/v1beta/files".to_string();
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("multipart/form-data"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("multipart/form-data")).await
     }
 
     /// Google Gemini delete file
-    pub async fn delete_v1beta_files(&self, file_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn delete_v1beta_files(&self, file_id: &str) -> Result<GoogleEmptyResponse, SdkworkError> {
         let path = format!("/google/v1beta/files/{}", serialize_path_parameter(file_id, PathParameterSpec::new("file_id", "simple", false)));
-        self.client.request_bytes(Method::DELETE, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn delete_v1beta_files_stream(&self, file_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = format!("/google/v1beta/files/{}", serialize_path_parameter(file_id, PathParameterSpec::new("file_id", "simple", false)));
-        self.client.request_bytes_stream(Method::DELETE, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.delete(&path, None, None).await
     }
 
 }

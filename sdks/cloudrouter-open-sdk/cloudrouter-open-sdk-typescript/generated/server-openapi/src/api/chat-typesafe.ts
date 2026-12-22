@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { TypeSafeSystemOneRequest } from '../types';
+import type { TypeSafeSystemOneRequest, TypeSafeSystemOneResponse } from '../types';
 
 
 export class ChatTypesafeV1SystemoneApi {
@@ -12,8 +12,8 @@ export class ChatTypesafeV1SystemoneApi {
 
 
 /** TypeSafe AI System One decision */
-  async create(body: TypeSafeSystemOneRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(`/typesafe/v1/systemone`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async create(body: TypeSafeSystemOneRequest, requestOptions?: ApiRequestOptions): Promise<TypeSafeSystemOneResponse> {
+    return this.client.request<TypeSafeSystemOneResponse>(`/typesafe/v1/systemone`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 

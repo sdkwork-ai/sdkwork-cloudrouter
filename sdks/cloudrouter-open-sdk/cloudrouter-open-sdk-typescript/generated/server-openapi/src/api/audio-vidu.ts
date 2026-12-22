@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { ViduTextToAudioRequest, ViduTimingToAudioRequest } from '../types';
+import type { ViduAudioGenerationTask, ViduTextToAudioRequest, ViduTimingToAudioRequest } from '../types';
 
 
 export class AudioViduEntV2Timing2audioApi {
@@ -12,8 +12,8 @@ export class AudioViduEntV2Timing2audioApi {
 
 
 /** Vidu timing to audio */
-  async create(body: ViduTimingToAudioRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(`/vidu/ent/v2/timing2audio`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async create(body: ViduTimingToAudioRequest, requestOptions?: ApiRequestOptions): Promise<ViduAudioGenerationTask> {
+    return this.client.request<ViduAudioGenerationTask>(`/vidu/ent/v2/timing2audio`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
@@ -26,8 +26,8 @@ export class AudioViduEntV2Text2audioApi {
 
 
 /** Vidu text to audio */
-  async create(body: ViduTextToAudioRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(`/vidu/ent/v2/text2audio`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async create(body: ViduTextToAudioRequest, requestOptions?: ApiRequestOptions): Promise<ViduAudioGenerationTask> {
+    return this.client.request<ViduAudioGenerationTask>(`/vidu/ent/v2/text2audio`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 

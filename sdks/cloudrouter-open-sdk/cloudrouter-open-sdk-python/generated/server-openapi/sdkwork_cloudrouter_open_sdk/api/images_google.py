@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import GeminiImageGenerationRequest
+from ..models import GeminiImageGenerationRequest, GeminiImageGenerationResponse
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -81,6 +81,6 @@ class ImagesGoogleApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_v1beta_models_model_generate_image(self, model: str, body: GeminiImageGenerationRequest) -> bytes:
+    def create_v1beta_models_model_generate_image(self, model: str, body: GeminiImageGenerationRequest) -> GeminiImageGenerationResponse:
         """Google Gemini image generation"""
-        return self._client.request_bytes('POST', f"/google/v1beta/models/{serialize_path_parameter(model, {'name': 'model', 'style': 'simple', 'explode': False})}:generateImages", json=body)
+        return self._client.post(f"/google/v1beta/models/{serialize_path_parameter(model, {'name': 'model', 'style': 'simple', 'explode': False})}:generateImages", json=body)

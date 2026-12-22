@@ -14,7 +14,7 @@ public class ChatApi {
     }
 
     /** List stored chat completions */
-    public byte[] list(Integer limit, String order, String after, String before, String model, String metadata) throws Exception {
+    public OpenAiChatCompletionList list(Integer limit, String order, String after, String before, String model, String metadata) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("limit", limit, "form", true, false, null),
             new QueryParameterSpec("order", order, "form", true, false, null),
@@ -23,38 +23,44 @@ public class ChatApi {
             new QueryParameterSpec("model", model, "form", true, false, null),
             new QueryParameterSpec("metadata", metadata, "form", true, false, null)
         ));
-        return client.requestBytes("GET", ApiPaths.appendQueryString(ApiPaths.aiPath("/chat/completions"), query), null, null, null, null, false, false);
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.aiPath("/chat/completions"), query));
+        return client.convertValue(raw, new TypeReference<OpenAiChatCompletionList>() {});
     }
 
     /** Create chat completion */
-    public byte[] create(OpenAiChatCompletionRequest body) throws Exception {
-        return client.requestBytes("POST", ApiPaths.aiPath("/chat/completions"), body, null, null, "application/json", false, false);
+    public OpenAiChatCompletion create(OpenAiChatCompletionRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/chat/completions"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<OpenAiChatCompletion>() {});
     }
 
     /** Delete stored chat completion */
-    public byte[] delete(String completionId) throws Exception {
-        return client.requestBytes("DELETE", ApiPaths.aiPath("/chat/completions/" + serializePathParameter(completionId, new PathParameterSpec("completion_id", "simple", false)) + ""), null, null, null, null, false, false);
+    public DeleteResult delete(String completionId) throws Exception {
+        Object raw = client.delete(ApiPaths.aiPath("/chat/completions/" + serializePathParameter(completionId, new PathParameterSpec("completion_id", "simple", false)) + ""));
+        return client.convertValue(raw, new TypeReference<DeleteResult>() {});
     }
 
     /** Retrieve stored chat completion */
-    public byte[] retrieve(String completionId) throws Exception {
-        return client.requestBytes("GET", ApiPaths.aiPath("/chat/completions/" + serializePathParameter(completionId, new PathParameterSpec("completion_id", "simple", false)) + ""), null, null, null, null, false, false);
+    public OpenAiChatCompletion retrieve(String completionId) throws Exception {
+        Object raw = client.get(ApiPaths.aiPath("/chat/completions/" + serializePathParameter(completionId, new PathParameterSpec("completion_id", "simple", false)) + ""));
+        return client.convertValue(raw, new TypeReference<OpenAiChatCompletion>() {});
     }
 
     /** Modify stored chat completion */
-    public byte[] update(String completionId, OpenAiChatCompletionUpdateRequest body) throws Exception {
-        return client.requestBytes("POST", ApiPaths.aiPath("/chat/completions/" + serializePathParameter(completionId, new PathParameterSpec("completion_id", "simple", false)) + ""), body, null, null, "application/json", false, false);
+    public OpenAiChatCompletion update(String completionId, OpenAiChatCompletionUpdateRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/chat/completions/" + serializePathParameter(completionId, new PathParameterSpec("completion_id", "simple", false)) + ""), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<OpenAiChatCompletion>() {});
     }
 
     /** List stored chat completion messages */
-    public byte[] listMessages(String completionId, Integer limit, String order, String after, String before) throws Exception {
+    public OpenAiChatCompletionMessageList listMessages(String completionId, Integer limit, String order, String after, String before) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("limit", limit, "form", true, false, null),
             new QueryParameterSpec("order", order, "form", true, false, null),
             new QueryParameterSpec("after", after, "form", true, false, null),
             new QueryParameterSpec("before", before, "form", true, false, null)
         ));
-        return client.requestBytes("GET", ApiPaths.appendQueryString(ApiPaths.aiPath("/chat/completions/" + serializePathParameter(completionId, new PathParameterSpec("completion_id", "simple", false)) + "/messages"), query), null, null, null, null, false, false);
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.aiPath("/chat/completions/" + serializePathParameter(completionId, new PathParameterSpec("completion_id", "simple", false)) + "/messages"), query));
+        return client.convertValue(raw, new TypeReference<OpenAiChatCompletionMessageList>() {});
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

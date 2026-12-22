@@ -14,13 +14,15 @@ public class EmbeddingsGoogleApi {
     }
 
     /** Google Gemini batch embed contents */
-    public byte[] createV1betaModelsModelBatchEmbedContent(String model, GoogleBatchEmbedContentsRequest body) throws Exception {
-        return client.requestBytes("POST", "/google/v1beta/models/" + serializePathParameter(model, new PathParameterSpec("model", "simple", false)) + ":batchEmbedContents", body, null, null, "application/json", false, false);
+    public GoogleBatchEmbedContentsResponse createV1betaModelsModelBatchEmbedContent(String model, GoogleBatchEmbedContentsRequest body) throws Exception {
+        Object raw = client.post("/google/v1beta/models/" + serializePathParameter(model, new PathParameterSpec("model", "simple", false)) + ":batchEmbedContents", body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<GoogleBatchEmbedContentsResponse>() {});
     }
 
     /** Google Gemini embed content */
-    public byte[] createV1betaModelsModelEmbedContent(String model, GoogleEmbedContentRequest body) throws Exception {
-        return client.requestBytes("POST", "/google/v1beta/models/" + serializePathParameter(model, new PathParameterSpec("model", "simple", false)) + ":embedContent", body, null, null, "application/json", false, false);
+    public GoogleEmbedContentResponse createV1betaModelsModelEmbedContent(String model, GoogleEmbedContentRequest body) throws Exception {
+        Object raw = client.post("/google/v1beta/models/" + serializePathParameter(model, new PathParameterSpec("model", "simple", false)) + ":embedContent", body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<GoogleEmbedContentResponse>() {});
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

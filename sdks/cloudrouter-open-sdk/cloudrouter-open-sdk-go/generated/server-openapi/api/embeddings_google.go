@@ -17,13 +17,23 @@ func NewEmbeddingsGoogleApi(client *sdkhttp.Client) *EmbeddingsGoogleApi {
 }
 
 // Google Gemini batch embed contents
-func (a *EmbeddingsGoogleApi) CreateV1betaModelsModelBatchEmbedContent(model string, body sdktypes.GoogleBatchEmbedContentsRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", fmt.Sprintf("/google/v1beta/models/%s:batchEmbedContents", SerializePathParameter(model, PathParameterSpec{Name: "model", Style: "simple", Explode: false})), body, nil, nil, "application/json", false, false)
+func (a *EmbeddingsGoogleApi) CreateV1betaModelsModelBatchEmbedContent(model string, body sdktypes.GoogleBatchEmbedContentsRequest) (sdktypes.GoogleBatchEmbedContentsResponse, error) {
+    raw, err := a.client.Post(fmt.Sprintf("/google/v1beta/models/%s:batchEmbedContents", SerializePathParameter(model, PathParameterSpec{Name: "model", Style: "simple", Explode: false})), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.GoogleBatchEmbedContentsResponse
+        return zero, err
+    }
+    return decodeResult[sdktypes.GoogleBatchEmbedContentsResponse](raw)
 }
 
 // Google Gemini embed content
-func (a *EmbeddingsGoogleApi) CreateV1betaModelsModelEmbedContent(model string, body sdktypes.GoogleEmbedContentRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", fmt.Sprintf("/google/v1beta/models/%s:embedContent", SerializePathParameter(model, PathParameterSpec{Name: "model", Style: "simple", Explode: false})), body, nil, nil, "application/json", false, false)
+func (a *EmbeddingsGoogleApi) CreateV1betaModelsModelEmbedContent(model string, body sdktypes.GoogleEmbedContentRequest) (sdktypes.GoogleEmbedContentResponse, error) {
+    raw, err := a.client.Post(fmt.Sprintf("/google/v1beta/models/%s:embedContent", SerializePathParameter(model, PathParameterSpec{Name: "model", Style: "simple", Explode: false})), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.GoogleEmbedContentResponse
+        return zero, err
+    }
+    return decodeResult[sdktypes.GoogleEmbedContentResponse](raw)
 }
 
 type PathParameterSpec struct {

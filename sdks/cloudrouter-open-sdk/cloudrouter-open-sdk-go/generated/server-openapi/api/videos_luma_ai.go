@@ -17,13 +17,23 @@ func NewVideosLumaAiApi(client *sdkhttp.Client) *VideosLumaAiApi {
 }
 
 // Luma Dream Machine video generation
-func (a *VideosLumaAiApi) CreateGeneration(body sdktypes.LumaVideoGenerationRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", "/luma_ai/dream-machine/v1/generations", body, nil, nil, "application/json", false, false)
+func (a *VideosLumaAiApi) CreateGeneration(body sdktypes.LumaVideoGenerationRequest) (sdktypes.LumaVideoGenerationTask, error) {
+    raw, err := a.client.Post("/luma_ai/dream-machine/v1/generations", body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.LumaVideoGenerationTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.LumaVideoGenerationTask](raw)
 }
 
 // Luma retrieve video generation
-func (a *VideosLumaAiApi) RetrieveGeneration(generationId string) ([]byte, error) {
-    return a.client.RequestBytes("GET", fmt.Sprintf("/luma_ai/dream-machine/v1/generations/%s", SerializePathParameter(generationId, PathParameterSpec{Name: "generation_id", Style: "simple", Explode: false})), nil, nil, nil, "", false, false)
+func (a *VideosLumaAiApi) RetrieveGeneration(generationId string) (sdktypes.LumaVideoGenerationTask, error) {
+    raw, err := a.client.Get(fmt.Sprintf("/luma_ai/dream-machine/v1/generations/%s", SerializePathParameter(generationId, PathParameterSpec{Name: "generation_id", Style: "simple", Explode: false})), nil, nil)
+    if err != nil {
+        var zero sdktypes.LumaVideoGenerationTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.LumaVideoGenerationTask](raw)
 }
 
 type PathParameterSpec struct {

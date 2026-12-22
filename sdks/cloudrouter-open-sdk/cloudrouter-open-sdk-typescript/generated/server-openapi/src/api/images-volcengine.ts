@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { VolcengineImageGenerationRequest } from '../types';
+import type { VolcengineImageGenerationRequest, VolcengineImageGenerationResponse } from '../types';
 
 
 export class ImagesVolcengineApiV3ImagesGenerationsApi {
@@ -12,8 +12,8 @@ export class ImagesVolcengineApiV3ImagesGenerationsApi {
 
 
 /** Volcengine Ark image generation */
-  async create(body: VolcengineImageGenerationRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(`/volcengine/api/v3/images/generations`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async create(body: VolcengineImageGenerationRequest, requestOptions?: ApiRequestOptions): Promise<VolcengineImageGenerationResponse> {
+    return this.client.request<VolcengineImageGenerationResponse>(`/volcengine/api/v3/images/generations`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 

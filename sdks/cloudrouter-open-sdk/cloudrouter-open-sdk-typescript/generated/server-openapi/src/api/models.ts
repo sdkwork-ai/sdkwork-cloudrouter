@@ -1,6 +1,7 @@
 import { aiApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
+import type { OpenAiModel, OpenAiModelGroupList, OpenAiModelList } from '../types';
 
 
 export class ModelsGroupsApi {
@@ -12,8 +13,8 @@ export class ModelsGroupsApi {
 
 
 /** List model account groups */
-  async list(model: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/models/${serializePathParameter(model, { name: 'model', style: 'simple', explode: false })}/groups`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
+  async list(model: string, requestOptions?: ApiRequestOptions): Promise<OpenAiModelGroupList> {
+    return this.client.request<OpenAiModelGroupList>(aiApiPath(`/models/${serializePathParameter(model, { name: 'model', style: 'simple', explode: false })}/groups`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
   }
 }
 
@@ -32,16 +33,16 @@ export class ModelsApi {
 
 
 /** List models */
-  async list(params?: ModelsListParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
+  async list(params?: ModelsListParams, requestOptions?: ApiRequestOptions): Promise<OpenAiModelList> {
     const query = buildQueryString([
       { name: 'channel', value: params?.channel, style: 'form', explode: true, allowReserved: false },
     ]);
-    return this.client.request<Blob>(appendQueryString(aiApiPath(`/models`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
+    return this.client.request<OpenAiModelList>(appendQueryString(aiApiPath(`/models`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
   }
 
 /** Retrieve model */
-  async retrieve(model: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/models/${serializePathParameter(model, { name: 'model', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
+  async retrieve(model: string, requestOptions?: ApiRequestOptions): Promise<OpenAiModel> {
+    return this.client.request<OpenAiModel>(aiApiPath(`/models/${serializePathParameter(model, { name: 'model', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
   }
 }
 

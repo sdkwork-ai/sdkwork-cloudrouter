@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import GoogleBatchEmbedContentsRequest, GoogleEmbedContentRequest
+from ..models import GoogleBatchEmbedContentsRequest, GoogleBatchEmbedContentsResponse, GoogleEmbedContentRequest, GoogleEmbedContentResponse
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -81,10 +81,10 @@ class EmbeddingsGoogleApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_v1beta_models_model_batch_embed_content(self, model: str, body: GoogleBatchEmbedContentsRequest) -> bytes:
+    def create_v1beta_models_model_batch_embed_content(self, model: str, body: GoogleBatchEmbedContentsRequest) -> GoogleBatchEmbedContentsResponse:
         """Google Gemini batch embed contents"""
-        return self._client.request_bytes('POST', f"/google/v1beta/models/{serialize_path_parameter(model, {'name': 'model', 'style': 'simple', 'explode': False})}:batchEmbedContents", json=body)
+        return self._client.post(f"/google/v1beta/models/{serialize_path_parameter(model, {'name': 'model', 'style': 'simple', 'explode': False})}:batchEmbedContents", json=body)
 
-    def create_v1beta_models_model_embed_content(self, model: str, body: GoogleEmbedContentRequest) -> bytes:
+    def create_v1beta_models_model_embed_content(self, model: str, body: GoogleEmbedContentRequest) -> GoogleEmbedContentResponse:
         """Google Gemini embed content"""
-        return self._client.request_bytes('POST', f"/google/v1beta/models/{serialize_path_parameter(model, {'name': 'model', 'style': 'simple', 'explode': False})}:embedContent", json=body)
+        return self._client.post(f"/google/v1beta/models/{serialize_path_parameter(model, {'name': 'model', 'style': 'simple', 'explode': False})}:embedContent", json=body)

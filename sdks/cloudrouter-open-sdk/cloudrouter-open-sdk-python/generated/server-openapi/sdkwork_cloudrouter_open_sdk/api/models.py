@@ -1,5 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
+from ..models import OpenAiModel, OpenAiModelGroupList, OpenAiModelList
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -190,17 +191,17 @@ class ModelsApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def list(self, channel: Optional[str] = None) -> bytes:
+    def list(self, channel: Optional[str] = None) -> OpenAiModelList:
         """List models"""
         query = build_query_string([
             {'name': 'channel', 'value': channel, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
-        return self._client.request_bytes('GET', _append_query_string(f"/v1/models", query))
+        return self._client.get(_append_query_string(f"/v1/models", query))
 
-    def retrieve(self, model: str) -> bytes:
+    def retrieve(self, model: str) -> OpenAiModel:
         """Retrieve model"""
-        return self._client.request_bytes('GET', f"/v1/models/{serialize_path_parameter(model, {'name': 'model', 'style': 'simple', 'explode': False})}")
+        return self._client.get(f"/v1/models/{serialize_path_parameter(model, {'name': 'model', 'style': 'simple', 'explode': False})}")
 
-    def list_groups(self, model: str) -> bytes:
+    def list_groups(self, model: str) -> OpenAiModelGroupList:
         """List model account groups"""
-        return self._client.request_bytes('GET', f"/v1/models/{serialize_path_parameter(model, {'name': 'model', 'style': 'simple', 'explode': False})}/groups")
+        return self._client.get(f"/v1/models/{serialize_path_parameter(model, {'name': 'model', 'style': 'simple', 'explode': False})}/groups")

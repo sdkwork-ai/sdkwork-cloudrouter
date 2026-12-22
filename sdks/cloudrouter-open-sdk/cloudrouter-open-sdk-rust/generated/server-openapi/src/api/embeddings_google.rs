@@ -1,9 +1,7 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{GoogleBatchEmbedContentsRequest, GoogleEmbedContentRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{GoogleBatchEmbedContentsRequest, GoogleBatchEmbedContentsResponse, GoogleEmbedContentRequest, GoogleEmbedContentResponse};
 
 #[derive(Clone)]
 pub struct EmbeddingsGoogleApi {
@@ -16,29 +14,15 @@ impl EmbeddingsGoogleApi {
     }
 
     /// Google Gemini batch embed contents
-    pub async fn create_v1beta_models_model_batch_embed_content(&self, model: &str, body: &GoogleBatchEmbedContentsRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1beta_models_model_batch_embed_content(&self, model: &str, body: &GoogleBatchEmbedContentsRequest) -> Result<GoogleBatchEmbedContentsResponse, SdkworkError> {
         let path = format!("/google/v1beta/models/{}:batchEmbedContents", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false)));
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1beta_models_model_batch_embed_content_stream(&self, model: &str, body: &GoogleBatchEmbedContentsRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = format!("/google/v1beta/models/{}:batchEmbedContents", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false)));
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Google Gemini embed content
-    pub async fn create_v1beta_models_model_embed_content(&self, model: &str, body: &GoogleEmbedContentRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1beta_models_model_embed_content(&self, model: &str, body: &GoogleEmbedContentRequest) -> Result<GoogleEmbedContentResponse, SdkworkError> {
         let path = format!("/google/v1beta/models/{}:embedContent", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false)));
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1beta_models_model_embed_content_stream(&self, model: &str, body: &GoogleEmbedContentRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = format!("/google/v1beta/models/{}:embedContent", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false)));
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
 }

@@ -1,9 +1,7 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{BytedanceVideoGenerationRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{BytedanceVideoGenerationRequest, BytedanceVideoGenerationTask};
 
 #[derive(Clone)]
 pub struct VideosBytedanceApi {
@@ -16,29 +14,15 @@ impl VideosBytedanceApi {
     }
 
     /// ByteDance Seedance video generation
-    pub async fn create_api_v3_contents_generations_task(&self, body: &BytedanceVideoGenerationRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_api_v3_contents_generations_task(&self, body: &BytedanceVideoGenerationRequest) -> Result<BytedanceVideoGenerationTask, SdkworkError> {
         let path = "/bytedance/api/v3/contents/generations/tasks".to_string();
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_api_v3_contents_generations_task_stream(&self, body: &BytedanceVideoGenerationRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/bytedance/api/v3/contents/generations/tasks".to_string();
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// ByteDance retrieve video generation task
-    pub async fn list_api_v3_contents_generations_tasks(&self, task_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_api_v3_contents_generations_tasks(&self, task_id: &str) -> Result<BytedanceVideoGenerationTask, SdkworkError> {
         let path = format!("/bytedance/api/v3/contents/generations/tasks/{}", serialize_path_parameter(task_id, PathParameterSpec::new("task_id", "simple", false)));
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_api_v3_contents_generations_tasks_stream(&self, task_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = format!("/bytedance/api/v3/contents/generations/tasks/{}", serialize_path_parameter(task_id, PathParameterSpec::new("task_id", "simple", false)));
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
 }

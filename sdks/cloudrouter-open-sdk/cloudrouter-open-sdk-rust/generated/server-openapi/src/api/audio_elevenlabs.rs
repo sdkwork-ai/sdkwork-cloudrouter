@@ -1,10 +1,8 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
 use crate::api::paths::append_query_string;
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{ElevenLabsSoundGenerationRequest, ElevenLabsTextToSpeechRequest, ElevenLabsVoiceAddRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{ElevenLabsSoundGenerationRequest, ElevenLabsSoundGenerationResponse, ElevenLabsTextToSpeechRequest, ElevenLabsTextToSpeechResponse, ElevenLabsVoiceAddRequest, ElevenLabsVoiceAddResponse};
 
 #[derive(Clone)]
 pub struct AudioElevenlabsApi {
@@ -17,54 +15,27 @@ impl AudioElevenlabsApi {
     }
 
     /// Generate sound effect
-    pub async fn create_v1_sound_generation(&self, body: &ElevenLabsSoundGenerationRequest, output_format: Option<&str>) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1_sound_generation(&self, body: &ElevenLabsSoundGenerationRequest, output_format: Option<&str>) -> Result<ElevenLabsSoundGenerationResponse, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("output_format", output_format, "form", true, false, None),
         ]);
         let path = append_query_string("/elevenlabs/v1/sound-generation".to_string(), &query);
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1_sound_generation_stream(&self, body: &ElevenLabsSoundGenerationRequest, output_format: Option<&str>) -> Result<BinaryResponseStream, SdkworkError> {
-        let query = build_query_string(&[
-            QueryParameterSpec::new("output_format", output_format, "form", true, false, None),
-        ]);
-        let path = append_query_string("/elevenlabs/v1/sound-generation".to_string(), &query);
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Synthesize speech
-    pub async fn create_v1_text_to_speech(&self, voice_id: &str, body: &ElevenLabsTextToSpeechRequest, output_format: Option<&str>) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1_text_to_speech(&self, voice_id: &str, body: &ElevenLabsTextToSpeechRequest, output_format: Option<&str>) -> Result<ElevenLabsTextToSpeechResponse, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("output_format", output_format, "form", true, false, None),
         ]);
         let path = append_query_string(format!("/elevenlabs/v1/text-to-speech/{}", serialize_path_parameter(voice_id, PathParameterSpec::new("voice_id", "simple", false))), &query);
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1_text_to_speech_stream(&self, voice_id: &str, body: &ElevenLabsTextToSpeechRequest, output_format: Option<&str>) -> Result<BinaryResponseStream, SdkworkError> {
-        let query = build_query_string(&[
-            QueryParameterSpec::new("output_format", output_format, "form", true, false, None),
-        ]);
-        let path = append_query_string(format!("/elevenlabs/v1/text-to-speech/{}", serialize_path_parameter(voice_id, PathParameterSpec::new("voice_id", "simple", false))), &query);
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Create an instant voice clone
-    pub async fn create_v1_voices_add(&self, body: &ElevenLabsVoiceAddRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1_voices_add(&self, body: &ElevenLabsVoiceAddRequest) -> Result<ElevenLabsVoiceAddResponse, SdkworkError> {
         let path = "/elevenlabs/v1/voices/add".to_string();
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("multipart/form-data"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1_voices_add_stream(&self, body: &ElevenLabsVoiceAddRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/elevenlabs/v1/voices/add".to_string();
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("multipart/form-data"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("multipart/form-data")).await
     }
 
 }

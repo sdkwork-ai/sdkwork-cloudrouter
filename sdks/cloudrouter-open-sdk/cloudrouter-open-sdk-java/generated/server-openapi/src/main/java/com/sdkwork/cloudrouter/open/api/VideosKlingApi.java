@@ -14,33 +14,39 @@ public class VideosKlingApi {
     }
 
     /** Kling create avatar video */
-    public byte[] createV1VideosAvatar(KlingAvatarCreateRequest body) throws Exception {
-        return client.requestBytes("POST", "/kling/v1/videos/avatar", body, null, null, "application/json", false, false);
+    public KlingVideoGenerationTask createV1VideosAvatar(KlingAvatarCreateRequest body) throws Exception {
+        Object raw = client.post("/kling/v1/videos/avatar", body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<KlingVideoGenerationTask>() {});
     }
 
     /** Kling video generation */
-    public byte[] createV1VideosGeneration(KlingVideoGenerationRequest body) throws Exception {
-        return client.requestBytes("POST", "/kling/v1/videos/generations", body, null, null, "application/json", false, false);
+    public KlingVideoGenerationTask createV1VideosGeneration(KlingVideoGenerationRequest body) throws Exception {
+        Object raw = client.post("/kling/v1/videos/generations", body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<KlingVideoGenerationTask>() {});
     }
 
     /** Kling retrieve video generation */
-    public byte[] listV1VideosGenerations(String taskId) throws Exception {
-        return client.requestBytes("GET", "/kling/v1/videos/generations/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + "", null, null, null, null, false, false);
+    public KlingVideoGenerationTask listV1VideosGenerations(String taskId) throws Exception {
+        Object raw = client.get("/kling/v1/videos/generations/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + "");
+        return client.convertValue(raw, new TypeReference<KlingVideoGenerationTask>() {});
     }
 
     /** Kling image to video */
-    public byte[] createV1VideosImage2video(KlingImageToVideoRequest body) throws Exception {
-        return client.requestBytes("POST", "/kling/v1/videos/image2video", body, null, null, "application/json", false, false);
+    public KlingVideoGenerationTask createV1VideosImage2video(KlingImageToVideoRequest body) throws Exception {
+        Object raw = client.post("/kling/v1/videos/image2video", body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<KlingVideoGenerationTask>() {});
     }
 
     /** Kling retrieve image-to-video generation */
-    public byte[] listV1VideosImage2video(String taskId) throws Exception {
-        return client.requestBytes("GET", "/kling/v1/videos/image2video/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + "", null, null, null, null, false, false);
+    public KlingVideoGenerationTask listV1VideosImage2video(String taskId) throws Exception {
+        Object raw = client.get("/kling/v1/videos/image2video/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + "");
+        return client.convertValue(raw, new TypeReference<KlingVideoGenerationTask>() {});
     }
 
     /** Kling create motion control video */
-    public byte[] createV1VideosMotionControl(KlingMotionControlRequest body) throws Exception {
-        return client.requestBytes("POST", "/kling/v1/videos/motion-control", body, null, null, "application/json", false, false);
+    public KlingVideoGenerationTask createV1VideosMotionControl(KlingMotionControlRequest body) throws Exception {
+        Object raw = client.post("/kling/v1/videos/motion-control", body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<KlingVideoGenerationTask>() {});
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

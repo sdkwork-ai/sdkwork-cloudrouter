@@ -1,9 +1,7 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{GeminiVideoGenerationRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{GeminiVideoGenerationRequest, GeminiVideoOperation};
 
 #[derive(Clone)]
 pub struct VideosGoogleApi {
@@ -16,29 +14,15 @@ impl VideosGoogleApi {
     }
 
     /// Google Gemini retrieve video operation (Veo)
-    pub async fn list_v1beta_models_operations(&self, model: &str, operation_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_v1beta_models_operations(&self, model: &str, operation_id: &str) -> Result<GeminiVideoOperation, SdkworkError> {
         let path = format!("/google/v1beta/models/{}/operations/{}", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false)), serialize_path_parameter(operation_id, PathParameterSpec::new("operation_id", "simple", false)));
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_v1beta_models_operations_stream(&self, model: &str, operation_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = format!("/google/v1beta/models/{}/operations/{}", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false)), serialize_path_parameter(operation_id, PathParameterSpec::new("operation_id", "simple", false)));
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// Google Gemini video generation (Veo)
-    pub async fn create_v1beta_models_model_generate_video(&self, model: &str, body: &GeminiVideoGenerationRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1beta_models_model_generate_video(&self, model: &str, body: &GeminiVideoGenerationRequest) -> Result<GeminiVideoOperation, SdkworkError> {
         let path = format!("/google/v1beta/models/{}:generateVideos", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false)));
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1beta_models_model_generate_video_stream(&self, model: &str, body: &GeminiVideoGenerationRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = format!("/google/v1beta/models/{}:generateVideos", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false)));
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
 }

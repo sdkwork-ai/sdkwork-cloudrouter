@@ -14,8 +14,9 @@ public class ImagesBytedanceApi {
     }
 
     /** ByteDance Seedream image generation */
-    public byte[] createApiV3ImagesGeneration(BytedanceImageGenerationRequest body) throws Exception {
-        return client.requestBytes("POST", "/bytedance/api/v3/images/generations", body, null, null, "application/json", false, false);
+    public BytedanceImageGenerationResponse createApiV3ImagesGeneration(BytedanceImageGenerationRequest body) throws Exception {
+        Object raw = client.post("/bytedance/api/v3/images/generations", body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<BytedanceImageGenerationResponse>() {});
     }
 
 

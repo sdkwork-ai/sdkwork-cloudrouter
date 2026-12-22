@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import OpenAiUploadCompleteRequest, OpenAiUploadCreateRequest, OpenAiUploadPartMultipartRequest
+from ..models import OpenAiUpload, OpenAiUploadCompleteRequest, OpenAiUploadCreateRequest, OpenAiUploadPart, OpenAiUploadPartMultipartRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -81,18 +81,18 @@ class UploadsApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create(self, body: OpenAiUploadCreateRequest) -> bytes:
+    def create(self, body: OpenAiUploadCreateRequest) -> OpenAiUpload:
         """Create upload"""
-        return self._client.request_bytes('POST', f"/v1/uploads", json=body)
+        return self._client.post(f"/v1/uploads", json=body)
 
-    def cancel(self, upload_id: str) -> bytes:
+    def cancel(self, upload_id: str) -> OpenAiUpload:
         """Cancel upload"""
-        return self._client.request_bytes('POST', f"/v1/uploads/{serialize_path_parameter(upload_id, {'name': 'upload_id', 'style': 'simple', 'explode': False})}/cancel")
+        return self._client.post(f"/v1/uploads/{serialize_path_parameter(upload_id, {'name': 'upload_id', 'style': 'simple', 'explode': False})}/cancel")
 
-    def complete(self, upload_id: str, body: OpenAiUploadCompleteRequest) -> bytes:
+    def complete(self, upload_id: str, body: OpenAiUploadCompleteRequest) -> OpenAiUpload:
         """Complete upload"""
-        return self._client.request_bytes('POST', f"/v1/uploads/{serialize_path_parameter(upload_id, {'name': 'upload_id', 'style': 'simple', 'explode': False})}/complete", json=body)
+        return self._client.post(f"/v1/uploads/{serialize_path_parameter(upload_id, {'name': 'upload_id', 'style': 'simple', 'explode': False})}/complete", json=body)
 
-    def create_part(self, upload_id: str, body: OpenAiUploadPartMultipartRequest) -> bytes:
+    def create_part(self, upload_id: str, body: OpenAiUploadPartMultipartRequest) -> OpenAiUploadPart:
         """Add upload part"""
-        return self._client.request_bytes('POST', f"/v1/uploads/{serialize_path_parameter(upload_id, {'name': 'upload_id', 'style': 'simple', 'explode': False})}/parts", data=body)
+        return self._client.post(f"/v1/uploads/{serialize_path_parameter(upload_id, {'name': 'upload_id', 'style': 'simple', 'explode': False})}/parts", data=body)

@@ -14,8 +14,9 @@ public class ImagesGoogleApi {
     }
 
     /** Google Gemini image generation */
-    public byte[] createV1betaModelsModelGenerateImage(String model, GeminiImageGenerationRequest body) throws Exception {
-        return client.requestBytes("POST", "/google/v1beta/models/" + serializePathParameter(model, new PathParameterSpec("model", "simple", false)) + ":generateImages", body, null, null, "application/json", false, false);
+    public GeminiImageGenerationResponse createV1betaModelsModelGenerateImage(String model, GeminiImageGenerationRequest body) throws Exception {
+        Object raw = client.post("/google/v1beta/models/" + serializePathParameter(model, new PathParameterSpec("model", "simple", false)) + ":generateImages", body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<GeminiImageGenerationResponse>() {});
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

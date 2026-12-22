@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import MurekaMusicGenerationRequest
+from ..models import MurekaMusicGenerationRequest, MurekaMusicGenerationTask
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -81,10 +81,10 @@ class MusicMurekaApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_v1_song_generate(self, body: MurekaMusicGenerationRequest) -> bytes:
+    def create_v1_song_generate(self, body: MurekaMusicGenerationRequest) -> MurekaMusicGenerationTask:
         """Mureka song generation"""
-        return self._client.request_bytes('POST', f"/mureka/v1/song/generate", json=body)
+        return self._client.post(f"/mureka/v1/song/generate", json=body)
 
-    def list_v1_song_query(self, task_id: str) -> bytes:
+    def list_v1_song_query(self, task_id: str) -> MurekaMusicGenerationTask:
         """Mureka retrieve song generation"""
-        return self._client.request_bytes('GET', f"/mureka/v1/song/query/{serialize_path_parameter(task_id, {'name': 'task_id', 'style': 'simple', 'explode': False})}")
+        return self._client.get(f"/mureka/v1/song/query/{serialize_path_parameter(task_id, {'name': 'task_id', 'style': 'simple', 'explode': False})}")

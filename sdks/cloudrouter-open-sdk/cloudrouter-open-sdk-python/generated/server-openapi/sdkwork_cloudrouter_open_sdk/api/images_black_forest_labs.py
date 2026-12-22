@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import BlackForestLabsImageGenerationRequest
+from ..models import BlackForestLabsImageGenerationRequest, BlackForestLabsImageGenerationTask
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -191,13 +191,13 @@ class ImagesBlackForestLabsApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_flux_model(self, model: str, body: BlackForestLabsImageGenerationRequest) -> bytes:
+    def create_flux_model(self, model: str, body: BlackForestLabsImageGenerationRequest) -> BlackForestLabsImageGenerationTask:
         """Black Forest Labs FLUX image generation"""
-        return self._client.request_bytes('POST', f"/black_forest_labs/v1/flux-{serialize_path_parameter(model, {'name': 'model', 'style': 'simple', 'explode': False})}", json=body)
+        return self._client.post(f"/black_forest_labs/v1/flux-{serialize_path_parameter(model, {'name': 'model', 'style': 'simple', 'explode': False})}", json=body)
 
-    def list_get_result(self, id: Optional[str] = None) -> bytes:
+    def list_get_result(self, id: Optional[str] = None) -> BlackForestLabsImageGenerationTask:
         """Black Forest Labs retrieve generation result"""
         query = build_query_string([
             {'name': 'id', 'value': id, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
-        return self._client.request_bytes('GET', _append_query_string(f"/black_forest_labs/v1/get_result", query))
+        return self._client.get(_append_query_string(f"/black_forest_labs/v1/get_result", query))

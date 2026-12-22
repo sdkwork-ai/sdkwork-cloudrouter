@@ -1,11 +1,9 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
 use crate::api::paths::ai_path;
 use crate::api::paths::append_query_string;
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{OpenAiAssistantCreateRequest, OpenAiAssistantUpdateRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{DeleteResult, OpenAiAssistant, OpenAiAssistantCreateRequest, OpenAiAssistantList, OpenAiAssistantUpdateRequest};
 
 #[derive(Clone)]
 pub struct AssistantsApi {
@@ -18,7 +16,7 @@ impl AssistantsApi {
     }
 
     /// List assistants
-    pub async fn list(&self, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list(&self, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<OpenAiAssistantList, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("limit", limit, "form", true, false, None),
             QueryParameterSpec::new("order", order, "form", true, false, None),
@@ -26,72 +24,31 @@ impl AssistantsApi {
             QueryParameterSpec::new("before", before, "form", true, false, None),
         ]);
         let path = append_query_string(ai_path(&"/assistants".to_string()), &query);
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_stream(&self, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<BinaryResponseStream, SdkworkError> {
-        let query = build_query_string(&[
-            QueryParameterSpec::new("limit", limit, "form", true, false, None),
-            QueryParameterSpec::new("order", order, "form", true, false, None),
-            QueryParameterSpec::new("after", after, "form", true, false, None),
-            QueryParameterSpec::new("before", before, "form", true, false, None),
-        ]);
-        let path = append_query_string(ai_path(&"/assistants".to_string()), &query);
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// Create assistant
-    pub async fn create(&self, body: &OpenAiAssistantCreateRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create(&self, body: &OpenAiAssistantCreateRequest) -> Result<OpenAiAssistant, SdkworkError> {
         let path = ai_path(&"/assistants".to_string());
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_stream(&self, body: &OpenAiAssistantCreateRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&"/assistants".to_string());
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Delete assistant
-    pub async fn delete(&self, assistant_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn delete(&self, assistant_id: &str) -> Result<DeleteResult, SdkworkError> {
         let path = ai_path(&format!("/assistants/{}", serialize_path_parameter(assistant_id, PathParameterSpec::new("assistant_id", "simple", false))));
-        self.client.request_bytes(Method::DELETE, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn delete_stream(&self, assistant_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/assistants/{}", serialize_path_parameter(assistant_id, PathParameterSpec::new("assistant_id", "simple", false))));
-        self.client.request_bytes_stream(Method::DELETE, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.delete(&path, None, None).await
     }
 
     /// Retrieve assistant
-    pub async fn retrieve(&self, assistant_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn retrieve(&self, assistant_id: &str) -> Result<OpenAiAssistant, SdkworkError> {
         let path = ai_path(&format!("/assistants/{}", serialize_path_parameter(assistant_id, PathParameterSpec::new("assistant_id", "simple", false))));
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn retrieve_stream(&self, assistant_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/assistants/{}", serialize_path_parameter(assistant_id, PathParameterSpec::new("assistant_id", "simple", false))));
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// Modify assistant
-    pub async fn update(&self, assistant_id: &str, body: &OpenAiAssistantUpdateRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn update(&self, assistant_id: &str, body: &OpenAiAssistantUpdateRequest) -> Result<OpenAiAssistant, SdkworkError> {
         let path = ai_path(&format!("/assistants/{}", serialize_path_parameter(assistant_id, PathParameterSpec::new("assistant_id", "simple", false))));
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn update_stream(&self, assistant_id: &str, body: &OpenAiAssistantUpdateRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/assistants/{}", serialize_path_parameter(assistant_id, PathParameterSpec::new("assistant_id", "simple", false))));
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
 }

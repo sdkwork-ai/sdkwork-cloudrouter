@@ -1,9 +1,7 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{XaiVideoEditRequest, XaiVideoExtensionRequest, XaiVideoGenerationRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{XaiVideoEditRequest, XaiVideoExtensionRequest, XaiVideoGenerationRequest, XaiVideoGenerationTask, XaiVideoStartResponse};
 
 #[derive(Clone)]
 pub struct VideosXaiApi {
@@ -16,55 +14,27 @@ impl VideosXaiApi {
     }
 
     /// xAI Grok Imagine video edit
-    pub async fn create_v1_videos_edit(&self, body: &XaiVideoEditRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1_videos_edit(&self, body: &XaiVideoEditRequest) -> Result<XaiVideoStartResponse, SdkworkError> {
         let path = "/xai/v1/videos/edits".to_string();
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1_videos_edit_stream(&self, body: &XaiVideoEditRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/xai/v1/videos/edits".to_string();
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// xAI Grok Imagine video extension
-    pub async fn create_v1_videos_extension(&self, body: &XaiVideoExtensionRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1_videos_extension(&self, body: &XaiVideoExtensionRequest) -> Result<XaiVideoStartResponse, SdkworkError> {
         let path = "/xai/v1/videos/extensions".to_string();
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1_videos_extension_stream(&self, body: &XaiVideoExtensionRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/xai/v1/videos/extensions".to_string();
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// xAI Grok Imagine video generation
-    pub async fn create_v1_videos_generation(&self, body: &XaiVideoGenerationRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1_videos_generation(&self, body: &XaiVideoGenerationRequest) -> Result<XaiVideoStartResponse, SdkworkError> {
         let path = "/xai/v1/videos/generations".to_string();
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1_videos_generation_stream(&self, body: &XaiVideoGenerationRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/xai/v1/videos/generations".to_string();
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// xAI Grok Imagine retrieve video generation
-    pub async fn list_v1_videos(&self, request_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_v1_videos(&self, request_id: &str) -> Result<XaiVideoGenerationTask, SdkworkError> {
         let path = format!("/xai/v1/videos/{}", serialize_path_parameter(request_id, PathParameterSpec::new("request_id", "simple", false)));
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_v1_videos_stream(&self, request_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = format!("/xai/v1/videos/{}", serialize_path_parameter(request_id, PathParameterSpec::new("request_id", "simple", false)));
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
 }

@@ -1,9 +1,7 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{MinimaxImageGenerationRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{MinimaxImageGenerationRequest, MinimaxImageGenerationResponse};
 
 #[derive(Clone)]
 pub struct ImagesMinimaxApi {
@@ -16,16 +14,9 @@ impl ImagesMinimaxApi {
     }
 
     /// MiniMax image generation
-    pub async fn create_v1_image_generation(&self, body: &MinimaxImageGenerationRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1_image_generation(&self, body: &MinimaxImageGenerationRequest) -> Result<MinimaxImageGenerationResponse, SdkworkError> {
         let path = "/minimax/v1/image_generation".to_string();
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1_image_generation_stream(&self, body: &MinimaxImageGenerationRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/minimax/v1/image_generation".to_string();
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
 }

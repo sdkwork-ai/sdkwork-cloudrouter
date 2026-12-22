@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import ViduReferenceToImageRequest
+from ..models import ViduImageGenerationTask, ViduReferenceToImageRequest
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -20,6 +20,6 @@ class ImagesViduApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_ent_v2_reference2image(self, body: ViduReferenceToImageRequest) -> bytes:
+    def create_ent_v2_reference2image(self, body: ViduReferenceToImageRequest) -> ViduImageGenerationTask:
         """Vidu reference to image"""
-        return self._client.request_bytes('POST', f"/vidu/ent/v2/reference2image", json=body)
+        return self._client.post(f"/vidu/ent/v2/reference2image", json=body)

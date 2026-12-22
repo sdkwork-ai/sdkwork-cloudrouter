@@ -17,48 +17,93 @@ func NewRealtimeApi(client *sdkhttp.Client) *RealtimeApi {
 }
 
 // Create realtime call
-func (a *RealtimeApi) CreateCall(body sdktypes.OpenAiRealtimeCallCreateRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", AiApiPath("/realtime/calls"), body, nil, nil, "application/json", false, false)
+func (a *RealtimeApi) CreateCall(body sdktypes.OpenAiRealtimeCallCreateRequest) (sdktypes.SdpResponse, error) {
+    raw, err := a.client.Post(AiApiPath("/realtime/calls"), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.SdpResponse
+        return zero, err
+    }
+    return decodeResult[sdktypes.SdpResponse](raw)
 }
 
 // Accept realtime call
-func (a *RealtimeApi) CreateCallsAccept(callId string, body sdktypes.OpenAiRealtimeCallActionRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", AiApiPath(fmt.Sprintf("/realtime/calls/%s/accept", SerializePathParameter(callId, PathParameterSpec{Name: "call_id", Style: "simple", Explode: false}))), body, nil, nil, "application/json", false, false)
+func (a *RealtimeApi) CreateCallsAccept(callId string, body sdktypes.OpenAiRealtimeCallActionRequest) (sdktypes.OpenAiRealtimeCall, error) {
+    raw, err := a.client.Post(AiApiPath(fmt.Sprintf("/realtime/calls/%s/accept", SerializePathParameter(callId, PathParameterSpec{Name: "call_id", Style: "simple", Explode: false}))), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.OpenAiRealtimeCall
+        return zero, err
+    }
+    return decodeResult[sdktypes.OpenAiRealtimeCall](raw)
 }
 
 // Hang up realtime call
-func (a *RealtimeApi) CreateCallsHangup(callId string) ([]byte, error) {
-    return a.client.RequestBytes("POST", AiApiPath(fmt.Sprintf("/realtime/calls/%s/hangup", SerializePathParameter(callId, PathParameterSpec{Name: "call_id", Style: "simple", Explode: false}))), nil, nil, nil, "", false, false)
+func (a *RealtimeApi) CreateCallsHangup(callId string) (sdktypes.OpenAiRealtimeCall, error) {
+    raw, err := a.client.Post(AiApiPath(fmt.Sprintf("/realtime/calls/%s/hangup", SerializePathParameter(callId, PathParameterSpec{Name: "call_id", Style: "simple", Explode: false}))), nil, nil, nil, "")
+    if err != nil {
+        var zero sdktypes.OpenAiRealtimeCall
+        return zero, err
+    }
+    return decodeResult[sdktypes.OpenAiRealtimeCall](raw)
 }
 
 // Refer realtime call
-func (a *RealtimeApi) CreateCallsRefer(callId string, body sdktypes.OpenAiRealtimeCallReferRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", AiApiPath(fmt.Sprintf("/realtime/calls/%s/refer", SerializePathParameter(callId, PathParameterSpec{Name: "call_id", Style: "simple", Explode: false}))), body, nil, nil, "application/json", false, false)
+func (a *RealtimeApi) CreateCallsRefer(callId string, body sdktypes.OpenAiRealtimeCallReferRequest) (sdktypes.OpenAiRealtimeCall, error) {
+    raw, err := a.client.Post(AiApiPath(fmt.Sprintf("/realtime/calls/%s/refer", SerializePathParameter(callId, PathParameterSpec{Name: "call_id", Style: "simple", Explode: false}))), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.OpenAiRealtimeCall
+        return zero, err
+    }
+    return decodeResult[sdktypes.OpenAiRealtimeCall](raw)
 }
 
 // Reject realtime call
-func (a *RealtimeApi) CreateCallsReject(callId string, body sdktypes.OpenAiRealtimeCallRejectRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", AiApiPath(fmt.Sprintf("/realtime/calls/%s/reject", SerializePathParameter(callId, PathParameterSpec{Name: "call_id", Style: "simple", Explode: false}))), body, nil, nil, "application/json", false, false)
+func (a *RealtimeApi) CreateCallsReject(callId string, body sdktypes.OpenAiRealtimeCallRejectRequest) (sdktypes.OpenAiRealtimeCall, error) {
+    raw, err := a.client.Post(AiApiPath(fmt.Sprintf("/realtime/calls/%s/reject", SerializePathParameter(callId, PathParameterSpec{Name: "call_id", Style: "simple", Explode: false}))), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.OpenAiRealtimeCall
+        return zero, err
+    }
+    return decodeResult[sdktypes.OpenAiRealtimeCall](raw)
 }
 
 // Create realtime client secret
-func (a *RealtimeApi) CreateClientSecret(body sdktypes.OpenAiRealtimeClientSecretCreateRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", AiApiPath("/realtime/client_secrets"), body, nil, nil, "application/json", false, false)
+func (a *RealtimeApi) CreateClientSecret(body sdktypes.OpenAiRealtimeClientSecretCreateRequest) (sdktypes.OpenAiRealtimeClientSecret, error) {
+    raw, err := a.client.Post(AiApiPath("/realtime/client_secrets"), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.OpenAiRealtimeClientSecret
+        return zero, err
+    }
+    return decodeResult[sdktypes.OpenAiRealtimeClientSecret](raw)
 }
 
 // Create realtime session
-func (a *RealtimeApi) CreateSession(body sdktypes.OpenAiRealtimeSessionCreateRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", AiApiPath("/realtime/sessions"), body, nil, nil, "application/json", false, false)
+func (a *RealtimeApi) CreateSession(body sdktypes.OpenAiRealtimeSessionCreateRequest) (sdktypes.OpenAiRealtimeSession, error) {
+    raw, err := a.client.Post(AiApiPath("/realtime/sessions"), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.OpenAiRealtimeSession
+        return zero, err
+    }
+    return decodeResult[sdktypes.OpenAiRealtimeSession](raw)
 }
 
 // Create realtime transcription session
-func (a *RealtimeApi) CreateTranscriptionSession(body sdktypes.OpenAiRealtimeTranscriptionSessionCreateRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", AiApiPath("/realtime/transcription_sessions"), body, nil, nil, "application/json", false, false)
+func (a *RealtimeApi) CreateTranscriptionSession(body sdktypes.OpenAiRealtimeTranscriptionSessionCreateRequest) (sdktypes.OpenAiRealtimeTranscriptionSession, error) {
+    raw, err := a.client.Post(AiApiPath("/realtime/transcription_sessions"), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.OpenAiRealtimeTranscriptionSession
+        return zero, err
+    }
+    return decodeResult[sdktypes.OpenAiRealtimeTranscriptionSession](raw)
 }
 
 // Create realtime translation session
-func (a *RealtimeApi) CreateTranslation(body sdktypes.OpenAiRealtimeTranslationSessionCreateRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", AiApiPath("/realtime/translations"), body, nil, nil, "application/json", false, false)
+func (a *RealtimeApi) CreateTranslation(body sdktypes.OpenAiRealtimeTranslationSessionCreateRequest) (sdktypes.OpenAiRealtimeTranslationSession, error) {
+    raw, err := a.client.Post(AiApiPath("/realtime/translations"), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.OpenAiRealtimeTranslationSession
+        return zero, err
+    }
+    return decodeResult[sdktypes.OpenAiRealtimeTranslationSession](raw)
 }
 
 type PathParameterSpec struct {

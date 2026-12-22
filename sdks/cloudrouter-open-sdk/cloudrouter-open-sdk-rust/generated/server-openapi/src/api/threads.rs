@@ -1,11 +1,9 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
 use crate::api::paths::ai_path;
 use crate::api::paths::append_query_string;
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{OpenAiRunSubmitToolOutputsRequest, OpenAiThreadAndRunCreateRequest, OpenAiThreadCreateRequest, OpenAiThreadMessageCreateRequest, OpenAiThreadUpdateRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{DeleteResult, OpenAiRun, OpenAiRunList, OpenAiRunStepList, OpenAiRunSubmitToolOutputsRequest, OpenAiThread, OpenAiThreadAndRunCreateRequest, OpenAiThreadCreateRequest, OpenAiThreadMessage, OpenAiThreadMessageCreateRequest, OpenAiThreadMessageList, OpenAiThreadUpdateRequest};
 
 #[derive(Clone)]
 pub struct ThreadsApi {
@@ -18,72 +16,37 @@ impl ThreadsApi {
     }
 
     /// Create thread
-    pub async fn create(&self, body: &OpenAiThreadCreateRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create(&self, body: &OpenAiThreadCreateRequest) -> Result<OpenAiThread, SdkworkError> {
         let path = ai_path(&"/threads".to_string());
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_stream(&self, body: &OpenAiThreadCreateRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&"/threads".to_string());
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Create thread and run
-    pub async fn create_run(&self, body: &OpenAiThreadAndRunCreateRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_run(&self, body: &OpenAiThreadAndRunCreateRequest) -> Result<OpenAiRun, SdkworkError> {
         let path = ai_path(&"/threads/runs".to_string());
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_run_stream(&self, body: &OpenAiThreadAndRunCreateRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&"/threads/runs".to_string());
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Delete thread
-    pub async fn delete(&self, thread_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn delete(&self, thread_id: &str) -> Result<DeleteResult, SdkworkError> {
         let path = ai_path(&format!("/threads/{}", serialize_path_parameter(thread_id, PathParameterSpec::new("thread_id", "simple", false))));
-        self.client.request_bytes(Method::DELETE, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn delete_stream(&self, thread_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/threads/{}", serialize_path_parameter(thread_id, PathParameterSpec::new("thread_id", "simple", false))));
-        self.client.request_bytes_stream(Method::DELETE, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.delete(&path, None, None).await
     }
 
     /// Retrieve thread
-    pub async fn retrieve(&self, thread_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn retrieve(&self, thread_id: &str) -> Result<OpenAiThread, SdkworkError> {
         let path = ai_path(&format!("/threads/{}", serialize_path_parameter(thread_id, PathParameterSpec::new("thread_id", "simple", false))));
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn retrieve_stream(&self, thread_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/threads/{}", serialize_path_parameter(thread_id, PathParameterSpec::new("thread_id", "simple", false))));
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// Modify thread
-    pub async fn update(&self, thread_id: &str, body: &OpenAiThreadUpdateRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn update(&self, thread_id: &str, body: &OpenAiThreadUpdateRequest) -> Result<OpenAiThread, SdkworkError> {
         let path = ai_path(&format!("/threads/{}", serialize_path_parameter(thread_id, PathParameterSpec::new("thread_id", "simple", false))));
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn update_stream(&self, thread_id: &str, body: &OpenAiThreadUpdateRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/threads/{}", serialize_path_parameter(thread_id, PathParameterSpec::new("thread_id", "simple", false))));
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// List thread messages
-    pub async fn list_messages(&self, thread_id: &str, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_messages(&self, thread_id: &str, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<OpenAiThreadMessageList, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("limit", limit, "form", true, false, None),
             QueryParameterSpec::new("order", order, "form", true, false, None),
@@ -91,50 +54,23 @@ impl ThreadsApi {
             QueryParameterSpec::new("before", before, "form", true, false, None),
         ]);
         let path = append_query_string(ai_path(&format!("/threads/{}/messages", serialize_path_parameter(thread_id, PathParameterSpec::new("thread_id", "simple", false)))), &query);
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_messages_stream(&self, thread_id: &str, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<BinaryResponseStream, SdkworkError> {
-        let query = build_query_string(&[
-            QueryParameterSpec::new("limit", limit, "form", true, false, None),
-            QueryParameterSpec::new("order", order, "form", true, false, None),
-            QueryParameterSpec::new("after", after, "form", true, false, None),
-            QueryParameterSpec::new("before", before, "form", true, false, None),
-        ]);
-        let path = append_query_string(ai_path(&format!("/threads/{}/messages", serialize_path_parameter(thread_id, PathParameterSpec::new("thread_id", "simple", false)))), &query);
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// Create thread message
-    pub async fn create_message(&self, thread_id: &str, body: &OpenAiThreadMessageCreateRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_message(&self, thread_id: &str, body: &OpenAiThreadMessageCreateRequest) -> Result<OpenAiThreadMessage, SdkworkError> {
         let path = ai_path(&format!("/threads/{}/messages", serialize_path_parameter(thread_id, PathParameterSpec::new("thread_id", "simple", false))));
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_message_stream(&self, thread_id: &str, body: &OpenAiThreadMessageCreateRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/threads/{}/messages", serialize_path_parameter(thread_id, PathParameterSpec::new("thread_id", "simple", false))));
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Delete thread message
-    pub async fn delete_messages(&self, thread_id: &str, message_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn delete_messages(&self, thread_id: &str, message_id: &str) -> Result<DeleteResult, SdkworkError> {
         let path = ai_path(&format!("/threads/{}/messages/{}", serialize_path_parameter(thread_id, PathParameterSpec::new("thread_id", "simple", false)), serialize_path_parameter(message_id, PathParameterSpec::new("message_id", "simple", false))));
-        self.client.request_bytes(Method::DELETE, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn delete_messages_stream(&self, thread_id: &str, message_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/threads/{}/messages/{}", serialize_path_parameter(thread_id, PathParameterSpec::new("thread_id", "simple", false)), serialize_path_parameter(message_id, PathParameterSpec::new("message_id", "simple", false))));
-        self.client.request_bytes_stream(Method::DELETE, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.delete(&path, None, None).await
     }
 
     /// List thread runs
-    pub async fn list_runs(&self, thread_id: &str, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_runs(&self, thread_id: &str, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<OpenAiRunList, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("limit", limit, "form", true, false, None),
             QueryParameterSpec::new("order", order, "form", true, false, None),
@@ -142,37 +78,17 @@ impl ThreadsApi {
             QueryParameterSpec::new("before", before, "form", true, false, None),
         ]);
         let path = append_query_string(ai_path(&format!("/threads/{}/runs", serialize_path_parameter(thread_id, PathParameterSpec::new("thread_id", "simple", false)))), &query);
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_runs_stream(&self, thread_id: &str, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<BinaryResponseStream, SdkworkError> {
-        let query = build_query_string(&[
-            QueryParameterSpec::new("limit", limit, "form", true, false, None),
-            QueryParameterSpec::new("order", order, "form", true, false, None),
-            QueryParameterSpec::new("after", after, "form", true, false, None),
-            QueryParameterSpec::new("before", before, "form", true, false, None),
-        ]);
-        let path = append_query_string(ai_path(&format!("/threads/{}/runs", serialize_path_parameter(thread_id, PathParameterSpec::new("thread_id", "simple", false)))), &query);
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// Cancel thread run
-    pub async fn create_runs_cancel(&self, thread_id: &str, run_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_runs_cancel(&self, thread_id: &str, run_id: &str) -> Result<OpenAiRun, SdkworkError> {
         let path = ai_path(&format!("/threads/{}/runs/{}/cancel", serialize_path_parameter(thread_id, PathParameterSpec::new("thread_id", "simple", false)), serialize_path_parameter(run_id, PathParameterSpec::new("run_id", "simple", false))));
-        self.client.request_bytes(Method::POST, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_runs_cancel_stream(&self, thread_id: &str, run_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/threads/{}/runs/{}/cancel", serialize_path_parameter(thread_id, PathParameterSpec::new("thread_id", "simple", false)), serialize_path_parameter(run_id, PathParameterSpec::new("run_id", "simple", false))));
-        self.client.request_bytes_stream(Method::POST, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.post(&path, Option::<&serde_json::Value>::None, None, None, None).await
     }
 
     /// List run steps
-    pub async fn list_runs_steps(&self, thread_id: &str, run_id: &str, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_runs_steps(&self, thread_id: &str, run_id: &str, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<OpenAiRunStepList, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("limit", limit, "form", true, false, None),
             QueryParameterSpec::new("order", order, "form", true, false, None),
@@ -180,33 +96,13 @@ impl ThreadsApi {
             QueryParameterSpec::new("before", before, "form", true, false, None),
         ]);
         let path = append_query_string(ai_path(&format!("/threads/{}/runs/{}/steps", serialize_path_parameter(thread_id, PathParameterSpec::new("thread_id", "simple", false)), serialize_path_parameter(run_id, PathParameterSpec::new("run_id", "simple", false)))), &query);
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_runs_steps_stream(&self, thread_id: &str, run_id: &str, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<BinaryResponseStream, SdkworkError> {
-        let query = build_query_string(&[
-            QueryParameterSpec::new("limit", limit, "form", true, false, None),
-            QueryParameterSpec::new("order", order, "form", true, false, None),
-            QueryParameterSpec::new("after", after, "form", true, false, None),
-            QueryParameterSpec::new("before", before, "form", true, false, None),
-        ]);
-        let path = append_query_string(ai_path(&format!("/threads/{}/runs/{}/steps", serialize_path_parameter(thread_id, PathParameterSpec::new("thread_id", "simple", false)), serialize_path_parameter(run_id, PathParameterSpec::new("run_id", "simple", false)))), &query);
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// Submit run tool outputs
-    pub async fn create_runs_submit_tool_output(&self, thread_id: &str, run_id: &str, body: &OpenAiRunSubmitToolOutputsRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_runs_submit_tool_output(&self, thread_id: &str, run_id: &str, body: &OpenAiRunSubmitToolOutputsRequest) -> Result<OpenAiRun, SdkworkError> {
         let path = ai_path(&format!("/threads/{}/runs/{}/submit_tool_outputs", serialize_path_parameter(thread_id, PathParameterSpec::new("thread_id", "simple", false)), serialize_path_parameter(run_id, PathParameterSpec::new("run_id", "simple", false))));
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_runs_submit_tool_output_stream(&self, thread_id: &str, run_id: &str, body: &OpenAiRunSubmitToolOutputsRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/threads/{}/runs/{}/submit_tool_outputs", serialize_path_parameter(thread_id, PathParameterSpec::new("thread_id", "simple", false)), serialize_path_parameter(run_id, PathParameterSpec::new("run_id", "simple", false))));
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
 }

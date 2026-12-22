@@ -14,8 +14,9 @@ public class EmbeddingsApi {
     }
 
     /** Create embeddings */
-    public byte[] create(OpenAiEmbeddingsRequest body) throws Exception {
-        return client.requestBytes("POST", ApiPaths.aiPath("/embeddings"), body, null, null, "application/json", false, false);
+    public OpenAiEmbeddingList create(OpenAiEmbeddingsRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/embeddings"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<OpenAiEmbeddingList>() {});
     }
 
 

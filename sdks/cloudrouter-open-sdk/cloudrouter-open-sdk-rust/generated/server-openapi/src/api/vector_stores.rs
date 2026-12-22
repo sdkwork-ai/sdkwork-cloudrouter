@@ -1,11 +1,9 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
 use crate::api::paths::ai_path;
 use crate::api::paths::append_query_string;
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{OpenAiVectorStoreCreateRequest, OpenAiVectorStoreFileBatchCreateRequest, OpenAiVectorStoreFileCreateRequest, OpenAiVectorStoreSearchRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{DeleteResult, OpenAiVectorStore, OpenAiVectorStoreCreateRequest, OpenAiVectorStoreFile, OpenAiVectorStoreFileBatch, OpenAiVectorStoreFileBatchCreateRequest, OpenAiVectorStoreFileCreateRequest, OpenAiVectorStoreFileList, OpenAiVectorStoreList, OpenAiVectorStoreSearchRequest, OpenAiVectorStoreSearchResponse};
 
 #[derive(Clone)]
 pub struct VectorStoresApi {
@@ -18,7 +16,7 @@ impl VectorStoresApi {
     }
 
     /// List vector stores
-    pub async fn list_vector_stores(&self, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_vector_stores(&self, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<OpenAiVectorStoreList, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("limit", limit, "form", true, false, None),
             QueryParameterSpec::new("order", order, "form", true, false, None),
@@ -26,102 +24,47 @@ impl VectorStoresApi {
             QueryParameterSpec::new("before", before, "form", true, false, None),
         ]);
         let path = append_query_string(ai_path(&"/vector_stores".to_string()), &query);
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_vector_stores_stream(&self, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<BinaryResponseStream, SdkworkError> {
-        let query = build_query_string(&[
-            QueryParameterSpec::new("limit", limit, "form", true, false, None),
-            QueryParameterSpec::new("order", order, "form", true, false, None),
-            QueryParameterSpec::new("after", after, "form", true, false, None),
-            QueryParameterSpec::new("before", before, "form", true, false, None),
-        ]);
-        let path = append_query_string(ai_path(&"/vector_stores".to_string()), &query);
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// Create vector store
-    pub async fn create_vector_stores(&self, body: &OpenAiVectorStoreCreateRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_vector_stores(&self, body: &OpenAiVectorStoreCreateRequest) -> Result<OpenAiVectorStore, SdkworkError> {
         let path = ai_path(&"/vector_stores".to_string());
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_vector_stores_stream(&self, body: &OpenAiVectorStoreCreateRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&"/vector_stores".to_string());
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Delete vector store
-    pub async fn delete_vector_stores(&self, vector_store_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn delete_vector_stores(&self, vector_store_id: &str) -> Result<DeleteResult, SdkworkError> {
         let path = ai_path(&format!("/vector_stores/{}", serialize_path_parameter(vector_store_id, PathParameterSpec::new("vector_store_id", "simple", false))));
-        self.client.request_bytes(Method::DELETE, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn delete_vector_stores_stream(&self, vector_store_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/vector_stores/{}", serialize_path_parameter(vector_store_id, PathParameterSpec::new("vector_store_id", "simple", false))));
-        self.client.request_bytes_stream(Method::DELETE, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.delete(&path, None, None).await
     }
 
     /// Retrieve vector store
-    pub async fn retrieve_vector_stores(&self, vector_store_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn retrieve_vector_stores(&self, vector_store_id: &str) -> Result<OpenAiVectorStore, SdkworkError> {
         let path = ai_path(&format!("/vector_stores/{}", serialize_path_parameter(vector_store_id, PathParameterSpec::new("vector_store_id", "simple", false))));
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn retrieve_vector_stores_stream(&self, vector_store_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/vector_stores/{}", serialize_path_parameter(vector_store_id, PathParameterSpec::new("vector_store_id", "simple", false))));
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// Create vector store file batch
-    pub async fn create_file_batches(&self, vector_store_id: &str, body: &OpenAiVectorStoreFileBatchCreateRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_file_batches(&self, vector_store_id: &str, body: &OpenAiVectorStoreFileBatchCreateRequest) -> Result<OpenAiVectorStoreFileBatch, SdkworkError> {
         let path = ai_path(&format!("/vector_stores/{}/file_batches", serialize_path_parameter(vector_store_id, PathParameterSpec::new("vector_store_id", "simple", false))));
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_file_batches_stream(&self, vector_store_id: &str, body: &OpenAiVectorStoreFileBatchCreateRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/vector_stores/{}/file_batches", serialize_path_parameter(vector_store_id, PathParameterSpec::new("vector_store_id", "simple", false))));
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Retrieve vector store file batch
-    pub async fn retrieve_file_batches(&self, vector_store_id: &str, batch_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn retrieve_file_batches(&self, vector_store_id: &str, batch_id: &str) -> Result<OpenAiVectorStoreFileBatch, SdkworkError> {
         let path = ai_path(&format!("/vector_stores/{}/file_batches/{}", serialize_path_parameter(vector_store_id, PathParameterSpec::new("vector_store_id", "simple", false)), serialize_path_parameter(batch_id, PathParameterSpec::new("batch_id", "simple", false))));
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn retrieve_file_batches_stream(&self, vector_store_id: &str, batch_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/vector_stores/{}/file_batches/{}", serialize_path_parameter(vector_store_id, PathParameterSpec::new("vector_store_id", "simple", false)), serialize_path_parameter(batch_id, PathParameterSpec::new("batch_id", "simple", false))));
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// Cancel vector store file batch
-    pub async fn create_cancel(&self, vector_store_id: &str, batch_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_cancel(&self, vector_store_id: &str, batch_id: &str) -> Result<OpenAiVectorStoreFileBatch, SdkworkError> {
         let path = ai_path(&format!("/vector_stores/{}/file_batches/{}/cancel", serialize_path_parameter(vector_store_id, PathParameterSpec::new("vector_store_id", "simple", false)), serialize_path_parameter(batch_id, PathParameterSpec::new("batch_id", "simple", false))));
-        self.client.request_bytes(Method::POST, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_cancel_stream(&self, vector_store_id: &str, batch_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/vector_stores/{}/file_batches/{}/cancel", serialize_path_parameter(vector_store_id, PathParameterSpec::new("vector_store_id", "simple", false)), serialize_path_parameter(batch_id, PathParameterSpec::new("batch_id", "simple", false))));
-        self.client.request_bytes_stream(Method::POST, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.post(&path, Option::<&serde_json::Value>::None, None, None, None).await
     }
 
     /// List vector store files
-    pub async fn retrieve_files(&self, vector_store_id: &str, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn retrieve_files(&self, vector_store_id: &str, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<OpenAiVectorStoreFileList, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("limit", limit, "form", true, false, None),
             QueryParameterSpec::new("order", order, "form", true, false, None),
@@ -129,59 +72,25 @@ impl VectorStoresApi {
             QueryParameterSpec::new("before", before, "form", true, false, None),
         ]);
         let path = append_query_string(ai_path(&format!("/vector_stores/{}/files", serialize_path_parameter(vector_store_id, PathParameterSpec::new("vector_store_id", "simple", false)))), &query);
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn retrieve_files_stream(&self, vector_store_id: &str, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<BinaryResponseStream, SdkworkError> {
-        let query = build_query_string(&[
-            QueryParameterSpec::new("limit", limit, "form", true, false, None),
-            QueryParameterSpec::new("order", order, "form", true, false, None),
-            QueryParameterSpec::new("after", after, "form", true, false, None),
-            QueryParameterSpec::new("before", before, "form", true, false, None),
-        ]);
-        let path = append_query_string(ai_path(&format!("/vector_stores/{}/files", serialize_path_parameter(vector_store_id, PathParameterSpec::new("vector_store_id", "simple", false)))), &query);
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// Create vector store file
-    pub async fn create_files(&self, vector_store_id: &str, body: &OpenAiVectorStoreFileCreateRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_files(&self, vector_store_id: &str, body: &OpenAiVectorStoreFileCreateRequest) -> Result<OpenAiVectorStoreFile, SdkworkError> {
         let path = ai_path(&format!("/vector_stores/{}/files", serialize_path_parameter(vector_store_id, PathParameterSpec::new("vector_store_id", "simple", false))));
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_files_stream(&self, vector_store_id: &str, body: &OpenAiVectorStoreFileCreateRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/vector_stores/{}/files", serialize_path_parameter(vector_store_id, PathParameterSpec::new("vector_store_id", "simple", false))));
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Delete vector store file
-    pub async fn delete_files(&self, vector_store_id: &str, file_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn delete_files(&self, vector_store_id: &str, file_id: &str) -> Result<DeleteResult, SdkworkError> {
         let path = ai_path(&format!("/vector_stores/{}/files/{}", serialize_path_parameter(vector_store_id, PathParameterSpec::new("vector_store_id", "simple", false)), serialize_path_parameter(file_id, PathParameterSpec::new("file_id", "simple", false))));
-        self.client.request_bytes(Method::DELETE, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn delete_files_stream(&self, vector_store_id: &str, file_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/vector_stores/{}/files/{}", serialize_path_parameter(vector_store_id, PathParameterSpec::new("vector_store_id", "simple", false)), serialize_path_parameter(file_id, PathParameterSpec::new("file_id", "simple", false))));
-        self.client.request_bytes_stream(Method::DELETE, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.delete(&path, None, None).await
     }
 
     /// Search vector store
-    pub async fn create_search(&self, vector_store_id: &str, body: &OpenAiVectorStoreSearchRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_search(&self, vector_store_id: &str, body: &OpenAiVectorStoreSearchRequest) -> Result<OpenAiVectorStoreSearchResponse, SdkworkError> {
         let path = ai_path(&format!("/vector_stores/{}/search", serialize_path_parameter(vector_store_id, PathParameterSpec::new("vector_store_id", "simple", false))));
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_search_stream(&self, vector_store_id: &str, body: &OpenAiVectorStoreSearchRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/vector_stores/{}/search", serialize_path_parameter(vector_store_id, PathParameterSpec::new("vector_store_id", "simple", false))));
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
 }

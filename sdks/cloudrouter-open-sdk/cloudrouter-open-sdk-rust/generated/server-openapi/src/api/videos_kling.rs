@@ -1,9 +1,7 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{KlingAvatarCreateRequest, KlingImageToVideoRequest, KlingMotionControlRequest, KlingVideoGenerationRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{KlingAvatarCreateRequest, KlingImageToVideoRequest, KlingMotionControlRequest, KlingVideoGenerationRequest, KlingVideoGenerationTask};
 
 #[derive(Clone)]
 pub struct VideosKlingApi {
@@ -16,81 +14,39 @@ impl VideosKlingApi {
     }
 
     /// Kling create avatar video
-    pub async fn create_v1_videos_avatar(&self, body: &KlingAvatarCreateRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1_videos_avatar(&self, body: &KlingAvatarCreateRequest) -> Result<KlingVideoGenerationTask, SdkworkError> {
         let path = "/kling/v1/videos/avatar".to_string();
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1_videos_avatar_stream(&self, body: &KlingAvatarCreateRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/kling/v1/videos/avatar".to_string();
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Kling video generation
-    pub async fn create_v1_videos_generation(&self, body: &KlingVideoGenerationRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1_videos_generation(&self, body: &KlingVideoGenerationRequest) -> Result<KlingVideoGenerationTask, SdkworkError> {
         let path = "/kling/v1/videos/generations".to_string();
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1_videos_generation_stream(&self, body: &KlingVideoGenerationRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/kling/v1/videos/generations".to_string();
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Kling retrieve video generation
-    pub async fn list_v1_videos_generations(&self, task_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_v1_videos_generations(&self, task_id: &str) -> Result<KlingVideoGenerationTask, SdkworkError> {
         let path = format!("/kling/v1/videos/generations/{}", serialize_path_parameter(task_id, PathParameterSpec::new("task_id", "simple", false)));
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_v1_videos_generations_stream(&self, task_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = format!("/kling/v1/videos/generations/{}", serialize_path_parameter(task_id, PathParameterSpec::new("task_id", "simple", false)));
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// Kling image to video
-    pub async fn create_v1_videos_image2video(&self, body: &KlingImageToVideoRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1_videos_image2video(&self, body: &KlingImageToVideoRequest) -> Result<KlingVideoGenerationTask, SdkworkError> {
         let path = "/kling/v1/videos/image2video".to_string();
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1_videos_image2video_stream(&self, body: &KlingImageToVideoRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/kling/v1/videos/image2video".to_string();
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Kling retrieve image-to-video generation
-    pub async fn list_v1_videos_image2video(&self, task_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_v1_videos_image2video(&self, task_id: &str) -> Result<KlingVideoGenerationTask, SdkworkError> {
         let path = format!("/kling/v1/videos/image2video/{}", serialize_path_parameter(task_id, PathParameterSpec::new("task_id", "simple", false)));
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_v1_videos_image2video_stream(&self, task_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = format!("/kling/v1/videos/image2video/{}", serialize_path_parameter(task_id, PathParameterSpec::new("task_id", "simple", false)));
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// Kling create motion control video
-    pub async fn create_v1_videos_motion_control(&self, body: &KlingMotionControlRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1_videos_motion_control(&self, body: &KlingMotionControlRequest) -> Result<KlingVideoGenerationTask, SdkworkError> {
         let path = "/kling/v1/videos/motion-control".to_string();
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1_videos_motion_control_stream(&self, body: &KlingMotionControlRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/kling/v1/videos/motion-control".to_string();
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
 }

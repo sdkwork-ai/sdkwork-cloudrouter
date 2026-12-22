@@ -1,7 +1,7 @@
 import { aiApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { OpenAiUploadCompleteRequest, OpenAiUploadCreateRequest, OpenAiUploadPartMultipartRequest } from '../types';
+import type { OpenAiUpload, OpenAiUploadCompleteRequest, OpenAiUploadCreateRequest, OpenAiUploadPart, OpenAiUploadPartMultipartRequest } from '../types';
 
 
 export class UploadsPartsApi {
@@ -13,8 +13,8 @@ export class UploadsPartsApi {
 
 
 /** Add upload part */
-  async create(uploadId: string, body: OpenAiUploadPartMultipartRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/uploads/${serializePathParameter(uploadId, { name: 'upload_id', style: 'simple', explode: false })}/parts`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'multipart/form-data', binaryResponse: true });
+  async create(uploadId: string, body: OpenAiUploadPartMultipartRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiUploadPart> {
+    return this.client.request<OpenAiUploadPart>(aiApiPath(`/uploads/${serializePathParameter(uploadId, { name: 'upload_id', style: 'simple', explode: false })}/parts`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'multipart/form-data' });
   }
 }
 
@@ -29,18 +29,18 @@ export class UploadsApi {
 
 
 /** Create upload */
-  async create(body: OpenAiUploadCreateRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/uploads`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async create(body: OpenAiUploadCreateRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiUpload> {
+    return this.client.request<OpenAiUpload>(aiApiPath(`/uploads`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 
 /** Cancel upload */
-  async cancel(uploadId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/uploads/${serializePathParameter(uploadId, { name: 'upload_id', style: 'simple', explode: false })}/cancel`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, binaryResponse: true });
+  async cancel(uploadId: string, requestOptions?: ApiRequestOptions): Promise<OpenAiUpload> {
+    return this.client.request<OpenAiUpload>(aiApiPath(`/uploads/${serializePathParameter(uploadId, { name: 'upload_id', style: 'simple', explode: false })}/cancel`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any });
   }
 
 /** Complete upload */
-  async complete(uploadId: string, body: OpenAiUploadCompleteRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(aiApiPath(`/uploads/${serializePathParameter(uploadId, { name: 'upload_id', style: 'simple', explode: false })}/complete`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async complete(uploadId: string, body: OpenAiUploadCompleteRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiUpload> {
+    return this.client.request<OpenAiUpload>(aiApiPath(`/uploads/${serializePathParameter(uploadId, { name: 'upload_id', style: 'simple', explode: false })}/complete`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 

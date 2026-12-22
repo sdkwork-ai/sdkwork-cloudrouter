@@ -14,29 +14,33 @@ public class BatchesApi {
     }
 
     /** List batches */
-    public byte[] list(Integer limit, String order, String after, String before) throws Exception {
+    public OpenAiBatchList list(Integer limit, String order, String after, String before) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("limit", limit, "form", true, false, null),
             new QueryParameterSpec("order", order, "form", true, false, null),
             new QueryParameterSpec("after", after, "form", true, false, null),
             new QueryParameterSpec("before", before, "form", true, false, null)
         ));
-        return client.requestBytes("GET", ApiPaths.appendQueryString(ApiPaths.aiPath("/batches"), query), null, null, null, null, false, false);
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.aiPath("/batches"), query));
+        return client.convertValue(raw, new TypeReference<OpenAiBatchList>() {});
     }
 
     /** Create batch */
-    public byte[] create(OpenAiBatchCreateRequest body) throws Exception {
-        return client.requestBytes("POST", ApiPaths.aiPath("/batches"), body, null, null, "application/json", false, false);
+    public OpenAiBatch create(OpenAiBatchCreateRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/batches"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<OpenAiBatch>() {});
     }
 
     /** Retrieve batch */
-    public byte[] retrieve(String batchId) throws Exception {
-        return client.requestBytes("GET", ApiPaths.aiPath("/batches/" + serializePathParameter(batchId, new PathParameterSpec("batch_id", "simple", false)) + ""), null, null, null, null, false, false);
+    public OpenAiBatch retrieve(String batchId) throws Exception {
+        Object raw = client.get(ApiPaths.aiPath("/batches/" + serializePathParameter(batchId, new PathParameterSpec("batch_id", "simple", false)) + ""));
+        return client.convertValue(raw, new TypeReference<OpenAiBatch>() {});
     }
 
     /** Cancel batch */
-    public byte[] cancel(String batchId) throws Exception {
-        return client.requestBytes("POST", ApiPaths.aiPath("/batches/" + serializePathParameter(batchId, new PathParameterSpec("batch_id", "simple", false)) + "/cancel"), null, null, null, null, false, false);
+    public OpenAiBatch cancel(String batchId) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/batches/" + serializePathParameter(batchId, new PathParameterSpec("batch_id", "simple", false)) + "/cancel"), null);
+        return client.convertValue(raw, new TypeReference<OpenAiBatch>() {});
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

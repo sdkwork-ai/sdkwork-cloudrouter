@@ -1,11 +1,9 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
 use crate::api::base::{RequestHeaders};
 use crate::api::paths::append_query_string;
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{AnthropicMessageBatchCreateRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{AnthropicMessageBatch, AnthropicMessageBatchCreateRequest, AnthropicMessageBatchListResponse};
 
 #[derive(Clone)]
 pub struct BatchesAnthropicApi {
@@ -18,7 +16,7 @@ impl BatchesAnthropicApi {
     }
 
     /// Anthropic list message batches
-    pub async fn list_v1_messages_batches(&self, anthropic_version: &str, before_id: Option<&str>, after_id: Option<&str>, limit: Option<i64>) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_v1_messages_batches(&self, anthropic_version: &str, before_id: Option<&str>, after_id: Option<&str>, limit: Option<i64>) -> Result<AnthropicMessageBatchListResponse, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("before_id", before_id, "form", true, false, None),
             QueryParameterSpec::new("after_id", after_id, "form", true, false, None),
@@ -31,29 +29,11 @@ impl BatchesAnthropicApi {
             ],
             &[],
         );
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, headers.as_ref(), None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_v1_messages_batches_stream(&self, anthropic_version: &str, before_id: Option<&str>, after_id: Option<&str>, limit: Option<i64>) -> Result<BinaryResponseStream, SdkworkError> {
-        let query = build_query_string(&[
-            QueryParameterSpec::new("before_id", before_id, "form", true, false, None),
-            QueryParameterSpec::new("after_id", after_id, "form", true, false, None),
-            QueryParameterSpec::new("limit", limit, "form", true, false, None),
-        ]);
-        let path = append_query_string("/anthropic/v1/messages/batches".to_string(), &query);
-        let headers = build_request_headers(
-            &[
-                ("anthropic-version", HeaderParameterSpec::new(anthropic_version, "simple", false, None)),
-            ],
-            &[],
-        );
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, headers.as_ref(), None, false, false).await
+        self.client.get(&path, None, headers.as_ref()).await
     }
 
     /// Anthropic create message batch
-    pub async fn create_v1_messages_batch(&self, body: &AnthropicMessageBatchCreateRequest, anthropic_version: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1_messages_batch(&self, body: &AnthropicMessageBatchCreateRequest, anthropic_version: &str) -> Result<AnthropicMessageBatch, SdkworkError> {
         let path = "/anthropic/v1/messages/batches".to_string();
         let headers = build_request_headers(
             &[
@@ -61,24 +41,11 @@ impl BatchesAnthropicApi {
             ],
             &[],
         );
-        self.client.request_bytes(Method::POST, &path, Some(body), None, headers.as_ref(), Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1_messages_batch_stream(&self, body: &AnthropicMessageBatchCreateRequest, anthropic_version: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/anthropic/v1/messages/batches".to_string();
-        let headers = build_request_headers(
-            &[
-                ("anthropic-version", HeaderParameterSpec::new(anthropic_version, "simple", false, None)),
-            ],
-            &[],
-        );
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, headers.as_ref(), Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, headers.as_ref(), Some("application/json")).await
     }
 
     /// Anthropic cancel message batch
-    pub async fn create_v1_messages_batches_cancel(&self, batch_id: &str, anthropic_version: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1_messages_batches_cancel(&self, batch_id: &str, anthropic_version: &str) -> Result<AnthropicMessageBatch, SdkworkError> {
         let path = format!("/anthropic/v1/messages/batches/{}/cancel", serialize_path_parameter(batch_id, PathParameterSpec::new("batch_id", "simple", false)));
         let headers = build_request_headers(
             &[
@@ -86,20 +53,7 @@ impl BatchesAnthropicApi {
             ],
             &[],
         );
-        self.client.request_bytes(Method::POST, &path, Option::<&serde_json::Value>::None, None, headers.as_ref(), None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1_messages_batches_cancel_stream(&self, batch_id: &str, anthropic_version: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = format!("/anthropic/v1/messages/batches/{}/cancel", serialize_path_parameter(batch_id, PathParameterSpec::new("batch_id", "simple", false)));
-        let headers = build_request_headers(
-            &[
-                ("anthropic-version", HeaderParameterSpec::new(anthropic_version, "simple", false, None)),
-            ],
-            &[],
-        );
-        self.client.request_bytes_stream(Method::POST, &path, Option::<&serde_json::Value>::None, None, headers.as_ref(), None, false, false).await
+        self.client.post(&path, Option::<&serde_json::Value>::None, None, headers.as_ref(), None).await
     }
 
 }

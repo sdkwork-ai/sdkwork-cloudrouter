@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import GoogleCachedContentCreateRequest
+from ..models import GoogleCachedContent, GoogleCachedContentCreateRequest, GoogleCachedContentListResponse, GoogleEmptyResponse
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -191,18 +191,18 @@ class ResponsesGoogleApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def list_v1beta_cached_contents(self, page_size: Optional[int] = None, page_token: Optional[str] = None) -> bytes:
+    def list_v1beta_cached_contents(self, page_size: Optional[int] = None, page_token: Optional[str] = None) -> GoogleCachedContentListResponse:
         """Google Gemini list cached contents"""
         query = build_query_string([
             {'name': 'pageSize', 'value': page_size, 'style': 'form', 'explode': True, 'allow_reserved': False},
             {'name': 'pageToken', 'value': page_token, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
-        return self._client.request_bytes('GET', _append_query_string(f"/google/v1beta/cachedContents", query))
+        return self._client.get(_append_query_string(f"/google/v1beta/cachedContents", query))
 
-    def create_v1beta_cached_content(self, body: GoogleCachedContentCreateRequest) -> bytes:
+    def create_v1beta_cached_content(self, body: GoogleCachedContentCreateRequest) -> GoogleCachedContent:
         """Google Gemini create cached content"""
-        return self._client.request_bytes('POST', f"/google/v1beta/cachedContents", json=body)
+        return self._client.post(f"/google/v1beta/cachedContents", json=body)
 
-    def delete_v1beta_cached_contents(self, cached_content_id: str) -> bytes:
+    def delete_v1beta_cached_contents(self, cached_content_id: str) -> GoogleEmptyResponse:
         """Google Gemini cached content"""
-        return self._client.request_bytes('DELETE', f"/google/v1beta/cachedContents/{serialize_path_parameter(cached_content_id, {'name': 'cached_content_id', 'style': 'simple', 'explode': False})}")
+        return self._client.delete(f"/google/v1beta/cachedContents/{serialize_path_parameter(cached_content_id, {'name': 'cached_content_id', 'style': 'simple', 'explode': False})}")

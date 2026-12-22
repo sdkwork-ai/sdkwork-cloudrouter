@@ -14,16 +14,18 @@ public class ImagesBlackForestLabsApi {
     }
 
     /** Black Forest Labs FLUX image generation */
-    public byte[] createFluxModel(String model, BlackForestLabsImageGenerationRequest body) throws Exception {
-        return client.requestBytes("POST", "/black_forest_labs/v1/flux-" + serializePathParameter(model, new PathParameterSpec("model", "simple", false)) + "", body, null, null, "application/json", false, false);
+    public BlackForestLabsImageGenerationTask createFluxModel(String model, BlackForestLabsImageGenerationRequest body) throws Exception {
+        Object raw = client.post("/black_forest_labs/v1/flux-" + serializePathParameter(model, new PathParameterSpec("model", "simple", false)) + "", body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<BlackForestLabsImageGenerationTask>() {});
     }
 
     /** Black Forest Labs retrieve generation result */
-    public byte[] listGetResult(String id) throws Exception {
+    public BlackForestLabsImageGenerationTask listGetResult(String id) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("id", id, "form", true, false, null)
         ));
-        return client.requestBytes("GET", ApiPaths.appendQueryString("/black_forest_labs/v1/get_result", query), null, null, null, null, false, false);
+        Object raw = client.get(ApiPaths.appendQueryString("/black_forest_labs/v1/get_result", query));
+        return client.convertValue(raw, new TypeReference<BlackForestLabsImageGenerationTask>() {});
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

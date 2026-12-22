@@ -14,21 +14,23 @@ public class VideosRunwayApi {
     }
 
     /** Runway image to video */
-    public byte[] createV1ImageToVideo(RunwayImageToVideoRequest body, String xRunwayVersion) throws Exception {
+    public RunwayTaskAccepted createV1ImageToVideo(RunwayImageToVideoRequest body, String xRunwayVersion) throws Exception {
         Map<String, String> requestHeaders = buildRequestHeaders(
                 Map.of("X-Runway-Version", new HeaderParameterSpec(xRunwayVersion, "simple", false, null)),
                 Map.of()
         );
-        return client.requestBytes("POST", "/runway/v1/image_to_video", body, null, requestHeaders, "application/json", false, false);
+        Object raw = client.post("/runway/v1/image_to_video", body, null, requestHeaders, "application/json");
+        return client.convertValue(raw, new TypeReference<RunwayTaskAccepted>() {});
     }
 
     /** Runway text to video */
-    public byte[] createV1TextToVideo(RunwayTextToVideoRequest body, String xRunwayVersion) throws Exception {
+    public RunwayTaskAccepted createV1TextToVideo(RunwayTextToVideoRequest body, String xRunwayVersion) throws Exception {
         Map<String, String> requestHeaders = buildRequestHeaders(
                 Map.of("X-Runway-Version", new HeaderParameterSpec(xRunwayVersion, "simple", false, null)),
                 Map.of()
         );
-        return client.requestBytes("POST", "/runway/v1/text_to_video", body, null, requestHeaders, "application/json", false, false);
+        Object raw = client.post("/runway/v1/text_to_video", body, null, requestHeaders, "application/json");
+        return client.convertValue(raw, new TypeReference<RunwayTaskAccepted>() {});
     }
 
 

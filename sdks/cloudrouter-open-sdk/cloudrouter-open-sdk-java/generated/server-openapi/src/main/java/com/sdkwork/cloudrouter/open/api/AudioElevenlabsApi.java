@@ -14,24 +14,27 @@ public class AudioElevenlabsApi {
     }
 
     /** Generate sound effect */
-    public byte[] createV1SoundGeneration(ElevenLabsSoundGenerationRequest body, String outputFormat) throws Exception {
+    public ElevenLabsSoundGenerationResponse createV1SoundGeneration(ElevenLabsSoundGenerationRequest body, String outputFormat) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("output_format", outputFormat, "form", true, false, null)
         ));
-        return client.requestBytes("POST", ApiPaths.appendQueryString("/elevenlabs/v1/sound-generation", query), body, null, null, "application/json", false, false);
+        Object raw = client.post(ApiPaths.appendQueryString("/elevenlabs/v1/sound-generation", query), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<ElevenLabsSoundGenerationResponse>() {});
     }
 
     /** Synthesize speech */
-    public byte[] createV1TextToSpeech(String voiceId, ElevenLabsTextToSpeechRequest body, String outputFormat) throws Exception {
+    public ElevenLabsTextToSpeechResponse createV1TextToSpeech(String voiceId, ElevenLabsTextToSpeechRequest body, String outputFormat) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("output_format", outputFormat, "form", true, false, null)
         ));
-        return client.requestBytes("POST", ApiPaths.appendQueryString("/elevenlabs/v1/text-to-speech/" + serializePathParameter(voiceId, new PathParameterSpec("voice_id", "simple", false)) + "", query), body, null, null, "application/json", false, false);
+        Object raw = client.post(ApiPaths.appendQueryString("/elevenlabs/v1/text-to-speech/" + serializePathParameter(voiceId, new PathParameterSpec("voice_id", "simple", false)) + "", query), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<ElevenLabsTextToSpeechResponse>() {});
     }
 
     /** Create an instant voice clone */
-    public byte[] createV1VoicesAdd(ElevenLabsVoiceAddRequest body) throws Exception {
-        return client.requestBytes("POST", "/elevenlabs/v1/voices/add", body, null, null, "multipart/form-data", false, false);
+    public ElevenLabsVoiceAddResponse createV1VoicesAdd(ElevenLabsVoiceAddRequest body) throws Exception {
+        Object raw = client.post("/elevenlabs/v1/voices/add", body, null, null, "multipart/form-data");
+        return client.convertValue(raw, new TypeReference<ElevenLabsVoiceAddResponse>() {});
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

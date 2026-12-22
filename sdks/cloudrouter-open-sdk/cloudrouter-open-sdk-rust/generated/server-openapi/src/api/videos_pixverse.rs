@@ -1,10 +1,8 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
 use crate::api::base::{RequestHeaders};
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{PixverseVideoGenerationRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{PixverseVideoGenerationRequest, PixverseVideoGenerationResponse, PixverseVideoGenerationTask};
 
 #[derive(Clone)]
 pub struct VideosPixverseApi {
@@ -17,7 +15,7 @@ impl VideosPixverseApi {
     }
 
     /// PixVerse retrieve video generation
-    pub async fn list_openapi_v2_video_result(&self, video_id: &str, ai_trace_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_openapi_v2_video_result(&self, video_id: &str, ai_trace_id: &str) -> Result<PixverseVideoGenerationTask, SdkworkError> {
         let path = format!("/pixverse/openapi/v2/video/result/{}", serialize_path_parameter(video_id, PathParameterSpec::new("video_id", "simple", false)));
         let headers = build_request_headers(
             &[
@@ -25,24 +23,11 @@ impl VideosPixverseApi {
             ],
             &[],
         );
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, headers.as_ref(), None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_openapi_v2_video_result_stream(&self, video_id: &str, ai_trace_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = format!("/pixverse/openapi/v2/video/result/{}", serialize_path_parameter(video_id, PathParameterSpec::new("video_id", "simple", false)));
-        let headers = build_request_headers(
-            &[
-                ("Ai-trace-id", HeaderParameterSpec::new(ai_trace_id, "simple", false, None)),
-            ],
-            &[],
-        );
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, headers.as_ref(), None, false, false).await
+        self.client.get(&path, None, headers.as_ref()).await
     }
 
     /// PixVerse text to video generation
-    pub async fn create_openapi_v2_video_text_generate(&self, body: &PixverseVideoGenerationRequest, ai_trace_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_openapi_v2_video_text_generate(&self, body: &PixverseVideoGenerationRequest, ai_trace_id: &str) -> Result<PixverseVideoGenerationResponse, SdkworkError> {
         let path = "/pixverse/openapi/v2/video/text/generate".to_string();
         let headers = build_request_headers(
             &[
@@ -50,20 +35,7 @@ impl VideosPixverseApi {
             ],
             &[],
         );
-        self.client.request_bytes(Method::POST, &path, Some(body), None, headers.as_ref(), Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_openapi_v2_video_text_generate_stream(&self, body: &PixverseVideoGenerationRequest, ai_trace_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/pixverse/openapi/v2/video/text/generate".to_string();
-        let headers = build_request_headers(
-            &[
-                ("Ai-trace-id", HeaderParameterSpec::new(ai_trace_id, "simple", false, None)),
-            ],
-            &[],
-        );
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, headers.as_ref(), Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, headers.as_ref(), Some("application/json")).await
     }
 
 }

@@ -5,7 +5,7 @@ use reqwest::Method;
 use crate::api::paths::ai_path;
 use crate::api::paths::append_query_string;
 use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{OpenAiAudioTranscriptionRequest, OpenAiAudioTranslationRequest, OpenAiSpeechCreateRequest, OpenAiVoiceConsentCreateRequest, OpenAiVoiceCreateRequest};
+use crate::models::{DeleteResult, OpenAiAudioTranscription, OpenAiAudioTranscriptionRequest, OpenAiAudioTranslation, OpenAiAudioTranslationRequest, OpenAiSpeechCreateRequest, OpenAiVoice, OpenAiVoiceConsent, OpenAiVoiceConsentCreateRequest, OpenAiVoiceConsentList, OpenAiVoiceCreateRequest, OpenAiVoiceList};
 
 #[derive(Clone)]
 pub struct AudioApi {
@@ -31,33 +31,19 @@ impl AudioApi {
     }
 
     /// Create transcription
-    pub async fn create_transcription(&self, body: &OpenAiAudioTranscriptionRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_transcription(&self, body: &OpenAiAudioTranscriptionRequest) -> Result<OpenAiAudioTranscription, SdkworkError> {
         let path = ai_path(&"/audio/transcriptions".to_string());
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_transcription_stream(&self, body: &OpenAiAudioTranscriptionRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&"/audio/transcriptions".to_string());
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Create translation
-    pub async fn create_translation(&self, body: &OpenAiAudioTranslationRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_translation(&self, body: &OpenAiAudioTranslationRequest) -> Result<OpenAiAudioTranslation, SdkworkError> {
         let path = ai_path(&"/audio/translations".to_string());
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_translation_stream(&self, body: &OpenAiAudioTranslationRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&"/audio/translations".to_string());
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// List voice consents
-    pub async fn list_voice_consents(&self, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_voice_consents(&self, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<OpenAiVoiceConsentList, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("limit", limit, "form", true, false, None),
             QueryParameterSpec::new("order", order, "form", true, false, None),
@@ -65,50 +51,23 @@ impl AudioApi {
             QueryParameterSpec::new("before", before, "form", true, false, None),
         ]);
         let path = append_query_string(ai_path(&"/audio/voice_consents".to_string()), &query);
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_voice_consents_stream(&self, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<BinaryResponseStream, SdkworkError> {
-        let query = build_query_string(&[
-            QueryParameterSpec::new("limit", limit, "form", true, false, None),
-            QueryParameterSpec::new("order", order, "form", true, false, None),
-            QueryParameterSpec::new("after", after, "form", true, false, None),
-            QueryParameterSpec::new("before", before, "form", true, false, None),
-        ]);
-        let path = append_query_string(ai_path(&"/audio/voice_consents".to_string()), &query);
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// Create voice consent
-    pub async fn create_voice_consent(&self, body: &OpenAiVoiceConsentCreateRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_voice_consent(&self, body: &OpenAiVoiceConsentCreateRequest) -> Result<OpenAiVoiceConsent, SdkworkError> {
         let path = ai_path(&"/audio/voice_consents".to_string());
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_voice_consent_stream(&self, body: &OpenAiVoiceConsentCreateRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&"/audio/voice_consents".to_string());
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Delete voice consent
-    pub async fn delete_voice_consents(&self, consent_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn delete_voice_consents(&self, consent_id: &str) -> Result<DeleteResult, SdkworkError> {
         let path = ai_path(&format!("/audio/voice_consents/{}", serialize_path_parameter(consent_id, PathParameterSpec::new("consent_id", "simple", false))));
-        self.client.request_bytes(Method::DELETE, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn delete_voice_consents_stream(&self, consent_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/audio/voice_consents/{}", serialize_path_parameter(consent_id, PathParameterSpec::new("consent_id", "simple", false))));
-        self.client.request_bytes_stream(Method::DELETE, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.delete(&path, None, None).await
     }
 
     /// List voices
-    pub async fn list_voices(&self, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_voices(&self, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<OpenAiVoiceList, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("limit", limit, "form", true, false, None),
             QueryParameterSpec::new("order", order, "form", true, false, None),
@@ -116,33 +75,13 @@ impl AudioApi {
             QueryParameterSpec::new("before", before, "form", true, false, None),
         ]);
         let path = append_query_string(ai_path(&"/audio/voices".to_string()), &query);
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_voices_stream(&self, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<BinaryResponseStream, SdkworkError> {
-        let query = build_query_string(&[
-            QueryParameterSpec::new("limit", limit, "form", true, false, None),
-            QueryParameterSpec::new("order", order, "form", true, false, None),
-            QueryParameterSpec::new("after", after, "form", true, false, None),
-            QueryParameterSpec::new("before", before, "form", true, false, None),
-        ]);
-        let path = append_query_string(ai_path(&"/audio/voices".to_string()), &query);
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// Create voice
-    pub async fn create_voice(&self, body: &OpenAiVoiceCreateRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_voice(&self, body: &OpenAiVoiceCreateRequest) -> Result<OpenAiVoice, SdkworkError> {
         let path = ai_path(&"/audio/voices".to_string());
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_voice_stream(&self, body: &OpenAiVoiceCreateRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&"/audio/voices".to_string());
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
 }

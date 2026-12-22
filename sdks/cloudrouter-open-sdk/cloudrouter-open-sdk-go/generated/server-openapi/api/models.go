@@ -5,6 +5,7 @@ import (
     "fmt"
     "net/url"
     "strings"
+    sdktypes "github.com/sdkwork/cloudrouter-open-sdk/types"
     sdkhttp "github.com/sdkwork/cloudrouter-open-sdk/http"
 )
 
@@ -17,21 +18,36 @@ func NewModelsApi(client *sdkhttp.Client) *ModelsApi {
 }
 
 // List models
-func (a *ModelsApi) List(channel *string) ([]byte, error) {
+func (a *ModelsApi) List(channel *string) (sdktypes.OpenAiModelList, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "channel", Value: func() interface{} { if channel == nil { return nil }; return *channel }(), Style: "form", Explode: true, AllowReserved: false},
     })
-    return a.client.RequestBytes("GET", AppendQueryString(AiApiPath("/models"), query), nil, nil, nil, "", false, false)
+    raw, err := a.client.Get(AppendQueryString(AiApiPath("/models"), query), nil, nil)
+    if err != nil {
+        var zero sdktypes.OpenAiModelList
+        return zero, err
+    }
+    return decodeResult[sdktypes.OpenAiModelList](raw)
 }
 
 // Retrieve model
-func (a *ModelsApi) Retrieve(model string) ([]byte, error) {
-    return a.client.RequestBytes("GET", AiApiPath(fmt.Sprintf("/models/%s", SerializePathParameter(model, PathParameterSpec{Name: "model", Style: "simple", Explode: false}))), nil, nil, nil, "", false, false)
+func (a *ModelsApi) Retrieve(model string) (sdktypes.OpenAiModel, error) {
+    raw, err := a.client.Get(AiApiPath(fmt.Sprintf("/models/%s", SerializePathParameter(model, PathParameterSpec{Name: "model", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero sdktypes.OpenAiModel
+        return zero, err
+    }
+    return decodeResult[sdktypes.OpenAiModel](raw)
 }
 
 // List model account groups
-func (a *ModelsApi) ListGroups(model string) ([]byte, error) {
-    return a.client.RequestBytes("GET", AiApiPath(fmt.Sprintf("/models/%s/groups", SerializePathParameter(model, PathParameterSpec{Name: "model", Style: "simple", Explode: false}))), nil, nil, nil, "", false, false)
+func (a *ModelsApi) ListGroups(model string) (sdktypes.OpenAiModelGroupList, error) {
+    raw, err := a.client.Get(AiApiPath(fmt.Sprintf("/models/%s/groups", SerializePathParameter(model, PathParameterSpec{Name: "model", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero sdktypes.OpenAiModelGroupList
+        return zero, err
+    }
+    return decodeResult[sdktypes.OpenAiModelGroupList](raw)
 }
 
 type PathParameterSpec struct {

@@ -1,10 +1,8 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
 use crate::api::base::{RequestHeaders};
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{AnthropicCountMessageTokensRequest, AnthropicMessageCreateRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{AnthropicCountMessageTokensRequest, AnthropicCountMessageTokensResponse, AnthropicMessage, AnthropicMessageCreateRequest};
 
 #[derive(Clone)]
 pub struct ChatAnthropicApi {
@@ -17,7 +15,7 @@ impl ChatAnthropicApi {
     }
 
     /// Anthropic Claude message
-    pub async fn create_v1_message(&self, body: &AnthropicMessageCreateRequest, anthropic_version: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1_message(&self, body: &AnthropicMessageCreateRequest, anthropic_version: &str) -> Result<AnthropicMessage, SdkworkError> {
         let path = "/anthropic/v1/messages".to_string();
         let headers = build_request_headers(
             &[
@@ -25,24 +23,11 @@ impl ChatAnthropicApi {
             ],
             &[],
         );
-        self.client.request_bytes(Method::POST, &path, Some(body), None, headers.as_ref(), Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1_message_stream(&self, body: &AnthropicMessageCreateRequest, anthropic_version: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/anthropic/v1/messages".to_string();
-        let headers = build_request_headers(
-            &[
-                ("anthropic-version", HeaderParameterSpec::new(anthropic_version, "simple", false, None)),
-            ],
-            &[],
-        );
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, headers.as_ref(), Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, headers.as_ref(), Some("application/json")).await
     }
 
     /// Anthropic count message tokens
-    pub async fn create_v1_messages_count_token(&self, body: &AnthropicCountMessageTokensRequest, anthropic_version: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1_messages_count_token(&self, body: &AnthropicCountMessageTokensRequest, anthropic_version: &str) -> Result<AnthropicCountMessageTokensResponse, SdkworkError> {
         let path = "/anthropic/v1/messages/count_tokens".to_string();
         let headers = build_request_headers(
             &[
@@ -50,20 +35,7 @@ impl ChatAnthropicApi {
             ],
             &[],
         );
-        self.client.request_bytes(Method::POST, &path, Some(body), None, headers.as_ref(), Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1_messages_count_token_stream(&self, body: &AnthropicCountMessageTokensRequest, anthropic_version: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/anthropic/v1/messages/count_tokens".to_string();
-        let headers = build_request_headers(
-            &[
-                ("anthropic-version", HeaderParameterSpec::new(anthropic_version, "simple", false, None)),
-            ],
-            &[],
-        );
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, headers.as_ref(), Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, headers.as_ref(), Some("application/json")).await
     }
 
 }

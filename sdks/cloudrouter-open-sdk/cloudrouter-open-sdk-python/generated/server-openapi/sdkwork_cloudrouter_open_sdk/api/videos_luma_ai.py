@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import LumaVideoGenerationRequest
+from ..models import LumaVideoGenerationRequest, LumaVideoGenerationTask
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -81,10 +81,10 @@ class VideosLumaAiApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_generations(self, body: LumaVideoGenerationRequest) -> bytes:
+    def create_generations(self, body: LumaVideoGenerationRequest) -> LumaVideoGenerationTask:
         """Luma Dream Machine video generation"""
-        return self._client.request_bytes('POST', f"/luma_ai/dream-machine/v1/generations", json=body)
+        return self._client.post(f"/luma_ai/dream-machine/v1/generations", json=body)
 
-    def retrieve_generations(self, generation_id: str) -> bytes:
+    def retrieve_generations(self, generation_id: str) -> LumaVideoGenerationTask:
         """Luma retrieve video generation"""
-        return self._client.request_bytes('GET', f"/luma_ai/dream-machine/v1/generations/{serialize_path_parameter(generation_id, {'name': 'generation_id', 'style': 'simple', 'explode': False})}")
+        return self._client.get(f"/luma_ai/dream-machine/v1/generations/{serialize_path_parameter(generation_id, {'name': 'generation_id', 'style': 'simple', 'explode': False})}")

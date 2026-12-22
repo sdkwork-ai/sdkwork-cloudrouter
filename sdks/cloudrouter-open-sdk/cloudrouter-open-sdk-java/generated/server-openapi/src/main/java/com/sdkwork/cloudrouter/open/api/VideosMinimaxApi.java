@@ -14,24 +14,27 @@ public class VideosMinimaxApi {
     }
 
     /** MiniMax retrieve video file */
-    public byte[] listV1FilesRetrieve(String fileId) throws Exception {
+    public MinimaxFileRetrieveResponse listV1FilesRetrieve(String fileId) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("file_id", fileId, "form", true, false, null)
         ));
-        return client.requestBytes("GET", ApiPaths.appendQueryString("/minimax/v1/files/retrieve", query), null, null, null, null, false, false);
+        Object raw = client.get(ApiPaths.appendQueryString("/minimax/v1/files/retrieve", query));
+        return client.convertValue(raw, new TypeReference<MinimaxFileRetrieveResponse>() {});
     }
 
     /** MiniMax retrieve video generation task */
-    public byte[] listV1QueryVideoGeneration(String taskId) throws Exception {
+    public MinimaxVideoGenerationTask listV1QueryVideoGeneration(String taskId) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("task_id", taskId, "form", true, false, null)
         ));
-        return client.requestBytes("GET", ApiPaths.appendQueryString("/minimax/v1/query/video_generation", query), null, null, null, null, false, false);
+        Object raw = client.get(ApiPaths.appendQueryString("/minimax/v1/query/video_generation", query));
+        return client.convertValue(raw, new TypeReference<MinimaxVideoGenerationTask>() {});
     }
 
     /** MiniMax video generation */
-    public byte[] createV1VideoGeneration(MinimaxVideoGenerationRequest body) throws Exception {
-        return client.requestBytes("POST", "/minimax/v1/video_generation", body, null, null, "application/json", false, false);
+    public MinimaxVideoGenerationTask createV1VideoGeneration(MinimaxVideoGenerationRequest body) throws Exception {
+        Object raw = client.post("/minimax/v1/video_generation", body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<MinimaxVideoGenerationTask>() {});
     }
 
 

@@ -18,21 +18,31 @@ func NewChatAnthropicApi(client *sdkhttp.Client) *ChatAnthropicApi {
 }
 
 // Anthropic Claude message
-func (a *ChatAnthropicApi) CreateV1Message(body sdktypes.AnthropicMessageCreateRequest, anthropicVersion string) ([]byte, error) {
+func (a *ChatAnthropicApi) CreateV1Message(body sdktypes.AnthropicMessageCreateRequest, anthropicVersion string) (sdktypes.AnthropicMessage, error) {
     headers := BuildRequestHeaders(
         map[string]ParameterSpec{"anthropic-version": ParameterSpec{Value: anthropicVersion, Style: "simple", Explode: false},},
         map[string]ParameterSpec{},
     )
-    return a.client.RequestBytes("POST", "/anthropic/v1/messages", body, nil, headers, "application/json", false, false)
+    raw, err := a.client.Post("/anthropic/v1/messages", body, nil, headers, "application/json")
+    if err != nil {
+        var zero sdktypes.AnthropicMessage
+        return zero, err
+    }
+    return decodeResult[sdktypes.AnthropicMessage](raw)
 }
 
 // Anthropic count message tokens
-func (a *ChatAnthropicApi) CreateV1MessagesCountToken(body sdktypes.AnthropicCountMessageTokensRequest, anthropicVersion string) ([]byte, error) {
+func (a *ChatAnthropicApi) CreateV1MessagesCountToken(body sdktypes.AnthropicCountMessageTokensRequest, anthropicVersion string) (sdktypes.AnthropicCountMessageTokensResponse, error) {
     headers := BuildRequestHeaders(
         map[string]ParameterSpec{"anthropic-version": ParameterSpec{Value: anthropicVersion, Style: "simple", Explode: false},},
         map[string]ParameterSpec{},
     )
-    return a.client.RequestBytes("POST", "/anthropic/v1/messages/count_tokens", body, nil, headers, "application/json", false, false)
+    raw, err := a.client.Post("/anthropic/v1/messages/count_tokens", body, nil, headers, "application/json")
+    if err != nil {
+        var zero sdktypes.AnthropicCountMessageTokensResponse
+        return zero, err
+    }
+    return decodeResult[sdktypes.AnthropicCountMessageTokensResponse](raw)
 }
 
 

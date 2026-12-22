@@ -14,6 +14,11 @@ func NewVideosBlackForestLabsApi(client *sdkhttp.Client) *VideosBlackForestLabsA
 }
 
 // Black Forest Labs FLUX 3 video generation
-func (a *VideosBlackForestLabsApi) CreateFlux3Video(body sdktypes.BlackForestLabsVideoGenerationRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", "/black_forest_labs/v1/flux-3-video", body, nil, nil, "application/json", false, false)
+func (a *VideosBlackForestLabsApi) CreateFlux3Video(body sdktypes.BlackForestLabsVideoGenerationRequest) (sdktypes.BlackForestLabsVideoGenerationTask, error) {
+    raw, err := a.client.Post("/black_forest_labs/v1/flux-3-video", body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.BlackForestLabsVideoGenerationTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.BlackForestLabsVideoGenerationTask](raw)
 }

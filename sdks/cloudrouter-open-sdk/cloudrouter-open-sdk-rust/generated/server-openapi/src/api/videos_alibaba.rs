@@ -1,10 +1,8 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
 use crate::api::base::{RequestHeaders};
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{AlibabaVideoGenerationRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{AlibabaVideoGenerationRequest, AlibabaVideoGenerationResponse, AlibabaVideoGenerationTask};
 
 #[derive(Clone)]
 pub struct VideosAlibabaApi {
@@ -17,7 +15,7 @@ impl VideosAlibabaApi {
     }
 
     /// Alibaba Wan and HappyWan video generation
-    pub async fn create_api_v1_services_aigc_video_generation_video_synthesi(&self, body: &AlibabaVideoGenerationRequest, x_dash_scope_async: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_api_v1_services_aigc_video_generation_video_synthesi(&self, body: &AlibabaVideoGenerationRequest, x_dash_scope_async: &str) -> Result<AlibabaVideoGenerationResponse, SdkworkError> {
         let path = "/alibaba/api/v1/services/aigc/video-generation/video-synthesis".to_string();
         let headers = build_request_headers(
             &[
@@ -25,33 +23,13 @@ impl VideosAlibabaApi {
             ],
             &[],
         );
-        self.client.request_bytes(Method::POST, &path, Some(body), None, headers.as_ref(), Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_api_v1_services_aigc_video_generation_video_synthesi_stream(&self, body: &AlibabaVideoGenerationRequest, x_dash_scope_async: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/alibaba/api/v1/services/aigc/video-generation/video-synthesis".to_string();
-        let headers = build_request_headers(
-            &[
-                ("X-DashScope-Async", HeaderParameterSpec::new(x_dash_scope_async, "simple", false, None)),
-            ],
-            &[],
-        );
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, headers.as_ref(), Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, headers.as_ref(), Some("application/json")).await
     }
 
     /// Alibaba Wan retrieve video generation task
-    pub async fn list_api_v1_tasks(&self, task_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_api_v1_tasks(&self, task_id: &str) -> Result<AlibabaVideoGenerationTask, SdkworkError> {
         let path = format!("/alibaba/api/v1/tasks/{}", serialize_path_parameter(task_id, PathParameterSpec::new("task_id", "simple", false)));
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_api_v1_tasks_stream(&self, task_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = format!("/alibaba/api/v1/tasks/{}", serialize_path_parameter(task_id, PathParameterSpec::new("task_id", "simple", false)));
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
 }

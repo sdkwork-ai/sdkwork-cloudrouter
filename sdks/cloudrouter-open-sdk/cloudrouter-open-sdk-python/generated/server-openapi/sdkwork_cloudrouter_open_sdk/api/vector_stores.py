@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import OpenAiVectorStoreCreateRequest, OpenAiVectorStoreFileBatchCreateRequest, OpenAiVectorStoreFileCreateRequest, OpenAiVectorStoreSearchRequest
+from ..models import DeleteResult, OpenAiVectorStore, OpenAiVectorStoreCreateRequest, OpenAiVectorStoreFile, OpenAiVectorStoreFileBatch, OpenAiVectorStoreFileBatchCreateRequest, OpenAiVectorStoreFileCreateRequest, OpenAiVectorStoreFileList, OpenAiVectorStoreList, OpenAiVectorStoreSearchRequest, OpenAiVectorStoreSearchResponse
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -191,7 +191,7 @@ class VectorStoresApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def list_vector_stores(self, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> bytes:
+    def list_vector_stores(self, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> OpenAiVectorStoreList:
         """List vector stores"""
         query = build_query_string([
             {'name': 'limit', 'value': limit, 'style': 'form', 'explode': True, 'allow_reserved': False},
@@ -199,33 +199,33 @@ class VectorStoresApi:
             {'name': 'after', 'value': after, 'style': 'form', 'explode': True, 'allow_reserved': False},
             {'name': 'before', 'value': before, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
-        return self._client.request_bytes('GET', _append_query_string(f"/v1/vector_stores", query))
+        return self._client.get(_append_query_string(f"/v1/vector_stores", query))
 
-    def create_vector_stores(self, body: OpenAiVectorStoreCreateRequest) -> bytes:
+    def create_vector_stores(self, body: OpenAiVectorStoreCreateRequest) -> OpenAiVectorStore:
         """Create vector store"""
-        return self._client.request_bytes('POST', f"/v1/vector_stores", json=body)
+        return self._client.post(f"/v1/vector_stores", json=body)
 
-    def delete_vector_stores(self, vector_store_id: str) -> bytes:
+    def delete_vector_stores(self, vector_store_id: str) -> DeleteResult:
         """Delete vector store"""
-        return self._client.request_bytes('DELETE', f"/v1/vector_stores/{serialize_path_parameter(vector_store_id, {'name': 'vector_store_id', 'style': 'simple', 'explode': False})}")
+        return self._client.delete(f"/v1/vector_stores/{serialize_path_parameter(vector_store_id, {'name': 'vector_store_id', 'style': 'simple', 'explode': False})}")
 
-    def retrieve_vector_stores(self, vector_store_id: str) -> bytes:
+    def retrieve_vector_stores(self, vector_store_id: str) -> OpenAiVectorStore:
         """Retrieve vector store"""
-        return self._client.request_bytes('GET', f"/v1/vector_stores/{serialize_path_parameter(vector_store_id, {'name': 'vector_store_id', 'style': 'simple', 'explode': False})}")
+        return self._client.get(f"/v1/vector_stores/{serialize_path_parameter(vector_store_id, {'name': 'vector_store_id', 'style': 'simple', 'explode': False})}")
 
-    def create_file_batches(self, vector_store_id: str, body: OpenAiVectorStoreFileBatchCreateRequest) -> bytes:
+    def create_file_batches(self, vector_store_id: str, body: OpenAiVectorStoreFileBatchCreateRequest) -> OpenAiVectorStoreFileBatch:
         """Create vector store file batch"""
-        return self._client.request_bytes('POST', f"/v1/vector_stores/{serialize_path_parameter(vector_store_id, {'name': 'vector_store_id', 'style': 'simple', 'explode': False})}/file_batches", json=body)
+        return self._client.post(f"/v1/vector_stores/{serialize_path_parameter(vector_store_id, {'name': 'vector_store_id', 'style': 'simple', 'explode': False})}/file_batches", json=body)
 
-    def retrieve_file_batches(self, vector_store_id: str, batch_id: str) -> bytes:
+    def retrieve_file_batches(self, vector_store_id: str, batch_id: str) -> OpenAiVectorStoreFileBatch:
         """Retrieve vector store file batch"""
-        return self._client.request_bytes('GET', f"/v1/vector_stores/{serialize_path_parameter(vector_store_id, {'name': 'vector_store_id', 'style': 'simple', 'explode': False})}/file_batches/{serialize_path_parameter(batch_id, {'name': 'batch_id', 'style': 'simple', 'explode': False})}")
+        return self._client.get(f"/v1/vector_stores/{serialize_path_parameter(vector_store_id, {'name': 'vector_store_id', 'style': 'simple', 'explode': False})}/file_batches/{serialize_path_parameter(batch_id, {'name': 'batch_id', 'style': 'simple', 'explode': False})}")
 
-    def create_cancel(self, vector_store_id: str, batch_id: str) -> bytes:
+    def create_cancel(self, vector_store_id: str, batch_id: str) -> OpenAiVectorStoreFileBatch:
         """Cancel vector store file batch"""
-        return self._client.request_bytes('POST', f"/v1/vector_stores/{serialize_path_parameter(vector_store_id, {'name': 'vector_store_id', 'style': 'simple', 'explode': False})}/file_batches/{serialize_path_parameter(batch_id, {'name': 'batch_id', 'style': 'simple', 'explode': False})}/cancel")
+        return self._client.post(f"/v1/vector_stores/{serialize_path_parameter(vector_store_id, {'name': 'vector_store_id', 'style': 'simple', 'explode': False})}/file_batches/{serialize_path_parameter(batch_id, {'name': 'batch_id', 'style': 'simple', 'explode': False})}/cancel")
 
-    def retrieve_files(self, vector_store_id: str, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> bytes:
+    def retrieve_files(self, vector_store_id: str, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> OpenAiVectorStoreFileList:
         """List vector store files"""
         query = build_query_string([
             {'name': 'limit', 'value': limit, 'style': 'form', 'explode': True, 'allow_reserved': False},
@@ -233,16 +233,16 @@ class VectorStoresApi:
             {'name': 'after', 'value': after, 'style': 'form', 'explode': True, 'allow_reserved': False},
             {'name': 'before', 'value': before, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
-        return self._client.request_bytes('GET', _append_query_string(f"/v1/vector_stores/{serialize_path_parameter(vector_store_id, {'name': 'vector_store_id', 'style': 'simple', 'explode': False})}/files", query))
+        return self._client.get(_append_query_string(f"/v1/vector_stores/{serialize_path_parameter(vector_store_id, {'name': 'vector_store_id', 'style': 'simple', 'explode': False})}/files", query))
 
-    def create_files(self, vector_store_id: str, body: OpenAiVectorStoreFileCreateRequest) -> bytes:
+    def create_files(self, vector_store_id: str, body: OpenAiVectorStoreFileCreateRequest) -> OpenAiVectorStoreFile:
         """Create vector store file"""
-        return self._client.request_bytes('POST', f"/v1/vector_stores/{serialize_path_parameter(vector_store_id, {'name': 'vector_store_id', 'style': 'simple', 'explode': False})}/files", json=body)
+        return self._client.post(f"/v1/vector_stores/{serialize_path_parameter(vector_store_id, {'name': 'vector_store_id', 'style': 'simple', 'explode': False})}/files", json=body)
 
-    def delete_files(self, vector_store_id: str, file_id: str) -> bytes:
+    def delete_files(self, vector_store_id: str, file_id: str) -> DeleteResult:
         """Delete vector store file"""
-        return self._client.request_bytes('DELETE', f"/v1/vector_stores/{serialize_path_parameter(vector_store_id, {'name': 'vector_store_id', 'style': 'simple', 'explode': False})}/files/{serialize_path_parameter(file_id, {'name': 'file_id', 'style': 'simple', 'explode': False})}")
+        return self._client.delete(f"/v1/vector_stores/{serialize_path_parameter(vector_store_id, {'name': 'vector_store_id', 'style': 'simple', 'explode': False})}/files/{serialize_path_parameter(file_id, {'name': 'file_id', 'style': 'simple', 'explode': False})}")
 
-    def create_search(self, vector_store_id: str, body: OpenAiVectorStoreSearchRequest) -> bytes:
+    def create_search(self, vector_store_id: str, body: OpenAiVectorStoreSearchRequest) -> OpenAiVectorStoreSearchResponse:
         """Search vector store"""
-        return self._client.request_bytes('POST', f"/v1/vector_stores/{serialize_path_parameter(vector_store_id, {'name': 'vector_store_id', 'style': 'simple', 'explode': False})}/search", json=body)
+        return self._client.post(f"/v1/vector_stores/{serialize_path_parameter(vector_store_id, {'name': 'vector_store_id', 'style': 'simple', 'explode': False})}/search", json=body)

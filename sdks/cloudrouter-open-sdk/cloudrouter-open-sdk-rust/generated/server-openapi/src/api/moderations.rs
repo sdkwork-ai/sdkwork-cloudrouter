@@ -1,10 +1,8 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
 use crate::api::paths::ai_path;
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{OpenAiModerationCreateRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{OpenAiModeration, OpenAiModerationCreateRequest};
 
 #[derive(Clone)]
 pub struct ModerationsApi {
@@ -17,16 +15,9 @@ impl ModerationsApi {
     }
 
     /// Create moderation
-    pub async fn create(&self, body: &OpenAiModerationCreateRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create(&self, body: &OpenAiModerationCreateRequest) -> Result<OpenAiModeration, SdkworkError> {
         let path = ai_path(&"/moderations".to_string());
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_stream(&self, body: &OpenAiModerationCreateRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&"/moderations".to_string());
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
 }

@@ -5,7 +5,7 @@ use reqwest::Method;
 use crate::api::paths::ai_path;
 use crate::api::paths::append_query_string;
 use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{OpenAiVideoCharacterCreateRequest, OpenAiVideoCreateRequest, OpenAiVideoEditRequest, OpenAiVideoExtendRequest, OpenAiVideoRemixRequest};
+use crate::models::{DeleteResult, OpenAiVideo, OpenAiVideoCharacter, OpenAiVideoCharacterCreateRequest, OpenAiVideoCreateRequest, OpenAiVideoEditRequest, OpenAiVideoExtendRequest, OpenAiVideoList, OpenAiVideoRemixRequest};
 
 #[derive(Clone)]
 pub struct VideoApi {
@@ -18,7 +18,7 @@ impl VideoApi {
     }
 
     /// List videos
-    pub async fn list(&self, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list(&self, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<OpenAiVideoList, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("limit", limit, "form", true, false, None),
             QueryParameterSpec::new("order", order, "form", true, false, None),
@@ -26,111 +26,49 @@ impl VideoApi {
             QueryParameterSpec::new("before", before, "form", true, false, None),
         ]);
         let path = append_query_string(ai_path(&"/videos".to_string()), &query);
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_stream(&self, limit: Option<i64>, order: Option<&str>, after: Option<&str>, before: Option<&str>) -> Result<BinaryResponseStream, SdkworkError> {
-        let query = build_query_string(&[
-            QueryParameterSpec::new("limit", limit, "form", true, false, None),
-            QueryParameterSpec::new("order", order, "form", true, false, None),
-            QueryParameterSpec::new("after", after, "form", true, false, None),
-            QueryParameterSpec::new("before", before, "form", true, false, None),
-        ]);
-        let path = append_query_string(ai_path(&"/videos".to_string()), &query);
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// Create video
-    pub async fn create(&self, body: &OpenAiVideoCreateRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create(&self, body: &OpenAiVideoCreateRequest) -> Result<OpenAiVideo, SdkworkError> {
         let path = ai_path(&"/videos".to_string());
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_stream(&self, body: &OpenAiVideoCreateRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&"/videos".to_string());
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Create video character
-    pub async fn create_character(&self, body: &OpenAiVideoCharacterCreateRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_character(&self, body: &OpenAiVideoCharacterCreateRequest) -> Result<OpenAiVideoCharacter, SdkworkError> {
         let path = ai_path(&"/videos/characters".to_string());
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_character_stream(&self, body: &OpenAiVideoCharacterCreateRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&"/videos/characters".to_string());
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Retrieve video character
-    pub async fn list_characters(&self, character_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_characters(&self, character_id: &str) -> Result<OpenAiVideoCharacter, SdkworkError> {
         let path = ai_path(&format!("/videos/characters/{}", serialize_path_parameter(character_id, PathParameterSpec::new("character_id", "simple", false))));
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_characters_stream(&self, character_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/videos/characters/{}", serialize_path_parameter(character_id, PathParameterSpec::new("character_id", "simple", false))));
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// Edit video
-    pub async fn create_edit(&self, body: &OpenAiVideoEditRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_edit(&self, body: &OpenAiVideoEditRequest) -> Result<OpenAiVideo, SdkworkError> {
         let path = ai_path(&"/videos/edits".to_string());
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_edit_stream(&self, body: &OpenAiVideoEditRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&"/videos/edits".to_string());
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Extend video
-    pub async fn create_extension(&self, body: &OpenAiVideoExtendRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_extension(&self, body: &OpenAiVideoExtendRequest) -> Result<OpenAiVideo, SdkworkError> {
         let path = ai_path(&"/videos/extensions".to_string());
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_extension_stream(&self, body: &OpenAiVideoExtendRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&"/videos/extensions".to_string());
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Delete video
-    pub async fn delete(&self, video_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn delete(&self, video_id: &str) -> Result<DeleteResult, SdkworkError> {
         let path = ai_path(&format!("/videos/{}", serialize_path_parameter(video_id, PathParameterSpec::new("video_id", "simple", false))));
-        self.client.request_bytes(Method::DELETE, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn delete_stream(&self, video_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/videos/{}", serialize_path_parameter(video_id, PathParameterSpec::new("video_id", "simple", false))));
-        self.client.request_bytes_stream(Method::DELETE, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.delete(&path, None, None).await
     }
 
     /// Retrieve video
-    pub async fn retrieve(&self, video_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn retrieve(&self, video_id: &str) -> Result<OpenAiVideo, SdkworkError> {
         let path = ai_path(&format!("/videos/{}", serialize_path_parameter(video_id, PathParameterSpec::new("video_id", "simple", false))));
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn retrieve_stream(&self, video_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/videos/{}", serialize_path_parameter(video_id, PathParameterSpec::new("video_id", "simple", false))));
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// Retrieve video content
@@ -147,16 +85,9 @@ impl VideoApi {
     }
 
     /// Remix video
-    pub async fn create_remix(&self, video_id: &str, body: &OpenAiVideoRemixRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_remix(&self, video_id: &str, body: &OpenAiVideoRemixRequest) -> Result<OpenAiVideo, SdkworkError> {
         let path = ai_path(&format!("/videos/{}/remix", serialize_path_parameter(video_id, PathParameterSpec::new("video_id", "simple", false))));
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_remix_stream(&self, video_id: &str, body: &OpenAiVideoRemixRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/videos/{}/remix", serialize_path_parameter(video_id, PathParameterSpec::new("video_id", "simple", false))));
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
 }

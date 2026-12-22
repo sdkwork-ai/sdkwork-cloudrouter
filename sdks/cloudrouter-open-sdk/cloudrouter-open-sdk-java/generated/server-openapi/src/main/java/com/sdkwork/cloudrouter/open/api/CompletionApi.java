@@ -14,8 +14,9 @@ public class CompletionApi {
     }
 
     /** Create completion */
-    public byte[] create(OpenAiCompletionCreateRequest body) throws Exception {
-        return client.requestBytes("POST", ApiPaths.aiPath("/completions"), body, null, null, "application/json", false, false);
+    public OpenAiCompletion create(OpenAiCompletionCreateRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/completions"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<OpenAiCompletion>() {});
     }
 
 

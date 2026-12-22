@@ -14,13 +14,15 @@ public class VideosZhipuApi {
     }
 
     /** Zhipu retrieve video generation task */
-    public byte[] listApiPaasV4AsyncResult(String taskId) throws Exception {
-        return client.requestBytes("GET", "/zhipu/api/paas/v4/async-result/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + "", null, null, null, null, false, false);
+    public ZhipuVideoGenerationTask listApiPaasV4AsyncResult(String taskId) throws Exception {
+        Object raw = client.get("/zhipu/api/paas/v4/async-result/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + "");
+        return client.convertValue(raw, new TypeReference<ZhipuVideoGenerationTask>() {});
     }
 
     /** Zhipu CogVideoX video generation */
-    public byte[] createApiPaasV4VideosGeneration(ZhipuVideoGenerationRequest body) throws Exception {
-        return client.requestBytes("POST", "/zhipu/api/paas/v4/videos/generations", body, null, null, "application/json", false, false);
+    public ZhipuVideoGenerationTask createApiPaasV4VideosGeneration(ZhipuVideoGenerationRequest body) throws Exception {
+        Object raw = client.post("/zhipu/api/paas/v4/videos/generations", body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<ZhipuVideoGenerationTask>() {});
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

@@ -1,9 +1,7 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{MiniMaxMusicGenerationRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{MiniMaxMusicGenerationRequest, MiniMaxMusicGenerationResponse};
 
 #[derive(Clone)]
 pub struct MusicMinimaxApi {
@@ -16,16 +14,9 @@ impl MusicMinimaxApi {
     }
 
     /// Minimax create music generation
-    pub async fn create_v1_music_generation(&self, body: &MiniMaxMusicGenerationRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1_music_generation(&self, body: &MiniMaxMusicGenerationRequest) -> Result<MiniMaxMusicGenerationResponse, SdkworkError> {
         let path = "/minimax/v1/music_generation".to_string();
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1_music_generation_stream(&self, body: &MiniMaxMusicGenerationRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/minimax/v1/music_generation".to_string();
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
 }

@@ -17,13 +17,23 @@ func NewMusicSunoApi(client *sdkhttp.Client) *MusicSunoApi {
 }
 
 // Suno music generation
-func (a *MusicSunoApi) CreateV1MusicGeneration(body sdktypes.SunoMusicGenerationRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", "/suno/v1/music/generations", body, nil, nil, "application/json", false, false)
+func (a *MusicSunoApi) CreateV1MusicGeneration(body sdktypes.SunoMusicGenerationRequest) (sdktypes.SunoMusicGenerationResponse, error) {
+    raw, err := a.client.Post("/suno/v1/music/generations", body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.SunoMusicGenerationResponse
+        return zero, err
+    }
+    return decodeResult[sdktypes.SunoMusicGenerationResponse](raw)
 }
 
 // Suno retrieve music generation
-func (a *MusicSunoApi) ListV1MusicGenerations(taskId string) ([]byte, error) {
-    return a.client.RequestBytes("GET", fmt.Sprintf("/suno/v1/music/generations/%s", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false})), nil, nil, nil, "", false, false)
+func (a *MusicSunoApi) ListV1MusicGenerations(taskId string) (sdktypes.SunoMusicGenerationTaskResponse, error) {
+    raw, err := a.client.Get(fmt.Sprintf("/suno/v1/music/generations/%s", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false})), nil, nil)
+    if err != nil {
+        var zero sdktypes.SunoMusicGenerationTaskResponse
+        return zero, err
+    }
+    return decodeResult[sdktypes.SunoMusicGenerationTaskResponse](raw)
 }
 
 type PathParameterSpec struct {

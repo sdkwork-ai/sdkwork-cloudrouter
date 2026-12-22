@@ -14,6 +14,11 @@ func NewModerationsApi(client *sdkhttp.Client) *ModerationsApi {
 }
 
 // Create moderation
-func (a *ModerationsApi) Create(body sdktypes.OpenAiModerationCreateRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", AiApiPath("/moderations"), body, nil, nil, "application/json", false, false)
+func (a *ModerationsApi) Create(body sdktypes.OpenAiModerationCreateRequest) (sdktypes.OpenAiModeration, error) {
+    raw, err := a.client.Post(AiApiPath("/moderations"), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.OpenAiModeration
+        return zero, err
+    }
+    return decodeResult[sdktypes.OpenAiModeration](raw)
 }

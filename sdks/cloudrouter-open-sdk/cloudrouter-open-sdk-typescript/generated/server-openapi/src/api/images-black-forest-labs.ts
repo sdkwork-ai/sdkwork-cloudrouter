@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { BlackForestLabsImageGenerationRequest } from '../types';
+import type { BlackForestLabsImageGenerationRequest, BlackForestLabsImageGenerationTask } from '../types';
 
 
 export interface ImagesBlackForestLabsV1GetResultListParams {
@@ -16,11 +16,11 @@ export class ImagesBlackForestLabsV1GetResultApi {
 
 
 /** Black Forest Labs retrieve generation result */
-  async list(params?: ImagesBlackForestLabsV1GetResultListParams, requestOptions?: ApiRequestOptions): Promise<Blob> {
+  async list(params?: ImagesBlackForestLabsV1GetResultListParams, requestOptions?: ApiRequestOptions): Promise<BlackForestLabsImageGenerationTask> {
     const query = buildQueryString([
       { name: 'id', value: params?.id, style: 'form', explode: true, allowReserved: false },
     ]);
-    return this.client.request<Blob>(appendQueryString(`/black_forest_labs/v1/get_result`, query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
+    return this.client.request<BlackForestLabsImageGenerationTask>(appendQueryString(`/black_forest_labs/v1/get_result`, query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
   }
 }
 
@@ -33,8 +33,8 @@ export class ImagesBlackForestLabsV1FluxModelApi {
 
 
 /** Black Forest Labs FLUX image generation */
-  async create(model: string, body: BlackForestLabsImageGenerationRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(`/black_forest_labs/v1/flux-${serializePathParameter(model, { name: 'model', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async create(model: string, body: BlackForestLabsImageGenerationRequest, requestOptions?: ApiRequestOptions): Promise<BlackForestLabsImageGenerationTask> {
+    return this.client.request<BlackForestLabsImageGenerationTask>(`/black_forest_labs/v1/flux-${serializePathParameter(model, { name: 'model', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 

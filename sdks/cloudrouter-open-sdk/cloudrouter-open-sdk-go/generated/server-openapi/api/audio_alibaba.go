@@ -14,6 +14,11 @@ func NewAudioAlibabaApi(client *sdkhttp.Client) *AudioAlibabaApi {
 }
 
 // Alibaba Qwen TTS speech synthesis
-func (a *AudioAlibabaApi) CreateApiV1ServicesAudioTtsSpeechSynthesizer(body sdktypes.AlibabaSpeechRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", "/alibaba/api/v1/services/audio/tts/SpeechSynthesizer", body, nil, nil, "application/json", false, false)
+func (a *AudioAlibabaApi) CreateApiV1ServicesAudioTtsSpeechSynthesizer(body sdktypes.AlibabaSpeechRequest) (sdktypes.AlibabaSpeechResponse, error) {
+    raw, err := a.client.Post("/alibaba/api/v1/services/audio/tts/SpeechSynthesizer", body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.AlibabaSpeechResponse
+        return zero, err
+    }
+    return decodeResult[sdktypes.AlibabaSpeechResponse](raw)
 }

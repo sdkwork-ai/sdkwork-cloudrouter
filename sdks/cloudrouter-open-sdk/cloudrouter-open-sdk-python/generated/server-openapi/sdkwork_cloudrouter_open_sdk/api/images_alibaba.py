@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import AlibabaImageGenerationRequest
+from ..models import AlibabaImageGenerationRequest, AlibabaImageGenerationResponse
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -73,7 +73,7 @@ class ImagesAlibabaApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_api_v1_services_aigc_text2image_image_synthesi(self, body: AlibabaImageGenerationRequest, x_dash_scope_async: str) -> bytes:
+    def create_api_v1_services_aigc_text2image_image_synthesi(self, body: AlibabaImageGenerationRequest, x_dash_scope_async: str) -> AlibabaImageGenerationResponse:
         """Alibaba Wanx image generation"""
         request_headers = build_request_headers(
             {
@@ -81,4 +81,4 @@ class ImagesAlibabaApi:
             },
             {}
         )
-        return self._client.request_bytes('POST', f"/alibaba/api/v1/services/aigc/text2image/image-synthesis", json=body, headers=request_headers)
+        return self._client.post(f"/alibaba/api/v1/services/aigc/text2image/image-synthesis", json=body, headers=request_headers)

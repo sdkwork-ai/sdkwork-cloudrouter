@@ -1,10 +1,8 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
 use crate::api::paths::append_query_string;
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{GoogleCachedContentCreateRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{GoogleCachedContent, GoogleCachedContentCreateRequest, GoogleCachedContentListResponse, GoogleEmptyResponse};
 
 #[derive(Clone)]
 pub struct ResponsesGoogleApi {
@@ -17,50 +15,25 @@ impl ResponsesGoogleApi {
     }
 
     /// Google Gemini list cached contents
-    pub async fn list_v1beta_cached_contents(&self, page_size: Option<i64>, page_token: Option<&str>) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_v1beta_cached_contents(&self, page_size: Option<i64>, page_token: Option<&str>) -> Result<GoogleCachedContentListResponse, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("pageSize", page_size, "form", true, false, None),
             QueryParameterSpec::new("pageToken", page_token, "form", true, false, None),
         ]);
         let path = append_query_string("/google/v1beta/cachedContents".to_string(), &query);
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_v1beta_cached_contents_stream(&self, page_size: Option<i64>, page_token: Option<&str>) -> Result<BinaryResponseStream, SdkworkError> {
-        let query = build_query_string(&[
-            QueryParameterSpec::new("pageSize", page_size, "form", true, false, None),
-            QueryParameterSpec::new("pageToken", page_token, "form", true, false, None),
-        ]);
-        let path = append_query_string("/google/v1beta/cachedContents".to_string(), &query);
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// Google Gemini create cached content
-    pub async fn create_v1beta_cached_content(&self, body: &GoogleCachedContentCreateRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1beta_cached_content(&self, body: &GoogleCachedContentCreateRequest) -> Result<GoogleCachedContent, SdkworkError> {
         let path = "/google/v1beta/cachedContents".to_string();
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1beta_cached_content_stream(&self, body: &GoogleCachedContentCreateRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/google/v1beta/cachedContents".to_string();
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Google Gemini cached content
-    pub async fn delete_v1beta_cached_contents(&self, cached_content_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn delete_v1beta_cached_contents(&self, cached_content_id: &str) -> Result<GoogleEmptyResponse, SdkworkError> {
         let path = format!("/google/v1beta/cachedContents/{}", serialize_path_parameter(cached_content_id, PathParameterSpec::new("cached_content_id", "simple", false)));
-        self.client.request_bytes(Method::DELETE, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn delete_v1beta_cached_contents_stream(&self, cached_content_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = format!("/google/v1beta/cachedContents/{}", serialize_path_parameter(cached_content_id, PathParameterSpec::new("cached_content_id", "simple", false)));
-        self.client.request_bytes_stream(Method::DELETE, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.delete(&path, None, None).await
     }
 
 }

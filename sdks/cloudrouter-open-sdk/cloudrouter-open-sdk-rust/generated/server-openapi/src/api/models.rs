@@ -1,10 +1,9 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
 use crate::api::paths::ai_path;
 use crate::api::paths::append_query_string;
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{OpenAiModel, OpenAiModelGroupList, OpenAiModelList};
 
 #[derive(Clone)]
 pub struct ModelsApi {
@@ -17,48 +16,24 @@ impl ModelsApi {
     }
 
     /// List models
-    pub async fn list(&self, channel: Option<&str>) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list(&self, channel: Option<&str>) -> Result<OpenAiModelList, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("channel", channel, "form", true, false, None),
         ]);
         let path = append_query_string(ai_path(&"/models".to_string()), &query);
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_stream(&self, channel: Option<&str>) -> Result<BinaryResponseStream, SdkworkError> {
-        let query = build_query_string(&[
-            QueryParameterSpec::new("channel", channel, "form", true, false, None),
-        ]);
-        let path = append_query_string(ai_path(&"/models".to_string()), &query);
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// Retrieve model
-    pub async fn retrieve(&self, model: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn retrieve(&self, model: &str) -> Result<OpenAiModel, SdkworkError> {
         let path = ai_path(&format!("/models/{}", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false))));
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn retrieve_stream(&self, model: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/models/{}", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false))));
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// List model account groups
-    pub async fn list_groups(&self, model: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_groups(&self, model: &str) -> Result<OpenAiModelGroupList, SdkworkError> {
         let path = ai_path(&format!("/models/{}/groups", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false))));
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_groups_stream(&self, model: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/models/{}/groups", serialize_path_parameter(model, PathParameterSpec::new("model", "simple", false))));
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
 }

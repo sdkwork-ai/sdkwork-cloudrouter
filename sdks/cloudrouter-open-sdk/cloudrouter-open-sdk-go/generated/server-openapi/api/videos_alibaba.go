@@ -18,17 +18,27 @@ func NewVideosAlibabaApi(client *sdkhttp.Client) *VideosAlibabaApi {
 }
 
 // Alibaba Wan and HappyWan video generation
-func (a *VideosAlibabaApi) CreateApiV1ServicesAigcVideoGenerationVideoSynthesi(body sdktypes.AlibabaVideoGenerationRequest, xDashScopeAsync string) ([]byte, error) {
+func (a *VideosAlibabaApi) CreateApiV1ServicesAigcVideoGenerationVideoSynthesi(body sdktypes.AlibabaVideoGenerationRequest, xDashScopeAsync string) (sdktypes.AlibabaVideoGenerationResponse, error) {
     headers := BuildRequestHeaders(
         map[string]ParameterSpec{"X-DashScope-Async": ParameterSpec{Value: xDashScopeAsync, Style: "simple", Explode: false},},
         map[string]ParameterSpec{},
     )
-    return a.client.RequestBytes("POST", "/alibaba/api/v1/services/aigc/video-generation/video-synthesis", body, nil, headers, "application/json", false, false)
+    raw, err := a.client.Post("/alibaba/api/v1/services/aigc/video-generation/video-synthesis", body, nil, headers, "application/json")
+    if err != nil {
+        var zero sdktypes.AlibabaVideoGenerationResponse
+        return zero, err
+    }
+    return decodeResult[sdktypes.AlibabaVideoGenerationResponse](raw)
 }
 
 // Alibaba Wan retrieve video generation task
-func (a *VideosAlibabaApi) ListApiV1Tasks(taskId string) ([]byte, error) {
-    return a.client.RequestBytes("GET", fmt.Sprintf("/alibaba/api/v1/tasks/%s", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false})), nil, nil, nil, "", false, false)
+func (a *VideosAlibabaApi) ListApiV1Tasks(taskId string) (sdktypes.AlibabaVideoGenerationTask, error) {
+    raw, err := a.client.Get(fmt.Sprintf("/alibaba/api/v1/tasks/%s", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false})), nil, nil)
+    if err != nil {
+        var zero sdktypes.AlibabaVideoGenerationTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.AlibabaVideoGenerationTask](raw)
 }
 
 type PathParameterSpec struct {

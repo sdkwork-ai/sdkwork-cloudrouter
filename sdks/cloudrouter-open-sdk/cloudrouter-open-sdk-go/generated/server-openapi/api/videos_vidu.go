@@ -17,33 +17,63 @@ func NewVideosViduApi(client *sdkhttp.Client) *VideosViduApi {
 }
 
 // Vidu image to video
-func (a *VideosViduApi) CreateEntV2Img2video(body sdktypes.ViduImageToVideoRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", "/vidu/ent/v2/img2video", body, nil, nil, "application/json", false, false)
+func (a *VideosViduApi) CreateEntV2Img2video(body sdktypes.ViduImageToVideoRequest) (sdktypes.ViduVideoGenerationTask, error) {
+    raw, err := a.client.Post("/vidu/ent/v2/img2video", body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.ViduVideoGenerationTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.ViduVideoGenerationTask](raw)
 }
 
 // Vidu reference to video
-func (a *VideosViduApi) CreateEntV2Reference2video(body sdktypes.ViduReferenceToVideoRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", "/vidu/ent/v2/reference2video", body, nil, nil, "application/json", false, false)
+func (a *VideosViduApi) CreateEntV2Reference2video(body sdktypes.ViduReferenceToVideoRequest) (sdktypes.ViduVideoGenerationTask, error) {
+    raw, err := a.client.Post("/vidu/ent/v2/reference2video", body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.ViduVideoGenerationTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.ViduVideoGenerationTask](raw)
 }
 
 // Vidu start-end to video
-func (a *VideosViduApi) CreateEntV2StartEnd2video(body sdktypes.ViduStartEndToVideoRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", "/vidu/ent/v2/start-end2video", body, nil, nil, "application/json", false, false)
+func (a *VideosViduApi) CreateEntV2StartEnd2video(body sdktypes.ViduStartEndToVideoRequest) (sdktypes.ViduVideoGenerationTask, error) {
+    raw, err := a.client.Post("/vidu/ent/v2/start-end2video", body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.ViduVideoGenerationTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.ViduVideoGenerationTask](raw)
 }
 
 // Vidu get task creations
-func (a *VideosViduApi) ListEntV2TasksCreations(taskId string) ([]byte, error) {
-    return a.client.RequestBytes("GET", fmt.Sprintf("/vidu/ent/v2/tasks/%s/creations", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false})), nil, nil, nil, "", false, false)
+func (a *VideosViduApi) ListEntV2TasksCreations(taskId string) (sdktypes.ViduTaskCreationsResponse, error) {
+    raw, err := a.client.Get(fmt.Sprintf("/vidu/ent/v2/tasks/%s/creations", SerializePathParameter(taskId, PathParameterSpec{Name: "task_id", Style: "simple", Explode: false})), nil, nil)
+    if err != nil {
+        var zero sdktypes.ViduTaskCreationsResponse
+        return zero, err
+    }
+    return decodeResult[sdktypes.ViduTaskCreationsResponse](raw)
 }
 
 // Vidu create template video
-func (a *VideosViduApi) CreateEntV2Template(body sdktypes.ViduTemplateRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", "/vidu/ent/v2/template", body, nil, nil, "application/json", false, false)
+func (a *VideosViduApi) CreateEntV2Template(body sdktypes.ViduTemplateRequest) (sdktypes.ViduTemplateTask, error) {
+    raw, err := a.client.Post("/vidu/ent/v2/template", body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.ViduTemplateTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.ViduTemplateTask](raw)
 }
 
 // Vidu text to video
-func (a *VideosViduApi) CreateEntV2Text2video(body sdktypes.ViduTextToVideoRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", "/vidu/ent/v2/text2video", body, nil, nil, "application/json", false, false)
+func (a *VideosViduApi) CreateEntV2Text2video(body sdktypes.ViduTextToVideoRequest) (sdktypes.ViduVideoGenerationTask, error) {
+    raw, err := a.client.Post("/vidu/ent/v2/text2video", body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.ViduVideoGenerationTask
+        return zero, err
+    }
+    return decodeResult[sdktypes.ViduVideoGenerationTask](raw)
 }
 
 type PathParameterSpec struct {

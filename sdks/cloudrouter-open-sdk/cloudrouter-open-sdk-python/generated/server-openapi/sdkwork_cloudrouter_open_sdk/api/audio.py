@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import OpenAiAudioTranscriptionRequest, OpenAiAudioTranslationRequest, OpenAiSpeechCreateRequest, OpenAiVoiceConsentCreateRequest, OpenAiVoiceCreateRequest
+from ..models import DeleteResult, OpenAiAudioTranscription, OpenAiAudioTranscriptionRequest, OpenAiAudioTranslation, OpenAiAudioTranslationRequest, OpenAiSpeechCreateRequest, OpenAiVoice, OpenAiVoiceConsent, OpenAiVoiceConsentCreateRequest, OpenAiVoiceConsentList, OpenAiVoiceCreateRequest, OpenAiVoiceList
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -195,15 +195,15 @@ class AudioApi:
         """Create speech"""
         return self._client.request_bytes('POST', f"/v1/audio/speech", json=body)
 
-    def create_transcription(self, body: OpenAiAudioTranscriptionRequest) -> bytes:
+    def create_transcription(self, body: OpenAiAudioTranscriptionRequest) -> OpenAiAudioTranscription:
         """Create transcription"""
-        return self._client.request_bytes('POST', f"/v1/audio/transcriptions", json=body)
+        return self._client.post(f"/v1/audio/transcriptions", json=body)
 
-    def create_translation(self, body: OpenAiAudioTranslationRequest) -> bytes:
+    def create_translation(self, body: OpenAiAudioTranslationRequest) -> OpenAiAudioTranslation:
         """Create translation"""
-        return self._client.request_bytes('POST', f"/v1/audio/translations", json=body)
+        return self._client.post(f"/v1/audio/translations", json=body)
 
-    def list_voice_consents(self, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> bytes:
+    def list_voice_consents(self, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> OpenAiVoiceConsentList:
         """List voice consents"""
         query = build_query_string([
             {'name': 'limit', 'value': limit, 'style': 'form', 'explode': True, 'allow_reserved': False},
@@ -211,17 +211,17 @@ class AudioApi:
             {'name': 'after', 'value': after, 'style': 'form', 'explode': True, 'allow_reserved': False},
             {'name': 'before', 'value': before, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
-        return self._client.request_bytes('GET', _append_query_string(f"/v1/audio/voice_consents", query))
+        return self._client.get(_append_query_string(f"/v1/audio/voice_consents", query))
 
-    def create_voice_consent(self, body: OpenAiVoiceConsentCreateRequest) -> bytes:
+    def create_voice_consent(self, body: OpenAiVoiceConsentCreateRequest) -> OpenAiVoiceConsent:
         """Create voice consent"""
-        return self._client.request_bytes('POST', f"/v1/audio/voice_consents", json=body)
+        return self._client.post(f"/v1/audio/voice_consents", json=body)
 
-    def delete_voice_consents(self, consent_id: str) -> bytes:
+    def delete_voice_consents(self, consent_id: str) -> DeleteResult:
         """Delete voice consent"""
-        return self._client.request_bytes('DELETE', f"/v1/audio/voice_consents/{serialize_path_parameter(consent_id, {'name': 'consent_id', 'style': 'simple', 'explode': False})}")
+        return self._client.delete(f"/v1/audio/voice_consents/{serialize_path_parameter(consent_id, {'name': 'consent_id', 'style': 'simple', 'explode': False})}")
 
-    def list_voices(self, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> bytes:
+    def list_voices(self, limit: Optional[int] = None, order: Optional[str] = None, after: Optional[str] = None, before: Optional[str] = None) -> OpenAiVoiceList:
         """List voices"""
         query = build_query_string([
             {'name': 'limit', 'value': limit, 'style': 'form', 'explode': True, 'allow_reserved': False},
@@ -229,8 +229,8 @@ class AudioApi:
             {'name': 'after', 'value': after, 'style': 'form', 'explode': True, 'allow_reserved': False},
             {'name': 'before', 'value': before, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
-        return self._client.request_bytes('GET', _append_query_string(f"/v1/audio/voices", query))
+        return self._client.get(_append_query_string(f"/v1/audio/voices", query))
 
-    def create_voice(self, body: OpenAiVoiceCreateRequest) -> bytes:
+    def create_voice(self, body: OpenAiVoiceCreateRequest) -> OpenAiVoice:
         """Create voice"""
-        return self._client.request_bytes('POST', f"/v1/audio/voices", json=body)
+        return self._client.post(f"/v1/audio/voices", json=body)

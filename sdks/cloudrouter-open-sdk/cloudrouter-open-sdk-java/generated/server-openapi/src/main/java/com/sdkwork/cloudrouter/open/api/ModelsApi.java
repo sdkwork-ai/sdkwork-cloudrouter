@@ -14,21 +14,24 @@ public class ModelsApi {
     }
 
     /** List models */
-    public byte[] list(String channel) throws Exception {
+    public OpenAiModelList list(String channel) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("channel", channel, "form", true, false, null)
         ));
-        return client.requestBytes("GET", ApiPaths.appendQueryString(ApiPaths.aiPath("/models"), query), null, null, null, null, false, false);
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.aiPath("/models"), query));
+        return client.convertValue(raw, new TypeReference<OpenAiModelList>() {});
     }
 
     /** Retrieve model */
-    public byte[] retrieve(String model) throws Exception {
-        return client.requestBytes("GET", ApiPaths.aiPath("/models/" + serializePathParameter(model, new PathParameterSpec("model", "simple", false)) + ""), null, null, null, null, false, false);
+    public OpenAiModel retrieve(String model) throws Exception {
+        Object raw = client.get(ApiPaths.aiPath("/models/" + serializePathParameter(model, new PathParameterSpec("model", "simple", false)) + ""));
+        return client.convertValue(raw, new TypeReference<OpenAiModel>() {});
     }
 
     /** List model account groups */
-    public byte[] listGroups(String model) throws Exception {
-        return client.requestBytes("GET", ApiPaths.aiPath("/models/" + serializePathParameter(model, new PathParameterSpec("model", "simple", false)) + "/groups"), null, null, null, null, false, false);
+    public OpenAiModelGroupList listGroups(String model) throws Exception {
+        Object raw = client.get(ApiPaths.aiPath("/models/" + serializePathParameter(model, new PathParameterSpec("model", "simple", false)) + "/groups"));
+        return client.convertValue(raw, new TypeReference<OpenAiModelGroupList>() {});
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

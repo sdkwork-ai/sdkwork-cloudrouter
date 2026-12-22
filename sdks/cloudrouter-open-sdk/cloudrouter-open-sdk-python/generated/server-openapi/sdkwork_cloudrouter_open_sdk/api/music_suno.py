@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import SunoMusicGenerationRequest
+from ..models import SunoMusicGenerationRequest, SunoMusicGenerationResponse, SunoMusicGenerationTaskResponse
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -81,10 +81,10 @@ class MusicSunoApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def create_v1_music_generation(self, body: SunoMusicGenerationRequest) -> bytes:
+    def create_v1_music_generation(self, body: SunoMusicGenerationRequest) -> SunoMusicGenerationResponse:
         """Suno music generation"""
-        return self._client.request_bytes('POST', f"/suno/v1/music/generations", json=body)
+        return self._client.post(f"/suno/v1/music/generations", json=body)
 
-    def list_v1_music_generations(self, task_id: str) -> bytes:
+    def list_v1_music_generations(self, task_id: str) -> SunoMusicGenerationTaskResponse:
         """Suno retrieve music generation"""
-        return self._client.request_bytes('GET', f"/suno/v1/music/generations/{serialize_path_parameter(task_id, {'name': 'task_id', 'style': 'simple', 'explode': False})}")
+        return self._client.get(f"/suno/v1/music/generations/{serialize_path_parameter(task_id, {'name': 'task_id', 'style': 'simple', 'explode': False})}")

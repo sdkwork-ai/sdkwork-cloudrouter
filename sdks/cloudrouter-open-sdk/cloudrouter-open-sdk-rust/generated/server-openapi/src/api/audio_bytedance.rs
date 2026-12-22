@@ -1,10 +1,8 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
 use crate::api::base::{RequestHeaders};
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{BytedanceSpeechRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{BytedanceSpeechChunk, BytedanceSpeechRequest};
 
 #[derive(Clone)]
 pub struct AudioBytedanceApi {
@@ -17,7 +15,7 @@ impl AudioBytedanceApi {
     }
 
     /// ByteDance Seed TTS speech synthesis
-    pub async fn create_api_v3_tts_unidirectional(&self, body: &BytedanceSpeechRequest, x_api_resource_id: &str, x_api_request_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_api_v3_tts_unidirectional(&self, body: &BytedanceSpeechRequest, x_api_resource_id: &str, x_api_request_id: &str) -> Result<BytedanceSpeechChunk, SdkworkError> {
         let path = "/bytedance/api/v3/tts/unidirectional".to_string();
         let headers = build_request_headers(
             &[
@@ -26,21 +24,7 @@ impl AudioBytedanceApi {
             ],
             &[],
         );
-        self.client.request_bytes(Method::POST, &path, Some(body), None, headers.as_ref(), Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_api_v3_tts_unidirectional_stream(&self, body: &BytedanceSpeechRequest, x_api_resource_id: &str, x_api_request_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/bytedance/api/v3/tts/unidirectional".to_string();
-        let headers = build_request_headers(
-            &[
-                ("X-Api-Resource-Id", HeaderParameterSpec::new(x_api_resource_id, "simple", false, None)),
-                ("X-Api-Request-Id", HeaderParameterSpec::new(x_api_request_id, "simple", false, None)),
-            ],
-            &[],
-        );
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, headers.as_ref(), Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, headers.as_ref(), Some("application/json")).await
     }
 
 }

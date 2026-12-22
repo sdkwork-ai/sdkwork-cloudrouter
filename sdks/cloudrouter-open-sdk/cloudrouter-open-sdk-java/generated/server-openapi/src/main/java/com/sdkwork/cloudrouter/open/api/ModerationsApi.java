@@ -14,8 +14,9 @@ public class ModerationsApi {
     }
 
     /** Create moderation */
-    public byte[] create(OpenAiModerationCreateRequest body) throws Exception {
-        return client.requestBytes("POST", ApiPaths.aiPath("/moderations"), body, null, null, "application/json", false, false);
+    public OpenAiModeration create(OpenAiModerationCreateRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/moderations"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<OpenAiModeration>() {});
     }
 
 

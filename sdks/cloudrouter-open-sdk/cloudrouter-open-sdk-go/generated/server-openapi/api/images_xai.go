@@ -17,18 +17,33 @@ func NewImagesXaiApi(client *sdkhttp.Client) *ImagesXaiApi {
 }
 
 // xAI Grok Imagine image edit
-func (a *ImagesXaiApi) CreateV1ImagesEdit(body sdktypes.XaiImageEditRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", "/xai/v1/images/edits", body, nil, nil, "application/json", false, false)
+func (a *ImagesXaiApi) CreateV1ImagesEdit(body sdktypes.XaiImageEditRequest) (sdktypes.XaiImageGenerationResponse, error) {
+    raw, err := a.client.Post("/xai/v1/images/edits", body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.XaiImageGenerationResponse
+        return zero, err
+    }
+    return decodeResult[sdktypes.XaiImageGenerationResponse](raw)
 }
 
 // xAI Grok Imagine image generation
-func (a *ImagesXaiApi) CreateV1ImagesGeneration(body sdktypes.XaiImageGenerationRequest) ([]byte, error) {
-    return a.client.RequestBytes("POST", "/xai/v1/images/generations", body, nil, nil, "application/json", false, false)
+func (a *ImagesXaiApi) CreateV1ImagesGeneration(body sdktypes.XaiImageGenerationRequest) (sdktypes.XaiImageGenerationResponse, error) {
+    raw, err := a.client.Post("/xai/v1/images/generations", body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.XaiImageGenerationResponse
+        return zero, err
+    }
+    return decodeResult[sdktypes.XaiImageGenerationResponse](raw)
 }
 
 // xAI Grok Imagine retrieve deferred image
-func (a *ImagesXaiApi) ListV1Images(requestId string) ([]byte, error) {
-    return a.client.RequestBytes("GET", fmt.Sprintf("/xai/v1/images/%s", SerializePathParameter(requestId, PathParameterSpec{Name: "request_id", Style: "simple", Explode: false})), nil, nil, nil, "", false, false)
+func (a *ImagesXaiApi) ListV1Images(requestId string) (sdktypes.XaiDeferredImageResponse, error) {
+    raw, err := a.client.Get(fmt.Sprintf("/xai/v1/images/%s", SerializePathParameter(requestId, PathParameterSpec{Name: "request_id", Style: "simple", Explode: false})), nil, nil)
+    if err != nil {
+        var zero sdktypes.XaiDeferredImageResponse
+        return zero, err
+    }
+    return decodeResult[sdktypes.XaiDeferredImageResponse](raw)
 }
 
 type PathParameterSpec struct {

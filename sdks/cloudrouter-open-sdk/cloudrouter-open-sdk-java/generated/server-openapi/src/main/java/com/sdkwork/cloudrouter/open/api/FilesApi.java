@@ -14,29 +14,33 @@ public class FilesApi {
     }
 
     /** List files */
-    public byte[] list(Integer limit, String order, String after, String before) throws Exception {
+    public OpenAiFileList list(Integer limit, String order, String after, String before) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("limit", limit, "form", true, false, null),
             new QueryParameterSpec("order", order, "form", true, false, null),
             new QueryParameterSpec("after", after, "form", true, false, null),
             new QueryParameterSpec("before", before, "form", true, false, null)
         ));
-        return client.requestBytes("GET", ApiPaths.appendQueryString(ApiPaths.aiPath("/files"), query), null, null, null, null, false, false);
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.aiPath("/files"), query));
+        return client.convertValue(raw, new TypeReference<OpenAiFileList>() {});
     }
 
     /** Upload file */
-    public byte[] create(OpenAiFileUploadRequest body) throws Exception {
-        return client.requestBytes("POST", ApiPaths.aiPath("/files"), body, null, null, "multipart/form-data", false, false);
+    public OpenAiFile create(OpenAiFileUploadRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.aiPath("/files"), body, null, null, "multipart/form-data");
+        return client.convertValue(raw, new TypeReference<OpenAiFile>() {});
     }
 
     /** Delete file */
-    public byte[] delete(String fileId) throws Exception {
-        return client.requestBytes("DELETE", ApiPaths.aiPath("/files/" + serializePathParameter(fileId, new PathParameterSpec("file_id", "simple", false)) + ""), null, null, null, null, false, false);
+    public DeleteResult delete(String fileId) throws Exception {
+        Object raw = client.delete(ApiPaths.aiPath("/files/" + serializePathParameter(fileId, new PathParameterSpec("file_id", "simple", false)) + ""));
+        return client.convertValue(raw, new TypeReference<DeleteResult>() {});
     }
 
     /** Retrieve file */
-    public byte[] retrieve(String fileId) throws Exception {
-        return client.requestBytes("GET", ApiPaths.aiPath("/files/" + serializePathParameter(fileId, new PathParameterSpec("file_id", "simple", false)) + ""), null, null, null, null, false, false);
+    public OpenAiFile retrieve(String fileId) throws Exception {
+        Object raw = client.get(ApiPaths.aiPath("/files/" + serializePathParameter(fileId, new PathParameterSpec("file_id", "simple", false)) + ""));
+        return client.convertValue(raw, new TypeReference<OpenAiFile>() {});
     }
 
     /** Retrieve file content */

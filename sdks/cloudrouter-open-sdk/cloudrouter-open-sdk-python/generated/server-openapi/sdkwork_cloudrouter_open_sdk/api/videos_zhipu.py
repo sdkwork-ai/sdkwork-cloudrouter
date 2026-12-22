@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import ZhipuVideoGenerationRequest
+from ..models import ZhipuVideoGenerationRequest, ZhipuVideoGenerationTask
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -81,10 +81,10 @@ class VideosZhipuApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def list_api_paas_v4_async_result(self, task_id: str) -> bytes:
+    def list_api_paas_v4_async_result(self, task_id: str) -> ZhipuVideoGenerationTask:
         """Zhipu retrieve video generation task"""
-        return self._client.request_bytes('GET', f"/zhipu/api/paas/v4/async-result/{serialize_path_parameter(task_id, {'name': 'task_id', 'style': 'simple', 'explode': False})}")
+        return self._client.get(f"/zhipu/api/paas/v4/async-result/{serialize_path_parameter(task_id, {'name': 'task_id', 'style': 'simple', 'explode': False})}")
 
-    def create_api_paas_v4_videos_generation(self, body: ZhipuVideoGenerationRequest) -> bytes:
+    def create_api_paas_v4_videos_generation(self, body: ZhipuVideoGenerationRequest) -> ZhipuVideoGenerationTask:
         """Zhipu CogVideoX video generation"""
-        return self._client.request_bytes('POST', f"/zhipu/api/paas/v4/videos/generations", json=body)
+        return self._client.post(f"/zhipu/api/paas/v4/videos/generations", json=body)

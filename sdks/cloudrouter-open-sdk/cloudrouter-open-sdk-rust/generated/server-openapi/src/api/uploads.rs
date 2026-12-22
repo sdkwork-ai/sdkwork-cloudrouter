@@ -1,10 +1,8 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
 use crate::api::paths::ai_path;
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{OpenAiUploadCompleteRequest, OpenAiUploadCreateRequest, OpenAiUploadPartMultipartRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{OpenAiUpload, OpenAiUploadCompleteRequest, OpenAiUploadCreateRequest, OpenAiUploadPart, OpenAiUploadPartMultipartRequest};
 
 #[derive(Clone)]
 pub struct UploadsApi {
@@ -17,55 +15,27 @@ impl UploadsApi {
     }
 
     /// Create upload
-    pub async fn create(&self, body: &OpenAiUploadCreateRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create(&self, body: &OpenAiUploadCreateRequest) -> Result<OpenAiUpload, SdkworkError> {
         let path = ai_path(&"/uploads".to_string());
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_stream(&self, body: &OpenAiUploadCreateRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&"/uploads".to_string());
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Cancel upload
-    pub async fn cancel(&self, upload_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn cancel(&self, upload_id: &str) -> Result<OpenAiUpload, SdkworkError> {
         let path = ai_path(&format!("/uploads/{}/cancel", serialize_path_parameter(upload_id, PathParameterSpec::new("upload_id", "simple", false))));
-        self.client.request_bytes(Method::POST, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn cancel_stream(&self, upload_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/uploads/{}/cancel", serialize_path_parameter(upload_id, PathParameterSpec::new("upload_id", "simple", false))));
-        self.client.request_bytes_stream(Method::POST, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.post(&path, Option::<&serde_json::Value>::None, None, None, None).await
     }
 
     /// Complete upload
-    pub async fn complete(&self, upload_id: &str, body: &OpenAiUploadCompleteRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn complete(&self, upload_id: &str, body: &OpenAiUploadCompleteRequest) -> Result<OpenAiUpload, SdkworkError> {
         let path = ai_path(&format!("/uploads/{}/complete", serialize_path_parameter(upload_id, PathParameterSpec::new("upload_id", "simple", false))));
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn complete_stream(&self, upload_id: &str, body: &OpenAiUploadCompleteRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/uploads/{}/complete", serialize_path_parameter(upload_id, PathParameterSpec::new("upload_id", "simple", false))));
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Add upload part
-    pub async fn create_part(&self, upload_id: &str, body: &OpenAiUploadPartMultipartRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_part(&self, upload_id: &str, body: &OpenAiUploadPartMultipartRequest) -> Result<OpenAiUploadPart, SdkworkError> {
         let path = ai_path(&format!("/uploads/{}/parts", serialize_path_parameter(upload_id, PathParameterSpec::new("upload_id", "simple", false))));
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("multipart/form-data"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_part_stream(&self, upload_id: &str, body: &OpenAiUploadPartMultipartRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = ai_path(&format!("/uploads/{}/parts", serialize_path_parameter(upload_id, PathParameterSpec::new("upload_id", "simple", false))));
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("multipart/form-data"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("multipart/form-data")).await
     }
 
 }

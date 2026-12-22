@@ -1,9 +1,7 @@
 use std::sync::Arc;
 
-use reqwest::Method;
-
-use crate::http::{SdkworkError, SdkworkHttpClient, BinaryResponseStream};
-use crate::models::{KlingSoundGenerationRequest, KlingVideoToAudioRequest};
+use crate::http::{SdkworkError, SdkworkHttpClient};
+use crate::models::{KlingAudioTask, KlingSoundGenerationRequest, KlingVideoToAudioRequest};
 
 #[derive(Clone)]
 pub struct AudioKlingApi {
@@ -16,42 +14,21 @@ impl AudioKlingApi {
     }
 
     /// Kling text to audio
-    pub async fn create_v1_audio_text_to_audio(&self, body: &KlingSoundGenerationRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1_audio_text_to_audio(&self, body: &KlingSoundGenerationRequest) -> Result<KlingAudioTask, SdkworkError> {
         let path = "/kling/v1/audio/text-to-audio".to_string();
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1_audio_text_to_audio_stream(&self, body: &KlingSoundGenerationRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/kling/v1/audio/text-to-audio".to_string();
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
     /// Kling retrieve text to audio task
-    pub async fn list_v1_audio_text_to_audio(&self, task_id: &str) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn list_v1_audio_text_to_audio(&self, task_id: &str) -> Result<KlingAudioTask, SdkworkError> {
         let path = format!("/kling/v1/audio/text-to-audio/{}", serialize_path_parameter(task_id, PathParameterSpec::new("task_id", "simple", false)));
-        self.client.request_bytes(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn list_v1_audio_text_to_audio_stream(&self, task_id: &str) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = format!("/kling/v1/audio/text-to-audio/{}", serialize_path_parameter(task_id, PathParameterSpec::new("task_id", "simple", false)));
-        self.client.request_bytes_stream(Method::GET, &path, Option::<&serde_json::Value>::None, None, None, None, false, false).await
+        self.client.get(&path, None, None).await
     }
 
     /// Kling video to audio
-    pub async fn create_v1_audio_video_to_audio(&self, body: &KlingVideoToAudioRequest) -> Result<Vec<u8>, SdkworkError> {
+    pub async fn create_v1_audio_video_to_audio(&self, body: &KlingVideoToAudioRequest) -> Result<KlingAudioTask, SdkworkError> {
         let path = "/kling/v1/audio/video-to-audio".to_string();
-        self.client.request_bytes(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
-    }
-
-    /// Streaming variant of the same operation: yields the binary body in
-    /// bounded chunks without materializing the whole payload in memory.
-    pub async fn create_v1_audio_video_to_audio_stream(&self, body: &KlingVideoToAudioRequest) -> Result<BinaryResponseStream, SdkworkError> {
-        let path = "/kling/v1/audio/video-to-audio".to_string();
-        self.client.request_bytes_stream(Method::POST, &path, Some(body), None, None, Some("application/json"), false, false).await
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
 }

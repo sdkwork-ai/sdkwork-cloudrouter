@@ -14,18 +14,21 @@ public class AudioKlingApi {
     }
 
     /** Kling text to audio */
-    public byte[] createV1AudioTextToAudio(KlingSoundGenerationRequest body) throws Exception {
-        return client.requestBytes("POST", "/kling/v1/audio/text-to-audio", body, null, null, "application/json", false, false);
+    public KlingAudioTask createV1AudioTextToAudio(KlingSoundGenerationRequest body) throws Exception {
+        Object raw = client.post("/kling/v1/audio/text-to-audio", body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<KlingAudioTask>() {});
     }
 
     /** Kling retrieve text to audio task */
-    public byte[] listV1AudioTextToAudio(String taskId) throws Exception {
-        return client.requestBytes("GET", "/kling/v1/audio/text-to-audio/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + "", null, null, null, null, false, false);
+    public KlingAudioTask listV1AudioTextToAudio(String taskId) throws Exception {
+        Object raw = client.get("/kling/v1/audio/text-to-audio/" + serializePathParameter(taskId, new PathParameterSpec("task_id", "simple", false)) + "");
+        return client.convertValue(raw, new TypeReference<KlingAudioTask>() {});
     }
 
     /** Kling video to audio */
-    public byte[] createV1AudioVideoToAudio(KlingVideoToAudioRequest body) throws Exception {
-        return client.requestBytes("POST", "/kling/v1/audio/video-to-audio", body, null, null, "application/json", false, false);
+    public KlingAudioTask createV1AudioVideoToAudio(KlingVideoToAudioRequest body) throws Exception {
+        Object raw = client.post("/kling/v1/audio/video-to-audio", body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<KlingAudioTask>() {});
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}

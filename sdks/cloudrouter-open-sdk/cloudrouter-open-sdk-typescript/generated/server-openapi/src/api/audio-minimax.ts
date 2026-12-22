@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { MinimaxTextToSpeechRequest } from '../types';
+import type { MinimaxTextToSpeechRequest, MinimaxTextToSpeechResponse } from '../types';
 
 
 export class AudioMinimaxV1T2aV2Api {
@@ -12,8 +12,8 @@ export class AudioMinimaxV1T2aV2Api {
 
 
 /** MiniMax speech synthesis */
-  async create(body: MinimaxTextToSpeechRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(`/minimax/v1/t2a_v2`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async create(body: MinimaxTextToSpeechRequest, requestOptions?: ApiRequestOptions): Promise<MinimaxTextToSpeechResponse> {
+    return this.client.request<MinimaxTextToSpeechResponse>(`/minimax/v1/t2a_v2`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 

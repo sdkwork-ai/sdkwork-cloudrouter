@@ -1,6 +1,6 @@
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { XaiImageEditRequest, XaiImageGenerationRequest } from '../types';
+import type { XaiDeferredImageResponse, XaiImageEditRequest, XaiImageGenerationRequest, XaiImageGenerationResponse } from '../types';
 
 
 export class ImagesXaiV1ImagesGenerationsApi {
@@ -12,8 +12,8 @@ export class ImagesXaiV1ImagesGenerationsApi {
 
 
 /** xAI Grok Imagine image generation */
-  async create(body: XaiImageGenerationRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(`/xai/v1/images/generations`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async create(body: XaiImageGenerationRequest, requestOptions?: ApiRequestOptions): Promise<XaiImageGenerationResponse> {
+    return this.client.request<XaiImageGenerationResponse>(`/xai/v1/images/generations`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
@@ -26,8 +26,8 @@ export class ImagesXaiV1ImagesEditsApi {
 
 
 /** xAI Grok Imagine image edit */
-  async create(body: XaiImageEditRequest, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(`/xai/v1/images/edits`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', binaryResponse: true });
+  async create(body: XaiImageEditRequest, requestOptions?: ApiRequestOptions): Promise<XaiImageGenerationResponse> {
+    return this.client.request<XaiImageGenerationResponse>(`/xai/v1/images/edits`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
   }
 }
 
@@ -44,8 +44,8 @@ export class ImagesXaiV1ImagesApi {
 
 
 /** xAI Grok Imagine retrieve deferred image */
-  async retrieve(requestId: string, requestOptions?: ApiRequestOptions): Promise<Blob> {
-    return this.client.request<Blob>(`/xai/v1/images/${serializePathParameter(requestId, { name: 'request_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, binaryResponse: true });
+  async retrieve(requestId: string, requestOptions?: ApiRequestOptions): Promise<XaiDeferredImageResponse> {
+    return this.client.request<XaiDeferredImageResponse>(`/xai/v1/images/${serializePathParameter(requestId, { name: 'request_id', style: 'simple', explode: false })}`, { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
   }
 }
 

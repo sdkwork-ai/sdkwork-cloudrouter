@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import MinimaxVideoGenerationRequest
+from ..models import MinimaxFileRetrieveResponse, MinimaxVideoGenerationRequest, MinimaxVideoGenerationTask
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -130,20 +130,20 @@ class VideosMinimaxApi:
     def __init__(self, client: HttpClient):
         self._client = client
 
-    def list_v1_files_retrieve(self, file_id: Optional[str] = None) -> bytes:
+    def list_v1_files_retrieve(self, file_id: Optional[str] = None) -> MinimaxFileRetrieveResponse:
         """MiniMax retrieve video file"""
         query = build_query_string([
             {'name': 'file_id', 'value': file_id, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
-        return self._client.request_bytes('GET', _append_query_string(f"/minimax/v1/files/retrieve", query))
+        return self._client.get(_append_query_string(f"/minimax/v1/files/retrieve", query))
 
-    def list_v1_query_video_generation(self, task_id: Optional[str] = None) -> bytes:
+    def list_v1_query_video_generation(self, task_id: Optional[str] = None) -> MinimaxVideoGenerationTask:
         """MiniMax retrieve video generation task"""
         query = build_query_string([
             {'name': 'task_id', 'value': task_id, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
-        return self._client.request_bytes('GET', _append_query_string(f"/minimax/v1/query/video_generation", query))
+        return self._client.get(_append_query_string(f"/minimax/v1/query/video_generation", query))
 
-    def create_v1_video_generation(self, body: MinimaxVideoGenerationRequest) -> bytes:
+    def create_v1_video_generation(self, body: MinimaxVideoGenerationRequest) -> MinimaxVideoGenerationTask:
         """MiniMax video generation"""
-        return self._client.request_bytes('POST', f"/minimax/v1/video_generation", json=body)
+        return self._client.post(f"/minimax/v1/video_generation", json=body)

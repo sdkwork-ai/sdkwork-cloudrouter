@@ -14,23 +14,27 @@ public class VideosXaiApi {
     }
 
     /** xAI Grok Imagine video edit */
-    public byte[] createV1VideosEdit(XaiVideoEditRequest body) throws Exception {
-        return client.requestBytes("POST", "/xai/v1/videos/edits", body, null, null, "application/json", false, false);
+    public XaiVideoStartResponse createV1VideosEdit(XaiVideoEditRequest body) throws Exception {
+        Object raw = client.post("/xai/v1/videos/edits", body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<XaiVideoStartResponse>() {});
     }
 
     /** xAI Grok Imagine video extension */
-    public byte[] createV1VideosExtension(XaiVideoExtensionRequest body) throws Exception {
-        return client.requestBytes("POST", "/xai/v1/videos/extensions", body, null, null, "application/json", false, false);
+    public XaiVideoStartResponse createV1VideosExtension(XaiVideoExtensionRequest body) throws Exception {
+        Object raw = client.post("/xai/v1/videos/extensions", body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<XaiVideoStartResponse>() {});
     }
 
     /** xAI Grok Imagine video generation */
-    public byte[] createV1VideosGeneration(XaiVideoGenerationRequest body) throws Exception {
-        return client.requestBytes("POST", "/xai/v1/videos/generations", body, null, null, "application/json", false, false);
+    public XaiVideoStartResponse createV1VideosGeneration(XaiVideoGenerationRequest body) throws Exception {
+        Object raw = client.post("/xai/v1/videos/generations", body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<XaiVideoStartResponse>() {});
     }
 
     /** xAI Grok Imagine retrieve video generation */
-    public byte[] listV1Videos(String requestId) throws Exception {
-        return client.requestBytes("GET", "/xai/v1/videos/" + serializePathParameter(requestId, new PathParameterSpec("request_id", "simple", false)) + "", null, null, null, null, false, false);
+    public XaiVideoGenerationTask listV1Videos(String requestId) throws Exception {
+        Object raw = client.get("/xai/v1/videos/" + serializePathParameter(requestId, new PathParameterSpec("request_id", "simple", false)) + "");
+        return client.convertValue(raw, new TypeReference<XaiVideoGenerationTask>() {});
     }
 
     private record PathParameterSpec(String name, String style, boolean explode) {}
