@@ -107,11 +107,13 @@ export function getApplicationLoginPolicyService(): ApplicationLoginPolicyServic
     const api = client.iam.applicationLoginPolicies;
     defaultService = createApplicationLoginPolicyService({
       applicationLoginPolicies: {
-        reset: async (applicationId, expectedRevision) =>
-          applyGlobalPolicyWhenUnconfigured(
-            await api.reset(applicationId, { expectedRevision }),
+        reset: async (applicationId, expectedRevision) => {
+          await api.delete(applicationId, { expectedRevision: String(expectedRevision) });
+          return applyGlobalPolicyWhenUnconfigured(
+            unconfiguredPolicyRecord(applicationId),
             applicationId,
-          ),
+          );
+        },
         retrieve: async (applicationId) =>
           applyGlobalPolicyWhenUnconfigured(
             await api.retrieve(applicationId),
@@ -250,6 +252,19 @@ function hasAccountScopePolicy(record: Record<string, unknown>): boolean {
     "personalRegistrationEnabled",
     "enterpriseRegistrationEnabled",
   ].some((key) => typeof record[key] === "boolean");
+}
+
+function unconfiguredPolicyRecord(applicationId: string): ApplicationLoginPolicyRecord {
+  return {
+    applicationId,
+    configured: false,
+    enterpriseLoginEnabled: true,
+    enterpriseRegistrationEnabled: true,
+    extensions: {},
+    personalLoginEnabled: true,
+    personalRegistrationEnabled: true,
+    revision: 0,
+  };
 }
 
 function requirePolicy(value: unknown, applicationId: string): ApplicationLoginPolicyRecord {
