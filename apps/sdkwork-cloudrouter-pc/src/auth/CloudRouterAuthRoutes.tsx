@@ -13,7 +13,10 @@ import {
 import { resolveCloudRouterAuthAppearance } from './cloudRouterAuthAppearance';
 import { getCloudRouterAuthRuntime } from './cloudRouterAuthRuntime';
 import { CloudRouterAuthShell } from './CloudRouterAuthShell';
-import { useCloudRouterAuthRuntimeConfig } from './cloudRouterAuthConfig';
+import {
+  resolveCloudRouterAuthClientId,
+  useCloudRouterAuthRuntimeConfig,
+} from './cloudRouterAuthConfig';
 import { InviteGate } from './InviteGate';
 import { cloudRouterTauriAuthHostReadiness } from './cloudRouterTauriAuthHost';
 import { CLOUD_ROUTER_AUTH_BASE_PATH } from './cloudRouterAuthPaths';
@@ -29,10 +32,10 @@ export function CloudRouterAuthRoutes() {
   // authorize route, whose query carries the relying-party `client_id`. Pass it
   // to the runtime config read so the form uses that application's login
   // policy rather than CloudRouter's own deployment policy.
-  const clientId = useMemo(() => {
-    const value = new URLSearchParams(location.search).get('client_id')?.trim();
-    return value || undefined;
-  }, [location.search]);
+  const clientId = useMemo(
+    () => resolveCloudRouterAuthClientId(location.search),
+    [location.search],
+  );
   const runtimeConfig = useCloudRouterAuthRuntimeConfig(clientId);
   const siteBranding = useSiteBranding();
   // Auth is the first surface a user sees, so it must carry the brand the

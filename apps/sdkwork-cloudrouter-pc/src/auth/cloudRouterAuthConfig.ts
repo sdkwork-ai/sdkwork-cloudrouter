@@ -58,6 +58,16 @@ export const DEFAULT_CLOUD_ROUTER_AUTH_RUNTIME_CONFIG: SdkworkAuthRuntimeConfig 
   },
 };
 
+/**
+ * Reads the relying-party client id from a hosted OAuth authorize search.
+ * @param search - the route's query string, with or without a leading `?`.
+ * @returns the trimmed client id, or undefined for non-OAuth or blank input.
+ */
+export function resolveCloudRouterAuthClientId(search: string): string | undefined {
+  const value = new URLSearchParams(search).get('client_id')?.trim();
+  return value || undefined;
+}
+
 export function useCloudRouterAuthRuntimeConfig(clientId?: string): SdkworkAuthRuntimeConfig {
   const [runtimeConfig, setRuntimeConfig] = useState(DEFAULT_CLOUD_ROUTER_AUTH_RUNTIME_CONFIG);
 

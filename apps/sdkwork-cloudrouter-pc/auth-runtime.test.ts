@@ -6,6 +6,7 @@ import test from "node:test";
 import {
   mergeCloudRouterAuthLoginEntry,
   mergeCloudRouterAuthRuntimeConfig,
+  resolveCloudRouterAuthClientId,
   DEFAULT_CLOUD_ROUTER_AUTH_RUNTIME_CONFIG,
 } from "./src/auth/cloudRouterAuthConfig.ts";
 import {
@@ -1092,6 +1093,13 @@ test("auth runtime config keeps the legacy account policy when IAM's policy is m
   });
 
   assert.deepEqual(resolved.accountScopePolicy, base.accountScopePolicy);
+});
+
+test("auth runtime config resolves the OAuth relying party client id from the authorize query", () => {
+  assert.equal(resolveCloudRouterAuthClientId("?client_id=birdcoder&state=s"), "birdcoder");
+  assert.equal(resolveCloudRouterAuthClientId("client_id=birdcoder"), "birdcoder");
+  assert.equal(resolveCloudRouterAuthClientId("?client_id=%20%20"), undefined);
+  assert.equal(resolveCloudRouterAuthClientId("?oauthAuthorizationStateId=state-1"), undefined);
 });
 
 test("auth runtime config accepts username registration and explicit flow disablement", () => {
