@@ -429,6 +429,10 @@ export const adminMembershipsMessages = {
       'Need more seats now? Expand the current subscription; added seats earn prorated Credits for this cycle.',
     'admin.commerce.memberships.seatGrant.renewSeatsLockedHint':
       'Renewal keeps the current seat count. To add seats now, use Expand seats.',
+    'admin.commerce.memberships.seatGrant.pendingActivationTitle':
+      'Subscription pending activation',
+    'admin.commerce.memberships.seatGrant.pendingActivationHint':
+      'This organization already has a subscription waiting to activate. Resolve that subscription before opening another term.',
     'admin.commerce.memberships.seatGrant.package': 'Team package',
     'admin.commerce.memberships.seatGrant.packagePlaceholder': 'Select a team token package',
     'admin.commerce.memberships.seatGrant.packageRequired': 'Select a team package.',
@@ -940,6 +944,9 @@ export const adminMembershipsMessages = {
       '需要立即增加席位？请扩容当前订阅，新增席位会按本周期剩余时间比例补发团队额度。',
     'admin.commerce.memberships.seatGrant.renewSeatsLockedHint':
       '续期保持当前席位数量不变；如需立即增加席位，请使用“扩容席位”。',
+    'admin.commerce.memberships.seatGrant.pendingActivationTitle': '订阅待激活',
+    'admin.commerce.memberships.seatGrant.pendingActivationHint':
+      '该组织已有待激活的订阅，请先处理该订阅，再开通新的订阅周期。',
     'admin.commerce.memberships.seatGrant.package': '团队套餐',
     'admin.commerce.memberships.seatGrant.packagePlaceholder': '请选择团队 Token 套餐',
     'admin.commerce.memberships.seatGrant.packageRequired': '请选择团队套餐。',

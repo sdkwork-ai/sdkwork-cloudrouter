@@ -109,6 +109,11 @@ export function TeamMembershipSurface({ onNotify, onSignIn, t }: TeamMembershipS
   const canManageSeats = composition?.canManageSeats === true;
   const hasOrgScope = Boolean(overview?.organizationId.trim())
     && !unbound;
+  const teamStatus = overview?.status ?? 'active';
+  const canExpandSubscription = teamStatus === 'active';
+  const canRenewOrUpgradeSubscription = teamStatus === 'active'
+    || teamStatus === 'grace_period'
+    || teamStatus === 'expired';
   const showPlans = overview !== null
     && !unbound
     && (!overview.hasSubscription || ((expanding || renewing) && canManageSeats));
@@ -381,6 +386,7 @@ export function TeamMembershipSurface({ onNotify, onSignIn, t }: TeamMembershipS
 
         {!unbound && overview.hasSubscription && canManageSeats ? (
           <div className="mt-3 flex gap-2">
+            {canExpandSubscription ? (
             <button
               className="min-h-10 flex-1 rounded-full bg-white/20 text-[13px] font-semibold active:bg-white/30 disabled:opacity-50"
               disabled={expanding}
@@ -392,6 +398,8 @@ export function TeamMembershipSurface({ onNotify, onSignIn, t }: TeamMembershipS
             >
               {t('team.overview.expand', '扩容团队坐席')}
             </button>
+            ) : null}
+            {canRenewOrUpgradeSubscription ? (
             <button
               className="min-h-10 flex-1 rounded-full bg-white/20 text-[13px] font-semibold active:bg-white/30 disabled:opacity-50"
               disabled={renewing}
@@ -403,6 +411,7 @@ export function TeamMembershipSurface({ onNotify, onSignIn, t }: TeamMembershipS
             >
               {t('team.overview.managePlan', '续费 / 升级')}
             </button>
+            ) : null}
           </div>
         ) : null}
       </section>

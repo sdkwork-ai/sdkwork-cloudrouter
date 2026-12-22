@@ -196,6 +196,8 @@ export function GrantTeamSubscriptionDialog({
 
   const now = Date.now();
   const isExtending = subscriptionIsRunning(current, now);
+  const canExpandSeats = isExtending && current?.status === 'active';
+  const isPendingActivation = current?.status === 'pending_activation';
   const currentPlanId = isExtending ? current?.planId : undefined;
 
   useEffect(() => {
@@ -509,6 +511,27 @@ export function GrantTeamSubscriptionDialog({
             <p className="mt-0.5 text-xs text-slate-400 dark:text-slate-500">{organizationId}</p>
           </div>
 
+          {isPendingActivation ? (
+            <div
+              className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
+              role="status"
+            >
+              <p className="flex items-center gap-2 font-medium">
+                <AlertTriangle aria-hidden="true" className="h-4 w-4" />
+                {t(
+                  'admin.commerce.memberships.seatGrant.pendingActivationTitle',
+                  'Subscription pending activation',
+                )}
+              </p>
+              <p className="mt-1 text-xs">
+                {t(
+                  'admin.commerce.memberships.seatGrant.pendingActivationHint',
+                  'This organization already has a subscription waiting to activate. Resolve that subscription before opening another term.',
+                )}
+              </p>
+            </div>
+          ) : null}
+
           {isExtending && current ? (
             <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
               <p className="flex items-center gap-2 font-medium">
@@ -528,25 +551,27 @@ export function GrantTeamSubscriptionDialog({
                   'The new term starts when the current term ends.',
                 )}
               </p>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <p className="min-w-[220px] flex-1 text-xs">
-                  {t(
-                    'admin.commerce.memberships.seatGrant.expandHint',
-                    'Need more seats now? Expand the current subscription; added seats earn prorated Credits for this cycle.',
-                  )}
-                </p>
-                {onExpandSeats ? (
-                  <button
-                    className="inline-flex items-center gap-1.5 rounded-md border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-amber-500/40 dark:bg-transparent dark:text-amber-200 dark:hover:bg-amber-500/10"
-                    disabled={isSubmitting}
-                    onClick={onExpandSeats}
-                    type="button"
-                  >
-                    <UsersRound aria-hidden="true" className="h-3.5 w-3.5" />
-                    {t('admin.commerce.memberships.seatExpansion.action', 'Expand seats')}
-                  </button>
-                ) : null}
-              </div>
+              {canExpandSeats ? (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <p className="min-w-[220px] flex-1 text-xs">
+                    {t(
+                      'admin.commerce.memberships.seatGrant.expandHint',
+                      'Need more seats now? Expand the current subscription; added seats earn prorated Credits for this cycle.',
+                    )}
+                  </p>
+                  {onExpandSeats ? (
+                    <button
+                      className="inline-flex items-center gap-1.5 rounded-md border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-amber-500/40 dark:bg-transparent dark:text-amber-200 dark:hover:bg-amber-500/10"
+                      disabled={isSubmitting}
+                      onClick={onExpandSeats}
+                      type="button"
+                    >
+                      <UsersRound aria-hidden="true" className="h-3.5 w-3.5" />
+                      {t('admin.commerce.memberships.seatExpansion.action', 'Expand seats')}
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           ) : null}
 
@@ -781,7 +806,7 @@ export function GrantTeamSubscriptionDialog({
 
                     <button
                       className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-md bg-lobster-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-lobster-700 disabled:cursor-not-allowed disabled:opacity-40"
-                      disabled={isSubmitting || draftOutOfBounds}
+                      disabled={isSubmitting || draftOutOfBounds || isPendingActivation}
                       onClick={() => { void handleSubmit(activePackage, seats) }}
                       type="button"
                     >

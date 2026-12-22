@@ -344,6 +344,76 @@ describe('operator seat subscription dialog', () => {
     expect(capture.grantBody).toBeUndefined()
   })
 
+  it('does not offer seat expansion while the subscription is only in grace', async () => {
+    const capture: Capture = {}
+    installDialogMock(capture, {
+      currentSubscription: {
+        subscriptionId: '9007199254740998',
+        organizationId: '1001',
+        planId: 'plan-team',
+        planName: 'Team Plan',
+        status: 'grace_period',
+        startsAt: '2025-01-01 00:00:00+00',
+        expiresAt: '2099-01-01 00:00:00+00',
+        seatsPurchased: '8',
+        seatsUsed: '0',
+        seatsAvailable: '8',
+        seatPolicy: 'strict',
+        autoAssignSeat: true,
+        ownerUserId: '42',
+        organizationBindingStatus: 'bound',
+        createdAt: '2025-01-01 00:00:00+00',
+        updatedAt: '2026-01-01 00:00:00+00',
+      },
+    })
+    render(
+      <GrantTeamSubscriptionDialog
+        organizationId="1001"
+        organizationName="Acme Trials"
+        onClose={() => undefined}
+      />,
+    )
+
+    expect(await screen.findByText('Extend seat subscription')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Expand seats' })).toBeNull()
+  })
+
+  it('blocks another grant while an existing subscription is pending activation', async () => {
+    const capture: Capture = {}
+    installDialogMock(capture, {
+      currentSubscription: {
+        subscriptionId: '9007199254740999',
+        organizationId: '1001',
+        planId: 'plan-team',
+        planName: 'Team Plan',
+        status: 'pending_activation',
+        startsAt: '2025-01-01 00:00:00+00',
+        expiresAt: '2099-01-01 00:00:00+00',
+        seatsPurchased: '8',
+        seatsUsed: '0',
+        seatsAvailable: '8',
+        seatPolicy: 'strict',
+        autoAssignSeat: true,
+        ownerUserId: '42',
+        organizationBindingStatus: 'bound',
+        createdAt: '2025-01-01 00:00:00+00',
+        updatedAt: '2026-01-01 00:00:00+00',
+      },
+    })
+    render(
+      <GrantTeamSubscriptionDialog
+        organizationId="1001"
+        organizationName="Acme Trials"
+        onClose={() => undefined}
+      />,
+    )
+
+    expect(await screen.findByText('Subscription pending activation')).toBeTruthy()
+    const open = await screen.findByRole('button', { name: 'Open 5 seats' })
+    expect(open.disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Expand seats' })).toBeNull()
+  })
+
   it('opens a fresh term for an expired subscription instead of extending it', async () => {
     const capture: Capture = {}
     installDialogMock(capture, {

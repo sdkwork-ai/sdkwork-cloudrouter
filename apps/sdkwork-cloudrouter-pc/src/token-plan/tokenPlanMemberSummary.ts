@@ -10,17 +10,10 @@ import {
 } from "@sdkwork/account-pc-wallet";
 
 import { usePortalIamSession } from "../auth/usePortalIamSession.ts";
+import { resolveTokenPlanMembershipTierKey } from "./tokenPlanMemberSummaryModel.ts";
 
 export function resolveMembershipTierKeyFromSummary(summary: SdkworkMembershipSummary): string {
-  if (!summary.isAuthenticated || summary.status === "guest" || !summary.isMember) {
-    return "none";
-  }
-
-  if (summary.currentLevelValue !== null && summary.currentLevelValue >= 2) {
-    return "peak";
-  }
-
-  return "pro";
+  return resolveTokenPlanMembershipTierKey(summary, null);
 }
 
 export function useTokenPlanMemberSummary() {
@@ -57,7 +50,10 @@ export function useTokenPlanMemberSummary() {
         return;
       }
 
-      void controller.refresh().catch(() => undefined);
+      void controller.refresh().then(
+        () => setTierOverride(null),
+        () => undefined,
+      );
     }
 
     window.addEventListener("focus", handleWindowFocus);
@@ -69,7 +65,14 @@ export function useTokenPlanMemberSummary() {
       return null;
     }
 
-    const membershipTierKey = tierOverride ?? resolveMembershipTierKeyFromSummary(state.dashboard.summary);
+    // A purchase can optimistically choose a tier before the membership
+    // controller catches up. Never let that hint outlive the actual member
+    // state: after expiry (or a sign-out/sign-in on the same page) the cards
+    // must fall back to "none" and show purchase, not renew/current plan.
+    const membershipTierKey = resolveTokenPlanMembershipTierKey(
+      state.dashboard.summary,
+      tierOverride,
+    );
     return {
       membershipTierKey,
       // The concrete rank distinguishes plans that share a display tier key
@@ -88,6 +91,7 @@ export function useTokenPlanMemberSummary() {
     setMembershipTierKey: setTierOverride,
     refreshMembership: async () => {
       await Promise.all([controller.refresh(), walletController.refresh()]);
+      setTierOverride(null);
     },
   };
 }

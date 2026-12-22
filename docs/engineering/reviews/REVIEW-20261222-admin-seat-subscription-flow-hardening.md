@@ -87,3 +87,27 @@ dialog therefore failed with `membership_renew_seat_quantity_locked`.
 - Cross-plan admin upgrades remain intentionally refused by membership; the
   dialog filters to the running plan. Paid renewal/upgrade checkout owns plan
   changes.
+
+## Second regression pass
+
+- Admin grant now treats `pending_activation` as an occupied subscription:
+  the dialog explains the state and disables a second grant instead of
+  surfacing `team_subscription_pending_activation`.
+- Immediate expansion is offered only for a genuinely `active` membership;
+  `grace_period`, `expired`, and `pending_activation` states no longer expose
+  an action the backend must refuse. The grace-period case has a DOM regression.
+- CloudRouter Token Plan no longer keeps a stale optimistic checkout tier after
+  expiry or sign-out. The pure tier projection is covered by four runtime tests
+  (expired override, live rank, active checkout hint, guest/signed-out).
+- The shared PC and H5 team surfaces now hide "buy more seats" for expired or
+  grace-period subscriptions while keeping renew/upgrade available; an expired
+  shared-surface regression was added to the PC team-surface suite.
+
+Additional verification:
+
+| Command | Result |
+| --- | --- |
+| CloudRouter seat DOM suite with pending/grace cases | 12 passed |
+| CloudRouter Token Plan tier runtime tests | 4 passed |
+| Shared membership subscription suite | 101 passed; 1 unrelated points-purchase-modal test failed to find its button |
+| CloudRouter H5 token-plan alignment | 17 passed |
