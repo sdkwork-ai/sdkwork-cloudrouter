@@ -302,7 +302,7 @@ mod tests {
         // The gateway dials Kling with the vendor namespace stripped; the mock
         // must still resolve the Kling operation, not the OpenAI video face.
         let invocation = invocation(
-            "/v1/videos/generations",
+            "/v1/videos/text2video",
             Some(MockVendorDispatch {
                 supplier_code: "kling".to_owned(),
                 account_id: 7,
@@ -326,7 +326,7 @@ mod tests {
             .operations()
             .iter()
             .find(|operation| {
-                operation.method == "POST" && operation.path == "/kling/v1/videos/generations"
+                operation.method == "POST" && operation.path == "/v1/videos/text2video"
             })
             .expect("Kling create is published")
             .operation_id

@@ -33,11 +33,17 @@ struct OpenApiDocument {
 
 #[derive(Deserialize)]
 struct OpenApiPathItem {
-    get: Option<IgnoredAny>,
-    post: Option<IgnoredAny>,
-    put: Option<IgnoredAny>,
-    patch: Option<IgnoredAny>,
-    delete: Option<IgnoredAny>,
+    get: Option<OpenApiOperation>,
+    post: Option<OpenApiOperation>,
+    put: Option<OpenApiOperation>,
+    patch: Option<OpenApiOperation>,
+    delete: Option<OpenApiOperation>,
+}
+
+#[derive(Deserialize)]
+struct OpenApiOperation {
+    #[serde(rename = "x-sdkwork-legacy-contract-path")]
+    legacy_contract_path: Option<String>,
 }
 
 pub(crate) fn reject_unsupported_openai_method(request: &Request) -> Option<Response> {
@@ -101,23 +107,56 @@ fn provider_route_methods() -> &'static [ProviderRouteContract] {
             "../../../apps/sdkwork-cloudrouter-pc/public/openapi.json"
         ))
         .expect("embedded Cloud Router OpenAPI contract must be valid JSON");
-        document
-            .paths
-            .into_iter()
-            .filter_map(|(path, item)| {
-                let path = path.strip_prefix('/')?;
-                let (provider, path) = path.split_once('/')?;
-                if provider == "v1" {
-                    return None;
+        let mut contracts = Vec::new();
+        for (path, item) in document.paths {
+            let methods = path_item_method_mask(&item);
+            if let Some((provider, provider_path)) = provider_path_parts(&path) {
+                contracts.push(ProviderRouteContract {
+                    provider,
+                    path: provider_path,
+                    methods,
+                });
+            }
+            let mut legacy_methods: HashMap<String, u8> = HashMap::new();
+            for (method, operation, bit) in [
+                ("get", &item.get, METHOD_GET),
+                ("post", &item.post, METHOD_POST),
+                ("put", &item.put, METHOD_PUT),
+                ("patch", &item.patch, METHOD_PATCH),
+                ("delete", &item.delete, METHOD_DELETE),
+            ] {
+                let _ = method;
+                let Some(operation) = operation else {
+                    continue;
+                };
+                let Some(legacy_path) = operation.legacy_contract_path.as_deref() else {
+                    continue;
+                };
+                if legacy_path != path {
+                    *legacy_methods.entry(legacy_path.to_owned()).or_default() |= bit;
                 }
-                Some(ProviderRouteContract {
-                    provider: provider.to_owned(),
-                    path: path.to_owned(),
-                    methods: path_item_method_mask(&item),
-                })
-            })
-            .collect()
+            }
+            for (legacy_path, legacy_mask) in legacy_methods {
+                if let Some((provider, provider_path)) = provider_path_parts(&legacy_path) {
+                    contracts.push(ProviderRouteContract {
+                        provider,
+                        path: provider_path,
+                        methods: legacy_mask,
+                    });
+                }
+            }
+        }
+        contracts
     })
+}
+
+fn provider_path_parts(path: &str) -> Option<(String, String)> {
+    let path = path.strip_prefix('/')?;
+    let (provider, provider_path) = path.split_once('/')?;
+    if provider == "v1" || provider.is_empty() || provider_path.is_empty() {
+        return None;
+    }
+    Some((provider.to_owned(), provider_path.to_owned()))
 }
 
 fn path_item_method_mask(item: &OpenApiPathItem) -> u8 {
