@@ -347,6 +347,22 @@ describe("application management page", () => {
         === `application-detail:/admin/applications/${deployApplication.deployApplicationId}/configuration/runtime?app=${deployApplication.id}`);
   });
 
+  it("opens the login-verification section directly from the application list configuration action", async () => {
+    const loaders = createLoaders();
+    const resolveContext = vi.fn().mockResolvedValue({ tenantId: "tenant-1", tenantName: "Acme" });
+    renderPage({ loaders, resolveContext, tenantId: "tenant-1" });
+
+    await screen.findAllByText("Storefront");
+    clickGroup("deploy");
+    await screen.findAllByText("Storefront");
+    openFirstAppConfigMenu();
+    fireEvent.click(screen.getByRole("menuitem", { name: "登录验证配置" }));
+
+    await screen.findByText((_content, element) =>
+      element?.textContent
+        === `application-detail:/admin/applications/${deployApplication.deployApplicationId}/configuration/login-verification?app=${deployApplication.id}`);
+  });
+
   it("does not offer a deployment detail page on a non-deploy row", async () => {
     const loaders = createLoaders();
     const resolveContext = vi.fn().mockResolvedValue({ tenantId: "tenant-1", tenantName: "Acme" });

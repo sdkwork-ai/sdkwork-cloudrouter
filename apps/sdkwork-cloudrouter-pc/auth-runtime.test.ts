@@ -694,10 +694,13 @@ test("cloud router auth controller reuses appbase runtime while preserving app S
   assert.doesNotMatch(configSource, /fetchCloudRouterAuthSettings/);
   assert.match(settingsServiceSource, /getCloudRouterAppSdkClient/);
   assert.match(settingsServiceSource, /\.iam\.auth\.runtime\.retrieve\(\)/);
-  // The IAM runtime endpoint supplies only the server-resolved login entry
-  // (SSO/local); the legacy login-method switches still come from the
-  // CloudRouter auth runtime document above.
-  assert.match(settingsServiceSource, /getSdkworkAppbaseAppSdkClient\(\)\.system\.iam\.runtime\.retrieve\(\)/);
+  // The IAM runtime endpoint supplies the server-resolved login entry
+  // (SSO/local) and the per-application account-scope policy; the legacy
+  // login-method switches still come from the CloudRouter auth runtime
+  // document above. Native-application authorization resolves the relying
+  // party's deployed application through the client_id query parameter.
+  assert.match(settingsServiceSource, /\.system\.iam\.runtime\.retrieve\(\)/);
+  assert.match(settingsServiceSource, /system\/iam\/runtime\?client_id=/);
   assert.match(settingsServiceSource, /\.system\.iam\.verificationPolicy\.retrieve\(\)/);
   assert.doesNotMatch(settingsServiceSource, /\.auth\.runtimeSettings/);
   assert.doesNotMatch(settingsServiceSource, /\.auth\.verificationPolicy/);
@@ -1045,6 +1048,50 @@ test("auth runtime config carries the personal and enterprise account switches",
     personalRegistrationEnabled: false,
     enterpriseRegistrationEnabled: true,
   });
+});
+
+test("auth runtime config lets IAM's per-application account policy override the legacy deployment switches", () => {
+  const base = mergeCloudRouterAuthRuntimeConfig(authRuntimeSettingsFixture({
+    accountScopePolicy: {
+      personalLoginEnabled: true,
+      enterpriseLoginEnabled: true,
+      personalRegistrationEnabled: true,
+      enterpriseRegistrationEnabled: true,
+    },
+  }));
+  const resolved = mergeCloudRouterAuthLoginEntry(base, {
+    data: {
+      accountScopePolicy: {
+        personalLoginEnabled: false,
+        enterpriseLoginEnabled: true,
+        personalRegistrationEnabled: false,
+        enterpriseRegistrationEnabled: true,
+      },
+      auth: {
+        loginEntry: { state: "LOCAL", policyRevision: "2" },
+      },
+    },
+  });
+
+  assert.deepEqual(resolved.accountScopePolicy, {
+    personalLoginEnabled: false,
+    enterpriseLoginEnabled: true,
+    personalRegistrationEnabled: false,
+    enterpriseRegistrationEnabled: true,
+  });
+  assert.deepEqual(resolved.loginEntry, { state: "LOCAL", policyRevision: "2" });
+  assert.deepEqual(resolved.loginMethods, base.loginMethods);
+});
+
+test("auth runtime config keeps the legacy account policy when IAM's policy is malformed", () => {
+  const base = mergeCloudRouterAuthRuntimeConfig(authRuntimeSettingsFixture());
+  const resolved = mergeCloudRouterAuthLoginEntry(base, {
+    auth: {
+      accountScopePolicy: { personalLoginEnabled: "yes" },
+    },
+  });
+
+  assert.deepEqual(resolved.accountScopePolicy, base.accountScopePolicy);
 });
 
 test("auth runtime config accepts username registration and explicit flow disablement", () => {

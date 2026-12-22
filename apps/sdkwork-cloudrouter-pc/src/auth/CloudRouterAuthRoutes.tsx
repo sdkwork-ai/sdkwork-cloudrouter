@@ -1,8 +1,10 @@
+import { useMemo } from 'react';
 import {
   SdkworkIamAuthRoutes,
   type SdkworkAuthBrand,
 } from '@sdkwork/auth-pc-react';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router-dom';
 import { BrandMark } from '@sdkwork/cloudroutes-pc-commons';
 import {
   useResolvedBrandLogoUrl,
@@ -22,7 +24,16 @@ void cloudRouterTauriAuthHostReadiness;
 
 export function CloudRouterAuthRoutes() {
   const { i18n } = useTranslation();
-  const runtimeConfig = useCloudRouterAuthRuntimeConfig();
+  const location = useLocation();
+  // Native-application authorization renders the login form in place on the
+  // authorize route, whose query carries the relying-party `client_id`. Pass it
+  // to the runtime config read so the form uses that application's login
+  // policy rather than CloudRouter's own deployment policy.
+  const clientId = useMemo(() => {
+    const value = new URLSearchParams(location.search).get('client_id')?.trim();
+    return value || undefined;
+  }, [location.search]);
+  const runtimeConfig = useCloudRouterAuthRuntimeConfig(clientId);
   const siteBranding = useSiteBranding();
   // Auth is the first surface a user sees, so it must carry the brand the
   // operator published in `/admin/site` instead of the shared IAM identity the

@@ -58,13 +58,13 @@ export const DEFAULT_CLOUD_ROUTER_AUTH_RUNTIME_CONFIG: SdkworkAuthRuntimeConfig 
   },
 };
 
-export function useCloudRouterAuthRuntimeConfig(): SdkworkAuthRuntimeConfig {
+export function useCloudRouterAuthRuntimeConfig(clientId?: string): SdkworkAuthRuntimeConfig {
   const [runtimeConfig, setRuntimeConfig] = useState(DEFAULT_CLOUD_ROUTER_AUTH_RUNTIME_CONFIG);
 
   useEffect(() => {
     let cancelled = false;
 
-    fetchCloudRouterAuthRuntimeConfig()
+    fetchCloudRouterAuthRuntimeConfig(clientId)
       .then((config) => {
         if (!cancelled) {
           setRuntimeConfig(config);
@@ -79,15 +79,17 @@ export function useCloudRouterAuthRuntimeConfig(): SdkworkAuthRuntimeConfig {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [clientId]);
 
   return runtimeConfig;
 }
 
-export async function fetchCloudRouterAuthRuntimeConfig(): Promise<SdkworkAuthRuntimeConfig> {
+export async function fetchCloudRouterAuthRuntimeConfig(
+  clientId?: string,
+): Promise<SdkworkAuthRuntimeConfig> {
   const [settings, iamRuntime] = await Promise.all([
     fetchCloudRouterAuthRuntimeSettings(),
-    fetchCloudRouterIamRuntimeSettings().catch(() => undefined),
+    fetchCloudRouterIamRuntimeSettings(clientId).catch(() => undefined),
   ]);
   return mergeCloudRouterAuthLoginEntry(
     mergeCloudRouterAuthRuntimeConfig(settings),
@@ -96,12 +98,13 @@ export async function fetchCloudRouterAuthRuntimeConfig(): Promise<SdkworkAuthRu
 }
 
 /**
- * Applies IAM's server-resolved login entry to the CloudRouter auth document.
+ * Applies IAM's server-resolved login entry and account-scope policy to the
+ * CloudRouter auth document.
  *
  * The legacy CloudRouter auth runtime document has no SSO state. When IAM is
- * reachable and returns `auth.loginEntry`, that server value is authoritative;
- * when it is absent (older IAM server) the existing local login behaviour is
- * preserved.
+ * reachable and returns `auth.loginEntry` or `accountScopePolicy`, those server
+ * values are authoritative; when they are absent (older IAM server) the
+ * existing local login behaviour is preserved.
  */
 export function mergeCloudRouterAuthLoginEntry(
   config: SdkworkAuthRuntimeConfig,
@@ -112,13 +115,27 @@ export function mergeCloudRouterAuthLoginEntry(
   }
   const unwrapped = isRecord(iamRuntime.data) ? iamRuntime.data : iamRuntime;
   const auth = isRecord(unwrapped.auth) ? unwrapped.auth : unwrapped;
+  let next = config;
+  const rawAccountScopePolicy = isRecord(unwrapped.accountScopePolicy)
+    ? unwrapped.accountScopePolicy
+    : isRecord(auth.accountScopePolicy)
+      ? auth.accountScopePolicy
+      : undefined;
+  if (rawAccountScopePolicy) {
+    try {
+      next = { ...next, accountScopePolicy: readAccountScopePolicy(rawAccountScopePolicy) };
+    } catch {
+      // Keep the deployment's legacy policy when the IAM document is malformed;
+      // a transient read error must not make the login surface unusable.
+    }
+  }
   const raw = auth.loginEntry;
   if (!isRecord(raw)) {
-    return config;
+    return next;
   }
   const state = raw.state;
   if (state !== 'LOCAL' && state !== 'SSO' && state !== 'UNAVAILABLE') {
-    return config;
+    return next;
   }
   const loginEntry: NonNullable<SdkworkAuthRuntimeConfig['loginEntry']> = { state };
   for (const key of [
@@ -132,7 +149,7 @@ export function mergeCloudRouterAuthLoginEntry(
       loginEntry[key] = value;
     }
   }
-  return { ...config, loginEntry };
+  return { ...next, loginEntry };
 }
 
 export function mergeCloudRouterAuthRuntimeConfig(record: ApiRecord): SdkworkAuthRuntimeConfig {

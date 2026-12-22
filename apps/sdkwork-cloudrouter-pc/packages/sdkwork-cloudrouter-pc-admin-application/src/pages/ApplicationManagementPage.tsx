@@ -1059,6 +1059,23 @@ export function ApplicationManagementPage({
     );
   };
 
+  /**
+   * Direct entry to the login-verification section of the same per-application
+   * configuration page. The generic configuration action lands on runtime
+   * settings, which makes the personal/enterprise login policy easy to miss
+   * from the deployment application list.
+   */
+  const loginVerificationRouteFor = (application: ApplicationRecord): (() => void) | undefined => {
+    if (application.groupId !== "deploy" || !application.deployApplicationId) {
+      return undefined;
+    }
+    const anchor = application.deployApplicationId;
+    const deployAppId = application.id;
+    return () => navigate(
+      `/admin/applications/${encodeURIComponent(anchor)}/configuration/login-verification?app=${encodeURIComponent(deployAppId)}`,
+    );
+  };
+
   const handleIntegrationSaved = (result: ApplicationIntegrationSaveResult) => {
     const updatedMetadata = new Map<string, Record<string, unknown>>([
       [result.deployAppId, result.metadata],
@@ -1782,6 +1799,7 @@ export function ApplicationManagementPage({
                       ? () => setDownloadSettingsTarget(item)
                       : undefined}
                     onIntegration={(kind) => openIntegration(item, kind)}
+                    onLoginVerification={loginVerificationRouteFor(item)}
                     onReleases={item.groupId === "deploy"
                       ? () => setReleasesTarget(item)
                       : undefined}

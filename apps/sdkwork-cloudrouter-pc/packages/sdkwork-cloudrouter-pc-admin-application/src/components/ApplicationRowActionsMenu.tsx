@@ -1,4 +1,4 @@
-import { CreditCard, Download, ExternalLink, GitBranch, Globe2, History, KeyRound, MessageCircle, RefreshCw, Settings2, SlidersHorizontal, Smartphone, Wrench } from "lucide-react";
+import { CreditCard, Download, ExternalLink, GitBranch, Globe2, History, KeyRound, MessageCircle, RefreshCw, Settings2, ShieldCheck, SlidersHorizontal, Smartphone, Wrench } from "lucide-react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@sdkwork/ui-pc-react";
 
 import type { ApplicationCatalogMessages } from "../i18n";
@@ -32,6 +32,7 @@ export function ApplicationRowActionsMenu({
   onDetail,
   onDownloadSettings,
   onIntegration,
+  onLoginVerification,
   onReleases,
   onRetryIdentity,
   onSsoSettings,
@@ -57,6 +58,8 @@ export function ApplicationRowActionsMenu({
    */
   onDownloadSettings?: () => void;
   onIntegration: (kind: ApplicationIntegrationKind) => void;
+  /** Open this deploy application's login-verification section. */
+  onLoginVerification?: () => void;
   /** Open this deploy application's release ledger drawer. */
   onReleases?: (() => void) | undefined;
   onRetryIdentity: () => void;
@@ -122,6 +125,15 @@ export function ApplicationRowActionsMenu({
           >
             <SlidersHorizontal className="h-4 w-4" />
             {messages.applicationConfig.action}
+          </DropdownMenuItem>
+        ) : null}
+        {onLoginVerification ? (
+          <DropdownMenuItem
+            data-application-login-verification-action="open"
+            onSelect={() => onLoginVerification()}
+          >
+            <ShieldCheck className="h-4 w-4" />
+            {messages.applicationConfig.login.title}
           </DropdownMenuItem>
         ) : null}
         {onSsoSettings ? (
