@@ -7,6 +7,7 @@ import {
   formatDecimal,
   formatPricingFormulaSummary,
   formatPricingTierRange,
+  formatUnitSize,
   isPricingFormula,
 } from './PricingRateTable';
 
@@ -48,6 +49,13 @@ describe('pricing presentation helpers', () => {
     expect(formatCompactTokens('1000000')).toBe('1M');
     expect(formatCompactTokens('1500000')).toBe('1.5M');
     expect(formatCompactTokens('999')).toBe('999');
+  });
+
+  it('formats unit sizes with locale-aware compact notation', () => {
+    expect(formatUnitSize('1000000', 'en-US')).toBe('1M');
+    expect(formatUnitSize('1000000', 'zh-CN')).toBe('100万');
+    expect(formatUnitSize('1000', 'en-US')).toBe('1K');
+    expect(formatUnitSize('0.001', 'zh-CN')).toBe('0.001');
   });
 
   it('only accepts structured pricing formulas', () => {

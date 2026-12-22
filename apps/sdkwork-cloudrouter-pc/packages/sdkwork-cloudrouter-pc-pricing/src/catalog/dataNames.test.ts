@@ -3,6 +3,7 @@ import {
   dataNameLocale,
   humanizeCode,
   pricingMeterDisplayName,
+  pricingOperationDisplayName,
   regionDisplayName,
   vendorDisplayName,
 } from './dataNames';
@@ -90,5 +91,42 @@ describe('pricing meter display names', () => {
     expect(pricingMeterDisplayName({ meterCode: 'future_meter_kind', meterDisplayName: 'Future meter' }, zh))
       .toBe('Future Meter Kind');
     expect(pricingMeterDisplayName({ meterCode: '', meterDisplayName: 'Catalog only' }, zh)).toBe('Catalog only');
+  });
+});
+
+describe('pricing operation display names', () => {
+  it('localizes catalog operation codes instead of leaking the English display name', () => {
+    const zh = translatorFor('zh');
+    const en = translatorFor('en');
+    const operation = { operationCode: 'inference.generate', operationDisplayName: 'inference generate' };
+    expect(pricingOperationDisplayName(operation, zh)).toBe('推理生成');
+    expect(pricingOperationDisplayName(operation, en)).toBe('Inference generate');
+    expect(pricingOperationDisplayName({ operationCode: 'video.generate', operationDisplayName: 'video generate' }, zh))
+      .toBe('视频生成');
+  });
+
+  it('keeps every pricing catalog operation code translatable', () => {
+    const codes = [
+      'audio.generate', 'audio.transcribe', 'embedding.create', 'image.generate',
+      'inference.generate', 'model.invoke', 'music.generate', 'sound.generate',
+      'speech.synthesize', 'video.generate', 'chat.completions', 'responses.create',
+    ];
+    for (const code of codes) {
+      for (const locale of ['en', 'zh'] as const) {
+        const t = translatorFor(locale);
+        const label = pricingOperationDisplayName({ operationCode: code }, t);
+        const normalizedKey = `pricing.operation.${code.replace(/[^a-z0-9]+/gu, '_')}`;
+        expect(label, `${code} (${locale})`).not.toBe(normalizedKey);
+        expect(label, `${code} (${locale})`).not.toBe(humanizeCode(code));
+      }
+    }
+  });
+
+  it('falls back to the catalog display name or humanized code for unmapped operations', () => {
+    const zh = translatorFor('zh');
+    expect(pricingOperationDisplayName({ operationCode: '', operationDisplayName: 'Catalog only' }, zh))
+      .toBe('Catalog only');
+    expect(pricingOperationDisplayName({ operationCode: 'future.operation', operationDisplayName: '' }, zh))
+      .toBe('Future Operation');
   });
 });

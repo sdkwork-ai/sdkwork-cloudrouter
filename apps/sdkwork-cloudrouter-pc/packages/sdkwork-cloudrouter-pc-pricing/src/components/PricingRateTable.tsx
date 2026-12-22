@@ -2,7 +2,13 @@ import { Check, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { humanizeCode, pricingMeterDisplayName, regionDisplayName, vendorDisplayName } from '../catalog/dataNames';
+import {
+  humanizeCode,
+  pricingMeterDisplayName,
+  pricingOperationDisplayName,
+  regionDisplayName,
+  vendorDisplayName,
+} from '../catalog/dataNames';
 import { groupRatesByModel, type ModelGroup } from '../types/compare';
 import type { OfficialPricingFormula, OfficialPricingRate } from '../types/pricing';
 import {
@@ -234,7 +240,7 @@ function ModelPriceRow({
         <div className="flex min-w-max gap-2.5">
           <PriceColumn
             title={t('pricing.columns.official')}
-            subtitle="default"
+            subtitle={t('pricing.columns.officialSubtitle')}
             multiplier="1"
             rates={skuRates}
             t={t}
@@ -349,12 +355,14 @@ function PriceColumn({
 }
 
 function ColumnPriceLine({ entry, multiplier, t }: { entry: OfficialPricingRate; multiplier: string; t: TFunction }) {
+  const { i18n } = useTranslation();
   const scheduleLines = formatPricingScheduleLines(entry.schedule, t);
   const price = multiplyPriceByMultiplier(entry.unitPrice, multiplier);
   const officialPrice = formatDecimal(entry.unitPrice);
   const discounted = multiplier !== '1';
   const formulaSummary = isPricingFormula(entry.formula) ? formatPricingFormulaSummary(entry.formula) : null;
   const meterName = pricingMeterDisplayName(entry, t);
+  const operationName = pricingOperationDisplayName(entry, t);
   const titleParts = [
     `${pricingMeterDisplayName(entry, t)} (${entry.meterCode} · ${entry.operationCode})`,
     ...scheduleLines,
@@ -373,8 +381,8 @@ function ColumnPriceLine({ entry, multiplier, t }: { entry: OfficialPricingRate;
       </div>
       <div className="flex items-baseline justify-between gap-2 text-[10px] text-slate-400">
         <span className="truncate">
-          {entry.operationDisplayName ? `${entry.operationDisplayName} · ` : null}
-          {entry.currencyCode} / {formatDecimal(entry.unitSize)} {unitLabel(entry.unitCode, t)}
+          {operationName ? `${operationName} · ` : null}
+          {entry.currencyCode} / {formatUnitSize(entry.unitSize, i18n.language)} {unitLabel(entry.unitCode, t)}
         </span>
         {discounted ? (
           <span
@@ -398,7 +406,7 @@ function ColumnPriceLine({ entry, multiplier, t }: { entry: OfficialPricingRate;
                   {formatPricingTierRange(tier)}
                 </span>
                 <span className="shrink-0 tabular-nums">
-                  {multiplyPriceByMultiplier(tier.unitPrice, multiplier)} {tier.currencyCode}/{formatDecimal(tier.unitSize)}
+                  {multiplyPriceByMultiplier(tier.unitPrice, multiplier)} {tier.currencyCode}/{formatUnitSize(tier.unitSize, i18n.language)}
                 </span>
               </div>
             ))}
@@ -685,6 +693,24 @@ export function formatDecimal(value: string): string {
   if (!normalized.includes('.')) return normalized || '0';
   const trimmed = normalized.replace(/0+$/u, '').replace(/\.$/u, '');
   return trimmed || '0';
+}
+
+/**
+ * 计量单位大小按当前界面语言做紧凑格式（mille 及以上）：
+ * en-US `1000000` → `1M`，zh-CN `1000000` → `100万`；小数与千以下保持原值。
+ */
+export function formatUnitSize(value: string, language: string): string {
+  const normalized = formatDecimal(value);
+  const numeric = Number.parseFloat(normalized);
+  if (!Number.isFinite(numeric) || Math.abs(numeric) < 1000) return normalized;
+  try {
+    return new Intl.NumberFormat(language || undefined, {
+      notation: 'compact',
+      maximumFractionDigits: 2,
+    }).format(numeric);
+  } catch {
+    return normalized;
+  }
 }
 
 export function isPricingFormula(value: unknown): value is OfficialPricingFormula {

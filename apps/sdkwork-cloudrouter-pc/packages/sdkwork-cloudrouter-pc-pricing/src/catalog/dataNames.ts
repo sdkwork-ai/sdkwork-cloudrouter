@@ -94,3 +94,33 @@ export function pricingMeterDisplayName(
   }
   return humanizeCode(code);
 }
+
+/**
+ * 计费操作（operation）的本地化展示名。
+ *
+ * 目录侧 `operationDisplayName` 只是 `operationCode.replace('.', ' ')` 得到的
+ * 英文串（如 `inference generate`），直接渲染会让中文界面漏出英文。价格页按
+ * `pricing.operation.<code>`（点/空格/连字符归一为下划线）取文案，其次用目录
+ * 展示名再试一次，最后才退回展示名或人类可读 code。
+ */
+export function pricingOperationDisplayName(
+  operation: { operationCode?: string | null; operationDisplayName?: string | null },
+  t: MeterNameTranslator,
+): string {
+  const code = (operation.operationCode ?? '').trim();
+  const display = (operation.operationDisplayName ?? '').trim();
+  for (const candidate of [code, display]) {
+    if (candidate.length === 0) continue;
+    const normalized = candidate
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/gu, '_')
+      .replace(/^_+|_+$/gu, '');
+    if (normalized.length === 0) continue;
+    const key = `pricing.operation.${normalized}`;
+    const translated = t(key);
+    if (translated && translated !== key) {
+      return translated;
+    }
+  }
+  return display || humanizeCode(code);
+}

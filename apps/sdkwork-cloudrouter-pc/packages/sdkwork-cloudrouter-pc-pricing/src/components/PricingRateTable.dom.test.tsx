@@ -52,8 +52,8 @@ function rate(overrides: Partial<OfficialPricingRate> = {}): OfficialPricingRate
     currencyCode: 'USD',
     meterCode: 'llm_input_token',
     meterDisplayName: 'LLM input tokens',
-    operationCode: 'generate',
-    operationDisplayName: 'generate',
+    operationCode: 'inference.generate',
+    operationDisplayName: 'inference generate',
     unitCode: 'token',
     unitSize: '1000000',
     unitPrice: '1.32',
@@ -157,5 +157,16 @@ describe('pricing model card multi-spec tags', () => {
     expect(pressed(/Peak hours/)).toBe('true');
     expect(screen.getByText('0.88')).toBeTruthy();
     expect(screen.queryByText('0.44')).toBeNull();
+  });
+
+  it('localizes the official group subtitle and the catalog operation label', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-21T02:00:00Z'));
+    renderTable();
+
+    expect(screen.getByText('Default')).toBeTruthy();
+    expect(screen.queryByText('default')).toBeNull();
+    expect(screen.getAllByText(/Inference generate · USD \/ 1M tokens/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/inference generate · USD/)).toBeNull();
   });
 });
