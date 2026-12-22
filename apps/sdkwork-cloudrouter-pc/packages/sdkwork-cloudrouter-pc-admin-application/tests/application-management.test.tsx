@@ -373,6 +373,7 @@ describe("application management page", () => {
     await screen.findByText("sdkwork-birdcoder");
     openFirstAppConfigMenu();
     expect(screen.queryByRole("menuitem", { name: "详情" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "登录验证配置" })).toBeNull();
   });
 
   it("corrects a draft application's endpoint type from the row menu", async () => {
