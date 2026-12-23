@@ -103,7 +103,12 @@ cost multiplier, timeout/retry/circuit policy, health, and status.
 
 Credential create and rotate forms accept secret material as write-only input.
 List, detail, create, and rotate responses never display or rehydrate the raw
-secret. Rotation creates a new encrypted credential version atomically, changes
+secret. The admin account-edit surface may request the current plaintext through
+the explicit audited reveal action
+`GET /backend/v3/api/ai/upstream_accounts/{accountId}/credentials/{credentialId}/secret`
+so third-party relay API keys can be inspected and copied; the reveal writes an
+audit fact without secret values, while every list response keeps masked metadata
+only. Rotation creates a new encrypted credential version atomically, changes
 the active version only after command validation, and writes audit facts without
 secret values.
 

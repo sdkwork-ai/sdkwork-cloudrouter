@@ -3,6 +3,7 @@ use std::sync::Arc;
 use crate::domain::DomainResult;
 use crate::ports::{
     AdminGroupResourcePriceInput, AdminGroupResourcePriceItem, AdminUpstreamAccountCredentialItem,
+    AdminUpstreamAccountCredentialSecretItem,
     AdminUpstreamAccountGroupItem,
     AdminUpstreamAccountGroupMemberInput, AdminUpstreamAccountGroupMemberItem,
     AdminUpstreamAccountGroupTagItem, AdminUpstreamAccountItem, AdminUpstreamFuture,
@@ -251,6 +252,17 @@ impl AdminUpstreamStore for AiRoutingCacheInvalidatingAdminUpstreamStore {
     }
 
     /// 明文读取是纯读路径，不触碰路由缓存，直接透传。
+    fn reveal_account_credential_secret<'a>(
+        &'a self,
+        subject: AdminUpstreamSubject,
+        account_id: i64,
+        credential_id: i64,
+    ) -> AdminUpstreamFuture<'a, AdminUpstreamAccountCredentialSecretItem> {
+        self.inner
+            .reveal_account_credential_secret(subject, account_id, credential_id)
+    }
+
+    /// 重激活会新增启用凭据，属于写路径，需要失效路由缓存。
     fn reactivate_account_credential<'a>(
         &'a self,
         subject: AdminUpstreamSubject,

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Restored `GET /backend/v3/api/ai/upstream_accounts/{accountId}/credentials/{credentialId}/secret`
+  (`upstreamAccounts.credentials.secrets.retrieve`) as an explicit, admin-only
+  audited reveal for the account-edit form. List, detail, create, and reactivate
+  responses still expose only masked credential metadata; a successful reveal
+  writes `ops_audit_log` action `upstream_accounts.credentials.secret.reveal`
+  without any secret material.
 - `GET /backend/v3/api/ai/upstream_suppliers` accepts `supplier_type`
   (`official` or `relay`) and `vendor_code` filters, and the generated
   TypeScript SDK exposes them as `supplierType` and `vendorCode`.

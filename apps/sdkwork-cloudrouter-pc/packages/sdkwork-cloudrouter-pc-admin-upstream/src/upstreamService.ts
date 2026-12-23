@@ -237,10 +237,23 @@ export async function deleteUpstreamAccountCredential(accountId: string, credent
 }
 
 /**
- * 服务端重激活凭据：把停用凭据的密钥克隆为新的启用行（源行保留作审计）。
+ * 读取单条凭据的明文密钥，供管理面编辑场景显式回填。
  *
- * 凭据严格 write-only：明文永远不下发到浏览器，克隆在服务端完成。本函数
- * 替代了已删除的明文揭示端点；编辑回填只使用列表的掩码元数据。
+ * 明文只在这条显式路径上被解密下发；`listUpstreamAccountCredentials` 恒只返回
+ * `maskedLabel`，调用方不要把明文写进列表状态或日志。
+ */
+export async function revealUpstreamAccountCredentialSecret(
+  accountId: string,
+  credentialId: string,
+) {
+  return getCloudRouterBackendSdkClient().ai.upstreamAccounts.credentials.secrets.retrieve(
+    accountId,
+    credentialId,
+  );
+}
+
+/**
+ * 服务端重激活凭据：把停用凭据的密钥克隆为新的启用行（源行保留作审计）。
  */
 export async function reactivateUpstreamAccountCredential(
   accountId: string,
@@ -437,6 +450,7 @@ export const upstreamService = {
     listCredentials: listUpstreamAccountCredentials,
     createCredential: createUpstreamAccountCredential,
     deleteCredential: deleteUpstreamAccountCredential,
+    revealCredentialSecret: revealUpstreamAccountCredentialSecret,
     reactivateCredential: reactivateUpstreamAccountCredential,
     listResources: listUpstreamAccountResources,
     replaceResources: updateUpstreamAccountResources,

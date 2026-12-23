@@ -3324,6 +3324,16 @@ test("upstream copy-to-group uses the copy dialog so the new account receives an
   assert.match(moveSource, /syncAccountGroupMembership\(account\.id, group, shouldBeMember\)/);
 });
 
+test("upstream edit dialog can reveal the stored API key plaintext on demand", () => {
+  const accountSource = readPortalFile("./packages/sdkwork-cloudrouter-pc-admin-upstream/src/accountsPage.tsx");
+  const serviceSource = readPortalFile("./packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts");
+
+  assert.match(accountSource, /upstreamService\.accounts\.revealCredentialSecret\(/);
+  assert.match(accountSource, /setApiKeyInput\(revealed\.secret\)/);
+  assert.match(accountSource, /setApiKeyOriginal\(revealed\.secret\)/);
+  assert.match(serviceSource, /credentials\.secrets\.retrieve\(/);
+});
+
 test("admin module registry exposes the owned commercial management centers", () => {
   const adminRegistrySource = readAdminRegistrySource();
   const packageJson = JSON.parse(readPortalFile("./package.json")) as { dependencies: Record<string, string> };

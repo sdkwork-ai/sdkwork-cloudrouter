@@ -500,8 +500,12 @@ bounded chart projection is required.
 - Currently implemented upstream auth policies are `api_key`,
   `bearer_token`, and `custom`.
 - OAuth is an extension point, not a declared working capability.
-- Credential create/rotate inputs are write-only. Read responses expose masked
-  metadata only and never return the submitted secret.
+- Credential create/rotate inputs are write-only. List and detail responses
+  expose masked metadata only. The admin account-edit surface may call the
+  explicit audited reveal endpoint
+  `GET /backend/v3/api/ai/upstream_accounts/{accountId}/credentials/{credentialId}/secret`
+  to decrypt the current secret on demand; the response is never cached in a
+  list and the audit row records only the reveal fact.
 - Stored credential material uses AES-256-GCM with authenticated context,
   HKDF-derived keys, key identifiers, fingerprinting, and keyring-based
   rotation.

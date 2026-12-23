@@ -7867,6 +7867,44 @@ frontend_operations:
       - ops_config_snapshot
   - route: /admin/upstream
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts
+    operation: revealUpstreamAccountCredentialSecret
+    operation_id: upstreamAccounts.credentials.secrets.retrieve
+    kind: read
+    api_surface: backend
+    api_method: GET
+    api_path: /backend/v3/api/ai/upstream_accounts/{accountId}/credentials/{credentialId}/secret
+    sdk_domain: ai
+    read_sources:
+      - ai_upstream_account
+      - ai_upstream_account_credential
+    query_parameters: []
+    write_tables:
+      - ops_audit_log
+    response_schema:
+      name: UpstreamAccountCredentialSecretItemResponse
+      schema:
+        additionalProperties: false
+        name: UpstreamAccountCredentialSecretItemResponse
+        properties:
+          item:
+            additionalProperties: false
+            name: UpstreamAccountCredentialSecret
+            properties:
+              accountId: { maxLength: 32, type: string }
+              authMethodCode: { maxLength: 128, type: string }
+              credentialName: { maxLength: 200, type: string }
+              credentialVersion: { maxLength: 32, type: string }
+              id: { maxLength: 32, type: string }
+              isActive: { type: boolean }
+              maskedLabel: { maxLength: 256, nullable: true, type: string }
+              secret: { maxLength: 65536, type: string }
+              status: { format: int32, type: integer }
+            required: [id, accountId, authMethodCode, credentialName, maskedLabel, credentialVersion, isActive, status, secret]
+            type: object
+        required: [item]
+        type: object
+  - route: /admin/upstream
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts
     operation: reactivateUpstreamAccountCredential
     operation_id: upstreamAccounts.credentials.reactivate
     kind: action

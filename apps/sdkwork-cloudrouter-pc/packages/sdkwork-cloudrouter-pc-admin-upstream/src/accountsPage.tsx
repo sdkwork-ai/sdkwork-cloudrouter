@@ -779,6 +779,9 @@ function AccountModal({ mode, account, suppliers, groups, initialGroupId, busy, 
   const [apiKeyMasked, setApiKeyMasked] = useState('');
   const [apiKeyOriginal, setApiKeyOriginal] = useState('');
   const [apiKeyInput, setApiKeyInput] = useState('');
+  const [apiKeyCredentialId, setApiKeyCredentialId] = useState('');
+  const [apiKeyRevealLoading, setApiKeyRevealLoading] = useState(false);
+  const [apiKeyRevealError, setApiKeyRevealError] = useState<string | null>(null);
   const [preferredEndpointId, setPreferredEndpointId] = useState('');
   const [preferredEndpointStale, setPreferredEndpointStale] = useState(false);
   const [resourcesLoading, setResourcesLoading] = useState(true);
@@ -900,11 +903,13 @@ function AccountModal({ mode, account, suppliers, groups, initialGroupId, busy, 
           ?? credentials.find((credential) => credential.isActive)
           ?? credentials[0]
           ?? null;
-        // 凭据是只写语义：明文永远不回读到浏览器。编辑面回填掩码作为
-        // 占位；输入框值与掩码一致表示未修改（不重发密钥），输入新值
-        // 表示轮换。需要恢复停用凭据走服务端重激活（不经明文）。
+        // 编辑面先用掩码占位；用户点击「显示」时走专用明文端点按需解密
+        // 回填。输入框值与掩码或已揭示明文一致都表示未修改（不重发密钥），
+        // 输入新值表示轮换。需要恢复停用凭据走服务端重激活（不经明文）。
         setApiKeyMasked(activeCredential?.maskedLabel ?? '');
         setApiKeyOriginal('');
+        setApiKeyCredentialId(activeCredential?.id ?? '');
+        setApiKeyRevealError(null);
         if (!activeCredential) {
           setApiKeyInput('');
           return;
@@ -922,8 +927,34 @@ function AccountModal({ mode, account, suppliers, groups, initialGroupId, busy, 
 
   const selectedAuthMethod = authMethods.find((method) => method.authMethodCode === authMethodCode) ?? null;
   // 认证方式为 APIKEY 时显示 API Key 输入：创建模式必填，编辑模式回填当前
-  // 明文密钥（走凭据明文端点按需解密），可直接查看与修改；留空表示保持当前密钥。
+  // 掩码，点击显示时按需解密为明文，可直接查看与修改；留空表示保持当前密钥。
   const showApiKeyInput = selectedAuthMethod?.authType === 'api_key';
+  const toggleApiKeyVisibility = async () => {
+    if (showApiKey) {
+      setShowApiKey(false);
+      return;
+    }
+    setShowApiKey(true);
+    if (!isEdit || !account || !apiKeyCredentialId || apiKeyOriginal !== '') return;
+    setApiKeyRevealLoading(true);
+    setApiKeyRevealError(null);
+    try {
+      const revealed = await upstreamService.accounts.revealCredentialSecret(
+        account.id,
+        apiKeyCredentialId,
+      );
+      setApiKeyInput(revealed.secret);
+      setApiKeyOriginal(revealed.secret);
+      setApiKeyMasked(revealed.maskedLabel ?? '');
+    } catch (cause) {
+      setApiKeyRevealError(
+        errorMessageI18n(cause, t('admin.upstream.common.errors.operationFailed'), t),
+      );
+      setShowApiKey(false);
+    } finally {
+      setApiKeyRevealLoading(false);
+    }
+  };
   const selectedSupplier = suppliers.find((item) => item.id === supplierId) ?? null;
   const protocolRows = (selectedSupplier?.protocols ?? []).map((protocol) => ({
     protocolCode: protocol.protocolCode,
@@ -1028,7 +1059,35 @@ function AccountModal({ mode, account, suppliers, groups, initialGroupId, busy, 
               {authError ? <p className="mt-1 text-xs text-red-500">{authError}</p> : null}
             </div>
           </RowField>
-          {showApiKeyInput ? <RowField label={t('admin.upstream.account.form.apiKey')} required={!isEdit}><div className="relative min-w-0 flex-1"><input name="apiKey" type={showApiKey ? 'text' : 'password'} autoComplete="new-password" className={`${inputClass} pr-10`} value={apiKeyInput} onChange={(event) => setApiKeyInput(event.currentTarget.value)} placeholder={isEdit ? t('admin.upstream.account.form.apiKeyRotatePlaceholder') : t('admin.upstream.account.form.apiKeyPlaceholder')} required={!isEdit} /><button type="button" title={showApiKey ? t('admin.upstream.account.form.hideApiKey') : t('admin.upstream.account.form.showApiKey')} aria-label={showApiKey ? t('admin.upstream.account.form.hideApiKey') : t('admin.upstream.account.form.showApiKey')} className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:text-slate-500 dark:hover:bg-white/10 dark:hover:text-slate-200" onClick={() => setShowApiKey((current) => !current)}>{showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div></RowField> : null}
+          {showApiKeyInput ? (
+            <RowField label={t('admin.upstream.account.form.apiKey')} required={!isEdit}>
+              <div className="min-w-0">
+                <div className="relative min-w-0 flex-1">
+                  <input
+                    name="apiKey"
+                    type={showApiKey ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    className={`${inputClass} pr-10`}
+                    value={apiKeyInput}
+                    onChange={(event) => setApiKeyInput(event.currentTarget.value)}
+                    placeholder={isEdit ? t('admin.upstream.account.form.apiKeyRotatePlaceholder') : t('admin.upstream.account.form.apiKeyPlaceholder')}
+                    required={!isEdit}
+                  />
+                  <button
+                    type="button"
+                    title={showApiKey ? t('admin.upstream.account.form.hideApiKey') : t('admin.upstream.account.form.showApiKey')}
+                    aria-label={showApiKey ? t('admin.upstream.account.form.hideApiKey') : t('admin.upstream.account.form.showApiKey')}
+                    className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:cursor-wait disabled:opacity-50 dark:text-slate-500 dark:hover:bg-white/10 dark:hover:text-slate-200"
+                    onClick={() => void toggleApiKeyVisibility()}
+                    disabled={apiKeyRevealLoading}
+                  >
+                    {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+                {apiKeyRevealError ? <p className="mt-1 text-xs text-red-500">{apiKeyRevealError}</p> : null}
+              </div>
+            </RowField>
+          ) : null}
           {!isEdit ? <RowField label={t('admin.upstream.account.form.accountGroup')} required>
             <div className="min-w-0">
               <SdkworkSearchableSelect

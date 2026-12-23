@@ -27969,6 +27969,110 @@
       ]
     },
     {
+      "api_method": "GET",
+      "api_path": "/backend/v3/api/ai/upstream_accounts/{accountId}/credentials/{credentialId}/secret",
+      "api_surface": "backend",
+      "file_targets": [],
+      "idempotency_required": false,
+      "if_match_required": false,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts#revealUpstreamAccountCredentialSecret@/admin/upstream",
+      "kind": "read",
+      "module": "pc-admin-upstream",
+      "openapi_exposed": true,
+      "operation": "revealUpstreamAccountCredentialSecret",
+      "operation_id": "upstreamAccounts.credentials.secrets.retrieve",
+      "path_params": [
+        "accountId",
+        "credentialId"
+      ],
+      "query_parameters": [],
+      "query_parameters_declared": true,
+      "read_sources": [
+        "ai_upstream_account",
+        "ai_upstream_account_credential"
+      ],
+      "request_body_required": null,
+      "request_id_header": false,
+      "response_schema": {
+        "name": "UpstreamAccountCredentialSecretItemResponse",
+        "schema": {
+          "additionalProperties": false,
+          "name": "UpstreamAccountCredentialSecretItemResponse",
+          "properties": {
+            "item": {
+              "additionalProperties": false,
+              "name": "UpstreamAccountCredentialSecret",
+              "properties": {
+                "accountId": {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                "authMethodCode": {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                "credentialName": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "credentialVersion": {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                "id": {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                "isActive": {
+                  "type": "boolean"
+                },
+                "maskedLabel": {
+                  "maxLength": 256,
+                  "nullable": true,
+                  "type": "string"
+                },
+                "secret": {
+                  "maxLength": 65536,
+                  "type": "string"
+                },
+                "status": {
+                  "format": "int32",
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "accountId",
+                "authMethodCode",
+                "credentialName",
+                "maskedLabel",
+                "credentialVersion",
+                "isActive",
+                "status",
+                "secret"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "item"
+          ],
+          "type": "object"
+        }
+      },
+      "route": "/admin/upstream",
+      "route_scope": "admin",
+      "sdk_api_prefix": "/backend/v3/api",
+      "sdk_client": "SdkworkBackendClient",
+      "sdk_domain": "intelligence",
+      "sdk_family": "cloudrouter-backend-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+      "tag": "ai",
+      "write_tables": [
+        "ops_audit_log"
+      ]
+    },
+    {
       "api_method": "PATCH",
       "api_path": "/backend/v3/api/ai/upstream_accounts/{accountId}",
       "api_surface": "backend",
@@ -41266,24 +41370,24 @@
   "summary": {
     "api_method_counts": {
       "DELETE": 25,
-      "GET": 136,
+      "GET": 137,
       "PATCH": 24,
       "POST": 69,
       "PUT": 17
     },
     "api_surface_counts": {
       "app": 83,
-      "backend": 188
+      "backend": 189
     },
-    "operation_count": 271,
+    "operation_count": 272,
     "route_scope_counts": {
-      "admin": 188,
+      "admin": 189,
       "console": 39,
       "public": 44
     },
     "sdk_client_counts": {
       "SdkworkAppClient": 83,
-      "SdkworkBackendClient": 188
+      "SdkworkBackendClient": 189
     }
   }
 }
