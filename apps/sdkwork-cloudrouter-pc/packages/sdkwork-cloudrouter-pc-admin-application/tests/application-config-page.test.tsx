@@ -310,6 +310,44 @@ describe("application configuration page — login verification", () => {
     expect(save.disabled).toBe(true);
   });
 
+  it("closes the matching registration channel when its login channel is turned off", async () => {
+    const service = fakeLoginService({
+      retrieve: vi.fn(async () => configuredRecord({
+        personalLoginEnabled: true,
+        enterpriseLoginEnabled: true,
+        personalRegistrationEnabled: true,
+        enterpriseRegistrationEnabled: true,
+      })),
+    });
+    renderConfig({ loginService: service });
+    await waitFor(() => {
+      expect(switchById("application-config-enterprise-login")).toBeTruthy();
+    });
+
+    fireEvent.click(switchById("application-config-enterprise-login"));
+
+    expect(switchById("application-config-enterprise-registration").getAttribute("data-state"))
+      .toBe("unchecked");
+    expect(switchById("application-config-personal-registration").getAttribute("data-state"))
+      .toBe("checked");
+    const save = screen.getByRole("button", { name: copy.login.save }) as HTMLButtonElement;
+    expect(save.disabled).toBe(false);
+    fireEvent.click(save);
+
+    await waitFor(() => {
+      expect(service.save).toHaveBeenCalledWith(
+        ANCHOR,
+        expect.objectContaining({
+          enterpriseLoginEnabled: false,
+          enterpriseRegistrationEnabled: false,
+          personalLoginEnabled: true,
+          personalRegistrationEnabled: true,
+        }),
+        3,
+      );
+    });
+  });
+
   it("saves with the loaded revision and shows the saved notice", async () => {
     const service = fakeLoginService();
     renderConfig({ loginService: service });

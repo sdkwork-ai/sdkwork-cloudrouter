@@ -855,7 +855,11 @@ function LoginVerificationSection({
           hint={copy.personalLoginHint}
           id="application-config-personal-login"
           label={copy.personalLogin}
-          onChange={(value) => toggle({ personalLoginEnabled: value })}
+          onChange={(value) => toggle(
+            value
+              ? { personalLoginEnabled: true }
+              : { personalLoginEnabled: false, personalRegistrationEnabled: false },
+          )}
         />
         <ChannelRow
           checked={draft.enterpriseLoginEnabled}
@@ -863,11 +867,15 @@ function LoginVerificationSection({
           hint={copy.enterpriseLoginHint}
           id="application-config-enterprise-login"
           label={copy.enterpriseLogin}
-          onChange={(value) => toggle({ enterpriseLoginEnabled: value })}
+          onChange={(value) => toggle(
+            value
+              ? { enterpriseLoginEnabled: true }
+              : { enterpriseLoginEnabled: false, enterpriseRegistrationEnabled: false },
+          )}
         />
         <ChannelRow
           checked={draft.personalRegistrationEnabled}
-          disabled={saving}
+          disabled={saving || !draft.personalLoginEnabled}
           hint={copy.personalRegistrationHint}
           id="application-config-personal-registration"
           label={copy.personalRegistration}
@@ -875,7 +883,7 @@ function LoginVerificationSection({
         />
         <ChannelRow
           checked={draft.enterpriseRegistrationEnabled}
-          disabled={saving}
+          disabled={saving || !draft.enterpriseLoginEnabled}
           hint={copy.enterpriseRegistrationHint}
           id="application-config-enterprise-registration"
           label={copy.enterpriseRegistration}

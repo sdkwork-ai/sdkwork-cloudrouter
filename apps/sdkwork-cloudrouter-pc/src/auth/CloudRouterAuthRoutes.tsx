@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   SdkworkIamAuthRoutes,
   type SdkworkAuthBrand,
@@ -14,7 +14,9 @@ import { resolveCloudRouterAuthAppearance } from './cloudRouterAuthAppearance';
 import { getCloudRouterAuthRuntime } from './cloudRouterAuthRuntime';
 import { CloudRouterAuthShell } from './CloudRouterAuthShell';
 import {
+  isCloudRouterOAuthLocation,
   resolveCloudRouterAuthClientId,
+  resolveCloudRouterAuthClientIdForLocation,
   useCloudRouterAuthRuntimeConfig,
 } from './cloudRouterAuthConfig';
 import { InviteGate } from './InviteGate';
@@ -22,19 +24,46 @@ import { cloudRouterTauriAuthHostReadiness } from './cloudRouterTauriAuthHost';
 import { CLOUD_ROUTER_AUTH_BASE_PATH } from './cloudRouterAuthPaths';
 
 const AUTH_METHOD_UNAVAILABLE_MESSAGE = 'This Cloud Router sign-in method is temporarily unavailable.';
+const OAUTH_CLIENT_ID_STORAGE_KEY = 'sdkwork.cloudrouter.oauth.clientId';
 
 void cloudRouterTauriAuthHostReadiness;
 
 export function CloudRouterAuthRoutes() {
   const { i18n } = useTranslation();
   const location = useLocation();
+  const [storedClientId, setStoredClientId] = useState<string | undefined>(() => {
+    try {
+      return window.sessionStorage.getItem(OAUTH_CLIENT_ID_STORAGE_KEY)?.trim() || undefined;
+    } catch {
+      return undefined;
+    }
+  });
+  const searchClientId = useMemo(
+    () => resolveCloudRouterAuthClientId(location.search),
+    [location.search],
+  );
+  useEffect(() => {
+    if (!searchClientId || !isCloudRouterOAuthLocation(location.pathname)) {
+      return;
+    }
+    setStoredClientId(searchClientId);
+    try {
+      window.sessionStorage.setItem(OAUTH_CLIENT_ID_STORAGE_KEY, searchClientId);
+    } catch {
+      // The current route still uses its own query value when storage is blocked.
+    }
+  }, [location.pathname, searchClientId]);
   // Native-application authorization renders the login form in place on the
   // authorize route, whose query carries the relying-party `client_id`. Pass it
   // to the runtime config read so the form uses that application's login
   // policy rather than CloudRouter's own deployment policy.
   const clientId = useMemo(
-    () => resolveCloudRouterAuthClientId(location.search),
-    [location.search],
+    () => resolveCloudRouterAuthClientIdForLocation({
+      pathname: location.pathname,
+      search: location.search,
+      storedClientId,
+    }),
+    [location.pathname, location.search, storedClientId],
   );
   const runtimeConfig = useCloudRouterAuthRuntimeConfig(clientId);
   const siteBranding = useSiteBranding();

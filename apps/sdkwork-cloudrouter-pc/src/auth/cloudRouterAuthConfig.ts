@@ -68,6 +68,37 @@ export function resolveCloudRouterAuthClientId(search: string): string | undefin
   return value || undefined;
 }
 
+/** Whether a CloudRouter route belongs to the hosted OAuth flow. */
+export function isCloudRouterOAuthLocation(pathname: string): boolean {
+  return pathname === '/iam/oauth/authorize'
+    || pathname === '/iam/v3/oauth/authorize'
+    || pathname.startsWith('/oauth/');
+}
+
+/**
+ * Keeps the authorizing client id across a third-party login round-trip.
+ *
+ * The provider callback URL carries only the pending authorization state id;
+ * the tab remembers the relying party so the callback also reads that
+ * application's login-verification policy. Account-surface routes ignore the
+ * remembered value so they never inherit an unrelated OAuth client.
+ */
+export function resolveCloudRouterAuthClientIdForLocation(input: {
+  pathname: string;
+  search: string;
+  storedClientId?: string;
+}): string | undefined {
+  const fromSearch = resolveCloudRouterAuthClientId(input.search);
+  if (fromSearch) {
+    return fromSearch;
+  }
+  if (!isCloudRouterOAuthLocation(input.pathname)) {
+    return undefined;
+  }
+  const stored = input.storedClientId?.trim();
+  return stored || undefined;
+}
+
 export function useCloudRouterAuthRuntimeConfig(clientId?: string): SdkworkAuthRuntimeConfig {
   const [runtimeConfig, setRuntimeConfig] = useState(DEFAULT_CLOUD_ROUTER_AUTH_RUNTIME_CONFIG);
 

@@ -4,9 +4,11 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 
 import {
+  isCloudRouterOAuthLocation,
   mergeCloudRouterAuthLoginEntry,
   mergeCloudRouterAuthRuntimeConfig,
   resolveCloudRouterAuthClientId,
+  resolveCloudRouterAuthClientIdForLocation,
   DEFAULT_CLOUD_ROUTER_AUTH_RUNTIME_CONFIG,
 } from "./src/auth/cloudRouterAuthConfig.ts";
 import {
@@ -702,6 +704,8 @@ test("cloud router auth controller reuses appbase runtime while preserving app S
   // party's deployed application through the client_id query parameter.
   assert.match(settingsServiceSource, /\.system\.iam\.runtime\.retrieve\(\)/);
   assert.match(settingsServiceSource, /system\/iam\/runtime\?client_id=/);
+  assert.match(routeSource, /resolveCloudRouterAuthClientIdForLocation/);
+  assert.match(routeSource, /sessionStorage\.setItem\(OAUTH_CLIENT_ID_STORAGE_KEY/);
   assert.match(settingsServiceSource, /\.system\.iam\.verificationPolicy\.retrieve\(\)/);
   assert.doesNotMatch(settingsServiceSource, /\.auth\.runtimeSettings/);
   assert.doesNotMatch(settingsServiceSource, /\.auth\.verificationPolicy/);
@@ -1100,6 +1104,27 @@ test("auth runtime config resolves the OAuth relying party client id from the au
   assert.equal(resolveCloudRouterAuthClientId("client_id=birdcoder"), "birdcoder");
   assert.equal(resolveCloudRouterAuthClientId("?client_id=%20%20"), undefined);
   assert.equal(resolveCloudRouterAuthClientId("?oauthAuthorizationStateId=state-1"), undefined);
+});
+
+test("auth runtime config keeps the OAuth client id across third-party callbacks", () => {
+  assert.equal(isCloudRouterOAuthLocation("/oauth/callback/github"), true);
+  assert.equal(isCloudRouterOAuthLocation("/iam/v3/oauth/authorize"), true);
+  assert.equal(isCloudRouterOAuthLocation("/auth/login"), false);
+  assert.equal(resolveCloudRouterAuthClientIdForLocation({
+    pathname: "/oauth/callback/github",
+    search: "?oauthAuthorizationStateId=state-1",
+    storedClientId: "birdcoder",
+  }), "birdcoder");
+  assert.equal(resolveCloudRouterAuthClientIdForLocation({
+    pathname: "/iam/oauth/authorize",
+    search: "?client_id=other-app",
+    storedClientId: "birdcoder",
+  }), "other-app");
+  assert.equal(resolveCloudRouterAuthClientIdForLocation({
+    pathname: "/auth/login",
+    search: "",
+    storedClientId: "birdcoder",
+  }), undefined);
 });
 
 test("auth runtime config accepts username registration and explicit flow disablement", () => {
