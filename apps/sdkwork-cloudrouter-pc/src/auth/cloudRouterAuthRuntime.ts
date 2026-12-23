@@ -12,7 +12,7 @@ import type {
 } from '@sdkwork/iam-service';
 import { appendCloudRouterOAuthTargetQuery } from './cloudRouterAuthConfig.ts';
 
-let iamTargetQueryPatched = false;
+const patchedIamTargetHttpClients = new WeakSet<object>();
 
 /**
  * Makes every credential-entry request on a hosted OAuth page carry the
@@ -20,16 +20,13 @@ let iamTargetQueryPatched = false;
  * verification policy and SSO entry instead of CloudRouter's own.
  */
 function ensureIamOAuthTargetQuery(): void {
-  if (iamTargetQueryPatched) {
-    return;
-  }
   const clients = [
     getCloudRouterIamRuntimeComposition().appbaseApp,
     getSdkworkAppbaseAppSdkClient(),
   ];
   for (const client of clients) {
     const http = client?.http;
-    if (!http || typeof http.request !== 'function') {
+    if (!http || typeof http.request !== 'function' || patchedIamTargetHttpClients.has(http)) {
       continue;
     }
     const originalRequest = http.request.bind(http) as (
@@ -38,8 +35,8 @@ function ensureIamOAuthTargetQuery(): void {
     ) => Promise<unknown>;
     http.request = (async (path: string, options?: unknown) =>
       originalRequest(appendCloudRouterOAuthTargetQuery(path), options)) as typeof http.request;
+    patchedIamTargetHttpClients.add(http);
   }
-  iamTargetQueryPatched = true;
 }
 
 export function getCloudRouterAuthRuntime(): SdkworkIamRuntimeAuthRuntimeLike {
