@@ -178,10 +178,7 @@ export function AccountAdminPanel() {
   const [selectedSection, setSelectedSection] = useState<'credentials' | 'resources' | 'verification'>('credentials');
   const [autoVerifySelected, setAutoVerifySelected] = useState(false);
   const [groupsTarget, setGroupsTarget] = useState<UpstreamAccount | null>(null);
-  const [transferTarget, setTransferTarget] = useState<{
-    account: UpstreamAccount;
-    mode: 'move' | 'copy';
-  } | null>(null);
+  const [moveTarget, setMoveTarget] = useState<UpstreamAccount | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<UpstreamAccount | null>(null);
   const [deleteTargetGroups, setDeleteTargetGroups] = useState<UpstreamAccountGroup[]>([]);
   const [groupsChecking, setGroupsChecking] = useState(false);
@@ -483,8 +480,8 @@ export function AccountAdminPanel() {
     setAutoVerifySelected(false);
   };
 
-  const completeAccountTransfer = async (message: string) => {
-    setTransferTarget(null);
+  const completeAccountMove = async (message: string) => {
+    setMoveTarget(null);
     setError(null);
     setNotice(message);
     await load();
@@ -495,9 +492,9 @@ export function AccountAdminPanel() {
     setGroupsTarget(account);
   };
 
-  const openAccountTransfer = (account: UpstreamAccount, mode: 'move' | 'copy') => {
+  const openAccountMove = (account: UpstreamAccount) => {
     setNotice(null);
-    setTransferTarget({ account, mode });
+    setMoveTarget(account);
   };
 
   const supplierName = (supplierId: string) => suppliers.find((item) => item.id === supplierId)?.displayName ?? supplierId;
@@ -648,8 +645,8 @@ export function AccountAdminPanel() {
                     onResources={() => openAccountDetails(account, 'resources')}
                     onVerify={() => openAccountDetails(account, 'verification', true)}
                     onGroups={() => openAccountGroups(account)}
-                    onMove={() => openAccountTransfer(account, 'move')}
-                    onCopyTo={() => openAccountTransfer(account, 'copy')}
+                    onMove={() => openAccountMove(account)}
+                    onCopyTo={() => setEditor({ mode: 'copy', account })}
                     onCopy={() => setEditor({ mode: 'copy', account })}
                     onDelete={() => void openDeleteDialog(account)}
                   />
@@ -710,14 +707,13 @@ export function AccountAdminPanel() {
             onClose={() => setGroupsTarget(null)}
           />
         ) : null}
-        {transferTarget ? (
-          <AccountTransferModal
-            account={transferTarget.account}
+        {moveTarget ? (
+          <AccountMoveModal
+            account={moveTarget}
             groups={groups}
             groupsTruncated={groupsTruncated}
-            mode={transferTarget.mode}
-            onCompleted={completeAccountTransfer}
-            onClose={() => setTransferTarget(null)}
+            onCompleted={completeAccountMove}
+            onClose={() => setMoveTarget(null)}
           />
         ) : null}
         {deleteTarget ? <ConfirmDialog
@@ -1212,34 +1208,27 @@ function AccountGroupsModal({
   );
 }
 
-function AccountTransferModal({
+function AccountMoveModal({
   account,
   groups,
   groupsTruncated = false,
-  mode,
   onCompleted,
   onClose,
 }: {
   account: UpstreamAccount;
   groups: UpstreamAccountGroup[];
   groupsTruncated?: boolean;
-  mode: 'move' | 'copy';
   onCompleted: (message: string) => Promise<void> | void;
   onClose: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const isMove = mode === 'move';
   const [selectedGroupId, setSelectedGroupId] = useState('');
   const [currentGroupIds, setCurrentGroupIds] = useState<Set<string>>(new Set());
-  const [loading, setLoading] = useState(isMove);
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isMove) {
-      setLoading(false);
-      return;
-    }
     let cancelled = false;
     setLoading(true);
     setError(null);
@@ -1258,7 +1247,7 @@ function AccountTransferModal({
         if (!cancelled) setLoading(false);
       });
     return () => { cancelled = true; };
-  }, [account.id, groups, isMove, t]);
+  }, [account.id, groups, t]);
 
   const currentGroupNames = groups
     .filter((group) => currentGroupIds.has(group.id))
@@ -1274,54 +1263,15 @@ function AccountTransferModal({
     setSaving(true);
     setError(null);
     try {
-      if (isMove) {
-        for (const group of groups) {
-          const shouldBeMember = group.id === targetGroup.id;
-          if (currentGroupIds.has(group.id) === shouldBeMember) continue;
-          await syncAccountGroupMembership(account.id, group, shouldBeMember);
-        }
-        await onCompleted(t('admin.upstream.account.transfer.moveSuccess', {
-          name: account.accountName,
-          group: resolveGroupDisplayName(targetGroup, i18n.language),
-        }));
-      } else {
-        const created = await upstreamService.accounts.create({
-          accountName: accountCopyName(account.accountName, t('admin.upstream.account.form.copyNameSuffix')),
-          accountType: account.accountType,
-          supplierId: account.supplierId,
-          authMethodCode: account.authMethodCode,
-          contractCostMultiplier: account.contractCostMultiplier,
-          quotaLimit: account.quotaLimit,
-          rpmLimit: account.rpmLimit,
-          timeoutMs: account.timeoutMs,
-          status: account.status,
-          mockEnabled: account.mockEnabled,
-          defaultBaseUrl: account.defaultBaseUrl,
-          preferredEndpointId: account.preferredEndpointId,
-          protocols: account.protocols,
-          environment: account.environment,
-          externalAccountId: account.externalAccountId,
-          regionCode: account.regionCode,
-          upstreamBalanceCurrency: account.upstreamBalanceCurrency,
-        });
-        const sourceResources = await upstreamService.accounts.listResources(account.id);
-        if (sourceResources.length > 0) {
-          await upstreamService.accounts.replaceResources(created, {
-            items: sourceResources.map(({ resourceCode, resourceGroupCode, grantType, priority, status }) => ({
-              resourceCode,
-              resourceGroupCode,
-              grantType,
-              priority,
-              status,
-            })),
-          });
-        }
-        await syncAccountGroupMembership(created.id, targetGroup, true);
-        await onCompleted(t('admin.upstream.account.transfer.copySuccess', {
-          name: account.accountName,
-          group: resolveGroupDisplayName(targetGroup, i18n.language),
-        }));
+      for (const group of groups) {
+        const shouldBeMember = group.id === targetGroup.id;
+        if (currentGroupIds.has(group.id) === shouldBeMember) continue;
+        await syncAccountGroupMembership(account.id, group, shouldBeMember);
       }
+      await onCompleted(t('admin.upstream.account.transfer.moveSuccess', {
+        name: account.accountName,
+        group: resolveGroupDisplayName(targetGroup, i18n.language),
+      }));
     } catch (cause) {
       setError(errorMessageI18n(cause, t('admin.upstream.common.errors.operationFailed'), t));
     } finally {
@@ -1331,34 +1281,24 @@ function AccountTransferModal({
 
   return (
     <Modal
-      title={isMove
-        ? t('admin.upstream.account.transfer.moveTitle')
-        : t('admin.upstream.account.transfer.copyTitle')}
-      description={isMove
-        ? t('admin.upstream.account.transfer.moveDescription', { name: account.accountName })
-        : t('admin.upstream.account.transfer.copyDescription', { name: account.accountName })}
+      title={t('admin.upstream.account.transfer.moveTitle')}
+      description={t('admin.upstream.account.transfer.moveDescription', { name: account.accountName })}
       busy={saving || loading}
-      submitLabel={isMove
-        ? t('admin.upstream.account.transfer.moveSave')
-        : t('admin.upstream.account.transfer.copySave')}
+      submitLabel={t('admin.upstream.account.transfer.moveSave')}
       onSubmit={(event) => void submit(event)}
       onClose={onClose}
     >
       <div className="grid gap-3">
         <InlineError message={error} />
-        {isMove ? (
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            {currentGroupNames.length > 0
-              ? t('admin.upstream.account.transfer.currentGroups', {
-                groups: currentGroupNames.join(i18n.language.toLowerCase().startsWith('zh') ? '、' : ', '),
-              })
-              : t('admin.upstream.account.transfer.noCurrentGroups')}
-          </p>
-        ) : null}
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          {currentGroupNames.length > 0
+            ? t('admin.upstream.account.transfer.currentGroups', {
+              groups: currentGroupNames.join(i18n.language.toLowerCase().startsWith('zh') ? '、' : ', '),
+            })
+            : t('admin.upstream.account.transfer.noCurrentGroups')}
+        </p>
         <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-          {isMove
-            ? t('admin.upstream.account.transfer.moveHint')
-            : t('admin.upstream.account.transfer.copyHint')}
+          {t('admin.upstream.account.transfer.moveHint')}
         </p>
         {loading ? (
           <p className="py-8 text-center text-sm text-slate-500">{t('admin.upstream.common.status.loading')}</p>
@@ -1369,7 +1309,7 @@ function AccountTransferModal({
             <legend className="sr-only">{t('admin.upstream.account.transfer.targetGroup')}</legend>
             {groups.map((group) => {
               const checked = selectedGroupId === group.id;
-              const current = isMove && currentGroupIds.has(group.id);
+              const current = currentGroupIds.has(group.id);
               return (
                 <label
                   key={group.id}

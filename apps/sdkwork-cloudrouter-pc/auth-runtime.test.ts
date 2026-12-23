@@ -3307,6 +3307,23 @@ test("upstream credentials never expose plaintext after submission", () => {
   assert.doesNotMatch(serviceSource, /fetch\(|axios|authorization/i);
 });
 
+test("upstream copy-to-group uses the copy dialog so the new account receives an API key", () => {
+  const accountSource = readPortalFile("./packages/sdkwork-cloudrouter-pc-admin-upstream/src/accountsPage.tsx");
+  // Copy-to must open the full copy dialog (required API key, resources, group
+  // selection) instead of creating an account directly without a credential.
+  assert.match(accountSource, /onCopyTo=\{\(\) => setEditor\(\{ mode: 'copy', account \}\)\}/);
+  assert.match(accountSource, /function AccountMoveModal\(/);
+  assert.doesNotMatch(accountSource, /function AccountTransferModal\(/);
+  const moveStart = accountSource.indexOf("function AccountMoveModal(");
+  const credentialsStart = accountSource.indexOf("function AccountCredentials(");
+  assert.ok(moveStart >= 0 && credentialsStart > moveStart);
+  const moveSource = accountSource.slice(moveStart, credentialsStart);
+  // Moving reuses the same account record (credentials stay attached) and never
+  // creates a new account record.
+  assert.doesNotMatch(moveSource, /upstreamService\.accounts\.create\(/);
+  assert.match(moveSource, /syncAccountGroupMembership\(account\.id, group, shouldBeMember\)/);
+});
+
 test("admin module registry exposes the owned commercial management centers", () => {
   const adminRegistrySource = readAdminRegistrySource();
   const packageJson = JSON.parse(readPortalFile("./package.json")) as { dependencies: Record<string, string> };
