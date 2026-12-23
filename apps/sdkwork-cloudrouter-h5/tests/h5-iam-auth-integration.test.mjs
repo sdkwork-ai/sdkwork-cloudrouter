@@ -58,6 +58,16 @@ describe('H5 IAM auth integration', () => {
     assert.match(config, /loginEntry\s*\}\s*:\s*\{\}\)/u, 'an absent or legacy loginEntry leaves the existing local login untouched');
   });
 
+  it('resolves the OAuth relying party policy for hosted app sign-in', () => {
+    const iamAuth = read('src/bootstrap/iamAuth.ts');
+    assert.match(iamAuth, /resolveCloudRouterH5OAuthClientId/u, 'OAuth routes resolve the relying party client id');
+    assert.match(iamAuth, /system\/iam\/runtime\?client_id=/u, 'the IAM runtime read carries the OAuth target app');
+    const helper = read('src/oauth/oauthClientId.ts');
+    assert.match(helper, /APP_AUTHORIZE_PATHS/u, 'authorize paths use the hosted OAuth path list');
+    assert.match(helper, /sessionStorage\.setItem/u, 'the tab keeps the client id across provider callbacks');
+    assert.match(helper, /sessionStorage\.getItem/u, 'provider callbacks reuse the stored client id');
+  });
+
   it('uses the IAM surface for the hosted app sign-in too', () => {
     const pages = read('src/oauth/AppAuthPages.tsx');
     assert.ok(
@@ -66,6 +76,11 @@ describe('H5 IAM auth integration', () => {
     );
     assert.ok(!pages.includes('<input'), 'hosted app sign-in has no local credential inputs');
     assert.ok(!pages.includes('signInConsoleSession'), 'hosted app sign-in uses IAM, not the local session call');
+    assert.ok(
+      pages.includes('useCloudRouterH5AuthRuntimeConfig(runtime.iamRuntime)'),
+      'hosted app sign-in resolves the IAM login entry for its target application',
+    );
+    assert.ok(pages.includes('runtimeConfig={authRuntimeConfig}'), 'hosted app sign-in forwards IAM runtime metadata');
   });
 
   it('mounts the IAM OAuth callback on its real pathname', () => {

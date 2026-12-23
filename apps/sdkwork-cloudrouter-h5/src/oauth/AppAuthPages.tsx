@@ -32,6 +32,7 @@ import {
   isConsoleSessionAuthenticated,
 } from './appSession.js';
 import { useConsoleRuntime } from '../providers/AppProviders.js';
+import { useCloudRouterH5AuthRuntimeConfig } from '../authRuntimeConfig.js';
 
 /** Automatic deep-link hand-off delay so the success state paints first. */
 const AUTO_LAUNCH_DELAY_MS = 400;
@@ -139,6 +140,7 @@ export function AppAuthorizeEntryPage() {
 export function AppSignInPage() {
   const translate = useAppAuthTranslate();
   const runtime = useConsoleRuntime();
+  const authRuntimeConfig = useCloudRouterH5AuthRuntimeConfig(runtime.iamRuntime);
   const location = useLocation();
   const navigate = useNavigate();
   const authorizationStateId = readParameter(location.search, AUTHORIZATION_STATE_PARAM);
@@ -203,6 +205,7 @@ export function AppSignInPage() {
       controller={runtime.iamAuthController}
       locale={runtime.locale}
       oauthCallbackPath={APP_OAUTH_CALLBACK_PATH}
+      runtimeConfig={authRuntimeConfig}
       onAuthenticated={() => {
         if (completionStartedRef.current) return;
         completionStartedRef.current = true;

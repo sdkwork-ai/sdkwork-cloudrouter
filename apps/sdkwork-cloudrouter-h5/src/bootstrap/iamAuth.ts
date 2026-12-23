@@ -15,6 +15,7 @@ import { resolveCloudRouterAppApiBaseUrl } from '@sdkwork/cloudrouter-h5-core/sd
 import { configureCloudRouterOrderWechatPaymentOAuth } from '@sdkwork/cloudrouter-h5-orders/runtime';
 
 import { CREDENTIAL_ENTRY_BOOTSTRAP_GLOBAL } from '../oauth/appSession.js';
+import { resolveCloudRouterH5OAuthClientId } from '../oauth/oauthClientId.js';
 
 export interface CloudRouterIamAuth {
   readonly controller: SdkworkIamH5AuthController;
@@ -95,6 +96,27 @@ export function createCloudRouterIamAuth(
       options.onSessionCommitted?.();
     },
   });
+
+  // The hosted authorize page runs on CloudRouter H5's origin and carries
+  // CloudRouter's bootstrap credential, so the raw runtime read would resolve
+  // the platform application's policy for every native client. On OAuth routes
+  // resolve the relying party's deployed application instead; the tab keeps
+  // that client id across the third-party provider callback round trip.
+  const iamRuntimeClient = runtime.client;
+  const iamRuntimeService = runtime.service;
+  const retrieveIamRuntime = iamRuntimeService.system.iam.runtime.retrieve.bind(
+    iamRuntimeService.system.iam.runtime,
+  );
+  iamRuntimeService.system.iam.runtime.retrieve = async () => {
+    const clientId = resolveCloudRouterH5OAuthClientId();
+    if (!clientId) {
+      return retrieveIamRuntime();
+    }
+    return iamRuntimeClient.http.request<Record<string, unknown>>(
+      `/app/v3/api/system/iam/runtime?client_id=${encodeURIComponent(clientId)}`,
+      { accessTokenOnly: true, method: 'GET', sdkworkUnwrapKind: 'item' },
+    );
+  };
 
   // The logged-in cashier's WeChat payment OAuth is a **dual-token** IAM app
   // API call. Do not attach the shared TokenManager to the IAM client here: the
