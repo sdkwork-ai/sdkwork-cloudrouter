@@ -555,11 +555,23 @@
         },
         {
           "itemType": "resource",
+          "resourceCode": "api.baidu.anthropic_messages"
+        },
+        {
+          "itemType": "resource",
+          "resourceCode": "api.bytedance.anthropic_messages"
+        },
+        {
+          "itemType": "resource",
           "resourceCode": "api.deepseek.anthropic_messages"
         },
         {
           "itemType": "resource",
           "resourceCode": "api.meituan.anthropic_messages"
+        },
+        {
+          "itemType": "resource",
+          "resourceCode": "api.minimax.anthropic_messages"
         },
         {
           "itemType": "resource",

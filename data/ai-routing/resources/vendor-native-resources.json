@@ -1658,6 +1658,40 @@
       "sortOrder": 420
     },
     {
+      "resourceCode": "api.baidu.anthropic_messages",
+      "resourceType": "api_endpoint",
+      "displayName": "Baidu Qianfan Anthropic Messages",
+      "vendorCode": "baidu",
+      "modalityCode": "llm",
+      "apiCode": "baidu.anthropic_messages",
+      "method": "POST",
+      "pathTemplate": "/v1/messages",
+      "capability": "llm",
+      "capabilities": [
+        "llm",
+        "chat",
+        "coding"
+      ],
+      "sortOrder": 422
+    },
+    {
+      "resourceCode": "api.bytedance.anthropic_messages",
+      "resourceType": "api_endpoint",
+      "displayName": "ByteDance Ark Anthropic Messages",
+      "vendorCode": "bytedance",
+      "modalityCode": "llm",
+      "apiCode": "bytedance.anthropic_messages",
+      "method": "POST",
+      "pathTemplate": "/v1/messages",
+      "capability": "llm",
+      "capabilities": [
+        "llm",
+        "chat",
+        "coding"
+      ],
+      "sortOrder": 424
+    },
+    {
       "resourceCode": "api.deepseek.anthropic_messages",
       "resourceType": "api_endpoint",
       "displayName": "DeepSeek Anthropic Messages",
@@ -1672,7 +1706,7 @@
         "chat",
         "coding"
       ],
-      "sortOrder": 422
+      "sortOrder": 426
     },
     {
       "resourceCode": "api.meituan.anthropic_messages",
@@ -1689,7 +1723,24 @@
         "chat",
         "coding"
       ],
-      "sortOrder": 424
+      "sortOrder": 428
+    },
+    {
+      "resourceCode": "api.minimax.anthropic_messages",
+      "resourceType": "api_endpoint",
+      "displayName": "MiniMax Anthropic Messages",
+      "vendorCode": "minimax",
+      "modalityCode": "llm",
+      "apiCode": "minimax.anthropic_messages",
+      "method": "POST",
+      "pathTemplate": "/v1/messages",
+      "capability": "llm",
+      "capabilities": [
+        "llm",
+        "chat",
+        "coding"
+      ],
+      "sortOrder": 430
     },
     {
       "resourceCode": "api.moonshot.anthropic_messages",
@@ -1706,7 +1757,7 @@
         "chat",
         "coding"
       ],
-      "sortOrder": 426
+      "sortOrder": 432
     },
     {
       "resourceCode": "api.stepfun.anthropic_messages",
@@ -1723,7 +1774,7 @@
         "chat",
         "coding"
       ],
-      "sortOrder": 428
+      "sortOrder": 434
     },
     {
       "resourceCode": "api.tencent.anthropic_messages",
@@ -1740,7 +1791,7 @@
         "chat",
         "coding"
       ],
-      "sortOrder": 430
+      "sortOrder": 436
     },
     {
       "resourceCode": "api.xiaomi.anthropic_messages",
@@ -1757,7 +1808,7 @@
         "chat",
         "coding"
       ],
-      "sortOrder": 432
+      "sortOrder": 438
     },
     {
       "resourceCode": "api.zhipu.anthropic_messages",
@@ -1774,7 +1825,7 @@
         "chat",
         "coding"
       ],
-      "sortOrder": 434
+      "sortOrder": 440
     },
     {
       "resourceCode": "api.typesafe.systemone",

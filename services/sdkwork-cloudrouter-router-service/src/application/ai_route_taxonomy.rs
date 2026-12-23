@@ -431,6 +431,18 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
         BillingMeter::LlmInputToken,
     ),
     model(
+        "baidu.anthropic_messages",
+        "baidu.anthropic_messages",
+        RoutingCapability::Chat,
+        BillingMeter::LlmInputToken,
+    ),
+    model(
+        "bytedance.anthropic_messages",
+        "bytedance.anthropic_messages",
+        RoutingCapability::Chat,
+        BillingMeter::LlmInputToken,
+    ),
+    model(
         "deepseek.anthropic_messages",
         "deepseek.anthropic_messages",
         RoutingCapability::Chat,
@@ -439,6 +451,12 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
     model(
         "meituan.anthropic_messages",
         "meituan.anthropic_messages",
+        RoutingCapability::Chat,
+        BillingMeter::LlmInputToken,
+    ),
+    model(
+        "minimax.anthropic_messages",
+        "minimax.anthropic_messages",
         RoutingCapability::Chat,
         BillingMeter::LlmInputToken,
     ),

@@ -3677,6 +3677,7 @@ mod tests {
         /// changes, which is the point.
         const DECLARED_VENDOR_NATIVE_ENDPOINTS: &[(&str, &str)] = &[
             ("alibaba.anthropic_messages", "/v1/messages"),
+            ("baidu.anthropic_messages", "/v1/messages"),
             ("anthropic.claude_code", "/v1/claude-code/sessions"),
             ("anthropic.count_tokens", "/v1/messages/count_tokens"),
             ("anthropic.files", "/v1/files"),
@@ -3689,6 +3690,7 @@ mod tests {
             // were aliased together until the seedance video models were found
             // bound to jimeng's `/v1/videos/generations` while Ark's own
             // endpoint carried none.
+            ("bytedance.anthropic_messages", "/v1/messages"),
             ("bytedance.image_generation", "/api/v3/images/generations"),
             (
                 "bytedance.task_query",
@@ -3749,6 +3751,7 @@ mod tests {
             ("kling.task_query", "/v1/videos/text2video/{taskId}"),
             ("kling.text_to_video", "/v1/videos/text2video"),
             ("meituan.anthropic_messages", "/v1/messages"),
+            ("minimax.anthropic_messages", "/v1/messages"),
             ("minimax.music_generation", "/v1/music_generation"),
             ("moonshot.anthropic_messages", "/v1/messages"),
             ("runway.image_generation", "/v1/text_to_image"),
@@ -4136,8 +4139,11 @@ mod tests {
             // classifier, not bound. Same shape as `anthropic.messages` and
             // `anthropic.claude_code` above.
             "alibaba.anthropic_messages",
+            "baidu.anthropic_messages",
+            "bytedance.anthropic_messages",
             "deepseek.anthropic_messages",
             "meituan.anthropic_messages",
+            "minimax.anthropic_messages",
             "moonshot.anthropic_messages",
             "stepfun.anthropic_messages",
             "tencent.anthropic_messages",

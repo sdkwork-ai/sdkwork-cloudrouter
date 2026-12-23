@@ -431,7 +431,7 @@ pub fn provider_native_api_code_from_normalized_path(
     // Alibaba arm is spelled `speechsynthesizer` for that reason while the
     // published door keeps DashScope's `SpeechSynthesizer`.
     //
-    // The eight `<vendor>.anthropic_messages` arms are the Anthropic Messages
+    // The eleven `<vendor>.anthropic_messages` arms are the Anthropic Messages
     // protocol as served by vendors other than Anthropic. Each of them publishes
     // an Anthropic-compatible endpoint under its own base URL
     // (`protocolBaseUrls.anthropic_messages` in the catalog), and the gateway
@@ -475,8 +475,11 @@ pub fn provider_native_api_code_from_normalized_path(
         "anthropic" if path.starts_with("/v1/messages/batches/") => "anthropic.message_batches",
         "anthropic" if path == "/v1/messages/count_tokens" => "anthropic.count_tokens",
         "alibaba" if path == "/v1/messages" => "alibaba.anthropic_messages",
+        "baidu" if path == "/v1/messages" => "baidu.anthropic_messages",
+        "bytedance" if path == "/v1/messages" => "bytedance.anthropic_messages",
         "deepseek" if path == "/v1/messages" => "deepseek.anthropic_messages",
         "meituan" if path == "/v1/messages" => "meituan.anthropic_messages",
+        "minimax" if path == "/v1/messages" => "minimax.anthropic_messages",
         "moonshot" if path == "/v1/messages" => "moonshot.anthropic_messages",
         "stepfun" if path == "/v1/messages" => "stepfun.anthropic_messages",
         "tencent" if path == "/v1/messages" => "tencent.anthropic_messages",

@@ -305,6 +305,10 @@
         },
         {
           "itemType": "resource",
+          "resourceCode": "api.bytedance.anthropic_messages"
+        },
+        {
+          "itemType": "resource",
           "resourceCode": "api.bytedance.image_generation"
         },
         {
@@ -380,6 +384,10 @@
         {
           "itemType": "resource",
           "resourceCode": "vendor.minimax"
+        },
+        {
+          "itemType": "resource",
+          "resourceCode": "api.minimax.anthropic_messages"
         },
         {
           "itemType": "resource",
@@ -572,6 +580,10 @@
         {
           "itemType": "resource",
           "resourceCode": "vendor.baidu"
+        },
+        {
+          "itemType": "resource",
+          "resourceCode": "api.baidu.anthropic_messages"
         },
         {
           "itemType": "resource",

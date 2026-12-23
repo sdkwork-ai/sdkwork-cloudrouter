@@ -1844,6 +1844,74 @@ if (openAiClassifier && openApiContractSource.length > 0) {
 }
 
 // ---------------------------------------------------------------------------
+// 10. Every vendor whose generated protocol matrix declares Anthropic Messages
+//     has the full vendor-specific route chain.
+// ---------------------------------------------------------------------------
+//
+// The generated matrix proves what sdkwork-models says each official vendor
+// speaks. Anthropic Messages is the one compatibility protocol Cloud Router
+// serves through vendor-specific api codes (`<vendor>.anthropic_messages`), so
+// a vendor added to the matrix also needs a seeded endpoint resource, a
+// taxonomy route, a classifier arm and both group grants. Without this check a
+// vendor can advertise the protocol on its supplier row and still fail closed
+// on the first `/anthropic/<vendor>/v1/messages` request.
+{
+  const matrixSource = read("data/ai-routing/vendor-protocol-matrix.json");
+  if (matrixSource.length > 0 && parsedArmsByCopy.has("authority")) {
+    const matrix = JSON.parse(matrixSource);
+    const armApiCodes = new Set();
+    for (const arm of parsedArmsByCopy.get("authority") ?? []) {
+      if (typeof arm.apiCode === "string") armApiCodes.add(arm.apiCode);
+      if (typeof arm.branch?.apiCode === "string") armApiCodes.add(arm.branch.apiCode);
+    }
+    const groupResources = new Map();
+    if (existsSync(groupDirectory)) {
+      for (const name of readdirSync(groupDirectory).filter((file) => file.endsWith(".json"))) {
+        const document = JSON.parse(readFileSync(join(groupDirectory, name), "utf8"));
+        for (const group of document.items ?? []) {
+          groupResources.set(
+            group.groupCode,
+            new Set(
+              (group.items ?? [])
+                .filter((item) => item.itemType === "resource")
+                .map((item) => item.resourceCode),
+            ),
+          );
+        }
+      }
+    }
+    const aliases = { volcengine: "bytedance", gemini: "google" };
+    const checkedVendors = new Set();
+    let checked = 0;
+    for (const [listedVendor, entry] of Object.entries(matrix.vendors ?? {})) {
+      if (!(entry.protocols ?? []).some((protocol) => protocol.protocolCode === "anthropic_messages")) continue;
+      const vendor = aliases[listedVendor] ?? listedVendor;
+      if (vendor === "anthropic" || checkedVendors.has(vendor)) continue;
+      checkedVendors.add(vendor);
+      checked += 1;
+      const apiCode = `${vendor}.anthropic_messages`;
+      const resourceCode = `api.${apiCode}`;
+      const missing = [];
+      if (!seededEndpoints.some((endpoint) => endpoint.apiCode === apiCode)) missing.push("endpoint resource");
+      if (!taxonomySource.includes(`"${apiCode}"`)) missing.push("taxonomy route");
+      if (!armApiCodes.has(apiCode)) missing.push("classifier arm");
+      if (!groupResources.get(`official.${vendor}.full`)?.has(resourceCode)) {
+        missing.push(`grant in official.${vendor}.full`);
+      }
+      if (!groupResources.get("api.anthropic.messages")?.has(resourceCode)) {
+        missing.push("grant in api.anthropic.messages");
+      }
+      if (missing.length > 0) {
+        failures.push(
+          `${vendor} declares anthropic_messages in the generated protocol matrix but is missing: ${missing.join(", ")}`,
+        );
+      }
+    }
+    notes.push(`vendor Anthropic protocol coverage: ${checked} non-Anthropic vendor(s) checked`);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Report
 // ---------------------------------------------------------------------------
 

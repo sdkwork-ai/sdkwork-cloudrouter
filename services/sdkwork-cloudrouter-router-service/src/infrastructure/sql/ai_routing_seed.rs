@@ -142,7 +142,11 @@ const DEFAULT_MIXED_ACCOUNT_GROUP_CODE: &str = crate::domain::DEFAULT_ACCOUNT_GR
 /// from the `sdkwork-models` generated protocol matrix, and fills every relay
 /// seed with all three Cloud Router LLM protocols. The bump forces an existing
 /// installation to re-import the corrected supplier protocols.
-const DEFAULT_ADMIN_ROUTING_TOPOLOGY_SEED_SOURCE: &str = "default-admin-routing-topology-seed.v18|vendor-default-accounts|default-group|default-mixed-group-vendor-skeleton|default-relay-suppliers|official.openai.full|openai|official|openai_compatible|https://api.openai.com/v1|vendor-modality-groups|i18n-zh-en|price_first|prepay|anthropic-messages-multi-vendor|bytedance-ark-media-split|relay-media-vendor-groups|typesafe-system-one|deepseek-web-tools|mock-vendor-default-accounts|antdigital-relay-supplier|relay-protocol-groups|vendor-protocol-matrix";
+/// `v19` adds the three missing official Anthropic Messages endpoints
+/// (Baidu, ByteDance and MiniMax) to the route taxonomy, vendor-native
+/// resources and their vendor/all-vendor groups, so the catalog protocol
+/// declaration and the runtime resource graph agree for every vendor.
+const DEFAULT_ADMIN_ROUTING_TOPOLOGY_SEED_SOURCE: &str = "default-admin-routing-topology-seed.v19|vendor-default-accounts|default-group|default-mixed-group-vendor-skeleton|default-relay-suppliers|official.openai.full|openai|official|openai_compatible|https://api.openai.com/v1|vendor-modality-groups|i18n-zh-en|price_first|prepay|anthropic-messages-multi-vendor|bytedance-ark-media-split|relay-media-vendor-groups|typesafe-system-one|deepseek-web-tools|mock-vendor-default-accounts|antdigital-relay-supplier|relay-protocol-groups|vendor-protocol-matrix|anthropic-vendor-routes";
 
 /// Environment values for which the bundled vendor default accounts are seeded
 /// in the *enabled* state. Everywhere else (production and any unrecognised
@@ -6371,6 +6375,7 @@ mod tests {
             // Seed TTS 2.0 (`POST /api/v3/tts/unidirectional`) derives an audio
             // group the same way Volcengine's Ark speech door does.
             "bytedance.audio",
+            "bytedance.text",
             "vidu.image",
             "vidu.video",
             "volcengine.image",
@@ -6382,6 +6387,7 @@ mod tests {
             // Hailuo task family) contribute their own modality groups.
             "minimax.image",
             "minimax.video",
+            "minimax.text",
             // Eleven Music (`POST /v1/music`) is a music-family door.
             "elevenlabs.music",
             "suno.music",
