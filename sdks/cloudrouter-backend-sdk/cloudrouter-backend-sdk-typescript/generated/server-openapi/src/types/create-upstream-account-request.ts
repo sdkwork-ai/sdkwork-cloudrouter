@@ -1,3 +1,4 @@
+import type { CreateUpstreamAccountMembershipInput } from './create-upstream-account-membership-input';
 import type { LlmProtocolConfig } from './llm-protocol-config';
 
 /** Create upstream account request schema exposed by Cloud Router. */
@@ -20,6 +21,8 @@ export interface CreateUpstreamAccountRequest {
   environment?: number | null;
   /** External account id field on create upstream account request. */
   externalAccountId?: string | null;
+  /** Initial account-group memberships created atomically in the same transaction as the account. Each entry joins the account to one group with its own per-membership supported-model declaration; omitted or empty means the account is created without group memberships. */
+  memberships?: CreateUpstreamAccountMembershipInput[] | null;
   /** Mock enabled field on create upstream account request. */
   mockEnabled?: boolean | null;
   /** Preferred endpoint id field on create upstream account request. */

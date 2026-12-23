@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "b5e0747039ab89577edbf750f4b2ce5a326b8ee82db7447f638bc11e9b64262c",
+  "changeFingerprint": "b18dbce7f7212a6d0d2c95d1eb2fde6a3ed26637a1e42c626b24b167cb81369c",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -154,6 +154,7 @@
           "src/types/create-upstream-account-credential-request.ts",
           "src/types/create-upstream-account-group-request.ts",
           "src/types/create-upstream-account-group-tag-request.ts",
+          "src/types/create-upstream-account-membership-input.ts",
           "src/types/create-upstream-account-request.ts",
           "src/types/create-upstream-supplier-recharge-order-request.ts",
           "src/types/create-upstream-supplier-request.ts",
@@ -492,10 +493,10 @@
     "localVersions": []
   },
   "stats": {
-    "totalFiles": 446,
-    "models": 415,
+    "totalFiles": 447,
+    "models": 416,
     "apis": 8,
-    "types": 417
+    "types": 418
   },
   "warnings": [
     {
@@ -542,12 +543,12 @@
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 307,
+    "writtenFiles": 308,
     "skippedScaffoldFiles": 0,
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "b5e0747039ab89577edbf750f4b2ce5a326b8ee82db7447f638bc11e9b64262c",
+    "changeFingerprint": "b18dbce7f7212a6d0d2c95d1eb2fde6a3ed26637a1e42c626b24b167cb81369c",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -683,6 +684,7 @@
         "src/types/create-upstream-account-credential-request.ts",
         "src/types/create-upstream-account-group-request.ts",
         "src/types/create-upstream-account-group-tag-request.ts",
+        "src/types/create-upstream-account-membership-input.ts",
         "src/types/create-upstream-account-request.ts",
         "src/types/create-upstream-supplier-recharge-order-request.ts",
         "src/types/create-upstream-supplier-request.ts",
@@ -1007,6 +1009,7 @@
             "src/types/create-upstream-account-credential-request.ts",
             "src/types/create-upstream-account-group-request.ts",
             "src/types/create-upstream-account-group-tag-request.ts",
+            "src/types/create-upstream-account-membership-input.ts",
             "src/types/create-upstream-account-request.ts",
             "src/types/create-upstream-supplier-recharge-order-request.ts",
             "src/types/create-upstream-supplier-request.ts",

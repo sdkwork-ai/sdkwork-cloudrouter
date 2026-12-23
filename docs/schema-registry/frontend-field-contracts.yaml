@@ -7601,6 +7601,35 @@ frontend_operations:
           defaultBaseUrl: { maxLength: 2048, nullable: true, type: string }
           environment: { format: int32, nullable: true, type: integer }
           externalAccountId: { maxLength: 128, nullable: true, type: string }
+          memberships:
+            description: 'Initial account-group memberships created atomically in the same transaction as the account. Each entry joins the account to one group with its own per-membership supported-model declaration; omitted or empty means the account is created without group memberships.'
+            items:
+              additionalProperties: false
+              name: CreateUpstreamAccountMembershipInput
+              properties:
+                enabled: { nullable: true, type: boolean }
+                groupId: { maxLength: 32, type: string }
+                priority: { format: int32, minimum: 0, nullable: true, type: integer }
+                routingWeight: { format: int32, minimum: 0, nullable: true, type: integer }
+                supportedModels:
+                  items:
+                    additionalProperties: false
+                    name: UpstreamAccountGroupModelListEntry
+                    properties:
+                      models:
+                        items: { maxLength: 256, type: string }
+                        maxItems: 200
+                        type: array
+                      vendorCode: { maxLength: 64, type: string }
+                    required: [vendorCode, models]
+                    type: object
+                  maxItems: 100
+                  type: array
+              required: [groupId]
+              type: object
+            maxItems: 100
+            nullable: true
+            type: array
           preferredEndpointId: { maxLength: 32, nullable: true, type: string }
           protocols:
             items:
@@ -7621,6 +7650,8 @@ frontend_operations:
     write_tables:
       - ai_upstream_supplier
       - ai_upstream_account
+      - ai_upstream_account_group
+      - ai_upstream_account_group_member
       - ops_audit_log
       - ops_config_snapshot
     idempotency_required: true

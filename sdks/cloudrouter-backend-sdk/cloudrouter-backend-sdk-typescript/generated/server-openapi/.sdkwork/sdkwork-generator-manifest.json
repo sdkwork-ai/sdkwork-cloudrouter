@@ -543,8 +543,12 @@
       "sha256": "818084291765e8ea52f90fadee5ea5d34469a08dbfdd7420cc3debd77858229e"
     },
     {
+      "path": "src/types/create-upstream-account-membership-input.ts",
+      "sha256": "1bd1fca31f556795c5d1a26fd03997699e603bb7c3c4959adfe6a05e42c49247"
+    },
+    {
       "path": "src/types/create-upstream-account-request.ts",
-      "sha256": "3c7006697444b2d06abd9c0a4a7791eb9d74dad944d2a44427abdbc2ce19f027"
+      "sha256": "5e90e104999184c05914b60701f8b928b671b1bdfe06f20a20d912dcdcbbf968"
     },
     {
       "path": "src/types/create-upstream-supplier-recharge-order-request.ts",
@@ -612,7 +616,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "c72233d7dc536bc4b55269a6a5bdd3205e4522773a0c7b9d5aa878ff2ab63edf"
+      "sha256": "9783c40a48284a89f6c70760efd8b7e6220df95bee911ba5cf3e87d9fa793130"
     },
     {
       "path": "src/types/initialize-official-upstream-account-groups-request.ts",

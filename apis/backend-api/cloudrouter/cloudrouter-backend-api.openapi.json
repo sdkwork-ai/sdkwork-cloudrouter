@@ -8565,6 +8565,48 @@
         ],
         "type": "object"
       },
+      "CreateUpstreamAccountMembershipInput": {
+        "additionalProperties": false,
+        "description": "Create upstream account membership input schema exposed by Cloud Router.",
+        "properties": {
+          "enabled": {
+            "description": "Enabled field on create upstream account membership input.",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "groupId": {
+            "description": "Group id field on create upstream account membership input.",
+            "maxLength": 32,
+            "type": "string"
+          },
+          "priority": {
+            "description": "Priority field on create upstream account membership input.",
+            "format": "int32",
+            "minimum": 0,
+            "nullable": true,
+            "type": "integer"
+          },
+          "routingWeight": {
+            "description": "Routing weight field on create upstream account membership input.",
+            "format": "int32",
+            "minimum": 0,
+            "nullable": true,
+            "type": "integer"
+          },
+          "supportedModels": {
+            "description": "Supported models field on create upstream account membership input.",
+            "items": {
+              "$ref": "#/components/schemas/UpstreamAccountGroupModelListEntry"
+            },
+            "maxItems": 100,
+            "type": "array"
+          }
+        },
+        "required": [
+          "groupId"
+        ],
+        "type": "object"
+      },
       "CreateUpstreamAccountRequest": {
         "additionalProperties": false,
         "description": "Create upstream account request schema exposed by Cloud Router.",
@@ -8623,6 +8665,15 @@
             "maxLength": 128,
             "nullable": true,
             "type": "string"
+          },
+          "memberships": {
+            "description": "Initial account-group memberships created atomically in the same transaction as the account. Each entry joins the account to one group with its own per-membership supported-model declaration; omitted or empty means the account is created without group memberships.",
+            "items": {
+              "$ref": "#/components/schemas/CreateUpstreamAccountMembershipInput"
+            },
+            "maxItems": 100,
+            "nullable": true,
+            "type": "array"
           },
           "mockEnabled": {
             "description": "Mock enabled field on create upstream account request.",
@@ -24769,7 +24820,7 @@
         "x-sdkwork-required-surface": "organizationMember"
       },
       "post": {
-        "description": "Create upstream account. Reads ai_upstream_supplier, ai_upstream_account. Writes ai_upstream_supplier, ai_upstream_account, ops_audit_log, ops_config_snapshot. File targets none.",
+        "description": "Create upstream account. Reads ai_upstream_supplier, ai_upstream_account. Writes ai_upstream_supplier, ai_upstream_account, ai_upstream_account_group, ai_upstream_account_group_member, ops_audit_log, ops_config_snapshot. File targets none.",
         "operationId": "upstreamAccounts.create",
         "parameters": [
           {
@@ -24876,6 +24927,8 @@
         "x-write-tables": [
           "ai_upstream_supplier",
           "ai_upstream_account",
+          "ai_upstream_account_group",
+          "ai_upstream_account_group_member",
           "ops_audit_log",
           "ops_config_snapshot"
         ],

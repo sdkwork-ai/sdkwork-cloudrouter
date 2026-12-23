@@ -421,7 +421,19 @@ pub struct SaveAdminUpstreamAccountCommand {
     pub model_whitelist: Vec<AdminUpstreamModelListEntry>,
     /// 创建时随账号一并保存的初始密钥（如 API Key）；更新时恒为 None。
     pub api_key: Option<String>,
+    /// 创建时在同一事务内加入的账号分组隶属关系；更新时恒为空。
+    pub memberships: Vec<AdminUpstreamAccountMembershipInput>,
     pub requested_at: String,
+}
+
+/// 创建账号时加入单个账号分组的隶属关系声明（分组、成员配置与该成员的支持模型）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AdminUpstreamAccountMembershipInput {
+    pub group_id: i64,
+    pub priority: i32,
+    pub routing_weight: i32,
+    pub enabled: bool,
+    pub supported_models: Vec<AdminUpstreamModelListEntry>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

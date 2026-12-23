@@ -109,6 +109,7 @@ export type { ChainsPolicyUpdateResult } from './chains-policy-update-result';
 export type { CreateUpstreamAccountCredentialRequest } from './create-upstream-account-credential-request';
 export type { CreateUpstreamAccountGroupRequest } from './create-upstream-account-group-request';
 export type { CreateUpstreamAccountGroupTagRequest } from './create-upstream-account-group-tag-request';
+export type { CreateUpstreamAccountMembershipInput } from './create-upstream-account-membership-input';
 export type { CreateUpstreamAccountRequest } from './create-upstream-account-request';
 export type { CreateUpstreamSupplierRechargeOrderRequest } from './create-upstream-supplier-recharge-order-request';
 export type { CreateUpstreamSupplierRequest } from './create-upstream-supplier-request';

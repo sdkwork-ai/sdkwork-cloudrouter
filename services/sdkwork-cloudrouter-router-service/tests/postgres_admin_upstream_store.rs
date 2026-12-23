@@ -175,7 +175,8 @@ async fn postgres_upstream_store_enforces_scope_concurrency_and_secret_safety() 
             model_whitelist: Vec::new(),
             api_key: None,
             requested_at: REQUESTED_AT.to_owned(),
-        })
+
+            memberships: Vec::new(),})
         .await
         .expect("create upstream account");
     // 账号级 Base URL 配置持久化：默认地址与各协议覆盖保存/重读一致
@@ -665,7 +666,8 @@ async fn postgres_upstream_store_creates_initial_credential_atomically_with_acco
             model_whitelist: Vec::new(),
             api_key: Some(api_key.clone()),
             requested_at: REQUESTED_AT.to_owned(),
-        })
+
+            memberships: Vec::new(),})
         .await
         .expect("create account with initial api key");
     let credentials = store
@@ -710,7 +712,8 @@ async fn postgres_upstream_store_creates_initial_credential_atomically_with_acco
             model_whitelist: Vec::new(),
             api_key: None,
             requested_at: REQUESTED_AT.to_owned(),
-        })
+
+            memberships: Vec::new(),})
         .await
         .expect("create account without api key");
     let empty_credentials = store
@@ -893,7 +896,8 @@ async fn postgres_upstream_store_account_resources_scope_runtime_routes() {
             model_whitelist: Vec::new(),
             api_key: Some("sk-scope-initial".to_owned()),
             requested_at: REQUESTED_AT.to_owned(),
-        })
+
+            memberships: Vec::new(),})
         .await
         .expect("create account");
     let group = store
@@ -1351,7 +1355,8 @@ async fn postgres_upstream_store_stale_preferred_endpoint_does_not_block_edits()
             model_whitelist: Vec::new(),
             api_key: None,
             requested_at: REQUESTED_AT.to_owned(),
-        })
+
+            memberships: Vec::new(),})
         .await
         .expect("create account with preferred endpoint");
 
@@ -1390,7 +1395,8 @@ async fn postgres_upstream_store_stale_preferred_endpoint_does_not_block_edits()
             model_whitelist: Vec::new(),
             api_key: None,
             requested_at: REQUESTED_AT.to_owned(),
-        })
+
+            memberships: Vec::new(),})
         .await
         .expect("edit account while preferred endpoint is inactive");
     assert_eq!(Some(endpoints[0].id), renamed.preferred_endpoint_id);
@@ -1425,7 +1431,8 @@ async fn postgres_upstream_store_stale_preferred_endpoint_does_not_block_edits()
             model_whitelist: Vec::new(),
             api_key: None,
             requested_at: REQUESTED_AT.to_owned(),
-        })
+
+            memberships: Vec::new(),})
         .await
         .expect("clear stale preferred endpoint");
     assert_eq!(None, cleared.preferred_endpoint_id);
@@ -1465,7 +1472,8 @@ async fn postgres_upstream_store_stale_preferred_endpoint_does_not_block_edits()
             model_whitelist: Vec::new(),
             api_key: None,
             requested_at: REQUESTED_AT.to_owned(),
-        })
+
+            memberships: Vec::new(),})
         .await
         .expect_err("binding an inactive endpoint must be rejected");
     assert!(blocked.is_not_found());

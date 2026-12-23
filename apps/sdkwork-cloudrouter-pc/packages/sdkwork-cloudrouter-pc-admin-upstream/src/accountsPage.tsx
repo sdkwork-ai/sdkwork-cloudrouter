@@ -336,15 +336,8 @@ export function AccountAdminPanel() {
         if (!resourcesChanged) return;
         await upstreamService.accounts.replaceResources(account, { items: toEntitlements(selection) });
       };
-      const joinGroup = async (account: UpstreamAccount) => {
-        // 创建模式选中分组时，将新账号加入该分组（全量替换成员列表）
-        const group = groups.find((item) => item.id === groupId);
-        if (!group) return;
-        const members = await upstreamService.accountGroups.listMembers(group.id);
-        const existing = members.map(({ accountId, enabled, priority, routingWeight, status, supportedModels }) => ({ accountId, enabled, priority, routingWeight, status, supportedModels }));
-        if (existing.some((member) => member.accountId === account.id)) return;
-        await upstreamService.accountGroups.replaceMembers(group, { items: [...existing, { accountId: account.id, priority: 100, routingWeight: 100, enabled: true, status: 1 }] });
-      };
+      // 创建模式选中分组时，将新账号在同一次创建请求中加入该分组
+      // （后端在同一事务内写入隶属关系，不再单独拉成员列表全量替换）。
       // 仅编辑模式更新原记录；新建与复制都创建新账号
       const editingAccount = editor?.mode === 'edit' ? editor.account : null;
       if (editingAccount) {
@@ -362,9 +355,13 @@ export function AccountAdminPanel() {
         }
         await saveResources(updated);
       } else {
-        const created = await upstreamService.accounts.create(createAccountInput(form, t));
+        const input = createAccountInput(form, t);
+        const created = await upstreamService.accounts.create(
+          groupId
+            ? { ...input, memberships: [{ groupId, priority: 100, routingWeight: 100, enabled: true }] }
+            : input,
+        );
         try {
-          await joinGroup(created);
           await saveResources(created);
         } catch (cause) {
           // 账号已创建但分组/资源保存失败：打开右侧详情提示重试

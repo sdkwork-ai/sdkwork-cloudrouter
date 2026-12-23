@@ -921,7 +921,8 @@ async fn seed_routing_topology(
             model_whitelist: Vec::new(),
             api_key: Some("sk-seat-e2e-account-secret".to_owned()),
             requested_at: REQUESTED_AT.to_owned(),
-        })
+
+            memberships: Vec::new(),})
         .await
         .map_err(compact_debug)?;
 

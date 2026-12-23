@@ -8,9 +8,9 @@ use sdkwork_cloudrouter_router_service::api::admin_sql_subject::RequiredAdminSql
 use sdkwork_cloudrouter_router_service::ports::{
     AdminLlmProtocolConfig, AdminUpstreamAccountCredentialItem,
     AdminUpstreamAccountCredentialSecretItem, AdminUpstreamAccountItem,
-    AdminUpstreamAccountVerificationItem, AdminUpstreamResourceInput,
-    CreateAdminUpstreamAccountCredentialCommand, SaveAdminUpstreamAccountCommand,
-    VerifyAdminUpstreamAccountCommand,
+    AdminUpstreamAccountMembershipInput, AdminUpstreamAccountVerificationItem,
+    AdminUpstreamResourceInput, CreateAdminUpstreamAccountCredentialCommand,
+    SaveAdminUpstreamAccountCommand, VerifyAdminUpstreamAccountCommand,
 };
 use sdkwork_utils_rust::{parse_datetime, SdkWorkResultCode};
 use serde::{Deserialize, Serialize};
@@ -72,6 +72,18 @@ struct AccountCreateRequest {
     model_blacklist: Option<Vec<ModelListEntryInput>>,
     model_whitelist: Option<Vec<ModelListEntryInput>>,
     api_key: Option<String>,
+    /// 创建时在同一事务内加入的账号分组隶属关系；缺省/空 = 不加入任何分组。
+    memberships: Option<Vec<AccountMembershipInput>>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct AccountMembershipInput {
+    group_id: String,
+    enabled: Option<bool>,
+    priority: Option<i32>,
+    routing_weight: Option<i32>,
+    supported_models: Option<Vec<ModelListEntryInput>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -814,8 +826,48 @@ fn create_command(
         model_blacklist: model_list("account", request.model_blacklist)?,
         model_whitelist: model_list("account", request.model_whitelist)?,
         api_key: optional_text(request.api_key, "apiKey", MAX_SECRET_LENGTH)?,
+        memberships: create_memberships(request.memberships)?,
         requested_at: requested_at(),
     })
+}
+
+fn create_memberships(
+    inputs: Option<Vec<AccountMembershipInput>>,
+) -> RequestResult<Vec<AdminUpstreamAccountMembershipInput>> {
+    let Some(inputs) = inputs else {
+        return Ok(Vec::new());
+    };
+    if inputs.len() > 100 {
+        return Err(problem_keyed(
+            SdkWorkResultCode::InvalidParameter,
+            "validation.admin.upstream.field.maxItems",
+            serde_json::json!({ "field": "memberships", "max": 100 }),
+            "memberships must contain at most 100 items",
+        ));
+    }
+    let mut seen = std::collections::HashSet::new();
+    inputs
+        .into_iter()
+        .map(|item| {
+            let group_id = parse_id(item.group_id, "groupId")?;
+            if !seen.insert(group_id) {
+                return Err(problem(
+                    SdkWorkResultCode::InvalidParameter,
+                    "memberships must not contain duplicate groupId entries",
+                ));
+            }
+            Ok(AdminUpstreamAccountMembershipInput {
+                group_id,
+                priority: non_negative_i32(item.priority.unwrap_or(100), "priority")?,
+                routing_weight: non_negative_i32(
+                    item.routing_weight.unwrap_or(100),
+                    "routingWeight",
+                )?,
+                enabled: item.enabled.unwrap_or(true),
+                supported_models: model_list("account", item.supported_models)?,
+            })
+        })
+        .collect()
 }
 
 /// 账号级协议覆盖：与供应商 `protocols` 结构一致，但可空（0 个 = 继承供应商配置）。
@@ -965,6 +1017,7 @@ fn update_command(
             None => existing.model_whitelist,
         },
         api_key: None,
+        memberships: Vec::new(),
         requested_at: requested_at(),
     })
 }

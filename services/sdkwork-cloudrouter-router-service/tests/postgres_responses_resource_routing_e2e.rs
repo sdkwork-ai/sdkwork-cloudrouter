@@ -501,7 +501,8 @@ async fn seed_routing_topology(
             model_whitelist: Vec::new(),
             api_key: Some("sk-e2e-responses-account-a-secret".to_owned()),
             requested_at: REQUESTED_AT.to_owned(),
-        })
+
+            memberships: Vec::new(),})
         .await
         .expect("create responses account A");
 
@@ -539,7 +540,8 @@ async fn seed_routing_topology(
             model_whitelist: Vec::new(),
             api_key: Some("sk-e2e-responses-account-b-secret".to_owned()),
             requested_at: REQUESTED_AT.to_owned(),
-        })
+
+            memberships: Vec::new(),})
         .await
         .expect("create responses account B");
 
@@ -1206,7 +1208,8 @@ async fn disabling_responses_primary_account_fails_over_and_re_enable_restores_r
             model_whitelist: Vec::new(),
             api_key: None,
             requested_at: REQUESTED_AT.to_owned(),
-        })
+
+            memberships: Vec::new(),})
         .await
         .expect("disable responses account A");
     assert_eq!(0, disabled.status);
@@ -1256,7 +1259,8 @@ async fn disabling_responses_primary_account_fails_over_and_re_enable_restores_r
             model_whitelist: Vec::new(),
             api_key: None,
             requested_at: REQUESTED_AT.to_owned(),
-        })
+
+            memberships: Vec::new(),})
         .await
         .expect("re-enable responses account A");
     assert_eq!(1, enabled.status);

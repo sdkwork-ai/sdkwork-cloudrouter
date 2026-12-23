@@ -11,7 +11,8 @@ use super::shared::{
 use crate::domain::{DomainError, DomainResult};
 use crate::infrastructure::sql::runtime_id::next_cloud_runtime_id;
 use crate::ports::{
-    AdminUpstreamAccountGroupMemberInput, AdminUpstreamAccountGroupMemberItem, AdminUpstreamSubject,
+    AdminUpstreamAccountGroupMemberInput, AdminUpstreamAccountGroupMemberItem,
+    AdminUpstreamAccountMembershipInput, AdminUpstreamModelListEntry, AdminUpstreamSubject,
 };
 
 const MAX_SUPPORTED_MODEL_ENTRIES: usize = 100;
@@ -254,6 +255,128 @@ async fn list_in_transaction(
     rows.into_iter().map(map_row).collect()
 }
 
+/// 在调用方事务内将新建账号加入多个分组：逐组锁定分组行、写入隶属关系并
+/// 递增分组版本。按 group_id 升序锁定，避免并发创建时的死锁。
+pub(super) async fn join_in_transaction(
+    tx: &mut Transaction<'_, Postgres>,
+    subject: &AdminUpstreamSubject,
+    account_id: i64,
+    memberships: &[AdminUpstreamAccountMembershipInput],
+    requested_at: &str,
+) -> DomainResult<()> {
+    ensure_bounded_collection(memberships, "memberships")?;
+    let mut group_ids = HashSet::with_capacity(memberships.len());
+    for membership in memberships {
+        if membership.group_id <= 0 || !group_ids.insert(membership.group_id) {
+            return Err(DomainError::new(
+                "groupId must be positive and unique within memberships",
+            ));
+        }
+        if membership.priority < 0 || membership.routing_weight < 0 {
+            return Err(DomainError::new(
+                "membership priority and routingWeight must be non-negative",
+            ));
+        }
+        validate_supported_models(&membership.supported_models)?;
+    }
+    let mut ordered: Vec<&AdminUpstreamAccountMembershipInput> = memberships.iter().collect();
+    ordered.sort_by_key(|membership| membership.group_id);
+    for membership in ordered {
+        let version = sqlx::query_scalar::<_, i64>(
+            r#"
+            SELECT version
+            FROM ai_upstream_account_group
+            WHERE tenant_id = $1 AND organization_id = $2
+              AND id = $3 AND deleted_at IS NULL
+            FOR UPDATE
+            "#,
+        )
+        .bind(subject.tenant_id)
+        .bind(subject.organization_id)
+        .bind(membership.group_id)
+        .fetch_optional(&mut **tx)
+        .await
+        .map_err(|error| store_error("failed to lock upstream account group", error))?
+        .ok_or_else(|| not_found("upstream account group"))?;
+        let member_id = next_cloud_runtime_id("upstream account group member")?;
+        let supported_models = member_supported_models_json(&membership.supported_models);
+        sqlx::query(
+            r#"
+            INSERT INTO ai_upstream_account_group_member (
+                id, uuid, tenant_id, organization_id, data_scope, status,
+                created_at, updated_at, version, metadata,
+                account_group_id, account_id, priority, routing_weight, enabled,
+                supported_models
+            ) VALUES (
+                $1, $2, $3, $4, $5, 1,
+                $6::timestamptz, $6::timestamptz, 0, '{}'::jsonb,
+                $7, $8, $9, $10, $11, $12::jsonb
+            )
+            ON CONFLICT (tenant_id, organization_id, account_group_id, account_id)
+            DO UPDATE SET
+                priority = EXCLUDED.priority,
+                routing_weight = EXCLUDED.routing_weight,
+                enabled = EXCLUDED.enabled,
+                status = EXCLUDED.status,
+                supported_models = EXCLUDED.supported_models,
+                deleted_at = NULL,
+                deleted_by = NULL,
+                version = ai_upstream_account_group_member.version + 1,
+                updated_at = EXCLUDED.updated_at
+            "#,
+        )
+        .bind(member_id)
+        .bind(generated_uuid())
+        .bind(subject.tenant_id)
+        .bind(subject.organization_id)
+        .bind(DEFAULT_DATA_SCOPE)
+        .bind(requested_at)
+        .bind(membership.group_id)
+        .bind(account_id)
+        .bind(membership.priority)
+        .bind(membership.routing_weight)
+        .bind(membership.enabled)
+        .bind(supported_models)
+        .execute(&mut **tx)
+        .await
+        .map_err(|error| store_error("failed to insert account group member", error))?;
+        account_group::bump_nested_version(tx, subject, membership.group_id, version, requested_at)
+            .await?;
+        record_routing_change(
+            tx,
+            subject,
+            requested_at,
+            "upstream_account_group",
+            membership.group_id,
+            "join_upstream_account",
+            serde_json::json!({"accountId": account_id}),
+        )
+        .await?;
+    }
+    Ok(())
+}
+
+fn validate_supported_models(entries: &[AdminUpstreamModelListEntry]) -> DomainResult<()> {
+    if entries.len() > MAX_SUPPORTED_MODEL_ENTRIES {
+        return Err(DomainError::new(
+            "member supportedModels exceeds the bounded maximum entry count",
+        ));
+    }
+    for entry in entries {
+        if entry.vendor_code.trim().is_empty() {
+            return Err(DomainError::new(
+                "member supportedModels vendorCode must not be blank",
+            ));
+        }
+        if entry.models.len() > MAX_SUPPORTED_MODEL_NAMES {
+            return Err(DomainError::new(
+                "member supportedModels entry exceeds the bounded maximum model count",
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn validate_inputs(items: &[AdminUpstreamAccountGroupMemberInput]) -> DomainResult<()> {
     ensure_bounded_collection(items, "members")?;
     let mut account_ids = HashSet::with_capacity(items.len());
@@ -268,23 +391,7 @@ fn validate_inputs(items: &[AdminUpstreamAccountGroupMemberInput]) -> DomainResu
                 "member priority and routingWeight must be non-negative",
             ));
         }
-        if item.supported_models.len() > MAX_SUPPORTED_MODEL_ENTRIES {
-            return Err(DomainError::new(
-                "member supportedModels exceeds the bounded maximum entry count",
-            ));
-        }
-        for entry in &item.supported_models {
-            if entry.vendor_code.trim().is_empty() {
-                return Err(DomainError::new(
-                    "member supportedModels vendorCode must not be blank",
-                ));
-            }
-            if entry.models.len() > MAX_SUPPORTED_MODEL_NAMES {
-                return Err(DomainError::new(
-                    "member supportedModels entry exceeds the bounded maximum model count",
-                ));
-            }
-        }
+        validate_supported_models(&item.supported_models)?;
     }
     Ok(())
 }
