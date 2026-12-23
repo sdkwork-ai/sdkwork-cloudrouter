@@ -4,6 +4,41 @@ use sqlx::postgres::PgPoolOptions;
 
 const POSTGRES_TEST_DATABASE_URL: &str = "SDKWORK_DATABASE_URL";
 
+/// Every low-frequency catalog table whose write must move the full
+/// `load_routing_config_version` fingerprint. Keeping the test list and the
+/// production SQL in lockstep catches a newly loaded routing table that is not
+/// yet observed by the refresh probe.
+const ROUTING_FINGERPRINT_TABLES: &[&str] = &[
+    "iam_gateway_api_key",
+    "iam_gateway_api_key_account_group",
+    "ai_model_vendor",
+    "ai_model",
+    "ai_model_mapping_rule",
+    "ai_model_mapping_rule_binding",
+    "pricing_price_book",
+    "pricing_rate",
+    "pricing_default_region",
+    "cloudrouter_pricing_plan",
+    "cloudrouter_pricing_rule",
+    "ai_resource",
+    "ai_resource_group",
+    "ai_resource_group_item",
+    "ai_upstream_supplier",
+    "ai_upstream_supplier_auth_method",
+    "ai_upstream_supplier_endpoint",
+    "ai_upstream_account",
+    "ai_upstream_account_credential",
+    "ai_upstream_account_group_member",
+    "ai_resource_binding",
+    "ai_upstream_account_group",
+    "ai_model_access_policy",
+    "ai_user_account_group_route",
+    "cloudrouter_group_resource_price",
+    "cloudrouter_account_rate_card",
+    "ai_model_video_profile",
+    "ai_model_api_endpoint",
+];
+
 #[tokio::test]
 async fn postgres_loader_can_be_constructed_without_connecting_for_server_deployments() {
     let pool = PgPoolOptions::new()
@@ -51,27 +86,7 @@ async fn postgres_loader_reads_routing_config_version_fingerprint() {
     // them in the shared database; once the live-database lane ran suites in
     // isolation it failed with `relation "ai_model_vendor" does not exist`. The
     // temp tables carry only the columns the fingerprint reads.
-    for table in [
-        "iam_gateway_api_key",
-        "iam_gateway_api_key_account_group",
-        "ai_model_vendor",
-        "ai_model",
-        "ai_model_mapping_rule",
-        "ai_model_mapping_rule_binding",
-        "pricing_price_book",
-        "pricing_rate",
-        "pricing_default_region",
-        "cloudrouter_pricing_plan",
-        "cloudrouter_pricing_rule",
-        "ai_resource",
-        "ai_resource_group",
-        "ai_resource_group_item",
-        "ai_upstream_supplier",
-        "ai_upstream_supplier_auth_method",
-        "ai_upstream_supplier_endpoint",
-        "ai_upstream_account",
-        "ai_upstream_account_credential",
-    ] {
+    for table in ROUTING_FINGERPRINT_TABLES {
         sqlx::query(sqlx::AssertSqlSafe(format!(
             "CREATE TEMP TABLE {table} (updated_at TIMESTAMPTZ, deleted_at TIMESTAMPTZ) ON COMMIT PRESERVE ROWS"
         )))
@@ -98,6 +113,47 @@ async fn postgres_loader_reads_routing_config_version_fingerprint() {
     // low-frequency tables, not a summed counter; only its shape is asserted.
     assert_eq!(32, version.len());
     assert!(version.chars().all(|ch| ch.is_ascii_hexdigit()));
+
+    // A credential save (the incident) must move the fingerprint even though
+    // no pricing table and no config-version row changed. `CURRENT_TIMESTAMP`
+    // is per statement here, so each table's fresh row is visible as a newer
+    // MAX(updated_at) than the empty baseline.
+    for table in ROUTING_FINGERPRINT_TABLES {
+        sqlx::query(sqlx::AssertSqlSafe(format!(
+            "INSERT INTO {table} (updated_at, deleted_at) VALUES (CURRENT_TIMESTAMP, NULL)"
+        )))
+        .execute(&pool)
+        .await
+        .unwrap();
+        let after_write = loader.load_routing_config_version().await.unwrap();
+        assert_ne!(
+            version, after_write,
+            "a write to {table} must move the routing-config fingerprint"
+        );
+        sqlx::query(sqlx::AssertSqlSafe(format!("DELETE FROM {table}")))
+            .execute(&pool)
+            .await
+            .unwrap();
+        assert_eq!(
+            version,
+            loader.load_routing_config_version().await.unwrap(),
+            "removing the test row from {table} must restore the baseline"
+        );
+    }
+
+    // The explicit config-version counter is the other half of the probe. It
+    // must also move the fingerprint so writes that bump it are not missed.
+    sqlx::query(
+        "UPDATE ai_config_version SET config_version = config_version + 1 WHERE tenant_id = 10",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    assert_ne!(
+        version,
+        loader.load_routing_config_version().await.unwrap(),
+        "updating ai_config_version must move the routing-config fingerprint"
+    );
     pool.close().await;
 }
 

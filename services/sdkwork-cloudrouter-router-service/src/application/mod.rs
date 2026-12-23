@@ -39,6 +39,7 @@ mod paypal_payment_adapter;
 mod provider_async_usage_executor;
 mod route_selection_diagnostics;
 mod route_strategy;
+mod runtime_catalog_refresh;
 mod runtime_invocation_reaper;
 mod runtime_stream_bus;
 mod site_settings_cache;
@@ -262,6 +263,9 @@ pub use route_selection_diagnostics::{
 };
 pub use route_strategy::resolve_account_routing_strategy;
 pub use runtime_invocation_reaper::{RuntimeInvocationReaper, RuntimeInvocationReaperConfig};
+pub use runtime_catalog_refresh::{
+    catalog_refresh_snapshot_due, CatalogRefreshDecisionState, CATALOG_REFRESH_FALLBACK_TICKS,
+};
 pub use runtime_stream_bus::{InMemoryRuntimeStreamBus, RuntimeStreamBus, RuntimeStreamBusFuture};
 pub use sdkwork_models_catalog_service::{
     ApiKeyAuthenticator, ApiKeySecretHasher, AuthenticateApiKeyQuery, AuthenticatedApiKeyContext,

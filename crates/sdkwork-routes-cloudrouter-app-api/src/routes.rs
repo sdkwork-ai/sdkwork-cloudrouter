@@ -15,7 +15,8 @@ use sdkwork_cloudrouter_http::AppSubjectBoundaryConfig;
 use sdkwork_cloudrouter_router_service::application::SqlGenerationsPricingEstimator;
 use sdkwork_cloudrouter_router_service::application::{
     bootstrap_payment_provider_registry, cached_site_settings_store, payment_runtime_environment,
-    ApiKeySecretHasher, ApiKeySecretStorageConfig, EntityUuidGenerator, InMemoryRuntimeStreamBus,
+    catalog_refresh_snapshot_due, ApiKeySecretHasher, ApiKeySecretStorageConfig,
+    CatalogRefreshDecisionState, EntityUuidGenerator, InMemoryRuntimeStreamBus,
     ModelRankingRefreshWorker, ModelRankingRefreshWorkerConfig, ModelRankingsService,
     PaymentAggregateRuntimeStore, PaymentProviderRegistry, RuntimeCacheManager, RuntimeStreamBus,
     UpstreamCredentialSecretCodec,
@@ -1469,9 +1470,9 @@ fn spawn_postgres_app_runtime_catalog_refresh_worker(
         // `/pricing` keeps serving the old, credential-less membership snapshot
         // until some unrelated price row happens to change.
         //
-        // A probe failure falls back to reloading, which is always safe because
-        // a reload is idempotent.
-        let mut last_version: Option<String> = None;
+        // Use the shared decision state so both surfaces also share the
+        // periodic fallback reload and the probe-failure reload behavior.
+        let mut refresh_state = CatalogRefreshDecisionState::default();
         loop {
             sleep(interval).await;
             let loader = PostgresPricingCatalogLoader::with_credential_secret_codec(
@@ -1479,14 +1480,15 @@ fn spawn_postgres_app_runtime_catalog_refresh_worker(
                 credential_secret_codec.clone(),
             );
             let version = loader.load_routing_config_version().await.ok();
-            if !app_runtime_catalog_refresh_due(last_version.as_deref(), version.as_deref()) {
+            if !catalog_refresh_snapshot_due(&refresh_state, version.as_deref()) {
+                refresh_state = refresh_state.after_catalog_refresh_skip(version);
                 continue;
             }
             match loader.load_snapshot().await {
                 Ok(snapshot) => {
                     let summary = snapshot.summary();
                     catalog.replace_snapshot(snapshot);
-                    last_version = version;
+                    refresh_state = refresh_state.after_catalog_refresh_success(version);
                     log_app_runtime_catalog_snapshot_summary("postgres", "refresh", summary);
                 }
                 Err(error) => {
@@ -1498,18 +1500,6 @@ fn spawn_postgres_app_runtime_catalog_refresh_worker(
             }
         }
     })
-}
-
-/// Whether the app runtime should rebuild its catalog snapshot.
-///
-/// A missing probe result (failure or missing state) reloads rather than
-/// skipping: reloading an unchanged snapshot is idempotent, while skipping on
-/// uncertainty would leave routing membership stale indefinitely.
-fn app_runtime_catalog_refresh_due(
-    last_version: Option<&str>,
-    observed_version: Option<&str>,
-) -> bool {
-    observed_version.is_none() || observed_version != last_version
 }
 
 fn log_app_runtime_catalog_snapshot_summary(
@@ -2047,7 +2037,6 @@ pub async fn serve_with_runtime_config(
 mod tests {
     use super::{
         allow_implicit_in_memory_runtime_stream_bus, allow_in_memory_runtime_stream_bus_fallback,
-        app_runtime_catalog_refresh_due,
         app_runtime_catalog_refresh_interval_from_env_or_toml,
         model_ranking_refresh_worker_config_from_env, router_from_env,
         should_invalidate_model_ranking_cache,
@@ -2116,15 +2105,14 @@ mod tests {
     }
 
     #[test]
-    fn app_runtime_catalog_refresh_reloads_when_routing_config_version_changes() {
-        assert!(app_runtime_catalog_refresh_due(None, Some("v1")));
-        assert!(!app_runtime_catalog_refresh_due(Some("v1"), Some("v1")));
-        // Saving an upstream API key changes ai_config_version / credential
-        // timestamps, so the fingerprint moves and the app pricing snapshot
-        // must reload even though no pricing row was written.
-        assert!(app_runtime_catalog_refresh_due(Some("v1"), Some("v2")));
-        // A failed probe is not proof of "unchanged": reload idempotently.
-        assert!(app_runtime_catalog_refresh_due(Some("v1"), None));
+    fn app_runtime_catalog_refresh_watches_full_routing_fingerprint() {
+        let source = include_str!("routes.rs");
+        assert!(source.contains("loader.load_routing_config_version().await"));
+        assert!(source.contains("catalog_refresh_snapshot_due(&refresh_state"));
+        // Pricing-only generation misses upstream credential writes. Keep the
+        // app worker on the same full fingerprint as the gateway.
+        let pricing_only_probe = concat!("load_pricing", "_catalog_generation(");
+        assert!(!source.contains(pricing_only_probe));
     }
 
     #[tokio::test(flavor = "current_thread")]

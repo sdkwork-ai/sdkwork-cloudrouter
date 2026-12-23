@@ -29,6 +29,7 @@ use sdkwork_cloudrouter_router_service::api::{
 use sdkwork_cloudrouter_router_service::application::{
     resolve_payment_reconciliation_worker_config, resolve_upstream_credential_rotation_config,
     resolve_usage_retention_config, resolve_usage_settlement_worker_config, ApiKeySecretHasher,
+    catalog_refresh_snapshot_due, CatalogRefreshDecisionState,
     GatewayAccountingRetryHealth, GatewayAccountingRetryWorker, GatewayAccountingRetryWorkerConfig,
     OpenApiModelExposureCache, PostgresOpenApiModelExposureSource,
     PaymentReconciliationRuntimeStore, PaymentReconciliationWorker,
@@ -873,7 +874,8 @@ const DEFAULT_OPENAI_RUNTIME_CATALOG_REFRESH_INTERVAL_MILLIS: u64 = 15_000;
 /// whole catalog on every request. `SDKWORK_CLOUDROUTER_PROVIDER_MODEL_CATALOG_SYNC_INTERVAL_MILLIS`
 /// overrides it at runtime.
 const DEFAULT_MODEL_CATALOG_SYNC_INTERVAL_MILLIS: u64 = 15 * 60 * 1_000;
-const CATALOG_REFRESH_FALLBACK_TICKS: u64 = 12;
+#[cfg(test)]
+use sdkwork_cloudrouter_router_service::application::CATALOG_REFRESH_FALLBACK_TICKS;
 
 use sdkwork_database_sqlx::DatabasePool;
 
@@ -3514,41 +3516,6 @@ fn spawn_model_catalog_sync_worker(
         }
         tracing::info!("sdkwork-models catalog sync worker stopped");
     })
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-struct CatalogRefreshDecisionState {
-    last_seen_version: Option<String>,
-    ticks_since_full_refresh: u64,
-}
-
-impl CatalogRefreshDecisionState {
-    fn after_catalog_refresh_success(self, observed_version: Option<String>) -> Self {
-        Self {
-            last_seen_version: observed_version.or(self.last_seen_version),
-            ticks_since_full_refresh: 0,
-        }
-    }
-
-    fn after_catalog_refresh_skip(self, observed_version: Option<String>) -> Self {
-        Self {
-            last_seen_version: observed_version.or(self.last_seen_version),
-            ticks_since_full_refresh: self.ticks_since_full_refresh.saturating_add(1),
-        }
-    }
-}
-
-fn catalog_refresh_snapshot_due(
-    state: &CatalogRefreshDecisionState,
-    observed_version: Option<&str>,
-) -> bool {
-    match observed_version {
-        None => true,
-        Some(version) if state.last_seen_version.as_deref() != Some(version) => true,
-        Some(_) => {
-            state.ticks_since_full_refresh.saturating_add(1) >= CATALOG_REFRESH_FALLBACK_TICKS
-        }
-    }
 }
 
 fn log_gateway_runtime_catalog_snapshot_summary(
