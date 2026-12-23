@@ -3,6 +3,7 @@ import {
   attachSdkProblem,
   getCloudRouterIamRuntimeComposition,
   getCloudRouterIamRuntime,
+  getSdkworkAppbaseAppSdkClient,
   getCloudRouterMessagingVerificationService,
 } from '@sdkwork/cloudroutes-pc-commons/runtime';
 import type {
@@ -22,17 +23,22 @@ function ensureIamOAuthTargetQuery(): void {
   if (iamTargetQueryPatched) {
     return;
   }
-  const client = getCloudRouterIamRuntimeComposition().appbaseApp;
-  const http = client?.http;
-  if (!http || typeof http.request !== 'function') {
-    return;
+  const clients = [
+    getCloudRouterIamRuntimeComposition().appbaseApp,
+    getSdkworkAppbaseAppSdkClient(),
+  ];
+  for (const client of clients) {
+    const http = client?.http;
+    if (!http || typeof http.request !== 'function') {
+      continue;
+    }
+    const originalRequest = http.request.bind(http) as (
+      path: string,
+      options?: unknown,
+    ) => Promise<unknown>;
+    http.request = (async (path: string, options?: unknown) =>
+      originalRequest(appendCloudRouterOAuthTargetQuery(path), options)) as typeof http.request;
   }
-  const originalRequest = http.request.bind(http) as (
-    path: string,
-    options?: unknown,
-  ) => Promise<unknown>;
-  http.request = (async (path: string, options?: unknown) =>
-    originalRequest(appendCloudRouterOAuthTargetQuery(path), options)) as typeof http.request;
   iamTargetQueryPatched = true;
 }
 
