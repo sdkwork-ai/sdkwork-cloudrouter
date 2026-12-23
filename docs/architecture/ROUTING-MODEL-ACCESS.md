@@ -269,7 +269,17 @@
     的不一致镜像）；整 vendor-only 声明（只给 `supportedVendors`）保持原样。
     管理端编辑器、价格页与本文档口径同步（页签「支持模型」、编辑器
     `ModelSupportEditor`）；禁止模型（黑名单）仍是独立硬禁止，供应商/账号
-    级黑白名单为各自访问控制语义，不在此次术语统一范围内。
+   级黑白名单为各自访问控制语义，不在此次术语统一范围内。
+25. **API 面快照刷新对齐路由指纹**（2026-12-23）：app runtime 快照刷新此前
+    只监听 `cloudrouter_catalog_generation`，而该计数器只由价格表触发器递增；
+    保存上游 API Key 只更新 `ai_config_version` / 凭据 `updated_at`，导致网关
+    已经可路由但 `/pricing` 仍使用“无可用凭据”的旧成员快照。现 app 与网关
+    共用 `load_routing_config_version` 全量路由指纹和共享
+    `CatalogRefreshDecisionState`：指纹变化立即重载、探测失败回退重载、
+    指纹不变时每 12 次探测兜底全量重载（按默认间隔约 3–12 分钟）。
+    回归覆盖全部 28 张时间戳源表及 `ai_config_version`，任一写入都必须移动
+    指纹；`postgres_pricing_catalog_loader` 集成测试同步补齐缺失的临时表，
+    避免测试依赖相邻套件遗留的数据库对象。
 
 ## 9. 登录作用域与组织资源隔离（2026-12-17）
 

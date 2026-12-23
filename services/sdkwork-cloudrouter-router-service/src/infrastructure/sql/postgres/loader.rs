@@ -240,10 +240,16 @@ impl PostgresPricingCatalogLoader {
     /// never forces a full reload.
     /// Returns the pricing-catalog generation for one partition.
     ///
-    /// This is the cheap probe that decides whether a snapshot reload is
-    /// needed. It reads a single indexed row maintained by database triggers on
-    /// every price-affecting write, instead of aggregating `MAX(updated_at)`
-    /// across the 23 tables that feed the snapshot:
+    /// This counter is bumped only by triggers on price-affecting tables. It is
+    /// therefore **not** a sufficient freshness probe for the full routing /
+    /// pricing snapshot: upstream account, credential, group-membership, and
+    /// model-access writes do not bump it. Runtime refresh workers (both the
+    /// gateway and the app API) must use [`Self::load_routing_config_version`].
+    /// This pricing-only probe is kept for pricing diagnostics and tests.
+    ///
+    /// The counter itself is a single indexed row maintained by database
+    /// triggers on every price-affecting write, instead of aggregating
+    /// `MAX(updated_at)` across the tables that feed the snapshot:
     ///
     /// * one row instead of 23 full-table aggregates per probe interval;
     /// * monotonic by construction, so an equal-timestamp write or a clock skew

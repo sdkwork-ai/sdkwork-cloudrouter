@@ -14,8 +14,8 @@ use sdkwork_cloudrouter_database_host::connect_cloud_router_database;
 use sdkwork_cloudrouter_http::AppSubjectBoundaryConfig;
 use sdkwork_cloudrouter_router_service::application::SqlGenerationsPricingEstimator;
 use sdkwork_cloudrouter_router_service::application::{
-    bootstrap_payment_provider_registry, cached_site_settings_store, payment_runtime_environment,
-    catalog_refresh_snapshot_due, ApiKeySecretHasher, ApiKeySecretStorageConfig,
+    bootstrap_payment_provider_registry, cached_site_settings_store, catalog_refresh_snapshot_due,
+    payment_runtime_environment, ApiKeySecretHasher, ApiKeySecretStorageConfig,
     CatalogRefreshDecisionState, EntityUuidGenerator, InMemoryRuntimeStreamBus,
     ModelRankingRefreshWorker, ModelRankingRefreshWorkerConfig, ModelRankingsService,
     PaymentAggregateRuntimeStore, PaymentProviderRegistry, RuntimeCacheManager, RuntimeStreamBus,
