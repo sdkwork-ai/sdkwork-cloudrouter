@@ -1072,7 +1072,7 @@ function AccountModal({ mode, account, suppliers, groups, initialGroupIds, busy,
               </div>
             </RowField>
           ) : null}
-          {!isEdit ? <RowField label={t('admin.upstream.account.form.accountGroup')} required>
+          {!isEdit ? <RowField className="md:col-span-2" label={t('admin.upstream.account.form.accountGroup')} required>
             <div className="min-w-0">
               <AccountGroupMultiSelect
                 groups={groups}
