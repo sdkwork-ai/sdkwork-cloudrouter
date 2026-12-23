@@ -14,6 +14,7 @@ import { resolveCloudRouterAuthAppearance } from './cloudRouterAuthAppearance';
 import { getCloudRouterAuthRuntime } from './cloudRouterAuthRuntime';
 import { CloudRouterAuthShell } from './CloudRouterAuthShell';
 import {
+  CLOUD_ROUTER_OAUTH_CLIENT_ID_STORAGE_KEY,
   isCloudRouterOAuthLocation,
   resolveCloudRouterAuthClientId,
   resolveCloudRouterAuthClientIdForLocation,
@@ -24,7 +25,6 @@ import { cloudRouterTauriAuthHostReadiness } from './cloudRouterTauriAuthHost';
 import { CLOUD_ROUTER_AUTH_BASE_PATH } from './cloudRouterAuthPaths';
 
 const AUTH_METHOD_UNAVAILABLE_MESSAGE = 'This Cloud Router sign-in method is temporarily unavailable.';
-const OAUTH_CLIENT_ID_STORAGE_KEY = 'sdkwork.cloudrouter.oauth.clientId';
 
 void cloudRouterTauriAuthHostReadiness;
 
@@ -33,7 +33,7 @@ export function CloudRouterAuthRoutes() {
   const location = useLocation();
   const [storedClientId, setStoredClientId] = useState<string | undefined>(() => {
     try {
-      return window.sessionStorage.getItem(OAUTH_CLIENT_ID_STORAGE_KEY)?.trim() || undefined;
+      return window.sessionStorage.getItem(CLOUD_ROUTER_OAUTH_CLIENT_ID_STORAGE_KEY)?.trim() || undefined;
     } catch {
       return undefined;
     }
@@ -48,7 +48,7 @@ export function CloudRouterAuthRoutes() {
     }
     setStoredClientId(searchClientId);
     try {
-      window.sessionStorage.setItem(OAUTH_CLIENT_ID_STORAGE_KEY, searchClientId);
+      window.sessionStorage.setItem(CLOUD_ROUTER_OAUTH_CLIENT_ID_STORAGE_KEY, searchClientId);
     } catch {
       // The current route still uses its own query value when storage is blocked.
     }

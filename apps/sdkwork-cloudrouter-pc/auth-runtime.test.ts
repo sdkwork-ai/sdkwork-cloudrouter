@@ -4,6 +4,8 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 
 import {
+  CLOUD_ROUTER_OAUTH_CLIENT_ID_STORAGE_KEY,
+  appendCloudRouterOAuthTargetQuery,
   isCloudRouterOAuthLocation,
   mergeCloudRouterAuthLoginEntry,
   mergeCloudRouterAuthRuntimeConfig,
@@ -705,7 +707,8 @@ test("cloud router auth controller reuses appbase runtime while preserving app S
   assert.match(settingsServiceSource, /\.system\.iam\.runtime\.retrieve\(\)/);
   assert.match(settingsServiceSource, /system\/iam\/runtime\?client_id=/);
   assert.match(routeSource, /resolveCloudRouterAuthClientIdForLocation/);
-  assert.match(routeSource, /sessionStorage\.setItem\(OAUTH_CLIENT_ID_STORAGE_KEY/);
+  assert.match(routeSource, /sessionStorage\.setItem\(CLOUD_ROUTER_OAUTH_CLIENT_ID_STORAGE_KEY/);
+  assert.match(runtimeAdapterSource, /appendCloudRouterOAuthTargetQuery/);
   assert.match(settingsServiceSource, /\.system\.iam\.verificationPolicy\.retrieve\(\)/);
   assert.doesNotMatch(settingsServiceSource, /\.auth\.runtimeSettings/);
   assert.doesNotMatch(settingsServiceSource, /\.auth\.verificationPolicy/);
@@ -1125,6 +1128,52 @@ test("auth runtime config keeps the OAuth client id across third-party callbacks
     search: "",
     storedClientId: "birdcoder",
   }), undefined);
+});
+
+test("hosted OAuth credential requests carry the relying party selector", () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "window");
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: {
+      location: {
+        pathname: "/oauth/callback/github",
+        search: "?oauthAuthorizationStateId=state-1",
+      },
+      sessionStorage: {
+        getItem: (key: string) =>
+          key === CLOUD_ROUTER_OAUTH_CLIENT_ID_STORAGE_KEY ? "birdcoder" : null,
+        setItem: () => {},
+      },
+    },
+  });
+  try {
+    assert.equal(
+      appendCloudRouterOAuthTargetQuery("/app/v3/api/auth/sessions"),
+      "/app/v3/api/auth/sessions?oauth_client_id=birdcoder",
+    );
+    assert.equal(
+      appendCloudRouterOAuthTargetQuery("/app/v3/api/auth/sessions?x=1"),
+      "/app/v3/api/auth/sessions?x=1&oauth_client_id=birdcoder",
+    );
+    assert.equal(
+      appendCloudRouterOAuthTargetQuery("/app/v3/api/system/iam/verification_policy"),
+      "/app/v3/api/system/iam/verification_policy?oauth_client_id=birdcoder",
+    );
+    assert.equal(
+      appendCloudRouterOAuthTargetQuery("/app/v3/api/iam/users"),
+      "/app/v3/api/iam/users",
+    );
+    assert.equal(
+      appendCloudRouterOAuthTargetQuery("/app/v3/api/auth/sessions?oauth_client_id=existing"),
+      "/app/v3/api/auth/sessions?oauth_client_id=existing",
+    );
+  } finally {
+    if (descriptor) {
+      Object.defineProperty(globalThis, "window", descriptor);
+    } else {
+      delete (globalThis as { window?: unknown }).window;
+    }
+  }
 });
 
 test("auth runtime config accepts username registration and explicit flow disablement", () => {

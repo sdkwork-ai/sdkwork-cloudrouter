@@ -99,6 +99,53 @@ export function resolveCloudRouterAuthClientIdForLocation(input: {
   return stored || undefined;
 }
 
+export const CLOUD_ROUTER_OAUTH_CLIENT_ID_STORAGE_KEY = 'sdkwork.cloudrouter.oauth.clientId';
+
+/** Reads the current tab's OAuth relying party for browser-side request enrichment. */
+export function resolveCloudRouterAuthClientIdForRequest(): string | undefined {
+  if (typeof window === 'undefined') {
+    return undefined;
+  }
+  if (!isCloudRouterOAuthLocation(window.location.pathname)) {
+    return undefined;
+  }
+  let storedClientId: string | undefined;
+  try {
+    storedClientId = window.sessionStorage.getItem(CLOUD_ROUTER_OAUTH_CLIENT_ID_STORAGE_KEY)
+      ?? undefined;
+  } catch {
+    storedClientId = undefined;
+  }
+  return resolveCloudRouterAuthClientIdForLocation({
+    pathname: window.location.pathname,
+    search: window.location.search,
+    storedClientId,
+  });
+}
+
+/**
+ * Adds the target OAuth application to credential-entry IAM requests so the
+ * server enforces that application's policy, not only renders it. Other
+ * application API calls keep their normal CloudRouter credential context.
+ */
+export function appendCloudRouterOAuthTargetQuery(path: string): string {
+  if (
+    !path.startsWith('/app/v3/api/auth/')
+    && !path.startsWith('/app/v3/api/oauth/')
+    && path !== '/app/v3/api/system/iam/verification_policy'
+  ) {
+    return path;
+  }
+  if (/(?:^|[?&])(?:oauth_client_id|client_id)=/.test(path)) {
+    return path;
+  }
+  const clientId = resolveCloudRouterAuthClientIdForRequest();
+  if (!clientId) {
+    return path;
+  }
+  return `${path}${path.includes('?') ? '&' : '?'}oauth_client_id=${encodeURIComponent(clientId)}`;
+}
+
 export function useCloudRouterAuthRuntimeConfig(clientId?: string): SdkworkAuthRuntimeConfig {
   const [runtimeConfig, setRuntimeConfig] = useState(DEFAULT_CLOUD_ROUTER_AUTH_RUNTIME_CONFIG);
 

@@ -1,6 +1,7 @@
 import type { SdkworkIamRuntimeAuthRuntimeLike } from '@sdkwork/auth-pc-react';
 import {
   attachSdkProblem,
+  getSdkworkAppbaseAppSdkClient,
   getCloudRouterIamRuntime,
   getCloudRouterMessagingVerificationService,
 } from '@sdkwork/cloudroutes-pc-commons/runtime';
@@ -8,8 +9,35 @@ import type {
   IamCreateRegistrationInput,
   IamRefreshSessionInput,
 } from '@sdkwork/iam-service';
+import { appendCloudRouterOAuthTargetQuery } from './cloudRouterAuthConfig.ts';
+
+let iamTargetQueryPatched = false;
+
+/**
+ * Makes every credential-entry request on a hosted OAuth page carry the
+ * relying-party client id. The server then resolves that application's login
+ * verification policy and SSO entry instead of CloudRouter's own.
+ */
+function ensureIamOAuthTargetQuery(): void {
+  if (iamTargetQueryPatched) {
+    return;
+  }
+  const client = getSdkworkAppbaseAppSdkClient();
+  const http = client?.http;
+  if (!http || typeof http.request !== 'function') {
+    return;
+  }
+  const originalRequest = http.request.bind(http) as (
+    path: string,
+    options?: unknown,
+  ) => Promise<unknown>;
+  http.request = (async (path: string, options?: unknown) =>
+    originalRequest(appendCloudRouterOAuthTargetQuery(path), options)) as typeof http.request;
+  iamTargetQueryPatched = true;
+}
 
 export function getCloudRouterAuthRuntime(): SdkworkIamRuntimeAuthRuntimeLike {
+  ensureIamOAuthTargetQuery();
   const runtime = getCloudRouterIamRuntime();
 
   return {

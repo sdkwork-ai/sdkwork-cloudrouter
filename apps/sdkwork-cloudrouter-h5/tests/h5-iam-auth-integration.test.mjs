@@ -62,8 +62,10 @@ describe('H5 IAM auth integration', () => {
     const iamAuth = read('src/bootstrap/iamAuth.ts');
     assert.match(iamAuth, /resolveCloudRouterH5OAuthClientId/u, 'OAuth routes resolve the relying party client id');
     assert.match(iamAuth, /system\/iam\/runtime\?client_id=/u, 'the IAM runtime read carries the OAuth target app');
+    assert.match(iamAuth, /appendCloudRouterH5OAuthTargetQuery/u, 'credential-entry calls carry the OAuth target app');
     const helper = read('src/oauth/oauthClientId.ts');
     assert.match(helper, /APP_AUTHORIZE_PATHS/u, 'authorize paths use the hosted OAuth path list');
+    assert.match(helper, /oauth_client_id=/u, 'credential-entry requests carry the relying party parameter');
     assert.match(helper, /sessionStorage\.setItem/u, 'the tab keeps the client id across provider callbacks');
     assert.match(helper, /sessionStorage\.getItem/u, 'provider callbacks reuse the stored client id');
   });

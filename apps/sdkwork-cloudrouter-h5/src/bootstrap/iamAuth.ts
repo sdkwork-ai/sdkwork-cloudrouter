@@ -15,7 +15,10 @@ import { resolveCloudRouterAppApiBaseUrl } from '@sdkwork/cloudrouter-h5-core/sd
 import { configureCloudRouterOrderWechatPaymentOAuth } from '@sdkwork/cloudrouter-h5-orders/runtime';
 
 import { CREDENTIAL_ENTRY_BOOTSTRAP_GLOBAL } from '../oauth/appSession.js';
-import { resolveCloudRouterH5OAuthClientId } from '../oauth/oauthClientId.js';
+import {
+  appendCloudRouterH5OAuthTargetQuery,
+  resolveCloudRouterH5OAuthClientId,
+} from '../oauth/oauthClientId.js';
 
 export interface CloudRouterIamAuth {
   readonly controller: SdkworkIamH5AuthController;
@@ -104,6 +107,12 @@ export function createCloudRouterIamAuth(
   // that client id across the third-party provider callback round trip.
   const iamRuntimeClient = runtime.client;
   const iamRuntimeService = runtime.service;
+  const originalHttpRequest = iamRuntimeClient.http.request.bind(iamRuntimeClient.http) as (
+    path: string,
+    options?: unknown,
+  ) => Promise<unknown>;
+  iamRuntimeClient.http.request = (async (path: string, options?: unknown) =>
+    originalHttpRequest(appendCloudRouterH5OAuthTargetQuery(path), options)) as typeof iamRuntimeClient.http.request;
   const retrieveIamRuntime = iamRuntimeService.system.iam.runtime.retrieve.bind(
     iamRuntimeService.system.iam.runtime,
   );

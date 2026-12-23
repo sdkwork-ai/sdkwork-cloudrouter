@@ -44,4 +44,26 @@ export function resolveCloudRouterH5OAuthClientId(input?: {
   }
 }
 
+/**
+ * Adds the OAuth target application to hosted credential-entry requests so the
+ * IAM server enforces that app's login-verification and SSO policy.
+ */
+export function appendCloudRouterH5OAuthTargetQuery(path: string): string {
+  if (
+    !path.startsWith('/app/v3/api/auth/')
+    && !path.startsWith('/app/v3/api/oauth/')
+    && path !== '/app/v3/api/system/iam/verification_policy'
+  ) {
+    return path;
+  }
+  if (/(?:^|[?&])(?:oauth_client_id|client_id)=/.test(path)) {
+    return path;
+  }
+  const clientId = resolveCloudRouterH5OAuthClientId();
+  if (!clientId) {
+    return path;
+  }
+  return `${path}${path.includes('?') ? '&' : '?'}oauth_client_id=${encodeURIComponent(clientId)}`;
+}
+
 export { OAUTH_CLIENT_ID_STORAGE_KEY };
