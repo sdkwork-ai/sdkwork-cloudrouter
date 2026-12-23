@@ -870,6 +870,30 @@ function SupplierDrawer({ mode, supplier, initialRightTab, suggestedSupplierName
     });
   };
 
+  // A relay fronts every vendor and protocol by default. Keep the protocol
+  // rows and their vendor bindings prefilled for a new relay; an existing or
+  // copied supplier keeps its persisted configuration.
+  const selectRelayType = () => {
+    setSupplierType('relay');
+    handleVendorChange('');
+    if (isEdit || isCopy) return;
+    const baseUrl = defaultBaseUrl.trim().replace(/\/+$/u, '');
+    const anthropicBaseUrl = baseUrl.replace(/\/v1$/u, '');
+    const defaultBaseUrlForProtocol = (protocolCode: LlmProtocolConfig['protocolCode']): string => {
+      if (baseUrl === '') return '';
+      return protocolCode === 'anthropic_messages' ? anthropicBaseUrl : baseUrl;
+    };
+    const relayProtocols: LlmProtocolConfig[] = LLM_PROTOCOLS.map((option) => ({
+      protocolCode: option.code,
+      baseUrl: defaultBaseUrlForProtocol(option.code),
+    }));
+    const allVendorCodes = officialVendorOptions.map((option) => option.vendorCode);
+    setProtocols(relayProtocols);
+    setProtocolVendors(Object.fromEntries(
+      relayProtocols.map((protocol) => [protocol.protocolCode, allVendorCodes]),
+    ));
+  };
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     // 关联数据未读完时不允许提交：复制会静默丢掉来源配置
@@ -969,7 +993,7 @@ function SupplierDrawer({ mode, supplier, initialRightTab, suggestedSupplierName
               </button>
               <button
                 type="button"
-                onClick={() => { setSupplierType('relay'); handleVendorChange(''); }}
+                onClick={selectRelayType}
                 className={`flex items-center gap-2.5 rounded-lg border p-2.5 text-left transition ${supplierType === 'relay' ? 'border-amber-500 bg-amber-50/70 ring-2 ring-amber-500/20 dark:border-amber-500/60 dark:bg-amber-500/10' : 'border-slate-200 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/[0.03]'}`}
               >
                 <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${supplierType === 'relay' ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400'}`}>

@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::{Display, Formatter};
+use std::sync::OnceLock;
 
 use serde::Deserialize;
 use serde_json::Value;
@@ -27,6 +28,8 @@ const OFFICIAL_PROVIDER_GROUPS_JSON: &str =
     include_str!("../../../../../data/ai-routing/resource-groups/official-provider-groups.json");
 const RELAY_PROVIDER_GROUPS_JSON: &str =
     include_str!("../../../../../data/ai-routing/resource-groups/relay-provider-groups.json");
+const VENDOR_PROTOCOL_MATRIX_JSON: &str =
+    include_str!("../../../../../data/ai-routing/vendor-protocol-matrix.json");
 
 const ACTIVE_STATUS: i32 = 1;
 const DISABLED_STATUS: i32 = 0;
@@ -135,7 +138,11 @@ const DEFAULT_MIXED_ACCOUNT_GROUP_CODE: &str = crate::domain::DEFAULT_ACCOUNT_GR
 /// intersection dropped every LLM resource and `/v1/chat/completions`,
 /// `/v1/responses` and `/anthropic/v1/messages` could not route to a bundled
 /// relay without an operator manually binding the groups.
-const DEFAULT_ADMIN_ROUTING_TOPOLOGY_SEED_SOURCE: &str = "default-admin-routing-topology-seed.v17|vendor-default-accounts|default-group|default-mixed-group-vendor-skeleton|default-relay-suppliers|official.openai.full|openai|official|openai_compatible|https://api.openai.com/v1|vendor-modality-groups|i18n-zh-en|price_first|prepay|anthropic-messages-multi-vendor|bytedance-ark-media-split|relay-media-vendor-groups|typesafe-system-one|deepseek-web-tools|mock-vendor-default-accounts|antdigital-relay-supplier|relay-protocol-groups";
+/// `v18` derives every official vendor's compatible protocol list and Base URL
+/// from the `sdkwork-models` generated protocol matrix, and fills every relay
+/// seed with all three Cloud Router LLM protocols. The bump forces an existing
+/// installation to re-import the corrected supplier protocols.
+const DEFAULT_ADMIN_ROUTING_TOPOLOGY_SEED_SOURCE: &str = "default-admin-routing-topology-seed.v18|vendor-default-accounts|default-group|default-mixed-group-vendor-skeleton|default-relay-suppliers|official.openai.full|openai|official|openai_compatible|https://api.openai.com/v1|vendor-modality-groups|i18n-zh-en|price_first|prepay|anthropic-messages-multi-vendor|bytedance-ark-media-split|relay-media-vendor-groups|typesafe-system-one|deepseek-web-tools|mock-vendor-default-accounts|antdigital-relay-supplier|relay-protocol-groups|vendor-protocol-matrix";
 
 /// Environment values for which the bundled vendor default accounts are seeded
 /// in the *enabled* state. Everywhere else (production and any unrecognised
@@ -1009,122 +1016,46 @@ const DEFAULT_VENDOR_UPSTREAM_ACCOUNTS: [DefaultVendorUpstreamAccountSeed; 29] =
 
 /// Per-protocol Base URLs for a bundled official vendor supplier.
 ///
-/// The catalog publishes a vendor's address as `<host, pathPrefix>` **per
-/// protocol** (`sdkwork-models/models/<vendor>/<region>/vendor.json ->
-/// protocolBaseUrls`), and the two halves are not interchangeable: the prefix
-/// is part of the vendor's Base URL for that protocol. A single scalar
-/// `endpoint.base_url` can only describe the *native* surface (whose path
-/// template already carries its own prefix), so the LLM-compatible surfaces
-/// need an explicit projection.
-///
-/// Without it every official vendor whose OpenAI-compatible prefix is not
-/// `/v1` — Alibaba `/compatible-mode/v1`, ByteDance Ark `/api/v3`, Baidu
-/// Qianfan `/v2`, Zhipu `/api/paas/v4`, Gemini `/v1beta/openai` — dialled
-/// `<host>/v1/chat/completions`, and every non-Anthropic vendor's Anthropic
-/// face (DeepSeek `/anthropic`, Alibaba `/apps/anthropic`, Zhipu
-/// `/api/anthropic`, StepFun `/step_plan`, …) dialled `<host>/v1/messages`
-/// instead of `<host><prefix>/v1/messages`. Those are 404s at the vendor while
-/// the published contract, the route manifest and every static gate stayed
-/// green.
-///
-/// `resolve_upstream_base_url` already prefers `supplier.protocols[P]` for an
-/// LLM request and falls through to the endpoint base URL for a non-LLM one,
-/// so projecting this table fixes the compatible surfaces without disturbing
-/// the native ones. Keep it in step with the catalog: the values are copied
-/// from `protocolBaseUrls` (`host + pathPrefix`) for the region the bundled
-/// account pins.
-fn vendor_protocol_base_urls(vendor_code: &str) -> &'static [(&'static str, &'static str)] {
-    match vendor_code {
-        "openai" => &[
-            ("openai_chat_completions", "https://api.openai.com/v1"),
-            ("openai_responses", "https://api.openai.com/v1"),
-        ],
-        "anthropic" => &[("anthropic_messages", "https://api.anthropic.com")],
-        // Gemini's OpenAI-compatible face lives under `/v1beta/openai`; the
-        // native `:generateContent` surface keeps the bare host endpoint.
-        "gemini" => &[(
-            "openai_chat_completions",
-            "https://generativelanguage.googleapis.com/v1beta/openai",
-        )],
-        // ByteDance's catalog surface is Volcengine Ark, and `volcengine` is
-        // the Cloud Router alias for the same publisher, so both suppliers
-        // carry Ark's `/api/v3` compatible face.
-        "bytedance" | "volcengine" => &[
-            (
-                "openai_chat_completions",
-                "https://ark.cn-beijing.volces.com/api/v3",
-            ),
-            (
-                "openai_responses",
-                "https://ark.cn-beijing.volces.com/api/v3",
-            ),
-        ],
-        "xai" => &[
-            ("openai_chat_completions", "https://api.x.ai/v1"),
-            ("openai_responses", "https://api.x.ai/v1"),
-        ],
-        "alibaba" => &[
-            (
-                "openai_chat_completions",
-                "https://dashscope.aliyuncs.com/compatible-mode/v1",
-            ),
-            (
-                "openai_responses",
-                "https://dashscope.aliyuncs.com/compatible-mode/v1",
-            ),
-            (
-                "anthropic_messages",
-                "https://dashscope.aliyuncs.com/apps/anthropic",
-            ),
-        ],
-        "deepseek" => &[
-            ("openai_chat_completions", "https://api.deepseek.com/v1"),
-            ("anthropic_messages", "https://api.deepseek.com/anthropic"),
-        ],
-        "moonshot" => &[
-            ("openai_chat_completions", "https://api.moonshot.cn/v1"),
-            ("anthropic_messages", "https://api.moonshot.cn/anthropic"),
-        ],
-        "zhipu" => &[
-            (
-                "openai_chat_completions",
-                "https://open.bigmodel.cn/api/paas/v4",
-            ),
-            (
-                "anthropic_messages",
-                "https://open.bigmodel.cn/api/anthropic",
-            ),
-        ],
-        "tencent" => &[
-            (
-                "openai_chat_completions",
-                "https://tokenhub.tencentmaas.com/v1",
-            ),
-            ("anthropic_messages", "https://tokenhub.tencentmaas.com"),
-        ],
-        "xiaomi" => &[
-            ("openai_chat_completions", "https://api.xiaomimimo.com/v1"),
-            ("anthropic_messages", "https://api.xiaomimimo.com/anthropic"),
-        ],
-        "stepfun" => &[
-            ("openai_chat_completions", "https://api.stepfun.com/v1"),
-            ("openai_responses", "https://api.stepfun.com/v1"),
-            ("anthropic_messages", "https://api.stepfun.com/step_plan"),
-        ],
-        "meituan" => &[
-            (
-                "openai_chat_completions",
-                "https://api.longcat.chat/openai/v1",
-            ),
-            ("anthropic_messages", "https://api.longcat.chat/anthropic"),
-        ],
-        // Baidu's chat models are `vendor_native` and bind
-        // `/v2/chat/completions`; this entry is for the compatible callers the
-        // contract also allows onto `/v1/chat/completions`.
-        "baidu" => &[("openai_chat_completions", "https://qianfan.baidubce.com/v2")],
-        "minimax" => &[("openai_chat_completions", "https://api.minimax.cn/v1")],
-        _ => &[],
+/// Source of truth: `sdkwork-models/models/<vendor>/<region>/vendor.json#protocolBaseUrls`,
+/// projected by `tools/generate-cloudrouter-vendor-catalog.mjs` into
+/// `data/ai-routing/vendor-protocol-matrix.json`. The backend seed consumes the
+/// same generated file as the console, so protocol codes and Base URLs cannot
+/// drift through a second hand-maintained table. Only Cloud Router's three
+/// supplier-form LLM protocols are projected (`openai_compatible` from the
+/// catalog maps to `openai_chat_completions`); native-only and `google_gemini`
+/// surfaces stay on their vendor-native endpoint path.
+fn vendor_protocol_base_urls(vendor_code: &str) -> Vec<(String, String)> {
+    #[derive(Deserialize)]
+    struct VendorProtocolMatrixDocument {
+        vendors: BTreeMap<String, VendorProtocolVendor>,
     }
+    #[derive(Deserialize)]
+    struct VendorProtocolVendor {
+        protocols: Vec<VendorProtocolEntry>,
+    }
+    #[derive(Deserialize)]
+    struct VendorProtocolEntry {
+        #[serde(rename = "protocolCode")]
+        protocol_code: String,
+        #[serde(rename = "baseUrl")]
+        base_url: String,
+    }
+    static MATRIX: OnceLock<VendorProtocolMatrixDocument> = OnceLock::new();
+    let matrix = MATRIX.get_or_init(|| {
+        serde_json::from_str(VENDOR_PROTOCOL_MATRIX_JSON)
+            .expect("bundled vendor protocol matrix must be valid JSON")
+    });
+    matrix
+        .vendors
+        .get(vendor_code)
+        .map(|vendor| {
+            vendor
+                .protocols
+                .iter()
+                .map(|protocol| (protocol.protocol_code.clone(), protocol.base_url.clone()))
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// Modality whitelist for account groups, mirroring SUPPORTED_MODALITIES in the
@@ -5864,7 +5795,7 @@ const DEFAULT_THIRD_PARTY_SUPPLIERS: [DefaultThirdPartySupplierSeed; 11] = [
             },
             DefaultRelayProtocolSeed {
                 protocol_code: "anthropic_messages",
-                base_url: "https://tokenhub.tencentmaas.com",
+                base_url: "https://tokenhub.tencentmaas.com/anthropic",
             },
         ],
     },
@@ -6009,6 +5940,11 @@ pub fn default_supplier_initialization_seeds() -> Vec<DefaultSupplierInitializat
             + DEFAULT_THIRD_PARTY_SUPPLIERS.len(),
     );
     for seed in DEFAULT_VENDOR_UPSTREAM_ACCOUNTS.iter() {
+        let protocols = vendor_protocol_base_urls(seed.vendor_code);
+        let protocol_code = protocols
+            .first()
+            .map(|(code, _)| code.clone())
+            .unwrap_or_else(|| seed.protocol_code.to_owned());
         seeds.push(DefaultSupplierInitializationSeed {
             supplier_code: seed.vendor_code.to_owned(),
             supplier_name: seed.supplier_name.to_owned(),
@@ -6017,19 +5953,32 @@ pub fn default_supplier_initialization_seeds() -> Vec<DefaultSupplierInitializat
             default_vendor_code: Some(seed.vendor_code.to_owned()),
             supported_vendor_codes: vec![seed.vendor_code.to_owned()],
             adapter_code: seed.adapter_code.to_owned(),
-            protocol_code: seed.protocol_code.to_owned(),
-            protocols: vendor_protocol_base_urls(seed.vendor_code)
-                .iter()
-                .map(|(protocol_code, base_url)| {
-                    ((*protocol_code).to_owned(), (*base_url).to_owned())
-                })
-                .collect(),
+            protocol_code,
+            protocols,
             default_base_url: Some(seed.base_url.to_owned()),
             region_code: None,
             sort_order: seeded_supplier_sort_order(seed.vendor_code),
         });
     }
     for (index, seed) in DEFAULT_MODELS_VENDOR_SUPPLIERS.iter().enumerate() {
+        let generated_protocols = vendor_protocol_base_urls(seed.supplier_code);
+        let protocols = if generated_protocols.is_empty() {
+            seed.protocols
+                .iter()
+                .map(|protocol| {
+                    (
+                        protocol.protocol_code.to_owned(),
+                        protocol.base_url.to_owned(),
+                    )
+                })
+                .collect()
+        } else {
+            generated_protocols
+        };
+        let protocol_code = protocols
+            .first()
+            .map(|(code, _)| code.clone())
+            .unwrap_or_else(|| seed.protocol_code.to_owned());
         seeds.push(DefaultSupplierInitializationSeed {
             supplier_code: seed.supplier_code.to_owned(),
             supplier_name: seed.supplier_name.to_owned(),
@@ -6038,17 +5987,8 @@ pub fn default_supplier_initialization_seeds() -> Vec<DefaultSupplierInitializat
             default_vendor_code: Some(seed.supplier_code.to_owned()),
             supported_vendor_codes: vec![seed.supplier_code.to_owned()],
             adapter_code: seed.adapter_code.to_owned(),
-            protocol_code: seed.protocol_code.to_owned(),
-            protocols: seed
-                .protocols
-                .iter()
-                .map(|protocol| {
-                    (
-                        protocol.protocol_code.to_owned(),
-                        protocol.base_url.to_owned(),
-                    )
-                })
-                .collect(),
+            protocol_code,
+            protocols,
             default_base_url: Some(seed.default_base_url.to_owned()),
             region_code: Some(seed.region_code.to_owned()),
             sort_order: 100_i32.saturating_add(i32::try_from(index).unwrap_or(i32::MAX)),
@@ -6095,7 +6035,12 @@ fn relay_initialization_seed(
     sort_order: i32,
     vendor_codes: &[String],
 ) -> DefaultSupplierInitializationSeed {
-    let first = protocols.first();
+    let protocols = completed_relay_protocols(protocols);
+    let primary_protocol_code = protocols
+        .first()
+        .map(|(protocol_code, _)| protocol_code.clone())
+        .unwrap_or_else(|| "openai_chat_completions".to_owned());
+    let primary_base_url = protocols.first().map(|(_, base_url)| base_url.clone());
     DefaultSupplierInitializationSeed {
         supplier_code: supplier_code.to_owned(),
         supplier_name: supplier_name.to_owned(),
@@ -6106,23 +6051,65 @@ fn relay_initialization_seed(
         // vendor filter and account-group support checks resolve it.
         supported_vendor_codes: vendor_codes.to_vec(),
         adapter_code: adapter_code.to_owned(),
-        protocol_code: first
-            .map(|protocol| protocol.protocol_code)
-            .unwrap_or("openai_chat_completions")
-            .to_owned(),
-        protocols: protocols
-            .iter()
-            .map(|protocol| {
-                (
-                    protocol.protocol_code.to_owned(),
-                    protocol.base_url.to_owned(),
-                )
-            })
-            .collect(),
-        default_base_url: first.map(|protocol| protocol.base_url.to_owned()),
+        protocol_code: primary_protocol_code,
+        protocols,
+        default_base_url: primary_base_url,
         region_code: Some(region_code.to_owned()),
         sort_order,
     }
+}
+
+/// Every relay is an aggregation surface and defaults to all three LLM
+/// protocols Cloud Router can route. Existing seed entries may only list a
+/// subset (or a subset with an older provider-specific prefix); missing
+/// surfaces are filled from the relay's primary OpenAI-compatible host, with
+/// `/v1` removed for the Anthropic-facing base URL because that protocol's
+/// transport appends `/v1/messages` itself.
+fn completed_relay_protocols(protocols: &[DefaultRelayProtocolSeed]) -> Vec<(String, String)> {
+    const ALL_RELAY_PROTOCOLS: [&str; 3] = [
+        "openai_chat_completions",
+        "openai_responses",
+        "anthropic_messages",
+    ];
+    let mut completed: Vec<(String, String)> = protocols
+        .iter()
+        .map(|protocol| {
+            (
+                protocol.protocol_code.to_owned(),
+                protocol.base_url.to_owned(),
+            )
+        })
+        .collect();
+    let primary_base_url = protocols
+        .first()
+        .map(|protocol| protocol.base_url.trim_end_matches('/'))
+        .unwrap_or_default();
+    for protocol_code in ALL_RELAY_PROTOCOLS {
+        if completed
+            .iter()
+            .any(|(existing_code, _)| existing_code == protocol_code)
+        {
+            continue;
+        }
+        if primary_base_url.is_empty() {
+            continue;
+        }
+        let base_url = if protocol_code == "anthropic_messages" {
+            primary_base_url
+                .strip_suffix("/v1")
+                .unwrap_or(primary_base_url)
+        } else {
+            primary_base_url
+        };
+        completed.push((protocol_code.to_owned(), base_url.to_owned()));
+    }
+    completed.sort_by_key(|(protocol_code, _)| {
+        ALL_RELAY_PROTOCOLS
+            .iter()
+            .position(|code| code == protocol_code)
+            .unwrap_or(usize::MAX)
+    });
+    completed
 }
 
 #[cfg(test)]
@@ -6203,9 +6190,13 @@ mod tests {
             let urls = vendor_protocol_base_urls(vendor);
             let (_, base_url) = urls
                 .iter()
-                .find(|(code, _)| *code == protocol)
+                .find(|(code, _)| code.as_str() == protocol)
                 .unwrap_or_else(|| panic!("{vendor} must declare a {protocol} Base URL"));
-            assert_eq!(expected_base_url, *base_url, "{vendor} / {protocol}");
+            assert_eq!(
+                expected_base_url,
+                base_url.as_str(),
+                "{vendor} / {protocol}"
+            );
         }
     }
 
@@ -6268,10 +6259,10 @@ mod tests {
             let urls = vendor_protocol_base_urls(vendor);
             let (_, base_url) = urls
                 .iter()
-                .find(|(code, _)| *code == protocol)
+                .find(|(code, _)| code.as_str() == protocol)
                 .unwrap_or_else(|| panic!("{vendor} must declare a {protocol} Base URL"));
             let path = sdkwork_cloudrouter_http::upstream_path_without_version_duplication(
-                base_path(base_url),
+                base_path(base_url.as_str()),
                 inbound_path,
             );
             assert_eq!(expected, format!("{base_url}{path}"), "{vendor}");
@@ -7803,12 +7794,30 @@ mod tests {
             .iter()
             .map(|seed| seed.supplier_code.as_str())
             .collect();
-        assert_eq!(unique_codes.len(), seeds.len(), "supplier codes must be unique");
+        assert_eq!(
+            unique_codes.len(),
+            seeds.len(),
+            "supplier codes must be unique"
+        );
         for seed in &seeds {
             assert!(!seed.supplier_name.trim().is_empty());
             assert!(!seed.adapter_code.trim().is_empty());
             if seed.supplier_type == "relay" {
-                assert!(!seed.protocols.is_empty());
+                let protocol_codes: BTreeSet<&str> = seed
+                    .protocols
+                    .iter()
+                    .map(|(protocol_code, _)| protocol_code.as_str())
+                    .collect();
+                assert_eq!(
+                    protocol_codes,
+                    BTreeSet::from([
+                        "openai_chat_completions",
+                        "openai_responses",
+                        "anthropic_messages",
+                    ]),
+                    "relay `{}` must default to all LLM protocols",
+                    seed.supplier_code
+                );
                 assert!(seed.default_vendor_code.is_none());
             } else {
                 assert_eq!(
@@ -7819,6 +7828,72 @@ mod tests {
             for (_, base_url) in &seed.protocols {
                 assert!(base_url.starts_with("https://"));
             }
+        }
+    }
+
+    /// The official initialization seeds come from the same generated matrix as
+    /// the console. These cases pin the catalog corrections that the retired
+    /// hand-maintained table missed.
+    #[test]
+    fn official_supplier_initialization_follows_the_generated_protocol_matrix() {
+        let seeds = default_supplier_initialization_seeds();
+        for seed in seeds
+            .iter()
+            .filter(|seed| seed.supplier_type == "official")
+        {
+            if let Some((primary, _)) = seed.protocols.first() {
+                assert_eq!(
+                    primary, &seed.protocol_code,
+                    "official `{}` primary protocol must be the first catalog protocol",
+                    seed.supplier_code
+                );
+            }
+        }
+        let by_code: BTreeMap<&str, &DefaultSupplierInitializationSeed> = seeds
+            .iter()
+            .map(|seed| (seed.supplier_code.as_str(), seed))
+            .collect();
+        for (vendor, protocol, expected_base_url) in [
+            ("deepseek", "openai_responses", "https://api.deepseek.com"),
+            (
+                "bytedance",
+                "anthropic_messages",
+                "https://ark.cn-beijing.volces.com/api/compatible",
+            ),
+            (
+                "volcengine",
+                "anthropic_messages",
+                "https://ark.cn-beijing.volces.com/api/compatible",
+            ),
+            (
+                "baidu",
+                "anthropic_messages",
+                "https://qianfan.baidubce.com/anthropic",
+            ),
+            (
+                "minimax",
+                "anthropic_messages",
+                "https://api.minimax.cn/anthropic",
+            ),
+            (
+                "tencent",
+                "anthropic_messages",
+                "https://tokenhub.tencentmaas.com/anthropic",
+            ),
+        ] {
+            let seed = by_code
+                .get(vendor)
+                .unwrap_or_else(|| panic!("official supplier `{vendor}` must be initialized"));
+            let actual = seed
+                .protocols
+                .iter()
+                .find(|(protocol_code, _)| protocol_code == protocol)
+                .map(|(_, base_url)| base_url.as_str());
+            assert_eq!(
+                Some(expected_base_url),
+                actual,
+                "{vendor} / {protocol} must use the catalog Base URL"
+            );
         }
     }
 }

@@ -31,7 +31,11 @@ describe('vendor protocol catalog projection', () => {
 
     // `volcengine` and `bytedance` both dial Volcengine Ark, published as `bytedance`.
     expect(VENDOR_CATALOG_MATRIX.volcengine.catalogVendorCode).toBe('bytedance');
-    expect(vendorSupportedProtocols('volcengine')).toEqual(['openai_chat_completions', 'openai_responses']);
+    expect(vendorSupportedProtocols('volcengine')).toEqual([
+      'openai_chat_completions',
+      'openai_responses',
+      'anthropic_messages',
+    ]);
 
     // `kling` is Kuaishou's model family.
     expect(VENDOR_CATALOG_MATRIX.kling.catalogVendorCode).toBe('kuaishou');
@@ -185,11 +189,12 @@ describe('vendor protocol catalog projection', () => {
 
   it('follows a vendor whose documented API host was superseded', () => {
     // Tencent's legacy Hunyuan platform was documented as offline 2026-09-30;
-    // TokenHub serves every protocol from one origin.
+    // TokenHub serves the compatible faces from one host with protocol-specific
+    // prefixes.
     expect(resolveVendorProtocolDefaultUrl('tencent', 'cn', 'openai_chat_completions')?.baseUrl)
       .toBe('https://tokenhub.tencentmaas.com/v1');
     expect(resolveVendorProtocolDefaultUrl('tencent', 'cn', 'anthropic_messages')?.baseUrl)
-      .toBe('https://tokenhub.tencentmaas.com');
+      .toBe('https://tokenhub.tencentmaas.com/anthropic');
   });
 
   it('composes every projected Base URL into a well-formed dial URL', () => {

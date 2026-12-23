@@ -2773,3 +2773,114 @@ async fn postgres_official_pricing_lists_default_to_newest_first() {
 
     context.cleanup().await;
 }
+
+#[tokio::test]
+async fn postgres_supplier_initialization_converges_catalog_protocols() {
+    let Some(context) = PostgresTestContext::new("supplier_protocol_convergence").await else {
+        return;
+    };
+    let codec = Arc::new(
+        RingAeadCredentialSecretCodec::new("0123456789abcdef0123456789abcdef")
+            .expect("credential codec"),
+    );
+    let store = PostgresAdminUpstreamStore::new(context.pool.clone(), codec);
+    let subject = upstream_subject(100001, 200001);
+
+    store
+        .initialize_suppliers(subject.clone(), REQUESTED_AT.to_owned())
+        .await
+        .expect("initialize suppliers");
+
+    // Simulate rows initialized by an older build: a partial OpenAI protocol
+    // list and a relay that lacks the responses surface.
+    for (supplier_code, protocol_code) in [
+        ("openai", "openai_compatible"),
+        ("openrouter", "openai_chat_completions"),
+    ] {
+        sqlx::query(
+            r#"
+            UPDATE ai_upstream_supplier
+            SET protocols = CASE
+                    WHEN supplier_code = 'openai'
+                    THEN '[{"protocolCode":"openai_chat_completions","baseUrl":"https://api.openai.com/v1"}]'::jsonb
+                    ELSE '[{"protocolCode":"openai_chat_completions","baseUrl":"https://openrouter.ai/api/v1"}]'::jsonb
+                END,
+                protocol_code = $3
+            WHERE tenant_id = $1 AND organization_id = $2 AND supplier_code = $4
+            "#,
+        )
+        .bind(subject.tenant_id)
+        .bind(subject.organization_id)
+        .bind(protocol_code)
+        .bind(supplier_code)
+        .execute(&context.pool)
+        .await
+        .expect("simulate legacy supplier protocols");
+    }
+
+    let repaired = store
+        .initialize_suppliers(subject.clone(), REQUESTED_AT.to_owned())
+        .await
+        .expect("repair supplier protocols");
+    assert_eq!(0, repaired.created);
+    assert_eq!(2, repaired.updated);
+
+    let official = store
+        .list_suppliers(AdminUpstreamListQuery {
+            subject: subject.clone(),
+            q: None,
+            vendor_code: Some("openai".to_owned()),
+            supplier_type: Some("official".to_owned()),
+            page: 1,
+            page_size: 100,
+            offset: 0,
+        })
+        .await
+        .expect("list official suppliers");
+    let openai = official
+        .items
+        .iter()
+        .find(|supplier| supplier.supplier_code == "openai")
+        .expect("official openai supplier");
+    assert_eq!("openai_chat_completions", openai.protocol_code);
+    assert_eq!(
+        vec!["openai_chat_completions", "openai_responses"],
+        openai
+            .protocols
+            .iter()
+            .map(|protocol| protocol.protocol_code.as_str())
+            .collect::<Vec<_>>()
+    );
+
+    let relay = store
+        .list_suppliers(AdminUpstreamListQuery {
+            subject,
+            q: None,
+            vendor_code: Some("openai".to_owned()),
+            supplier_type: Some("relay".to_owned()),
+            page: 1,
+            page_size: 100,
+            offset: 0,
+        })
+        .await
+        .expect("list relay suppliers");
+    let openrouter = relay
+        .items
+        .iter()
+        .find(|supplier| supplier.supplier_code == "openrouter")
+        .expect("openrouter relay supplier");
+    assert_eq!(
+        vec![
+            "openai_chat_completions",
+            "openai_responses",
+            "anthropic_messages"
+        ],
+        openrouter
+            .protocols
+            .iter()
+            .map(|protocol| protocol.protocol_code.as_str())
+            .collect::<Vec<_>>()
+    );
+
+    context.cleanup().await;
+}

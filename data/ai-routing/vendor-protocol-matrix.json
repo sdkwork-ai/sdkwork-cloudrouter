@@ -1,0 +1,270 @@
+{
+  "schemaVersion": 1,
+  "source": "sdkwork-models/models/<vendor>/<region>/vendor.json#protocolBaseUrls",
+  "vendors": {
+    "openai": {
+      "region": "global",
+      "protocols": [
+        {
+          "protocolCode": "openai_chat_completions",
+          "baseUrl": "https://api.openai.com/v1"
+        },
+        {
+          "protocolCode": "openai_responses",
+          "baseUrl": "https://api.openai.com/v1"
+        }
+      ]
+    },
+    "anthropic": {
+      "region": "global",
+      "protocols": [
+        {
+          "protocolCode": "anthropic_messages",
+          "baseUrl": "https://api.anthropic.com"
+        }
+      ]
+    },
+    "gemini": {
+      "region": "global",
+      "protocols": [
+        {
+          "protocolCode": "openai_chat_completions",
+          "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai"
+        }
+      ]
+    },
+    "kling": {
+      "region": "cn",
+      "protocols": []
+    },
+    "bytedance": {
+      "region": "cn",
+      "protocols": [
+        {
+          "protocolCode": "openai_chat_completions",
+          "baseUrl": "https://ark.cn-beijing.volces.com/api/v3"
+        },
+        {
+          "protocolCode": "openai_responses",
+          "baseUrl": "https://ark.cn-beijing.volces.com/api/v3"
+        },
+        {
+          "protocolCode": "anthropic_messages",
+          "baseUrl": "https://ark.cn-beijing.volces.com/api/compatible"
+        }
+      ]
+    },
+    "volcengine": {
+      "region": "cn",
+      "protocols": [
+        {
+          "protocolCode": "openai_chat_completions",
+          "baseUrl": "https://ark.cn-beijing.volces.com/api/v3"
+        },
+        {
+          "protocolCode": "openai_responses",
+          "baseUrl": "https://ark.cn-beijing.volces.com/api/v3"
+        },
+        {
+          "protocolCode": "anthropic_messages",
+          "baseUrl": "https://ark.cn-beijing.volces.com/api/compatible"
+        }
+      ]
+    },
+    "vidu": {
+      "region": "cn",
+      "protocols": []
+    },
+    "minimax": {
+      "region": "cn",
+      "protocols": [
+        {
+          "protocolCode": "openai_chat_completions",
+          "baseUrl": "https://api.minimax.cn/v1"
+        },
+        {
+          "protocolCode": "anthropic_messages",
+          "baseUrl": "https://api.minimax.cn/anthropic"
+        }
+      ]
+    },
+    "suno": {
+      "region": "global",
+      "protocols": []
+    },
+    "elevenlabs": {
+      "region": "global",
+      "protocols": []
+    },
+    "alibaba": {
+      "region": "cn",
+      "protocols": [
+        {
+          "protocolCode": "openai_chat_completions",
+          "baseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1"
+        },
+        {
+          "protocolCode": "openai_responses",
+          "baseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1"
+        },
+        {
+          "protocolCode": "anthropic_messages",
+          "baseUrl": "https://dashscope.aliyuncs.com/apps/anthropic"
+        }
+      ]
+    },
+    "baidu": {
+      "region": "cn",
+      "protocols": [
+        {
+          "protocolCode": "openai_chat_completions",
+          "baseUrl": "https://qianfan.baidubce.com/v2"
+        },
+        {
+          "protocolCode": "anthropic_messages",
+          "baseUrl": "https://qianfan.baidubce.com/anthropic"
+        }
+      ]
+    },
+    "black_forest_labs": {
+      "region": "global",
+      "protocols": []
+    },
+    "deepseek": {
+      "region": "cn",
+      "protocols": [
+        {
+          "protocolCode": "openai_chat_completions",
+          "baseUrl": "https://api.deepseek.com/v1"
+        },
+        {
+          "protocolCode": "openai_responses",
+          "baseUrl": "https://api.deepseek.com"
+        },
+        {
+          "protocolCode": "anthropic_messages",
+          "baseUrl": "https://api.deepseek.com/anthropic"
+        }
+      ]
+    },
+    "luma_ai": {
+      "region": "global",
+      "protocols": []
+    },
+    "meituan": {
+      "region": "cn",
+      "protocols": [
+        {
+          "protocolCode": "openai_chat_completions",
+          "baseUrl": "https://api.longcat.chat/openai/v1"
+        },
+        {
+          "protocolCode": "anthropic_messages",
+          "baseUrl": "https://api.longcat.chat/anthropic"
+        }
+      ]
+    },
+    "moonshot": {
+      "region": "cn",
+      "protocols": [
+        {
+          "protocolCode": "openai_chat_completions",
+          "baseUrl": "https://api.moonshot.cn/v1"
+        },
+        {
+          "protocolCode": "anthropic_messages",
+          "baseUrl": "https://api.moonshot.cn/anthropic"
+        }
+      ]
+    },
+    "mureka": {
+      "region": "global",
+      "protocols": []
+    },
+    "pixverse": {
+      "region": "cn",
+      "protocols": []
+    },
+    "runway": {
+      "region": "global",
+      "protocols": []
+    },
+    "stability_ai": {
+      "region": "global",
+      "protocols": []
+    },
+    "stepfun": {
+      "region": "cn",
+      "protocols": [
+        {
+          "protocolCode": "openai_chat_completions",
+          "baseUrl": "https://api.stepfun.com/v1"
+        },
+        {
+          "protocolCode": "openai_responses",
+          "baseUrl": "https://api.stepfun.com/v1"
+        },
+        {
+          "protocolCode": "anthropic_messages",
+          "baseUrl": "https://api.stepfun.com/step_plan"
+        }
+      ]
+    },
+    "tencent": {
+      "region": "cn",
+      "protocols": [
+        {
+          "protocolCode": "openai_chat_completions",
+          "baseUrl": "https://tokenhub.tencentmaas.com/v1"
+        },
+        {
+          "protocolCode": "anthropic_messages",
+          "baseUrl": "https://tokenhub.tencentmaas.com/anthropic"
+        }
+      ]
+    },
+    "typesafe": {
+      "region": "global",
+      "protocols": []
+    },
+    "xai": {
+      "region": "global",
+      "protocols": [
+        {
+          "protocolCode": "openai_chat_completions",
+          "baseUrl": "https://api.x.ai/v1"
+        },
+        {
+          "protocolCode": "openai_responses",
+          "baseUrl": "https://api.x.ai/v1"
+        }
+      ]
+    },
+    "xiaomi": {
+      "region": "cn",
+      "protocols": [
+        {
+          "protocolCode": "openai_chat_completions",
+          "baseUrl": "https://api.xiaomimimo.com/v1"
+        },
+        {
+          "protocolCode": "anthropic_messages",
+          "baseUrl": "https://api.xiaomimimo.com/anthropic"
+        }
+      ]
+    },
+    "zhipu": {
+      "region": "cn",
+      "protocols": [
+        {
+          "protocolCode": "openai_chat_completions",
+          "baseUrl": "https://open.bigmodel.cn/api/paas/v4"
+        },
+        {
+          "protocolCode": "anthropic_messages",
+          "baseUrl": "https://open.bigmodel.cn/api/anthropic"
+        }
+      ]
+    }
+  }
+}

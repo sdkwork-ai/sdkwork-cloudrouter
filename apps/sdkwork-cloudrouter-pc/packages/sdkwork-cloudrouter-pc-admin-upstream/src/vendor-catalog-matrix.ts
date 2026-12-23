@@ -69,12 +69,14 @@ export const VENDOR_CATALOG_MATRIX: VendorCatalogMatrix = {
     regions: {
       "cn": {
         protocols: {
+          "anthropic_messages": "https://ark.cn-beijing.volces.com/api/compatible",
           "openai_chat_completions": "https://ark.cn-beijing.volces.com/api/v3",
           "openai_responses": "https://ark.cn-beijing.volces.com/api/v3",
         },
       },
       "global": {
         protocols: {
+          "anthropic_messages": "https://ark.ap-southeast.bytepluses.com/api/compatible",
           "openai_chat_completions": "https://ark.ap-southeast.bytepluses.com/api/v3",
           "openai_responses": "https://ark.ap-southeast.bytepluses.com/api/v3",
         },
@@ -86,12 +88,14 @@ export const VENDOR_CATALOG_MATRIX: VendorCatalogMatrix = {
     regions: {
       "cn": {
         protocols: {
+          "anthropic_messages": "https://ark.cn-beijing.volces.com/api/compatible",
           "openai_chat_completions": "https://ark.cn-beijing.volces.com/api/v3",
           "openai_responses": "https://ark.cn-beijing.volces.com/api/v3",
         },
       },
       "global": {
         protocols: {
+          "anthropic_messages": "https://ark.ap-southeast.bytepluses.com/api/compatible",
           "openai_chat_completions": "https://ark.ap-southeast.bytepluses.com/api/v3",
           "openai_responses": "https://ark.ap-southeast.bytepluses.com/api/v3",
         },
@@ -118,11 +122,13 @@ export const VENDOR_CATALOG_MATRIX: VendorCatalogMatrix = {
     regions: {
       "cn": {
         protocols: {
+          "anthropic_messages": "https://api.minimax.cn/anthropic",
           "openai_chat_completions": "https://api.minimax.cn/v1",
         },
       },
       "global": {
         protocols: {
+          "anthropic_messages": "https://api.minimax.io/anthropic",
           "openai_chat_completions": "https://api.minimax.io/v1",
         },
       },
@@ -172,6 +178,7 @@ export const VENDOR_CATALOG_MATRIX: VendorCatalogMatrix = {
     regions: {
       "cn": {
         protocols: {
+          "anthropic_messages": "https://qianfan.baidubce.com/anthropic",
           "openai_chat_completions": "https://qianfan.baidubce.com/v2",
         },
       },
@@ -297,6 +304,7 @@ export const VENDOR_CATALOG_MATRIX: VendorCatalogMatrix = {
           "openai_chat_completions": "https://api.stepfun.com/v1",
           "openai_responses": "https://api.stepfun.com/v1",
         },
+        nativeBaseUrl: "https://api.stepfun.com/v1",
       },
     },
   },
@@ -305,9 +313,10 @@ export const VENDOR_CATALOG_MATRIX: VendorCatalogMatrix = {
     regions: {
       "cn": {
         protocols: {
-          "anthropic_messages": "https://tokenhub.tencentmaas.com",
+          "anthropic_messages": "https://tokenhub.tencentmaas.com/anthropic",
           "openai_chat_completions": "https://tokenhub.tencentmaas.com/v1",
         },
+        nativeBaseUrl: "https://tokenhub.tencentmaas.com/v1",
       },
     },
   },

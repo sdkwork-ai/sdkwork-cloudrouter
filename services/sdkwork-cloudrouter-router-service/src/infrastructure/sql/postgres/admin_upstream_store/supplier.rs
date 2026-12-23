@@ -422,6 +422,10 @@ pub(super) async fn initialize(
             created = created.saturating_add(1);
             Some((id, "initialize_upstream_supplier"))
         } else {
+            // Protocol definitions are catalog-owned: initialization converges
+            // them so corrected official/relay defaults also reach rows that an
+            // older build initialized. Operator fields such as the name, base
+            // URL and credentials stay as they were.
             let updated_id = sqlx::query_scalar::<_, i64>(
                 r#"
                 UPDATE ai_upstream_supplier
@@ -432,9 +436,14 @@ pub(super) async fn initialize(
                         ELSE supported_vendor_codes
                     END,
                     protocols = CASE
-                        WHEN jsonb_array_length(protocols) = 0
+                        WHEN jsonb_array_length($5::jsonb) > 0
                         THEN $5::jsonb
                         ELSE protocols
+                    END,
+                    protocol_code = CASE
+                        WHEN jsonb_array_length($5::jsonb) > 0
+                        THEN $9::text
+                        ELSE protocol_code
                     END,
                     version = version + 1,
                     updated_at = $6::timestamptz
@@ -445,7 +454,13 @@ pub(super) async fn initialize(
                   AND (
                         (default_vendor_code IS NULL AND $3::text IS NOT NULL)
                         OR (jsonb_array_length(supported_vendor_codes) = 0 AND jsonb_array_length($4::jsonb) > 0)
-                        OR (jsonb_array_length(protocols) = 0 AND jsonb_array_length($5::jsonb) > 0)
+                        OR (
+                            jsonb_array_length($5::jsonb) > 0
+                            AND (
+                                protocols IS DISTINCT FROM $5::jsonb
+                                OR protocol_code IS DISTINCT FROM $9::text
+                            )
+                        )
                   )
                 RETURNING id
                 "#,
@@ -458,6 +473,7 @@ pub(super) async fn initialize(
             .bind(&requested_at)
             .bind(&seed.supplier_code)
             .bind(&seed.supplier_type)
+            .bind(&seed.protocol_code)
             .fetch_optional(&mut *tx)
             .await
             .map_err(|error| store_error("failed to backfill upstream supplier", error))?;

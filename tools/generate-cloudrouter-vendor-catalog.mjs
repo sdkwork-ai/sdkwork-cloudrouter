@@ -58,6 +58,10 @@ const OUTPUT_PATH = path.join(
   repoRoot,
   'apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/vendor-catalog-matrix.ts',
 );
+// The backend seed consumes the same catalog projection. Keeping its copy
+// generated from this script avoids the hand-maintained Rust table drifting
+// from sdkwork-models again.
+const BACKEND_MATRIX_PATH = path.join(repoRoot, 'data/ai-routing/vendor-protocol-matrix.json');
 
 const args = process.argv.slice(2);
 const apply = args.includes('--apply');
@@ -81,6 +85,13 @@ const CATALOG_TO_FORM_PROTOCOL = {
 
 /** Region codes the supplier form offers, in emit order. */
 const FORM_REGIONS = ['cn', 'global'];
+
+/** Canonical supplier protocol order; the first entry is the primary surface. */
+const FORM_PROTOCOL_ORDER = [
+  'openai_chat_completions',
+  'openai_responses',
+  'anthropic_messages',
+];
 
 /**
  * How the router turns a stored Base URL into the URL it actually dials.
@@ -362,6 +373,34 @@ function renderModule(matrix) {
   return lines.join('\n');
 }
 
+/**
+ * Backend seed projection of the same matrix.
+ *
+ * The database seed uses one bundled region per official vendor. `cn` wins when
+ * the catalog publishes both regions, matching the existing mainland account
+ * defaults; global-only vendors keep their global endpoint. Protocol order is
+ * canonical so the first entry stays the supplier's primary compatibility
+ * surface.
+ */
+function renderBackendMatrix(matrix) {
+  const vendors = {};
+  for (const [vendorCode, entry] of Object.entries(matrix)) {
+    const regionCode = entry.regions.cn ? 'cn' : 'global';
+    const region = entry.regions[regionCode];
+    if (!region) continue;
+    const protocols = FORM_PROTOCOL_ORDER.flatMap((protocolCode) => {
+      const baseUrl = region.protocols[protocolCode];
+      return baseUrl ? [{ protocolCode, baseUrl }] : [];
+    });
+    vendors[vendorCode] = { region: regionCode, protocols };
+  }
+  return `${JSON.stringify({
+    schemaVersion: 1,
+    source: 'sdkwork-models/models/<vendor>/<region>/vendor.json#protocolBaseUrls',
+    vendors,
+  }, null, 2)}\n`;
+}
+
 const resourceCatalogFile = path.join(repoRoot, 'data/ai-routing/resources/core-resources.json');
 const formVendorCodes = collectFormVendorCodes(resourceCatalogFile);
 const catalogEntries = collectCatalogEntries(path.join(modelsRoot, 'models'));
@@ -369,8 +408,10 @@ const catalogEntries = collectCatalogEntries(path.join(modelsRoot, 'models'));
 const problems = [];
 const matrix = buildMatrix(formVendorCodes, catalogEntries, problems);
 const rendered = renderModule(matrix);
+const renderedBackend = renderBackendMatrix(matrix);
 
 const current = fs.existsSync(OUTPUT_PATH) ? fs.readFileSync(OUTPUT_PATH, 'utf8') : null;
+const currentBackend = fs.existsSync(BACKEND_MATRIX_PATH) ? fs.readFileSync(BACKEND_MATRIX_PATH, 'utf8') : null;
 
 if (problems.length > 0) {
   console.error('vendor catalog matrix has unresolved vendors:');
@@ -381,6 +422,12 @@ if (check) {
   if (current !== rendered) {
     console.error(`vendor catalog matrix is not current: ${path.relative(repoRoot, OUTPUT_PATH)}`);
     if (current === null) console.error('  the generated module does not exist');
+    else console.error('  run: pnpm models:vendor-catalog:write');
+    process.exit(1);
+  }
+  if (currentBackend !== renderedBackend) {
+    console.error(`vendor protocol matrix is not current: ${path.relative(repoRoot, BACKEND_MATRIX_PATH)}`);
+    if (currentBackend === null) console.error('  the generated backend seed does not exist');
     else console.error('  run: pnpm models:vendor-catalog:write');
     process.exit(1);
   }
@@ -395,4 +442,7 @@ if (check) {
 fs.mkdirSync(path.dirname(OUTPUT_PATH), { recursive: true });
 fs.writeFileSync(OUTPUT_PATH, rendered, 'utf8');
 console.log(`wrote ${path.relative(repoRoot, OUTPUT_PATH)}`);
+fs.mkdirSync(path.dirname(BACKEND_MATRIX_PATH), { recursive: true });
+fs.writeFileSync(BACKEND_MATRIX_PATH, renderedBackend, 'utf8');
+console.log(`wrote ${path.relative(repoRoot, BACKEND_MATRIX_PATH)}`);
 if (problems.length > 0) process.exit(1);
