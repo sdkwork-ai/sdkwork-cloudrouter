@@ -16210,6 +16210,15 @@
             "nullable": true,
             "type": "string"
           },
+          "memberships": {
+            "description": "Account-group memberships replaced atomically in the same transaction as the account update. Omitted keeps the current memberships; an array (including an empty array) replaces the complete membership set, with each item carrying its own per-membership configuration.",
+            "items": {
+              "$ref": "#/components/schemas/CreateUpstreamAccountMembershipInput"
+            },
+            "maxItems": 100,
+            "nullable": true,
+            "type": "array"
+          },
           "mockEnabled": {
             "description": "Mock enabled field on update upstream account request.",
             "nullable": true,
@@ -25155,7 +25164,7 @@
         "x-sdkwork-required-surface": "organizationMember"
       },
       "patch": {
-        "description": "Update upstream account. Reads ai_upstream_supplier, ai_upstream_account. Writes ai_upstream_supplier, ai_upstream_account, ops_audit_log, ops_config_snapshot. File targets none.",
+        "description": "Update upstream account. Reads ai_upstream_supplier, ai_upstream_account. Writes ai_upstream_supplier, ai_upstream_account, ai_upstream_account_group, ai_upstream_account_group_member, ops_audit_log, ops_config_snapshot. File targets none.",
         "operationId": "upstreamAccounts.update",
         "parameters": [
           {
@@ -25270,6 +25279,8 @@
         "x-write-tables": [
           "ai_upstream_supplier",
           "ai_upstream_account",
+          "ai_upstream_account_group",
+          "ai_upstream_account_group_member",
           "ops_audit_log",
           "ops_config_snapshot"
         ],

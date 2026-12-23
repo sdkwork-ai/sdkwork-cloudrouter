@@ -264,21 +264,7 @@ pub(super) async fn join_in_transaction(
     memberships: &[AdminUpstreamAccountMembershipInput],
     requested_at: &str,
 ) -> DomainResult<()> {
-    ensure_bounded_collection(memberships, "memberships")?;
-    let mut group_ids = HashSet::with_capacity(memberships.len());
-    for membership in memberships {
-        if membership.group_id <= 0 || !group_ids.insert(membership.group_id) {
-            return Err(DomainError::new(
-                "groupId must be positive and unique within memberships",
-            ));
-        }
-        if membership.priority < 0 || membership.routing_weight < 0 {
-            return Err(DomainError::new(
-                "membership priority and routingWeight must be non-negative",
-            ));
-        }
-        validate_supported_models(&membership.supported_models)?;
-    }
+    validate_memberships(memberships)?;
     let mut ordered: Vec<&AdminUpstreamAccountMembershipInput> = memberships.iter().collect();
     ordered.sort_by_key(|membership| membership.group_id);
     for membership in ordered {
@@ -356,6 +342,215 @@ pub(super) async fn join_in_transaction(
     Ok(())
 }
 
+/// Reconciles the account's complete group-membership set inside the caller's
+/// transaction. Groups that disappear from the set are soft-deleted while
+/// retained/new memberships are upserted with their per-group configuration.
+/// Every affected group version advances once and a routing-change event is
+/// recorded. All referenced groups plus locked existing memberships are locked
+/// in ascending group-id order to keep concurrent account edits deadlock-free.
+pub(super) async fn replace_for_account_in_transaction(
+    tx: &mut Transaction<'_, Postgres>,
+    subject: &AdminUpstreamSubject,
+    account_id: i64,
+    memberships: &[AdminUpstreamAccountMembershipInput],
+    requested_at: &str,
+) -> DomainResult<()> {
+    validate_memberships(memberships)?;
+    // Read the current set without a row lock first: group locks must be taken
+    // before membership row locks, matching the group-member replace path and
+    // avoiding a lock-order deadlock between the two write surfaces.
+    let initial_group_ids = sqlx::query_scalar::<_, i64>(
+        r#"
+        SELECT account_group_id
+        FROM ai_upstream_account_group_member
+        WHERE tenant_id = $1 AND organization_id = $2
+          AND account_id = $3 AND deleted_at IS NULL
+        "#,
+    )
+    .bind(subject.tenant_id)
+    .bind(subject.organization_id)
+    .bind(account_id)
+    .fetch_all(&mut **tx)
+    .await
+    .map_err(|error| store_error("failed to lock upstream account memberships", error))?;
+    let wanted_group_ids = memberships
+        .iter()
+        .map(|membership| membership.group_id)
+        .collect::<HashSet<_>>();
+    let mut affected_group_ids = initial_group_ids;
+    affected_group_ids.extend(wanted_group_ids.iter().copied());
+    affected_group_ids.sort_unstable();
+    affected_group_ids.dedup();
+    let mut group_versions = std::collections::HashMap::with_capacity(affected_group_ids.len());
+    for group_id in affected_group_ids {
+        let version = sqlx::query_scalar::<_, i64>(
+            r#"
+            SELECT version
+            FROM ai_upstream_account_group
+            WHERE tenant_id = $1 AND organization_id = $2
+              AND id = $3 AND deleted_at IS NULL
+            FOR UPDATE
+            "#,
+        )
+        .bind(subject.tenant_id)
+        .bind(subject.organization_id)
+        .bind(group_id)
+        .fetch_optional(&mut **tx)
+        .await
+        .map_err(|error| store_error("failed to lock upstream account group", error))?
+        .ok_or_else(|| not_found("upstream account group"))?;
+        group_versions.insert(group_id, version);
+    }
+
+    let existing_group_ids = sqlx::query_scalar::<_, i64>(
+        r#"
+        SELECT account_group_id
+        FROM ai_upstream_account_group_member
+        WHERE tenant_id = $1 AND organization_id = $2
+          AND account_id = $3 AND deleted_at IS NULL
+        FOR UPDATE
+        "#,
+    )
+    .bind(subject.tenant_id)
+    .bind(subject.organization_id)
+    .bind(account_id)
+    .fetch_all(&mut **tx)
+    .await
+    .map_err(|error| store_error("failed to lock upstream account memberships", error))?;
+
+    let mut ordered: Vec<&AdminUpstreamAccountMembershipInput> = memberships.iter().collect();
+    ordered.sort_by_key(|membership| membership.group_id);
+    for membership in ordered {
+        let member_id = next_cloud_runtime_id("upstream account group member")?;
+        let supported_models = member_supported_models_json(&membership.supported_models);
+        sqlx::query(
+            r#"
+            INSERT INTO ai_upstream_account_group_member (
+                id, uuid, tenant_id, organization_id, data_scope, status,
+                created_at, updated_at, version, metadata,
+                account_group_id, account_id, priority, routing_weight, enabled,
+                supported_models
+            ) VALUES (
+                $1, $2, $3, $4, $5, 1,
+                $6::timestamptz, $6::timestamptz, 0, '{}'::jsonb,
+                $7, $8, $9, $10, $11, $12::jsonb
+            )
+            ON CONFLICT (tenant_id, organization_id, account_group_id, account_id)
+            DO UPDATE SET
+                priority = EXCLUDED.priority,
+                routing_weight = EXCLUDED.routing_weight,
+                enabled = EXCLUDED.enabled,
+                status = EXCLUDED.status,
+                supported_models = EXCLUDED.supported_models,
+                deleted_at = NULL,
+                deleted_by = NULL,
+                version = ai_upstream_account_group_member.version + 1,
+                updated_at = EXCLUDED.updated_at
+            "#,
+        )
+        .bind(member_id)
+        .bind(generated_uuid())
+        .bind(subject.tenant_id)
+        .bind(subject.organization_id)
+        .bind(DEFAULT_DATA_SCOPE)
+        .bind(requested_at)
+        .bind(membership.group_id)
+        .bind(account_id)
+        .bind(membership.priority)
+        .bind(membership.routing_weight)
+        .bind(membership.enabled)
+        .bind(supported_models)
+        .execute(&mut **tx)
+        .await
+        .map_err(|error| store_error("failed to save account group membership", error))?;
+        account_group::bump_nested_version(
+            tx,
+            subject,
+            membership.group_id,
+            group_versions[&membership.group_id],
+            requested_at,
+        )
+        .await?;
+        record_routing_change(
+            tx,
+            subject,
+            requested_at,
+            "upstream_account_group",
+            membership.group_id,
+            "set_upstream_account_memberships",
+            serde_json::json!({"accountId": account_id}),
+        )
+        .await?;
+    }
+
+    for group_id in existing_group_ids {
+        if wanted_group_ids.contains(&group_id) {
+            continue;
+        }
+        sqlx::query(
+            r#"
+            UPDATE ai_upstream_account_group_member
+            SET deleted_at = $1::timestamptz,
+                deleted_by = $2,
+                enabled = FALSE,
+                status = 0,
+                version = version + 1,
+                updated_at = $1::timestamptz
+            WHERE tenant_id = $3 AND organization_id = $4
+              AND account_group_id = $5 AND account_id = $6
+              AND deleted_at IS NULL
+            "#,
+        )
+        .bind(requested_at)
+        .bind(subject.operator_id)
+        .bind(subject.tenant_id)
+        .bind(subject.organization_id)
+        .bind(group_id)
+        .bind(account_id)
+        .execute(&mut **tx)
+        .await
+        .map_err(|error| store_error("failed to remove account group membership", error))?;
+        account_group::bump_nested_version(
+            tx,
+            subject,
+            group_id,
+            group_versions[&group_id],
+            requested_at,
+        )
+        .await?;
+        record_routing_change(
+            tx,
+            subject,
+            requested_at,
+            "upstream_account_group",
+            group_id,
+            "remove_upstream_account_memberships",
+            serde_json::json!({"accountId": account_id}),
+        )
+        .await?;
+    }
+    Ok(())
+}
+
+fn validate_memberships(memberships: &[AdminUpstreamAccountMembershipInput]) -> DomainResult<()> {
+    ensure_bounded_collection(memberships, "memberships")?;
+    let mut group_ids = HashSet::with_capacity(memberships.len());
+    for membership in memberships {
+        if membership.group_id <= 0 || !group_ids.insert(membership.group_id) {
+            return Err(DomainError::new(
+                "groupId must be positive and unique within memberships",
+            ));
+        }
+        if membership.priority < 0 || membership.routing_weight < 0 {
+            return Err(DomainError::new(
+                "membership priority and routingWeight must be non-negative",
+            ));
+        }
+        validate_supported_models(&membership.supported_models)?;
+    }
+    Ok(())
+}
+
 fn validate_supported_models(entries: &[AdminUpstreamModelListEntry]) -> DomainResult<()> {
     if entries.len() > MAX_SUPPORTED_MODEL_ENTRIES {
         return Err(DomainError::new(
@@ -407,13 +602,16 @@ fn member_supported_models_json(entries: &[crate::ports::AdminUpstreamModelListE
     serde_json::to_string(&payload).unwrap_or_else(|_| "[]".to_owned())
 }
 
-fn parse_supported_models(value: String) -> DomainResult<Vec<crate::ports::AdminUpstreamModelListEntry>> {
-    let parsed = serde_json::from_str::<Vec<crate::domain::SupportedModelEntry>>(&value)
-        .map_err(|error| {
+fn parse_supported_models(
+    value: String,
+) -> DomainResult<Vec<crate::ports::AdminUpstreamModelListEntry>> {
+    let parsed = serde_json::from_str::<Vec<crate::domain::SupportedModelEntry>>(&value).map_err(
+        |error| {
             DomainError::new(format!(
                 "failed to parse account group member supported models: {error}"
             ))
-        })?;
+        },
+    )?;
     Ok(super::model_access::canonical_entries(
         &parsed
             .into_iter()
@@ -424,10 +622,12 @@ fn parse_supported_models(value: String) -> DomainResult<Vec<crate::ports::Admin
             .collect::<Vec<_>>(),
     )
     .into_iter()
-    .map(|(vendor_code, models)| crate::ports::AdminUpstreamModelListEntry {
-        vendor_code,
-        models,
-    })
+    .map(
+        |(vendor_code, models)| crate::ports::AdminUpstreamModelListEntry {
+            vendor_code,
+            models,
+        },
+    )
     .collect())
 }
 

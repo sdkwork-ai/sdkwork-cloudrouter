@@ -619,7 +619,7 @@ async fn seed_routing_topology(
             api_key: Some("sk-e2e-account-a-secret".to_owned()),
             requested_at: REQUESTED_AT.to_owned(),
 
-            memberships: Vec::new(),})
+            memberships: None,})
         .await
         .expect("create account A");
 
@@ -659,7 +659,7 @@ async fn seed_routing_topology(
             api_key: Some("sk-e2e-account-b-secret".to_owned()),
             requested_at: REQUESTED_AT.to_owned(),
 
-            memberships: Vec::new(),})
+            memberships: None,})
         .await
         .expect("create account B");
 
@@ -1299,7 +1299,7 @@ async fn admin_adds_account_to_group_then_routing_reaches_it() {
             api_key: Some("sk-e2e-account-c-secret".to_owned()),
             requested_at: REQUESTED_AT.to_owned(),
 
-            memberships: Vec::new(),})
+            memberships: None,})
         .await
         .expect("create account C");
 
@@ -1437,7 +1437,7 @@ async fn admin_adds_account_to_group_then_routing_reaches_it() {
             api_key: None,
             requested_at: REQUESTED_AT.to_owned(),
 
-            memberships: Vec::new(),})
+            memberships: None,})
         .await
         .expect("disable account C");
     assert_eq!(
@@ -1501,7 +1501,7 @@ async fn admin_adds_account_to_group_then_routing_reaches_it() {
             api_key: None,
             requested_at: REQUESTED_AT.to_owned(),
 
-            memberships: Vec::new(),})
+            memberships: None,})
         .await
         .expect("re-enable account C");
     assert_eq!(

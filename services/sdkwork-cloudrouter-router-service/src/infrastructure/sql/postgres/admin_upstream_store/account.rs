@@ -246,15 +246,28 @@ pub(super) async fn save(
             .await?;
         }
     }
-    if command.account_id.is_none() && !command.memberships.is_empty() {
-        super::account_group_member::join_in_transaction(
-            &mut tx,
-            &command.subject,
-            account_id,
-            &command.memberships,
-            &command.requested_at,
-        )
-        .await?;
+    if let Some(memberships) = command.memberships.as_deref() {
+        if command.account_id.is_none() {
+            if !memberships.is_empty() {
+                super::account_group_member::join_in_transaction(
+                    &mut tx,
+                    &command.subject,
+                    account_id,
+                    memberships,
+                    &command.requested_at,
+                )
+                .await?;
+            }
+        } else {
+            super::account_group_member::replace_for_account_in_transaction(
+                &mut tx,
+                &command.subject,
+                account_id,
+                memberships,
+                &command.requested_at,
+            )
+            .await?;
+        }
     }
     let action = if command.account_id.is_some() {
         "update_upstream_account"

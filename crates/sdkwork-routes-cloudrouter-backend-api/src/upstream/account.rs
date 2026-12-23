@@ -117,6 +117,9 @@ struct AccountUpdateRequest {
     /// 账号级模型黑白名单；缺省 = 保持当前；空数组 = 清除全部规则。
     model_blacklist: Option<Vec<ModelListEntryInput>>,
     model_whitelist: Option<Vec<ModelListEntryInput>>,
+    /// 分组隶属关系；缺省 = 保持当前，数组 = 在同一事务内全量替换，
+    /// 空数组表示移出全部分组。每项保留自己的成员级配置。
+    memberships: Option<Vec<AccountMembershipInput>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -827,7 +830,7 @@ fn create_command(
         model_blacklist: model_list("account", request.model_blacklist)?,
         model_whitelist: model_list("account", request.model_whitelist)?,
         api_key: optional_text(request.api_key, "apiKey", MAX_SECRET_LENGTH)?,
-        memberships: create_memberships(request.memberships)?,
+        memberships: Some(create_memberships(request.memberships)?),
         requested_at: requested_at(),
     })
 }
@@ -1018,7 +1021,10 @@ fn update_command(
             None => existing.model_whitelist,
         },
         api_key: None,
-        memberships: Vec::new(),
+        memberships: match request.memberships {
+            Some(inputs) => Some(create_memberships(Some(inputs))?),
+            None => None,
+        },
         requested_at: requested_at(),
     })
 }
@@ -1434,6 +1440,7 @@ mod tests {
                 mock_enabled: None,
                 model_blacklist: None,
                 model_whitelist: None,
+                memberships: None,
             },
         )
         .expect("keep preferred endpoint");
@@ -1470,6 +1477,7 @@ mod tests {
                 mock_enabled: None,
                 model_blacklist: None,
                 model_whitelist: None,
+                memberships: None,
             },
         )
         .expect("clear preferred endpoint");
@@ -1503,6 +1511,7 @@ mod tests {
                 mock_enabled: None,
                 model_blacklist: None,
                 model_whitelist: None,
+                memberships: None,
             },
         )
         .expect("rebind preferred endpoint");

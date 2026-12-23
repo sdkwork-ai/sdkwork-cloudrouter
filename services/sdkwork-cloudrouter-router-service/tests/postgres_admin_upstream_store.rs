@@ -176,7 +176,7 @@ async fn postgres_upstream_store_enforces_scope_concurrency_and_secret_safety() 
             api_key: None,
             requested_at: REQUESTED_AT.to_owned(),
 
-            memberships: Vec::new(),
+            memberships: None,
         })
         .await
         .expect("create upstream account");
@@ -566,7 +566,7 @@ async fn postgres_upstream_store_enforces_scope_concurrency_and_secret_safety() 
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
             api_key: Some("sk-multi-group-initial".to_owned()),
-            memberships: vec![
+            memberships: Some(vec![
                 AdminUpstreamAccountMembershipInput {
                     group_id: second_group.id,
                     priority: 20,
@@ -581,7 +581,7 @@ async fn postgres_upstream_store_enforces_scope_concurrency_and_secret_safety() 
                     enabled: true,
                     supported_models: Vec::new(),
                 },
-            ],
+            ]),
             requested_at: REQUESTED_AT.to_owned(),
         })
         .await
@@ -656,6 +656,113 @@ async fn postgres_upstream_store_enforces_scope_concurrency_and_secret_safety() 
     assert_eq!(
         2, hot_path_index_count,
         "fresh installs must carry both active membership hot-path indexes"
+    );
+
+    // Updating the account with a new membership set replaces the whole set:
+    // removing one group soft-deletes only that membership and leaves the
+    // remaining membership configuration intact.
+    let narrowed = store
+        .save_account(SaveAdminUpstreamAccountCommand {
+            subject: subject.clone(),
+            account_id: Some(multi_group_account.id),
+            expected_version: Some(multi_group_account.version),
+            uuid: multi_group_account.uuid.clone(),
+            supplier_id: supplier.id,
+            preferred_endpoint_id: Some(endpoints[0].id),
+            default_base_url: None,
+            protocols: Vec::new(),
+            account_code: multi_group_account.account_code.clone(),
+            account_name: multi_group_account.account_name.clone(),
+            account_type: "standard".to_owned(),
+            auth_method_code: "api-key".to_owned(),
+            external_account_id: None,
+            environment: Some(1),
+            region_code: Some("global".to_owned()),
+            quota_limit: None,
+            upstream_balance_currency: Some("USD".to_owned()),
+            contract_cost_multiplier: "1.000000000000".to_owned(),
+            rpm_limit: None,
+            timeout_ms: Some(30_000),
+            status: 1,
+            billing_mode: "prepay".to_owned(),
+            mock_enabled: Some(false),
+            model_blacklist: Vec::new(),
+            model_whitelist: Vec::new(),
+            api_key: None,
+            memberships: Some(vec![AdminUpstreamAccountMembershipInput {
+                group_id: second_group.id,
+                priority: 5,
+                routing_weight: 250,
+                enabled: true,
+                supported_models: vec![
+                    sdkwork_cloudrouter_router_service::ports::AdminUpstreamModelListEntry {
+                        vendor_code: "openai".to_owned(),
+                        models: vec!["gpt-4.1".to_owned()],
+                    },
+                ],
+            }]),
+            requested_at: REQUESTED_AT.to_owned(),
+        })
+        .await
+        .expect("replace account memberships atomically");
+    assert_eq!(
+        vec![second_group.id],
+        narrowed.group_ids,
+        "the removed group must disappear from the account read model"
+    );
+    let removed_member_count = sqlx::query_scalar::<_, i64>(
+        r#"
+        SELECT COUNT(*)
+        FROM ai_upstream_account_group_member
+        WHERE tenant_id = $1 AND organization_id = $2
+          AND account_id = $3 AND account_group_id = $4 AND deleted_at IS NULL
+        "#,
+    )
+    .bind(subject.tenant_id)
+    .bind(subject.organization_id)
+    .bind(multi_group_account.id)
+    .bind(group.id)
+    .fetch_one(&context.pool)
+    .await
+    .expect("count removed account group membership");
+    assert_eq!(0, removed_member_count);
+    let remaining_members = store
+        .list_account_group_members(subject.clone(), second_group.id)
+        .await
+        .expect("list members retained after membership replacement");
+    let narrowed_member = remaining_members
+        .iter()
+        .find(|member| member.account_id == multi_group_account.id)
+        .expect("retained membership must remain in the replacement group");
+    assert_eq!(5, narrowed_member.priority);
+    assert_eq!(250, narrowed_member.routing_weight);
+    assert_eq!(1, narrowed_member.supported_models.len());
+    assert_eq!("openai", narrowed_member.supported_models[0].vendor_code);
+    let narrowed_runtime_rows = sqlx::query(PricingCatalogSql::load_upstream_account_routes())
+        .bind(30_i64)
+        .fetch_all(&context.pool)
+        .await
+        .expect("load runtime routes after membership replacement");
+    let narrowed_runtime_row = narrowed_runtime_rows
+        .iter()
+        .find(|row| {
+            row.try_get::<i64, _>("account_id")
+                .is_ok_and(|id| id == multi_group_account.id)
+        })
+        .expect("narrowed account must still have a runtime route");
+    let narrowed_bindings: serde_json::Value = serde_json::from_str(
+        &narrowed_runtime_row
+            .try_get::<String, _>("account_group_bindings_json")
+            .expect("narrowed account group bindings"),
+    )
+    .expect("parse narrowed account bindings");
+    assert_eq!(
+        1,
+        narrowed_bindings
+            .as_array()
+            .expect("narrowed bindings must be an array")
+            .len(),
+        "the routing snapshot must drop the removed group binding"
     );
 
     context.cleanup().await;
@@ -825,7 +932,7 @@ async fn postgres_upstream_store_creates_initial_credential_atomically_with_acco
             api_key: Some(api_key.clone()),
             requested_at: REQUESTED_AT.to_owned(),
 
-            memberships: Vec::new(),
+            memberships: None,
         })
         .await
         .expect("create account with initial api key");
@@ -872,7 +979,7 @@ async fn postgres_upstream_store_creates_initial_credential_atomically_with_acco
             api_key: None,
             requested_at: REQUESTED_AT.to_owned(),
 
-            memberships: Vec::new(),
+            memberships: None,
         })
         .await
         .expect("create account without api key");
@@ -1057,7 +1164,7 @@ async fn postgres_upstream_store_account_resources_scope_runtime_routes() {
             api_key: Some("sk-scope-initial".to_owned()),
             requested_at: REQUESTED_AT.to_owned(),
 
-            memberships: Vec::new(),
+            memberships: None,
         })
         .await
         .expect("create account");
@@ -1520,7 +1627,7 @@ async fn postgres_upstream_store_stale_preferred_endpoint_does_not_block_edits()
             api_key: None,
             requested_at: REQUESTED_AT.to_owned(),
 
-            memberships: Vec::new(),
+            memberships: None,
         })
         .await
         .expect("create account with preferred endpoint");
@@ -1561,7 +1668,7 @@ async fn postgres_upstream_store_stale_preferred_endpoint_does_not_block_edits()
             api_key: None,
             requested_at: REQUESTED_AT.to_owned(),
 
-            memberships: Vec::new(),
+            memberships: None,
         })
         .await
         .expect("edit account while preferred endpoint is inactive");
@@ -1598,7 +1705,7 @@ async fn postgres_upstream_store_stale_preferred_endpoint_does_not_block_edits()
             api_key: None,
             requested_at: REQUESTED_AT.to_owned(),
 
-            memberships: Vec::new(),
+            memberships: None,
         })
         .await
         .expect("clear stale preferred endpoint");
@@ -1640,7 +1747,7 @@ async fn postgres_upstream_store_stale_preferred_endpoint_does_not_block_edits()
             api_key: None,
             requested_at: REQUESTED_AT.to_owned(),
 
-            memberships: Vec::new(),
+            memberships: None,
         })
         .await
         .expect_err("binding an inactive endpoint must be rejected");

@@ -924,7 +924,7 @@
     },
     {
       "path": "src/types/update-upstream-account-request.ts",
-      "sha256": "1dcb0facc52bb977e8f6244ce6266384d99987cbbb2c61954e0a6fe507afd818"
+      "sha256": "7cf28c1c37c2dcbcbedbf7bffab6acbba9857669003d6b4b6c6df86f11683cf8"
     },
     {
       "path": "src/types/update-upstream-supplier-request.ts",

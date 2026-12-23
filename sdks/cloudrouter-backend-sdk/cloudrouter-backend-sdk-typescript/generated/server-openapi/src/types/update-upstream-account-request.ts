@@ -1,3 +1,4 @@
+import type { CreateUpstreamAccountMembershipInput } from './create-upstream-account-membership-input';
 import type { LlmProtocolConfig } from './llm-protocol-config';
 
 /** Update upstream account request schema exposed by Cloud Router. */
@@ -16,6 +17,8 @@ export interface UpdateUpstreamAccountRequest {
   environment?: number | null;
   /** External account id field on update upstream account request. */
   externalAccountId?: string | null;
+  /** Account-group memberships replaced atomically in the same transaction as the account update. Omitted keeps the current memberships; an array (including an empty array) replaces the complete membership set, with each item carrying its own per-membership configuration. */
+  memberships?: CreateUpstreamAccountMembershipInput[] | null;
   /** Mock enabled field on update upstream account request. */
   mockEnabled?: boolean | null;
   /** Preferred endpoint id field on update upstream account request. */

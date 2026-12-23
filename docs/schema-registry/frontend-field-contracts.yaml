@@ -7745,6 +7745,13 @@ frontend_operations:
           defaultBaseUrl: { maxLength: 2048, nullable: true, type: string }
           environment: { format: int32, nullable: true, type: integer }
           externalAccountId: { maxLength: 128, nullable: true, type: string }
+          memberships:
+            description: 'Account-group memberships replaced atomically in the same transaction as the account update. Omitted keeps the current memberships; an array (including an empty array) replaces the complete membership set, with each item carrying its own per-membership configuration.'
+            items:
+              $ref: '#/components/schemas/CreateUpstreamAccountMembershipInput'
+            maxItems: 100
+            nullable: true
+            type: array
           preferredEndpointId: { maxLength: 32, nullable: true, type: string }
           protocols:
             items:
@@ -7765,6 +7772,8 @@ frontend_operations:
     write_tables:
       - ai_upstream_supplier
       - ai_upstream_account
+      - ai_upstream_account_group
+      - ai_upstream_account_group_member
       - ops_audit_log
       - ops_config_snapshot
   - route: /admin/upstream
