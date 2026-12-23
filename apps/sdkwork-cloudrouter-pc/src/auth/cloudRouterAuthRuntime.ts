@@ -1,7 +1,7 @@
 import type { SdkworkIamRuntimeAuthRuntimeLike } from '@sdkwork/auth-pc-react';
 import {
   attachSdkProblem,
-  getSdkworkAppbaseAppSdkClient,
+  getCloudRouterIamRuntimeComposition,
   getCloudRouterIamRuntime,
   getCloudRouterMessagingVerificationService,
 } from '@sdkwork/cloudroutes-pc-commons/runtime';
@@ -22,7 +22,7 @@ function ensureIamOAuthTargetQuery(): void {
   if (iamTargetQueryPatched) {
     return;
   }
-  const client = getSdkworkAppbaseAppSdkClient();
+  const client = getCloudRouterIamRuntimeComposition().appbaseApp;
   const http = client?.http;
   if (!http || typeof http.request !== 'function') {
     return;

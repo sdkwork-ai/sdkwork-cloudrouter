@@ -106,10 +106,14 @@ export function createCloudRouterIamRuntimeComposition(): SdkworkAppbasePcAuthRu
 }
 
 export function getCloudRouterIamRuntime(): IamRuntime {
+  return getCloudRouterIamRuntimeComposition().runtime;
+}
+
+export function getCloudRouterIamRuntimeComposition(): SdkworkAppbasePcAuthRuntimeComposition {
   if (!runtimeComposition) {
     runtimeComposition = createCloudRouterIamRuntimeComposition();
   }
-  return runtimeComposition.runtime;
+  return runtimeComposition;
 }
 
 export function resetCloudRouterIamRuntime(): void {
