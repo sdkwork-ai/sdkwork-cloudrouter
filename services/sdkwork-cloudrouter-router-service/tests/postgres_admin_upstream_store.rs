@@ -10,11 +10,11 @@ use sdkwork_cloudrouter_router_service::infrastructure::sql::postgres::PostgresA
 use sdkwork_cloudrouter_router_service::infrastructure::sql::PricingCatalogSql;
 use sdkwork_cloudrouter_router_service::ports::{
     AdminLlmProtocolConfig, AdminUpstreamAccountGroupItem, AdminUpstreamAccountGroupMemberInput,
-    AdminUpstreamListQuery, AdminUpstreamResourceInput, AdminUpstreamStore, AdminUpstreamSubject,
-    AdminUpstreamSupplierAuthMethodInput, AdminUpstreamSupplierEndpointInput,
-    CreateAdminUpstreamAccountCredentialCommand, LlmProtocolCode, SaveAdminUpstreamAccountCommand,
-    SaveAdminUpstreamAccountGroupCommand, SaveAdminUpstreamAccountGroupTagCommand,
-    SaveAdminUpstreamSupplierCommand,
+    AdminUpstreamAccountMembershipInput, AdminUpstreamListQuery, AdminUpstreamResourceInput,
+    AdminUpstreamStore, AdminUpstreamSubject, AdminUpstreamSupplierAuthMethodInput,
+    AdminUpstreamSupplierEndpointInput, CreateAdminUpstreamAccountCredentialCommand,
+    LlmProtocolCode, SaveAdminUpstreamAccountCommand, SaveAdminUpstreamAccountGroupCommand,
+    SaveAdminUpstreamAccountGroupTagCommand, SaveAdminUpstreamSupplierCommand,
 };
 use sqlx::postgres::PgPoolOptions;
 use sqlx::{PgPool, Row};
@@ -176,7 +176,8 @@ async fn postgres_upstream_store_enforces_scope_concurrency_and_secret_safety() 
             api_key: None,
             requested_at: REQUESTED_AT.to_owned(),
 
-            memberships: Vec::new(),})
+            memberships: Vec::new(),
+        })
         .await
         .expect("create upstream account");
     // 账号级 Base URL 配置持久化：默认地址与各协议覆盖保存/重读一致
@@ -283,11 +284,12 @@ async fn postgres_upstream_store_enforces_scope_concurrency_and_secret_safety() 
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
             billing_policy: None,
-            billing_schedule: sdkwork_cloudrouter_router_service::ports::GroupBillingScheduleColumns {
-                time_zone: String::new(),
-                peak_windows: "[]".to_owned(),
-                holiday_dates: "[]".to_owned(),
-            },
+            billing_schedule:
+                sdkwork_cloudrouter_router_service::ports::GroupBillingScheduleColumns {
+                    time_zone: String::new(),
+                    peak_windows: "[]".to_owned(),
+                    holiday_dates: "[]".to_owned(),
+                },
             is_default: false,
             status: 1,
             requested_at: REQUESTED_AT.to_owned(),
@@ -500,6 +502,162 @@ async fn postgres_upstream_store_enforces_scope_concurrency_and_secret_safety() 
         assert!(!payload.contains(&secret_ciphertext));
     }
 
+    // 一个新建账号在同一次事务内加入两个分组：联接表保持多对多，读模型与
+    // 运行时快照都必须看到两条独立的分组隶属关系，而不是覆盖成单分组。
+    let second_group = store
+        .save_account_group(SaveAdminUpstreamAccountGroupCommand {
+            subject: subject.clone(),
+            account_group_id: None,
+            expected_version: None,
+            uuid: "test-upstream-account-group-backup".to_owned(),
+            group_code: "backup".to_owned(),
+            group_name: "Backup routing group".to_owned(),
+            description: None,
+            group_type: "mixed".to_owned(),
+            routing_strategy: "weighted".to_owned(),
+            fallback_mode: "sequential".to_owned(),
+            priority: 20,
+            sale_multiplier: "1.000000000000".to_owned(),
+            supported_vendors: Vec::new(),
+            supported_models: Vec::new(),
+            environment: Some(1),
+            modalities: Vec::new(),
+            tags: Vec::new(),
+            model_blacklist: Vec::new(),
+            model_whitelist: Vec::new(),
+            billing_policy: None,
+            billing_schedule:
+                sdkwork_cloudrouter_router_service::ports::GroupBillingScheduleColumns {
+                    time_zone: String::new(),
+                    peak_windows: "[]".to_owned(),
+                    holiday_dates: "[]".to_owned(),
+                },
+            is_default: false,
+            status: 1,
+            requested_at: REQUESTED_AT.to_owned(),
+        })
+        .await
+        .expect("create backup account group");
+    let multi_group_account = store
+        .save_account(SaveAdminUpstreamAccountCommand {
+            subject: subject.clone(),
+            account_id: None,
+            expected_version: None,
+            uuid: "test-upstream-account-multi-group".to_owned(),
+            supplier_id: supplier.id,
+            preferred_endpoint_id: Some(endpoints[0].id),
+            default_base_url: None,
+            protocols: Vec::new(),
+            account_code: "openai-multi-group".to_owned(),
+            account_name: "OpenAI multi-group account".to_owned(),
+            account_type: "standard".to_owned(),
+            auth_method_code: "api-key".to_owned(),
+            external_account_id: None,
+            environment: Some(1),
+            region_code: Some("global".to_owned()),
+            quota_limit: None,
+            upstream_balance_currency: Some("USD".to_owned()),
+            contract_cost_multiplier: "1.000000000000".to_owned(),
+            rpm_limit: None,
+            timeout_ms: Some(30_000),
+            status: 1,
+            billing_mode: "prepay".to_owned(),
+            mock_enabled: Some(false),
+            model_blacklist: Vec::new(),
+            model_whitelist: Vec::new(),
+            api_key: Some("sk-multi-group-initial".to_owned()),
+            memberships: vec![
+                AdminUpstreamAccountMembershipInput {
+                    group_id: second_group.id,
+                    priority: 20,
+                    routing_weight: 100,
+                    enabled: true,
+                    supported_models: Vec::new(),
+                },
+                AdminUpstreamAccountMembershipInput {
+                    group_id: group.id,
+                    priority: 10,
+                    routing_weight: 100,
+                    enabled: true,
+                    supported_models: Vec::new(),
+                },
+            ],
+            requested_at: REQUESTED_AT.to_owned(),
+        })
+        .await
+        .expect("create account with multiple initial memberships");
+    assert_eq!(
+        vec![group.id, second_group.id],
+        multi_group_account.group_ids,
+        "the create response must list every membership in ascending group-id order"
+    );
+    let listed_multi = store
+        .list_accounts(list_query(subject.clone()))
+        .await
+        .expect("list accounts with memberships");
+    let listed_multi = listed_multi
+        .items
+        .iter()
+        .find(|item| item.id == multi_group_account.id)
+        .expect("multi-group account must be listed");
+    assert_eq!(
+        vec![group.id, second_group.id],
+        listed_multi.group_ids,
+        "the list read model must batch-load all group ids for one account"
+    );
+    let multi_runtime_rows = sqlx::query(PricingCatalogSql::load_upstream_account_routes())
+        .bind(30_i64)
+        .fetch_all(&context.pool)
+        .await
+        .expect("load runtime routes for the multi-group account");
+    let multi_runtime_row = multi_runtime_rows
+        .iter()
+        .find(|row| {
+            row.try_get::<i64, _>("account_id")
+                .is_ok_and(|id| id == multi_group_account.id)
+        })
+        .expect("multi-group account must have a runtime route");
+    let multi_bindings: serde_json::Value = serde_json::from_str(
+        &multi_runtime_row
+            .try_get::<String, _>("account_group_bindings_json")
+            .expect("multi-group account group bindings"),
+    )
+    .expect("parse multi-group account bindings");
+    let mut runtime_group_ids = multi_bindings
+        .as_array()
+        .expect("runtime bindings must be an array")
+        .iter()
+        .map(|binding| {
+            binding["accountGroupId"]
+                .as_i64()
+                .expect("binding must expose its group id")
+        })
+        .collect::<Vec<_>>();
+    runtime_group_ids.sort_unstable();
+    assert_eq!(
+        vec![group.id, second_group.id],
+        runtime_group_ids,
+        "routing must keep one binding per group for the shared account"
+    );
+    let hot_path_index_count = sqlx::query_scalar::<_, i64>(
+        r#"
+        SELECT COUNT(*)
+        FROM pg_indexes
+        WHERE schemaname = current_schema()
+          AND indexname IN (
+              'idx_ai_upstream_account_group_member_active_group',
+              'idx_ai_upstream_account_group_member_active_account'
+          )
+        "#,
+    )
+    .fetch_one(&context.pool)
+    .await
+    .expect("load membership hot-path indexes");
+    assert_eq!(
+        2, hot_path_index_count,
+        "fresh installs must carry both active membership hot-path indexes"
+    );
+
     context.cleanup().await;
 }
 
@@ -667,7 +825,8 @@ async fn postgres_upstream_store_creates_initial_credential_atomically_with_acco
             api_key: Some(api_key.clone()),
             requested_at: REQUESTED_AT.to_owned(),
 
-            memberships: Vec::new(),})
+            memberships: Vec::new(),
+        })
         .await
         .expect("create account with initial api key");
     let credentials = store
@@ -713,7 +872,8 @@ async fn postgres_upstream_store_creates_initial_credential_atomically_with_acco
             api_key: None,
             requested_at: REQUESTED_AT.to_owned(),
 
-            memberships: Vec::new(),})
+            memberships: Vec::new(),
+        })
         .await
         .expect("create account without api key");
     let empty_credentials = store
@@ -897,7 +1057,8 @@ async fn postgres_upstream_store_account_resources_scope_runtime_routes() {
             api_key: Some("sk-scope-initial".to_owned()),
             requested_at: REQUESTED_AT.to_owned(),
 
-            memberships: Vec::new(),})
+            memberships: Vec::new(),
+        })
         .await
         .expect("create account");
     let group = store
@@ -922,11 +1083,12 @@ async fn postgres_upstream_store_account_resources_scope_runtime_routes() {
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
             billing_policy: None,
-            billing_schedule: sdkwork_cloudrouter_router_service::ports::GroupBillingScheduleColumns {
-                time_zone: String::new(),
-                peak_windows: "[]".to_owned(),
-                holiday_dates: "[]".to_owned(),
-            },
+            billing_schedule:
+                sdkwork_cloudrouter_router_service::ports::GroupBillingScheduleColumns {
+                    time_zone: String::new(),
+                    peak_windows: "[]".to_owned(),
+                    holiday_dates: "[]".to_owned(),
+                },
             is_default: false,
             status: 1,
             requested_at: REQUESTED_AT.to_owned(),
@@ -1131,11 +1293,12 @@ async fn postgres_upstream_store_enforces_single_default_account_group() {
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
             billing_policy: None,
-            billing_schedule: sdkwork_cloudrouter_router_service::ports::GroupBillingScheduleColumns {
-                time_zone: String::new(),
-                peak_windows: "[]".to_owned(),
-                holiday_dates: "[]".to_owned(),
-            },
+            billing_schedule:
+                sdkwork_cloudrouter_router_service::ports::GroupBillingScheduleColumns {
+                    time_zone: String::new(),
+                    peak_windows: "[]".to_owned(),
+                    holiday_dates: "[]".to_owned(),
+                },
             is_default: false,
             status: 1,
             requested_at: REQUESTED_AT.to_owned(),
@@ -1171,11 +1334,12 @@ async fn postgres_upstream_store_enforces_single_default_account_group() {
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
             billing_policy: None,
-            billing_schedule: sdkwork_cloudrouter_router_service::ports::GroupBillingScheduleColumns {
-                time_zone: String::new(),
-                peak_windows: "[]".to_owned(),
-                holiday_dates: "[]".to_owned(),
-            },
+            billing_schedule:
+                sdkwork_cloudrouter_router_service::ports::GroupBillingScheduleColumns {
+                    time_zone: String::new(),
+                    peak_windows: "[]".to_owned(),
+                    holiday_dates: "[]".to_owned(),
+                },
             is_default: false,
             status: 1,
             requested_at: REQUESTED_AT.to_owned(),
@@ -1356,7 +1520,8 @@ async fn postgres_upstream_store_stale_preferred_endpoint_does_not_block_edits()
             api_key: None,
             requested_at: REQUESTED_AT.to_owned(),
 
-            memberships: Vec::new(),})
+            memberships: Vec::new(),
+        })
         .await
         .expect("create account with preferred endpoint");
 
@@ -1396,7 +1561,8 @@ async fn postgres_upstream_store_stale_preferred_endpoint_does_not_block_edits()
             api_key: None,
             requested_at: REQUESTED_AT.to_owned(),
 
-            memberships: Vec::new(),})
+            memberships: Vec::new(),
+        })
         .await
         .expect("edit account while preferred endpoint is inactive");
     assert_eq!(Some(endpoints[0].id), renamed.preferred_endpoint_id);
@@ -1432,7 +1598,8 @@ async fn postgres_upstream_store_stale_preferred_endpoint_does_not_block_edits()
             api_key: None,
             requested_at: REQUESTED_AT.to_owned(),
 
-            memberships: Vec::new(),})
+            memberships: Vec::new(),
+        })
         .await
         .expect("clear stale preferred endpoint");
     assert_eq!(None, cleared.preferred_endpoint_id);
@@ -1473,7 +1640,8 @@ async fn postgres_upstream_store_stale_preferred_endpoint_does_not_block_edits()
             api_key: None,
             requested_at: REQUESTED_AT.to_owned(),
 
-            memberships: Vec::new(),})
+            memberships: Vec::new(),
+        })
         .await
         .expect_err("binding an inactive endpoint must be rejected");
     assert!(blocked.is_not_found());
@@ -1965,7 +2133,10 @@ async fn postgres_supplier_initialization_is_idempotent_and_filterable() {
         })
         .await
         .expect("list official suppliers");
-    assert!(official.items.iter().all(|supplier| supplier.supplier_type == "official"));
+    assert!(official
+        .items
+        .iter()
+        .all(|supplier| supplier.supplier_type == "official"));
     let openai = official
         .items
         .iter()
@@ -1987,9 +2158,18 @@ async fn postgres_supplier_initialization_is_idempotent_and_filterable() {
         })
         .await
         .expect("list relay suppliers");
-    assert!(relay.items.iter().all(|supplier| supplier.supplier_type == "relay"));
-    assert!(relay.items.iter().any(|supplier| supplier.supplier_code == "openrouter"));
-    assert!(relay.items.iter().any(|supplier| supplier.supplier_code == "china-telecom"));
+    assert!(relay
+        .items
+        .iter()
+        .all(|supplier| supplier.supplier_type == "relay"));
+    assert!(relay
+        .items
+        .iter()
+        .any(|supplier| supplier.supplier_code == "openrouter"));
+    assert!(relay
+        .items
+        .iter()
+        .any(|supplier| supplier.supplier_code == "china-telecom"));
 }
 
 /// Default ordering for every backend-admin upstream list used by the console's

@@ -16436,6 +16436,15 @@
             "nullable": true,
             "type": "string"
           },
+          "groupIds": {
+            "description": "Account group ids the account currently belongs to (many-to-many); sorted by group id.",
+            "items": {
+              "description": "Group ids field on upstream account.",
+              "maxLength": 32,
+              "type": "string"
+            },
+            "type": "array"
+          },
           "healthStatus": {
             "description": "Health status field on upstream account.",
             "format": "int32",
@@ -16546,6 +16555,7 @@
           "preferredEndpointId",
           "defaultBaseUrl",
           "protocols",
+          "groupIds",
           "accountCode",
           "accountName",
           "accountType",

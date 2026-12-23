@@ -18,6 +18,8 @@ export interface UpstreamAccount {
   environment: number | null;
   /** External account id field on upstream account. */
   externalAccountId: string | null;
+  /** Account group ids the account currently belongs to (many-to-many); sorted by group id. */
+  groupIds: string[];
   /** Health status field on upstream account. */
   healthStatus: number;
   /** Id field on upstream account. */

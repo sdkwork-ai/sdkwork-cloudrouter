@@ -481,6 +481,9 @@ tables:
     enabled:
       type: bool
       constraints: NOT NULL DEFAULT TRUE
+    supported_models:
+      type: json
+      constraints: NOT NULL DEFAULT '[]'::jsonb
     effective_from: instant
     effective_to: instant
   unique_constraints:
@@ -519,6 +522,8 @@ tables:
   check_constraints:
   - name: ck_ai_upstream_account_group_member_non_negative_weighting
     expression: priority >= 0 AND routing_weight >= 0
+  - name: ck_ai_upstream_account_group_member_supported_models
+    expression: jsonb_typeof(supported_models) = 'array'
   - name: ck_ai_upstream_account_group_member_effective_interval
     expression: effective_to IS NULL OR effective_from IS NULL OR effective_to > effective_from
   indexes:
@@ -546,6 +551,22 @@ tables:
     - account_id
     - status
     - id
+  - name: idx_ai_upstream_account_group_member_active_group
+    columns:
+    - tenant_id
+    - organization_id
+    - account_group_id
+    - priority
+    - routing_weight
+    - id
+    where: deleted_at IS NULL AND status = 1 AND enabled
+  - name: idx_ai_upstream_account_group_member_active_account
+    columns:
+    - tenant_id
+    - organization_id
+    - account_id
+    - account_group_id
+    where: deleted_at IS NULL
 - table: ai_upstream_account_group_metric_snapshot
   domain: ai
   profile: projection

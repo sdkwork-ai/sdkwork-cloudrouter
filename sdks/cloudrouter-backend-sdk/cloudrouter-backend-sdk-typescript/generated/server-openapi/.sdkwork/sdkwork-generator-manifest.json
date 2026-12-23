@@ -1088,7 +1088,7 @@
     },
     {
       "path": "src/types/upstream-account.ts",
-      "sha256": "365d87e9aee34d84bc81197579ebfe0d3b017c0097a4cfcee972df4c51f7f9dd"
+      "sha256": "554aad24975040d714d64f641461a9740befbdbff30013cd373f7ff04c985316"
     },
     {
       "path": "src/types/upstream-recharge-balance.ts",

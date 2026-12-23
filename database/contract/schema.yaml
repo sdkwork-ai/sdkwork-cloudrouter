@@ -7506,16 +7506,16 @@ tables:
         required: true
         postgres_type: INTEGER
         constraints: NOT NULL DEFAULT 100
-      cost_multiplier_override:
-        type: decimal
-        required: false
-        postgres_type: NUMERIC(38, 12)
-        constraints: ''
       enabled:
         type: bool
         required: true
         postgres_type: BOOLEAN
         constraints: NOT NULL DEFAULT TRUE
+      supported_models:
+        type: json
+        required: true
+        postgres_type: JSONB
+        constraints: NOT NULL DEFAULT '[]'::jsonb
       effective_from:
         type: instant
         required: false
@@ -7577,8 +7577,11 @@ tables:
       - name: ck_ai_upstream_account_group_member_non_negative_weighting
         type: check
         columns: []
-        expression: priority >= 0 AND routing_weight >= 0 AND (cost_multiplier_override IS NULL OR cost_multiplier_override
-          > 0)
+        expression: priority >= 0 AND routing_weight >= 0
+      - name: ck_ai_upstream_account_group_member_supported_models
+        type: check
+        columns: []
+        expression: jsonb_typeof(supported_models) = 'array'
       - name: ck_ai_upstream_account_group_member_effective_interval
         type: check
         columns: []
@@ -7622,6 +7625,24 @@ tables:
           - id
         unique: false
         where: null
+      - name: idx_ai_upstream_account_group_member_active_group
+        columns:
+          - tenant_id
+          - organization_id
+          - account_group_id
+          - priority
+          - routing_weight
+          - id
+        unique: false
+        where: deleted_at IS NULL AND status = 1 AND enabled
+      - name: idx_ai_upstream_account_group_member_active_account
+        columns:
+          - tenant_id
+          - organization_id
+          - account_id
+          - account_group_id
+        unique: false
+        where: deleted_at IS NULL
     source_tables: []
     source_refs: []
     projection_policy: null

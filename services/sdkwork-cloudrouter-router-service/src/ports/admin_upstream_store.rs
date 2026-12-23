@@ -381,6 +381,8 @@ pub struct AdminUpstreamAccountItem {
     /// 账号级模型黑白名单（`ai_model_access_policy` scope_type='account' 聚合）。
     pub model_blacklist: Vec<AdminUpstreamModelListEntry>,
     pub model_whitelist: Vec<AdminUpstreamModelListEntry>,
+    /// 账号当前所属的有效分组（多对多）；按分组 id 升序，供管理端默认勾选与分组管理使用。
+    pub group_ids: Vec<i64>,
     pub health_status: i32,
     pub status: i32,
     pub version: i64,
@@ -426,7 +428,7 @@ pub struct SaveAdminUpstreamAccountCommand {
     pub requested_at: String,
 }
 
-/// 创建账号时加入单个账号分组的隶属关系声明（分组、成员配置与该成员的支持模型）。
+/// 创建账号时加入某个账号分组的隶属关系声明（一个账号可声明多条，分别对应多个分组）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AdminUpstreamAccountMembershipInput {
     pub group_id: i64,

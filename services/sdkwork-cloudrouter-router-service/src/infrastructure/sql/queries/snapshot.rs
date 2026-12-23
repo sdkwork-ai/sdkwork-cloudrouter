@@ -66,7 +66,7 @@ SELECT
     (SELECT count(DISTINCT member.account_id)
      FROM ai_upstream_account_group_member member
      WHERE member.status = 1 AND member.deleted_at IS NULL
-       AND COALESCE(member.enabled, true)
+       AND member.enabled
        AND (member.effective_from IS NULL OR member.effective_from <= CURRENT_TIMESTAMP)
        AND (member.effective_to IS NULL OR member.effective_to > CURRENT_TIMESTAMP)) AS group_member_accounts,
     (SELECT count(DISTINCT c.id)
@@ -596,7 +596,7 @@ effective_matched_resource_scope AS (
      AND member.account_group_id = mrs.account_group_id
      AND member.deleted_at IS NULL
      AND member.status = 1
-     AND COALESCE(member.enabled, true)
+     AND member.enabled
     JOIN account_has_resource_scope has_scope
       ON has_scope.tenant_id = mrs.tenant_id
      AND has_scope.organization_id = mrs.organization_id
@@ -651,7 +651,7 @@ effective_matched_resource_scope AS (
      AND member.account_group_id = mrs.account_group_id
      AND member.deleted_at IS NULL
      AND member.status = 1
-     AND COALESCE(member.enabled, true)
+     AND member.enabled
     WHERE NOT EXISTS (
         SELECT 1
         FROM account_has_resource_scope has_scope
@@ -902,7 +902,7 @@ SELECT
          AND g.status = 1
         WHERE b.deleted_at IS NULL
           AND b.status = 1
-          AND COALESCE(b.enabled, true)
+          AND b.enabled
           AND b.tenant_id = c.tenant_id
           AND b.organization_id = c.organization_id
           AND b.account_id = c.id
@@ -962,7 +962,7 @@ WHERE c.deleted_at IS NULL
         AND member.tenant_id = c.tenant_id
         AND member.organization_id = c.organization_id
         AND member.account_id = c.id
-        AND COALESCE(member.enabled, true)
+        AND member.enabled
         AND (member.effective_from IS NULL OR member.effective_from <= CURRENT_TIMESTAMP)
         AND (member.effective_to IS NULL OR member.effective_to > CURRENT_TIMESTAMP)
   )

@@ -59,6 +59,12 @@ import { groupMemberCounts, type AccountGroupMembershipCache } from './accountGr
 import { buildDecimalFacetOptions, matchesDecimalFacet } from './decimalFacet';
 import { AccountRowActions } from './accountRowActions';
 import { syncAccountGroupMembership } from './accountGroupMembership';
+import { AccountGroupMultiSelect } from './accountGroupMultiSelect';
+import {
+  buildInitialAccountMemberships,
+  normalizeAccountGroupIds,
+  resolveInitialAccountGroupIds,
+} from './accountGroupSelection';
 
 type TranslationFunction = ReturnType<typeof useTranslation>['t'];
 
@@ -181,7 +187,6 @@ export function AccountAdminPanel() {
   const [moveTarget, setMoveTarget] = useState<UpstreamAccount | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<UpstreamAccount | null>(null);
   const [deleteTargetGroups, setDeleteTargetGroups] = useState<UpstreamAccountGroup[]>([]);
-  const [groupsChecking, setGroupsChecking] = useState(false);
   const [removeFromGroups, setRemoveFromGroups] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
@@ -323,7 +328,7 @@ export function AccountAdminPanel() {
     }
   };
 
-  const submitAccount = async (event: FormEvent<HTMLFormElement>, selection: ResourceSelection, apiKeyMasked: string, apiKeyOriginal: string, groupId: string, resourcesChanged: boolean) => {
+  const submitAccount = async (event: FormEvent<HTMLFormElement>, selection: ResourceSelection, apiKeyMasked: string, apiKeyOriginal: string, groupIds: string[], resourcesChanged: boolean) => {
     event.preventDefault();
     setBusy(true);
     setError(null);
@@ -336,8 +341,8 @@ export function AccountAdminPanel() {
         if (!resourcesChanged) return;
         await upstreamService.accounts.replaceResources(account, { items: toEntitlements(selection) });
       };
-      // 创建模式选中分组时，将新账号在同一次创建请求中加入该分组
-      // （后端在同一事务内写入隶属关系，不再单独拉成员列表全量替换）。
+      // 创建模式选中的多个分组在同一创建请求内写入隶属关系
+      // （后端在同一事务内写入，不再逐个分组拉成员列表全量替换）。
       // 仅编辑模式更新原记录；新建与复制都创建新账号
       const editingAccount = editor?.mode === 'edit' ? editor.account : null;
       if (editingAccount) {
@@ -356,11 +361,11 @@ export function AccountAdminPanel() {
         await saveResources(updated);
       } else {
         const input = createAccountInput(form, t);
-        const created = await upstreamService.accounts.create(
-          groupId
-            ? { ...input, memberships: [{ groupId, priority: 100, routingWeight: 100, enabled: true }] }
-            : input,
-        );
+        const memberships = buildInitialAccountMemberships(groups, groupIds);
+        const created = await upstreamService.accounts.create({
+          ...input,
+          memberships,
+        });
         try {
           await saveResources(created);
         } catch (cause) {
@@ -381,25 +386,12 @@ export function AccountAdminPanel() {
     }
   };
 
-  // 打开删除确认弹窗前补齐未加载的分组成员，定位该账号所属的分组（懒加载缓存之外的部分按需查询一次）
-  const openDeleteDialog = async (account: UpstreamAccount) => {
+  // 删除确认直接使用账号读模型返回的 groupIds，无需再逐组扫描成员接口。
+  const openDeleteDialog = (account: UpstreamAccount) => {
     setDeleteTarget(account);
     setRemoveFromGroups(true);
-    setDeleteTargetGroups([]);
-    setGroupsChecking(true);
-    try {
-      const missing = groups.filter((group) => !(group.id in memberships));
-      const pages = await Promise.all(missing.map((group) => upstreamService.accountGroups.listMembers(group.id)));
-      const nextMemberships = { ...memberships };
-      missing.forEach((group, index) => { nextMemberships[group.id] = pages[index].map((member) => member.accountId); });
-      setMemberships(nextMemberships);
-      setDeleteTargetGroups(groups.filter((group) => (nextMemberships[group.id] ?? []).includes(account.id)));
-    } catch {
-      // 分组检查失败时仍可删除：后端会以 40901 兜底并展示专门提示
-      setDeleteTargetGroups([]);
-    } finally {
-      setGroupsChecking(false);
-    }
+    const memberGroupIds = new Set(normalizeAccountGroupIds(groups, account.groupIds));
+    setDeleteTargetGroups(groups.filter((group) => memberGroupIds.has(group.id)));
   };
 
   // 从所属分组中移除账号（全量替换成员列表，保留其余成员的配置）
@@ -512,17 +504,14 @@ export function AccountAdminPanel() {
   // 每个分组自带的账号个数：不再依赖成员接口，打开页面即可显示
   const memberCounts = groupMemberCounts(groups);
 
-  /** 复制账号的默认目标分组：当前分组视图 > 已缓存的成员关系；都没有时由弹窗要求手动选择。 */
-  const resolveCopyGroupId = (accountId: string): string | null => {
-    if (selectedKey !== null && selectedKey !== UNGROUPED_KEY && (memberships[selectedKey] ?? []).includes(accountId)) {
-      return selectedKey;
-    }
-    const cached = Object.entries(memberships).find(([, memberIds]) => memberIds.includes(accountId));
-    if (cached) return cached[0];
-    return selectedKey !== null && selectedKey !== UNGROUPED_KEY ? selectedKey : null;
-  };
-  const copySource = editor?.mode === 'copy' ? editor.account : null;
-  const copyTargetGroupId = copySource ? resolveCopyGroupId(copySource.id) : null;
+  const selectedFormGroupId = selectedKey !== null && selectedKey !== UNGROUPED_KEY ? selectedKey : null;
+  const initialFormGroupIds = editor
+    ? resolveInitialAccountGroupIds({
+      groups,
+      selectedGroupId: selectedFormGroupId,
+      sourceGroupIds: editor.mode === 'copy' ? editor.account?.groupIds : undefined,
+    })
+    : [];
 
   return (
     <div className="grid min-h-0 flex-1 auto-rows-[minmax(0,1fr)] gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
@@ -676,7 +665,7 @@ export function AccountAdminPanel() {
             account={editor.account}
             suppliers={suppliers}
             groups={groups}
-            initialGroupId={editor.mode === 'copy' ? copyTargetGroupId : (selectedKey !== null && selectedKey !== UNGROUPED_KEY ? selectedKey : null)}
+            initialGroupIds={initialFormGroupIds}
             busy={busy}
             onSubmit={submitAccount}
             onClose={() => setEditor(null)}
@@ -722,15 +711,13 @@ export function AccountAdminPanel() {
               })
             : t('admin.upstream.account.delete.description', { name: deleteTarget.accountName })}
           confirmLabel={t('common.actions.delete')}
-          confirmDisabled={groupsChecking || (deleteTargetGroups.length > 0 && !removeFromGroups)}
+          confirmDisabled={deleteTargetGroups.length > 0 && !removeFromGroups}
           tone="danger"
           isBusy={busy}
           onCancel={() => setDeleteTarget(null)}
           onConfirm={() => void deleteAccount()}
         >
-          {groupsChecking ? (
-            <p className="text-sm text-slate-500 dark:text-slate-400">{t('admin.upstream.common.status.loading')}</p>
-          ) : deleteTargetGroups.length > 0 ? (
+          {deleteTargetGroups.length > 0 ? (
             <label className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
               <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-lobster-600" checked={removeFromGroups} onChange={(event) => setRemoveFromGroups(event.currentTarget.checked)} />
               <span>{t('admin.upstream.account.delete.removeFromGroups', { count: deleteTargetGroups.length })}</span>
@@ -751,21 +738,21 @@ function RowField({ label, required, children }: { label: string; required?: boo
   );
 }
 
-function AccountModal({ mode, account, suppliers, groups, initialGroupId, busy, onSubmit, onClose }: {
+function AccountModal({ mode, account, suppliers, groups, initialGroupIds, busy, onSubmit, onClose }: {
   mode: AccountModalMode;
   account: UpstreamAccount | null;
   suppliers: UpstreamSupplier[];
   groups: UpstreamAccountGroup[];
-  initialGroupId: string | null;
+  initialGroupIds: string[];
   busy: boolean;
-  onSubmit: (event: FormEvent<HTMLFormElement>, selection: ResourceSelection, apiKeyMasked: string, apiKeyOriginal: string, groupId: string, resourcesChanged: boolean) => void;
+  onSubmit: (event: FormEvent<HTMLFormElement>, selection: ResourceSelection, apiKeyMasked: string, apiKeyOriginal: string, groupIds: string[], resourcesChanged: boolean) => void;
   onClose: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const isCopy = mode === 'copy';
   const isEdit = mode === 'edit';
   const [supplierId, setSupplierId] = useState(account?.supplierId ?? suppliers[0]?.id ?? '');
-  const [groupId, setGroupId] = useState(initialGroupId ?? '');
+  const [groupIds, setGroupIds] = useState<string[]>(initialGroupIds);
   const [authMethods, setAuthMethods] = useState<UpstreamSupplierAuthMethod[]>([]);
   const [endpoints, setEndpoints] = useState<UpstreamSupplierEndpoint[]>([]);
   const [authMethodCode, setAuthMethodCode] = useState(account?.authMethodCode ?? '');
@@ -971,8 +958,8 @@ function AccountModal({ mode, account, suppliers, groups, initialGroupId, busy, 
     event.preventDefault();
     // 复制的资源/供应商配置仍在加载时不允许提交：否则预填内容会被静默丢弃
     if (isCopy && (resourcesLoading || supplierConfigLoading)) return;
-    // 新建/复制账号必须归属某个账号分组
-    if (!isEdit && !groupId) {
+    // 新建/复制账号必须至少归属一个账号分组
+    if (!isEdit && groupIds.length === 0) {
       setGroupMissing(true);
       return;
     }
@@ -981,7 +968,7 @@ function AccountModal({ mode, account, suppliers, groups, initialGroupId, busy, 
       setProtocolUrlError(true);
       return;
     }
-    onSubmit(event, selection, apiKeyMasked, apiKeyOriginal, groupId, catalog !== null && resourcesDirty);
+    onSubmit(event, selection, apiKeyMasked, apiKeyOriginal, groupIds, catalog !== null && resourcesDirty);
   };
 
   return (
@@ -1087,15 +1074,14 @@ function AccountModal({ mode, account, suppliers, groups, initialGroupId, busy, 
           ) : null}
           {!isEdit ? <RowField label={t('admin.upstream.account.form.accountGroup')} required>
             <div className="min-w-0">
-              <SdkworkSearchableSelect
-                className="h-9"
-                value={groupId}
-                onValueChange={(value) => { setGroupId(value); setGroupMissing(false); }}
-                options={groups.map((group) => ({ value: group.id, label: `${resolveGroupDisplayName(group, i18n.language)} ×${formatDecimalDisplay(group.saleMultiplier)}`, keywords: [group.groupCode, ...(group.tags ?? [])] }))}
+              <AccountGroupMultiSelect
+                groups={groups}
+                value={groupIds}
+                onChange={(next) => { setGroupIds(next); setGroupMissing(false); }}
                 placeholder={t('admin.upstream.account.form.selectGroup')}
                 searchPlaceholder={t('admin.upstream.account.form.groupSearch')}
                 emptyText={t('admin.upstream.account.form.groupEmpty')}
-                clearable={false}
+                invalid={groupMissing}
               />
               {groupMissing ? <p className="mt-1 text-xs text-red-500">{t('admin.upstream.account.errors.groupRequired')}</p> : null}
             </div>
@@ -1152,34 +1138,11 @@ function AccountGroupsModal({
   onClose: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [initialIds, setInitialIds] = useState<Set<string>>(new Set());
-  const [loading, setLoading] = useState(true);
+  const initialMemberIds = normalizeAccountGroupIds(groups, account.groupIds);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set(initialMemberIds));
+  const [initialIds] = useState<Set<string>>(() => new Set(initialMemberIds));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
-    Promise.all(groups.map(async (group) => {
-      const members = await upstreamService.accountGroups.listMembers(group.id);
-      return { groupId: group.id, member: members.some((item) => item.accountId === account.id) };
-    }))
-      .then((results) => {
-        if (cancelled) return;
-        const memberIds = new Set(results.filter((item) => item.member).map((item) => item.groupId));
-        setInitialIds(new Set(memberIds));
-        setSelectedIds(new Set(memberIds));
-      })
-      .catch((cause) => {
-        if (!cancelled) setError(errorMessageI18n(cause, t('admin.upstream.common.errors.operationFailed'), t));
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => { cancelled = true; };
-  }, [account.id, groups, t]);
 
   const toggle = (groupId: string) => {
     setSelectedIds((current) => {
@@ -1214,7 +1177,7 @@ function AccountGroupsModal({
     <Modal
       title={t('admin.upstream.account.groups.manageTitle')}
       description={t('admin.upstream.account.groups.manageDescription', { name: account.accountName })}
-      busy={saving || loading}
+      busy={saving}
       submitLabel={t('admin.upstream.account.groups.manageSave')}
       onSubmit={(event) => void save(event)}
       onClose={onClose}
@@ -1222,9 +1185,7 @@ function AccountGroupsModal({
       <div className="grid gap-3">
         <InlineError message={error} />
         <p className="text-xs text-slate-500 dark:text-slate-400">{t('admin.upstream.account.groups.manageHint')}</p>
-        {loading ? (
-          <p className="py-8 text-center text-sm text-slate-500">{t('admin.upstream.common.status.loading')}</p>
-        ) : groups.length === 0 ? (
+        {groups.length === 0 ? (
           <p className="py-8 text-center text-sm text-slate-500">{t('admin.upstream.account.groups.manageEmpty')}</p>
         ) : (
           <div className="grid max-h-80 gap-2 overflow-y-auto pr-1">
@@ -1279,31 +1240,9 @@ function AccountMoveModal({
 }) {
   const { t, i18n } = useTranslation();
   const [selectedGroupId, setSelectedGroupId] = useState('');
-  const [currentGroupIds, setCurrentGroupIds] = useState<Set<string>>(new Set());
-  const [loading, setLoading] = useState(true);
+  const currentGroupIds = new Set(normalizeAccountGroupIds(groups, account.groupIds));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
-    Promise.all(groups.map(async (group) => {
-      const members = await upstreamService.accountGroups.listMembers(group.id);
-      return { groupId: group.id, member: members.some((item) => item.accountId === account.id) };
-    }))
-      .then((results) => {
-        if (cancelled) return;
-        setCurrentGroupIds(new Set(results.filter((item) => item.member).map((item) => item.groupId)));
-      })
-      .catch((cause) => {
-        if (!cancelled) setError(errorMessageI18n(cause, t('admin.upstream.common.errors.operationFailed'), t));
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => { cancelled = true; };
-  }, [account.id, groups, t]);
 
   const currentGroupNames = groups
     .filter((group) => currentGroupIds.has(group.id))
@@ -1339,7 +1278,7 @@ function AccountMoveModal({
     <Modal
       title={t('admin.upstream.account.transfer.moveTitle')}
       description={t('admin.upstream.account.transfer.moveDescription', { name: account.accountName })}
-      busy={saving || loading}
+      busy={saving}
       submitLabel={t('admin.upstream.account.transfer.moveSave')}
       onSubmit={(event) => void submit(event)}
       onClose={onClose}
@@ -1356,9 +1295,7 @@ function AccountMoveModal({
         <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
           {t('admin.upstream.account.transfer.moveHint')}
         </p>
-        {loading ? (
-          <p className="py-8 text-center text-sm text-slate-500">{t('admin.upstream.common.status.loading')}</p>
-        ) : groups.length === 0 ? (
+        {groups.length === 0 ? (
           <p className="py-8 text-center text-sm text-slate-500">{t('admin.upstream.account.groups.manageEmpty')}</p>
         ) : (
           <fieldset className="grid max-h-80 gap-2 overflow-y-auto pr-1">

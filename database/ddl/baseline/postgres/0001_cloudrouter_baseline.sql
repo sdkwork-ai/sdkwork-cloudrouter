@@ -1466,6 +1466,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_upstream_account_group_member ON ai_upst
 CREATE INDEX IF NOT EXISTS idx_ai_upstream_account_group_member_status ON ai_upstream_account_group_member (tenant_id, organization_id, status, account_group_id, priority, id);
 CREATE INDEX IF NOT EXISTS idx_ai_upstream_account_group_member_group ON ai_upstream_account_group_member (tenant_id, organization_id, account_group_id, status, priority, routing_weight, id);
 CREATE INDEX IF NOT EXISTS idx_ai_upstream_account_group_member_account ON ai_upstream_account_group_member (tenant_id, organization_id, account_id, status, id);
+CREATE INDEX IF NOT EXISTS idx_ai_upstream_account_group_member_active_group ON ai_upstream_account_group_member (tenant_id, organization_id, account_group_id, priority, routing_weight DESC, id) WHERE deleted_at IS NULL AND status = 1 AND enabled;
+CREATE INDEX IF NOT EXISTS idx_ai_upstream_account_group_member_active_account ON ai_upstream_account_group_member (tenant_id, organization_id, account_id, account_group_id) WHERE deleted_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS ai_upstream_account_group_metric_snapshot (
     id BIGINT NOT NULL PRIMARY KEY,
@@ -4506,7 +4508,7 @@ BEGIN
             scope_type, scope_id, scope_code, effect,
             vendor_code, model_pattern, 100, description
         FROM migrated_rows
-        ON CONFLICT (tenant_id, organization_id, scope_type, scope_id, effect, vendor_code, model_pattern)
+        ON CONFLICT (tenant_id, organization_id, scope_type, scope_id, effect, vendor_code, model_pattern) WHERE deleted_at IS NULL
         DO NOTHING;
     END IF;
 
@@ -4554,7 +4556,7 @@ BEGIN
             scope_type, scope_id, scope_code, effect,
             vendor_code, model_pattern, 100, description
         FROM migrated_rows
-        ON CONFLICT (tenant_id, organization_id, scope_type, scope_id, effect, vendor_code, model_pattern)
+        ON CONFLICT (tenant_id, organization_id, scope_type, scope_id, effect, vendor_code, model_pattern) WHERE deleted_at IS NULL
         DO NOTHING;
     END IF;
 END $$;
@@ -4610,7 +4612,7 @@ BEGIN
             scope_type, scope_id, scope_code, effect,
             vendor_code, model_pattern, 100, description
         FROM migrated_rows
-        ON CONFLICT (tenant_id, organization_id, scope_type, scope_id, effect, vendor_code, model_pattern)
+        ON CONFLICT (tenant_id, organization_id, scope_type, scope_id, effect, vendor_code, model_pattern) WHERE deleted_at IS NULL
         DO NOTHING;
     END IF;
 
@@ -4658,7 +4660,7 @@ BEGIN
             scope_type, scope_id, scope_code, effect,
             vendor_code, model_pattern, 100, description
         FROM migrated_rows
-        ON CONFLICT (tenant_id, organization_id, scope_type, scope_id, effect, vendor_code, model_pattern)
+        ON CONFLICT (tenant_id, organization_id, scope_type, scope_id, effect, vendor_code, model_pattern) WHERE deleted_at IS NULL
         DO NOTHING;
     END IF;
 END $$;

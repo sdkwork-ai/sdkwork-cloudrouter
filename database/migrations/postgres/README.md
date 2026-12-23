@@ -149,6 +149,14 @@ development lifecycle history stays readable.
   overrides the group declaration for that account in that group. The baseline
   carries the same column for clean installs.
 
+- `0076_upstream_account_group_member_hot_path_indexes.up.sql` adds two partial
+  indexes over active memberships: one ordered for the group → account routing
+  read and one for the account → group reverse read used by account forms and
+  list responses. The membership table stays the single many-to-many authority,
+  so groups and accounts both remain independent and can be referenced by many
+  rows on the other side. The baseline carries the same indexes for clean
+  installs.
+
 ## Historical migrations
 
 Folded into the baseline (`0001_cloudrouter_baseline.sql`) during pre-release

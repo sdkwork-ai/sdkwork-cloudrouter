@@ -26900,6 +26900,14 @@
                     "nullable": true,
                     "type": "string"
                   },
+                  "groupIds": {
+                    "description": "Account group ids the account currently belongs to (many-to-many); sorted by group id.",
+                    "items": {
+                      "maxLength": 32,
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
                   "healthStatus": {
                     "format": "int32",
                     "type": "integer"
@@ -26992,6 +27000,7 @@
                   "preferredEndpointId",
                   "defaultBaseUrl",
                   "protocols",
+                  "groupIds",
                   "accountCode",
                   "accountName",
                   "accountType",

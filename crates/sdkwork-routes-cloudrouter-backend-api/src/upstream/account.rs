@@ -190,6 +190,7 @@ struct AccountResponse {
     mock_enabled: bool,
     model_blacklist: Vec<ModelListEntryResponse>,
     model_whitelist: Vec<ModelListEntryResponse>,
+    group_ids: Vec<String>,
     health_status: i32,
     status: i32,
     version: String,
@@ -1165,6 +1166,11 @@ impl From<AdminUpstreamAccountItem> for AccountResponse {
                     models: entry.models,
                 })
                 .collect(),
+            group_ids: item
+                .group_ids
+                .into_iter()
+                .map(|id| id.to_string())
+                .collect(),
             health_status: item.health_status,
             status: item.status,
             version: item.version.to_string(),
@@ -1395,6 +1401,7 @@ mod tests {
             mock_enabled: false,
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
+            group_ids: Vec::new(),
             health_status: 1,
             status: 1,
             version: 3,
@@ -1603,6 +1610,7 @@ mod tests {
                 model_blacklist: None,
                 model_whitelist: None,
                 api_key: None,
+                memberships: None,
             },
         )
         .unwrap_err();
@@ -1640,6 +1648,7 @@ mod tests {
                 model_blacklist: None,
                 model_whitelist: None,
                 api_key: None,
+                memberships: None,
             },
         )
         .expect("create command with account base url config");
@@ -1652,5 +1661,88 @@ mod tests {
             "https://relay.example.com/chat",
             accepted.protocols[0].base_url
         );
+    }
+
+    #[test]
+    fn create_memberships_accepts_multiple_groups_and_rejects_invalid_inputs() {
+        let memberships = create_memberships(Some(vec![
+            AccountMembershipInput {
+                group_id: "41".to_owned(),
+                enabled: None,
+                priority: None,
+                routing_weight: None,
+                supported_models: None,
+            },
+            AccountMembershipInput {
+                group_id: "42".to_owned(),
+                enabled: Some(false),
+                priority: Some(5),
+                routing_weight: Some(250),
+                supported_models: None,
+            },
+        ]))
+        .expect("two memberships");
+        assert_eq!(2, memberships.len());
+        assert_eq!(
+            (41, 100, 100, true),
+            (
+                memberships[0].group_id,
+                memberships[0].priority,
+                memberships[0].routing_weight,
+                memberships[0].enabled,
+            )
+        );
+        assert_eq!(
+            (42, 5, 250, false),
+            (
+                memberships[1].group_id,
+                memberships[1].priority,
+                memberships[1].routing_weight,
+                memberships[1].enabled,
+            )
+        );
+
+        let duplicate = create_memberships(Some(vec![
+            AccountMembershipInput {
+                group_id: "41".to_owned(),
+                enabled: None,
+                priority: None,
+                routing_weight: None,
+                supported_models: None,
+            },
+            AccountMembershipInput {
+                group_id: "41".to_owned(),
+                enabled: None,
+                priority: None,
+                routing_weight: None,
+                supported_models: None,
+            },
+        ]))
+        .unwrap_err();
+        assert_eq!(StatusCode::BAD_REQUEST, duplicate.into_response().status());
+
+        let invalid_id = create_memberships(Some(vec![AccountMembershipInput {
+            group_id: "0".to_owned(),
+            enabled: None,
+            priority: None,
+            routing_weight: None,
+            supported_models: None,
+        }]))
+        .unwrap_err();
+        assert_eq!(StatusCode::BAD_REQUEST, invalid_id.into_response().status());
+
+        let too_many = create_memberships(Some(
+            (0..=100)
+                .map(|index| AccountMembershipInput {
+                    group_id: (index + 1).to_string(),
+                    enabled: None,
+                    priority: None,
+                    routing_weight: None,
+                    supported_models: None,
+                })
+                .collect(),
+        ))
+        .unwrap_err();
+        assert_eq!(StatusCode::BAD_REQUEST, too_many.into_response().status());
     }
 }
