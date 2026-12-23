@@ -729,9 +729,9 @@ export function AccountAdminPanel() {
   );
 }
 
-function RowField({ label, required, children }: { label: string; required?: boolean; children: ReactNode }) {
+function RowField({ label, required, className, children }: { label: string; required?: boolean; className?: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-3">
+    <div className={`grid min-w-0 grid-cols-[120px_minmax(0,1fr)] items-center gap-3 ${className ?? ''}`}>
       <span className="text-right text-sm font-medium text-slate-700 dark:text-slate-200">{label}{required ? <span className="ml-1 text-red-500">*</span> : null}</span>
       {children}
     </div>
@@ -983,14 +983,14 @@ function AccountModal({ mode, account, suppliers, groups, initialGroupIds, busy,
         : undefined}
       busy={busy || (isCopy && (resourcesLoading || supplierConfigLoading))}
       submitLabel={isEdit ? t('common.actions.saveChanges') : t('admin.upstream.account.form.createAction')}
-      size="xl"
+      size="2xl"
       fillHeight
-      maxHeightClass="max-h-[80vh]"
+      maxHeightClass="max-h-[94vh]"
       onSubmit={handleSubmit}
       onClose={onClose}
     >
       <div className="grid gap-5 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)] lg:grid-rows-[minmax(0,1fr)]">
-        <div className="grid min-w-0 content-start gap-3 lg:min-h-0 lg:overflow-y-auto">
+        <div className="grid min-w-0 content-start gap-x-4 gap-y-3 md:grid-cols-2 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
           <RowField label={t('admin.upstream.account.form.accountName')} required><input name="accountName" className={inputClass} defaultValue={isCopy && account ? accountCopyName(account.accountName, t('admin.upstream.account.form.copyNameSuffix')) : account?.accountName} required /></RowField>
           <RowField label={t('admin.upstream.account.form.supplier')} required>
             <input type="hidden" name="supplierId" value={supplierId} />
@@ -1004,13 +1004,13 @@ function AccountModal({ mode, account, suppliers, groups, initialGroupIds, busy,
               emptyText={t('admin.upstream.account.form.supplierEmpty')}
             />
           </RowField>
-          <RowField label={t('admin.upstream.account.form.defaultBaseUrl')}>
+          <RowField className="md:col-span-2" label={t('admin.upstream.account.form.defaultBaseUrl')}>
             <div className="min-w-0">
               <input name="defaultBaseUrl" className={inputClass} placeholder={selectedSupplier?.defaultBaseUrl ?? 'https://api.example.com/v1'} value={defaultBaseUrl} onChange={(event) => setDefaultBaseUrl(event.currentTarget.value)} />
               <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{t('admin.upstream.account.form.defaultBaseUrlHint')}</p>
             </div>
           </RowField>
-          <div className="grid gap-2 rounded-md border border-slate-200 p-3 dark:border-white/10">
+          <div className="grid gap-2 rounded-lg border border-slate-200 bg-slate-50/50 p-3 dark:border-white/10 dark:bg-white/[0.025] md:col-span-2">
             <div>
               <p className="text-sm font-medium text-slate-700 dark:text-slate-200">{t('admin.upstream.account.form.protocols.title')}</p>
               <p className="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{t('admin.upstream.account.form.protocols.description')}</p>
@@ -1030,7 +1030,7 @@ function AccountModal({ mode, account, suppliers, groups, initialGroupIds, busy,
           {/* 编辑模式且账号供应商不在列表中（无法展示协议行）时提交空串，
               更新请求据此省略 protocols 字段（缺省=保持），避免意外清除既有协议覆盖 */}
           <input type="hidden" name="protocols" value={account && !selectedSupplier ? '' : JSON.stringify(enabledProtocolConfigs(protocolOverrides))} />
-          {mode !== 'create' ? <RowField label={t('admin.upstream.account.form.preferredBaseUrl')}><div className="min-w-0"><select name="preferredEndpointId" className={selectClass} value={preferredEndpointId} onChange={(event) => setPreferredEndpointId(event.currentTarget.value)}><option value="">{t('admin.upstream.account.form.automatic')}</option>{endpoints.filter((endpoint) => endpoint.status === 1).map((endpoint) => <option key={endpoint.id} value={endpoint.id}>{endpoint.endpointName} ({endpoint.baseUrl})</option>)}</select>{preferredEndpointStale ? <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">{t('admin.upstream.account.errors.preferredEndpointStale')}</p> : null}</div></RowField> : null}
+          {mode !== 'create' ? <RowField className="md:col-span-2" label={t('admin.upstream.account.form.preferredBaseUrl')}><div className="min-w-0"><select name="preferredEndpointId" className={selectClass} value={preferredEndpointId} onChange={(event) => setPreferredEndpointId(event.currentTarget.value)}><option value="">{t('admin.upstream.account.form.automatic')}</option>{endpoints.filter((endpoint) => endpoint.status === 1).map((endpoint) => <option key={endpoint.id} value={endpoint.id}>{endpoint.endpointName} ({endpoint.baseUrl})</option>)}</select>{preferredEndpointStale ? <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">{t('admin.upstream.account.errors.preferredEndpointStale')}</p> : null}</div></RowField> : null}
           <RowField label={t('admin.upstream.account.form.authMethod')} required>
             <div className="min-w-0">
               <select name="authMethodCode" className={selectClass} value={authMethodCode} onChange={(event) => setAuthMethodCode(event.currentTarget.value)} required disabled={authMethods.length === 0}><option value="">{t('admin.upstream.account.form.selectMethod')}</option>{authMethods.map((method) => <option key={method.id} value={method.authMethodCode}>{method.authMethodName}</option>)}</select>
@@ -1091,14 +1091,14 @@ function AccountModal({ mode, account, suppliers, groups, initialGroupIds, busy,
           <RowField label={t('admin.upstream.account.form.rpmLimit')}><input name="rpmLimit" type="number" min="0" step="1" className={inputClass} defaultValue={account?.rpmLimit ?? ''} /></RowField>
           <RowField label={t('admin.upstream.account.form.timeoutMs')}><input name="timeoutMs" type="number" min="100" max="600000" className={inputClass} defaultValue={account?.timeoutMs ?? 120000} /></RowField>
           <RowField label={t('admin.upstream.common.fields.status')}><select name="status" className={selectClass} defaultValue={account?.status ?? 1}><option value="1">{t('common.status.active')}</option><option value="0">{t('common.status.disabled')}</option></select></RowField>
-          <RowField label={t('admin.upstream.account.form.mockEnabled')}>
+          <RowField className="md:col-span-2" label={t('admin.upstream.account.form.mockEnabled')}>
             <label className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
               <input type="checkbox" name="mockEnabled" defaultChecked={account?.mockEnabled ?? false} className="mt-0.5 h-4 w-4 shrink-0 accent-lobster-600" />
               <span className="leading-relaxed">{t('admin.upstream.account.form.mockEnabledHint')}</span>
             </label>
           </RowField>
         </div>
-        <div className="flex min-h-0 flex-col gap-3 border-t border-slate-200 pt-4 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
+        <div className="flex min-h-0 flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-white/10 dark:bg-white/[0.025]">
           <div className="mb-1">
             <p className="text-sm font-bold text-slate-900 dark:text-white">{t('admin.upstream.account.form.resources.title')}</p>
             <p className="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{t('admin.upstream.account.form.resources.description')}</p>
@@ -1110,6 +1110,7 @@ function AccountModal({ mode, account, suppliers, groups, initialGroupIds, busy,
               selection={selection}
               onChange={(next) => { setSelection(next); setResourcesDirty(true); }}
               flat
+              wide
               className="flex min-h-0 flex-1 flex-col"
               listClassName="min-h-0 max-h-72 flex-1 lg:max-h-none"
             />

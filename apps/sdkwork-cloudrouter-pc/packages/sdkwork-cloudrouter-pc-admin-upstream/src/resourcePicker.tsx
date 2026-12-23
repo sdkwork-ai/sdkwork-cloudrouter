@@ -67,6 +67,7 @@ export function ResourcePicker({
   className,
   listClassName,
   flat = false,
+  wide = false,
   fixedTab,
 }: {
   resources: UpstreamResourceCatalogItem[];
@@ -79,6 +80,8 @@ export function ResourcePicker({
   listClassName?: string;
   /** 扁平无边框变体，用于嵌入弹窗等平铺场景；默认 false */
   flat?: boolean;
+  /** 宽弹窗内使用双列资源/分组网格，减少纵向滚动；默认 false */
+  wide?: boolean;
   /** 固定单视图（隐藏内部 Tab 栏），由外层提供 Tab；默认 null 使用内部 Tab */
   fixedTab?: 'resources' | 'groups';
 }) {
@@ -223,7 +226,7 @@ export function ResourcePicker({
           vendorGroups.length === 0 ? (
             <p className="py-8 text-center text-sm text-slate-500">{t('admin.upstream.supplier.resources.empty')}</p>
           ) : (
-            <div className="grid gap-3 p-3">
+            <div className={`grid gap-3 p-3 ${wide ? 'lg:grid-cols-2 lg:items-start' : ''}`}>
               {vendorGroups.map(([vendorCode, items]) => (
                 <div key={vendorCode} className="min-w-0">
                   <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -264,7 +267,7 @@ export function ResourcePicker({
         ) : filteredGroups.length === 0 ? (
           <p className="py-8 text-center text-sm text-slate-500">{t('admin.upstream.supplier.resources.groups.empty')}</p>
         ) : (
-          <div className="grid gap-1 p-3">
+          <div className={`grid gap-1 p-3 ${wide ? 'lg:grid-cols-2 lg:items-start' : ''}`}>
             {filteredGroups.map((group) => {
               const selected = selection.resourceGroupCodes.includes(group.groupCode);
               return (
