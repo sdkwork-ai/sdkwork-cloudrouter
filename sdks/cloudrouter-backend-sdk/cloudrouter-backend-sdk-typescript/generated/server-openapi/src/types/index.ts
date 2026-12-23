@@ -126,6 +126,8 @@ export type { DataCenterSourcePage } from './data-center-source-page';
 export type { DataCenterTable } from './data-center-table';
 export type { DataCenterTablePage } from './data-center-table-page';
 
+export type { DiscoverUpstreamAccountModelsRequest } from './discover-upstream-account-models-request';
+export type { DiscoverUpstreamAccountModelsResponse } from './discover-upstream-account-models-response';
 export type { ExchangeRuleMutationRequest } from './exchange-rule-mutation-request';
 
 export type { ExplainUpstreamAccountGroupRouteRequest } from './explain-upstream-account-group-route-request';

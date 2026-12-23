@@ -9,7 +9,8 @@ use sdkwork_cloudrouter_router_service::ports::{
     AdminLlmProtocolConfig, AdminUpstreamAccountCredentialItem,
     AdminUpstreamAccountCredentialSecretItem, AdminUpstreamAccountItem,
     AdminUpstreamAccountMembershipInput, AdminUpstreamAccountVerificationItem,
-    AdminUpstreamResourceInput, CreateAdminUpstreamAccountCredentialCommand,
+    AdminUpstreamModelDiscoveryItem, AdminUpstreamResourceInput,
+    CreateAdminUpstreamAccountCredentialCommand, DiscoverAdminUpstreamModelsCommand,
     SaveAdminUpstreamAccountCommand, VerifyAdminUpstreamAccountCommand,
 };
 use sdkwork_utils_rust::{parse_datetime, SdkWorkResultCode};
@@ -17,11 +18,11 @@ use serde::{Deserialize, Serialize};
 
 use super::shared::{
     bounded_list_response, collection_item_response, decode_json, decode_query, domain_error,
-    idempotency_uuid, item_response, list_query, list_response, no_content_response, not_found,
-    optional_https_base_url, optional_text, parse_id, parse_if_match, parse_protocol_config,
-    positive_decimal, problem, problem_keyed, requested_at, required_text, subject,
-    verification_error, ListQuery, ProtocolConfigInput, RequestResult, UpstreamState,
-    MAX_CODE_LENGTH, MAX_PROTOCOLS,
+    idempotency_uuid, item_response, list_query, list_response, model_discovery_error,
+    no_content_response, not_found, optional_https_base_url, optional_text, parse_id,
+    parse_if_match, parse_protocol_config, positive_decimal, problem, problem_keyed,
+    requested_at, required_text, subject, success_response, verification_error, ListQuery,
+    ProtocolConfigInput, RequestResult, UpstreamState, MAX_CODE_LENGTH, MAX_PROTOCOLS,
 };
 use super::supplier::ResourceResponse;
 use super::{model_list, ModelListEntryInput, ModelListEntryResponse};
@@ -147,6 +148,31 @@ struct AccountVerifyRequest {
     endpoint_id: Option<String>,
     credential_id: Option<String>,
     timeout_ms: Option<u64>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct AccountModelsDiscoverRequest {
+    supplier_id: String,
+    account_id: Option<String>,
+    auth_method_code: String,
+    base_url: String,
+    api_key: Option<String>,
+    timeout_ms: Option<u64>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AccountModelsDiscoverResponse {
+    supplier_id: String,
+    supplier_code: String,
+    account_id: Option<String>,
+    auth_method_code: String,
+    base_url: String,
+    models: Vec<String>,
+    status_code: u16,
+    latency_ms: String,
+    discovered_at: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -278,6 +304,10 @@ pub(super) fn routes() -> Router<UpstreamState> {
         .route(
             "/backend/v3/api/ai/upstream_accounts/{accountId}/resources",
             get(list_resources).put(replace_resources),
+        )
+        .route(
+            "/backend/v3/api/ai/upstream_accounts/discover_models",
+            axum::routing::post(discover_account_models),
         )
         .route(
             "/backend/v3/api/ai/upstream_accounts/{accountId}/verify",
@@ -581,6 +611,92 @@ async fn reactivate_credential(
     {
         Ok(item) => item_response(StatusCode::CREATED, CredentialResponse::from(item)),
         Err(error) => domain_error(error),
+    }
+}
+
+async fn discover_account_models(
+    State(state): State<UpstreamState>,
+    RequiredAdminSqlScopedSubject(scoped): RequiredAdminSqlScopedSubject,
+    payload: Result<Json<AccountModelsDiscoverRequest>, JsonRejection>,
+) -> Response {
+    let payload = match decode_json(payload) {
+        Ok(value) => value,
+        Err(response) => return response.into_response(),
+    };
+    let supplier_id = match parse_id(payload.supplier_id, "supplierId") {
+        Ok(value) => value,
+        Err(response) => return response.into_response(),
+    };
+    let account_id = match payload.account_id {
+        Some(value) => match parse_id(value, "accountId") {
+            Ok(value) => Some(value),
+            Err(response) => return response.into_response(),
+        },
+        None => None,
+    };
+    let auth_method_code =
+        match required_text(payload.auth_method_code, "authMethodCode", MAX_CODE_LENGTH) {
+            Ok(value) => value,
+            Err(response) => return response.into_response(),
+        };
+    let base_url = match optional_https_base_url(Some(payload.base_url), "baseUrl", 1) {
+        Ok(Some(value)) => value,
+        Ok(None) => {
+            return problem_keyed(
+                SdkWorkResultCode::InvalidParameter,
+                "validation.admin.upstream.account.baseUrl.required",
+                serde_json::Value::Null,
+                "baseUrl is required",
+            )
+            .into_response();
+        }
+        Err(response) => return response.into_response(),
+    };
+    let api_key = match payload.api_key {
+        Some(value) => {
+            let trimmed = value.trim();
+            if trimmed.is_empty() {
+                None
+            } else if trimmed.chars().count() > MAX_SECRET_LENGTH {
+                return problem_keyed(
+                    SdkWorkResultCode::InvalidParameter,
+                    "validation.admin.upstream.account.apiKey.maxLength",
+                    serde_json::json!({ "max": MAX_SECRET_LENGTH }),
+                    format!("apiKey must be at most {MAX_SECRET_LENGTH} characters"),
+                )
+                .into_response();
+            } else {
+                Some(trimmed.to_owned())
+            }
+        }
+        None => None,
+    };
+    if account_id.is_none() && api_key.is_none() {
+        return problem_keyed(
+            SdkWorkResultCode::InvalidParameter,
+            "validation.admin.upstream.account.discover.credentialRequired",
+            serde_json::Value::Null,
+            "apiKey is required when discovering models without a saved account",
+        )
+        .into_response();
+    }
+    let timeout_ms = match verification_timeout_ms(payload.timeout_ms) {
+        Ok(value) => value,
+        Err(response) => return response.into_response(),
+    };
+    let command = DiscoverAdminUpstreamModelsCommand {
+        subject: subject(scoped),
+        supplier_id,
+        account_id,
+        auth_method_code,
+        base_url,
+        api_key,
+        timeout_ms,
+        requested_at: requested_at(),
+    };
+    match state.verifier.discover_models(command).await {
+        Ok(item) => success_response(StatusCode::OK, AccountModelsDiscoverResponse::from(item)),
+        Err(error) => model_discovery_error(error),
     }
 }
 
@@ -1238,6 +1354,22 @@ impl From<AdminUpstreamAccountVerificationItem> for AccountVerificationResponse 
     }
 }
 
+impl From<AdminUpstreamModelDiscoveryItem> for AccountModelsDiscoverResponse {
+    fn from(item: AdminUpstreamModelDiscoveryItem) -> Self {
+        Self {
+            supplier_id: item.supplier_id.to_string(),
+            supplier_code: item.supplier_code,
+            account_id: item.account_id.map(|value| value.to_string()),
+            auth_method_code: item.auth_method_code,
+            base_url: item.base_url,
+            models: item.models,
+            status_code: item.status_code,
+            latency_ms: item.latency_ms.to_string(),
+            discovered_at: item.discovered_at,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1272,6 +1404,30 @@ mod tests {
                 .into_response()
                 .status()
         );
+    }
+
+    #[test]
+    fn discovery_response_exposes_only_metadata_and_model_ids() {
+        let response = AccountModelsDiscoverResponse::from(AdminUpstreamModelDiscoveryItem {
+            supplier_id: 4,
+            supplier_code: "openai".to_owned(),
+            account_id: Some(11),
+            auth_method_code: "api_key".to_owned(),
+            base_url: "https://api.openai.com/v1".to_owned(),
+            models: vec!["gpt-4o".to_owned(), "gpt-4o-mini".to_owned()],
+            status_code: 200,
+            latency_ms: 25,
+            discovered_at: "2026-12-24T00:00:00Z".to_owned(),
+        });
+        let payload = serde_json::to_value(response).unwrap();
+        let serialized = payload.to_string();
+
+        assert_eq!("4", payload["supplierId"]);
+        assert_eq!("11", payload["accountId"]);
+        assert_eq!("25", payload["latencyMs"]);
+        assert_eq!(serde_json::json!(["gpt-4o", "gpt-4o-mini"]), payload["models"]);
+        assert!(!serialized.contains("apiKey"));
+        assert!(!serialized.contains("\"secret\""));
     }
 
     #[test]

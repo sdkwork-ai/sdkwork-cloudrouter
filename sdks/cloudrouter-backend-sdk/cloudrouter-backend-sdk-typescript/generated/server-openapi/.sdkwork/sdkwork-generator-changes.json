@@ -9,7 +9,7 @@
     "protocol": "http",
     "packageName": "@sdkwork/cloudrouter-backend-sdk"
   },
-  "changeFingerprint": "3aa39eb9326d87f6a59bc586f36f4293c6073902a7f1fe89d8e8a92c2050613b",
+  "changeFingerprint": "5c30e1a2be8c07875c7ee0a3ed6305a162b011c6179c63ee65d1b2d0ef30c51d",
   "changes": {
     "createdGeneratedFiles": [
       "bin/publish-core.mjs",
@@ -158,6 +158,8 @@
       "src/types/data-center-source.ts",
       "src/types/data-center-table-page.ts",
       "src/types/data-center-table.ts",
+      "src/types/discover-upstream-account-models-request.ts",
+      "src/types/discover-upstream-account-models-response.ts",
       "src/types/exchange-rule-mutation-request.ts",
       "src/types/explain-upstream-account-group-route-request.ts",
       "src/types/field-error.ts",
@@ -483,6 +485,8 @@
           "src/types/data-center-source.ts",
           "src/types/data-center-table-page.ts",
           "src/types/data-center-table.ts",
+          "src/types/discover-upstream-account-models-request.ts",
+          "src/types/discover-upstream-account-models-response.ts",
           "src/types/exchange-rule-mutation-request.ts",
           "src/types/explain-upstream-account-group-route-request.ts",
           "src/types/field-error.ts",

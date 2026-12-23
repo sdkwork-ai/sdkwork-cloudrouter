@@ -68,6 +68,11 @@ pub const DEFAULT_PROVIDER_RESPONSE_MAX_BYTES: u64 = 64 * 1024 * 1024;
 /// Streaming responses are relayed incrementally and do not use this buffer.
 pub const MAX_PROVIDER_RESPONSE_MAX_BYTES: u64 = 256 * 1024 * 1024;
 const UPSTREAM_VERIFICATION_RESPONSE_MAX_BYTES: usize = 1024 * 1024;
+/// Hard cap on model ids parsed from one upstream model catalog response.
+const MAX_DISCOVERED_MODELS: usize = 1_000;
+/// Hard cap on one model id accepted from an upstream catalog, matching the
+/// admin membership supported-model contract (`maxLength: 256`).
+const MAX_DISCOVERED_MODEL_ID_CHARS: usize = 256;
 /// Cap on the provider's non-2xx error payload that a streamed chat call reads
 /// back for diagnostics.
 ///
@@ -343,6 +348,38 @@ impl UpstreamProviderEndpoint {
         &self,
         response_timeout: Duration,
     ) -> DomainResult<UpstreamProviderVerification> {
+        let (status_code, latency_ms, body) =
+            self.fetch_model_catalog(response_timeout).await?;
+        Ok(upstream_verification_outcome(
+            status_code,
+            latency_ms,
+            body.as_ref(),
+        ))
+    }
+
+    /// Fetches the upstream provider's model catalog (`GET /v1/models`).
+    ///
+    /// The response status is always preserved so the caller can distinguish a
+    /// reachable endpoint that rejects the credential from an unreachable one.
+    /// HTTP 2xx payloads are parsed into unique, non-empty model ids; the raw
+    /// upstream body never leaves this boundary.
+    pub async fn discover_models(
+        &self,
+        response_timeout: Duration,
+    ) -> DomainResult<UpstreamProviderModelDiscovery> {
+        let (status_code, latency_ms, body) =
+            self.fetch_model_catalog(response_timeout).await?;
+        Ok(upstream_model_discovery_outcome(
+            status_code,
+            latency_ms,
+            body.as_ref(),
+        ))
+    }
+
+    async fn fetch_model_catalog(
+        &self,
+        response_timeout: Duration,
+    ) -> DomainResult<(u16, u64, Option<Value>)> {
         let runtime = ProviderRelayRuntime::new(response_timeout);
         let uri = self.models_uri()?;
         let request = self
@@ -397,11 +434,7 @@ impl UpstreamProviderEndpoint {
                 None
             }
         };
-        Ok(upstream_verification_outcome(
-            status_code,
-            latency_ms,
-            body.as_ref(),
-        ))
+        Ok((status_code, latency_ms, body))
     }
 
     fn openai_uri(&self, path: &str) -> DomainResult<Uri> {
@@ -490,6 +523,86 @@ fn upstream_verification_outcome(
         latency_ms,
         message,
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UpstreamProviderModelDiscovery {
+    pub success: bool,
+    pub status_code: u16,
+    pub latency_ms: u64,
+    pub models: Vec<String>,
+}
+
+fn upstream_model_discovery_outcome(
+    status_code: u16,
+    latency_ms: u64,
+    body: Option<&Value>,
+) -> UpstreamProviderModelDiscovery {
+    let catalog = body.and_then(|value| {
+        ["data", "models"]
+            .into_iter()
+            .find_map(|key| value.get(key).filter(|entry| entry.is_array()))
+    });
+    let Some(entries) = catalog.and_then(Value::as_array) else {
+        return UpstreamProviderModelDiscovery {
+            success: false,
+            status_code,
+            latency_ms,
+            models: Vec::new(),
+        };
+    };
+    if !(200..300).contains(&status_code) {
+        return UpstreamProviderModelDiscovery {
+            success: false,
+            status_code,
+            latency_ms,
+            models: Vec::new(),
+        };
+    }
+    let mut models = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for entry in entries {
+        let Some(id) = discovered_model_id(entry) else {
+            continue;
+        };
+        if !seen.insert(id.to_lowercase()) {
+            continue;
+        }
+        models.push(id);
+        if models.len() >= MAX_DISCOVERED_MODELS {
+            break;
+        }
+    }
+    UpstreamProviderModelDiscovery {
+        success: true,
+        status_code,
+        latency_ms,
+        models,
+    }
+}
+
+fn discovered_model_id(entry: &Value) -> Option<String> {
+    let raw = match entry {
+        Value::String(value) => value.as_str(),
+        Value::Object(object) => object
+            .get("id")
+            .and_then(Value::as_str)
+            .or_else(|| object.get("name").and_then(Value::as_str))
+            .or_else(|| object.get("model").and_then(Value::as_str))
+            .unwrap_or_default(),
+        _ => return None,
+    };
+    let trimmed = raw.trim();
+    // Gemini-style catalogs name entries `models/<id>`; the router model id is
+    // the suffix, never the resource path prefix.
+    let id = trimmed
+        .strip_prefix("models/")
+        .unwrap_or(trimmed)
+        .trim();
+    if id.is_empty() || id.chars().count() > MAX_DISCOVERED_MODEL_ID_CHARS {
+        return None;
+    }
+    Some(id.to_owned())
 }
 
 fn safe_verification_status_message(status_code: u16) -> &'static str {
@@ -2223,5 +2336,73 @@ mod tests {
     #[test]
     fn verification_response_body_is_capped_at_one_mebibyte() {
         assert_eq!(1024 * 1024, UPSTREAM_VERIFICATION_RESPONSE_MAX_BYTES);
+    }
+
+    #[test]
+    fn discovery_extracts_unique_openai_model_ids() {
+        let body = serde_json::json!({
+            "object": "list",
+            "data": [
+                {"id": "gpt-5", "owned_by": "openai"},
+                {"id": "gpt-5", "owned_by": "duplicate"},
+                {"id": "  claude-sonnet-4  "},
+                {"id": ""},
+                {"name": "omitted-id"}
+            ]
+        });
+        let outcome = upstream_model_discovery_outcome(200, 18, Some(&body));
+
+        assert!(outcome.success);
+        assert_eq!(200, outcome.status_code);
+        assert_eq!(18, outcome.latency_ms);
+        assert_eq!(vec!["gpt-5", "claude-sonnet-4"], outcome.models);
+    }
+
+    #[test]
+    fn discovery_accepts_gemini_style_models_and_strips_resource_prefix() {
+        let body = serde_json::json!({
+            "models": [
+                {"name": "models/gemini-3-pro"},
+                {"name": "models/gemini-3-flash"}
+            ]
+        });
+        let outcome = upstream_model_discovery_outcome(200, 7, Some(&body));
+
+        assert!(outcome.success);
+        assert_eq!(vec!["gemini-3-pro", "gemini-3-flash"], outcome.models);
+    }
+
+    #[test]
+    fn discovery_rejects_malformed_or_non_success_payloads_without_leaking_body() {
+        let malformed = serde_json::json!({"data": {"id": "not-an-array"}});
+        let outcome = upstream_model_discovery_outcome(200, 5, Some(&malformed));
+        assert!(!outcome.success);
+        assert!(outcome.models.is_empty());
+
+        let error = serde_json::json!({
+            "error": {"message": "credential sk-production-secret was rejected"}
+        });
+        let outcome = upstream_model_discovery_outcome(401, 5, Some(&error));
+        assert!(!outcome.success);
+        assert_eq!(401, outcome.status_code);
+        assert!(outcome.models.is_empty());
+        assert!(!format!("{outcome:?}").contains("sk-production-secret"));
+    }
+
+    #[test]
+    fn discovery_caps_model_ids_and_skips_overlong_ids() {
+        let overlong = "x".repeat(MAX_DISCOVERED_MODEL_ID_CHARS + 1);
+        let mut entries: Vec<Value> = (0..MAX_DISCOVERED_MODELS + 5)
+            .map(|index| serde_json::json!({"id": format!("model-{index}")}))
+            .collect();
+        entries.push(serde_json::json!({"id": overlong}));
+        let body = serde_json::json!({"data": entries});
+        let outcome = upstream_model_discovery_outcome(200, 1, Some(&body));
+
+        assert_eq!(MAX_DISCOVERED_MODELS, outcome.models.len());
+        assert!(outcome
+            .models
+            .iter()
+            .all(|id| id.chars().count() <= MAX_DISCOVERED_MODEL_ID_CHARS));
     }
 }

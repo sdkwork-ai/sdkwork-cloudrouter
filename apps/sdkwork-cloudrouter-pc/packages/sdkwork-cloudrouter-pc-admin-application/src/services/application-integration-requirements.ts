@@ -247,8 +247,7 @@ export function isBindableEnvironmentKey(key: string | undefined): boolean {
 /** `true` when the integration has any binding at all. */
 export function hasAnyIntegration(integration: ApplicationEnvironmentIntegration): boolean {
   return Boolean(integration.officialAccount)
-    || Boolean(integration.miniProgram)
-    || integration.paymentAccounts.length > 0;
+    || Boolean(integration.miniProgram);
 }
 
 /** Resolves the bindings a readiness evaluation should count. */
@@ -262,7 +261,7 @@ function requirementSatisfied(
     case "mini-program":
       return Boolean(integration.miniProgram);
     case "payment-account":
-      return integration.paymentAccounts.length > 0;
+      return false;
   }
 }
 
@@ -296,10 +295,9 @@ export function evaluateApplicationIntegrationReadiness(input: {
       ? "incomplete"
       : "ready";
 
-  const paymentReady = integration.paymentAccounts.length > 0;
-  const payment: ApplicationIntegrationReadinessDimension = surface.paymentApplies
-    ? { status: paymentReady ? "ready" : "incomplete", missing: paymentReady ? [] : ["payment-account"] }
-    : { missing: [], status: "not-applicable" };
+  // Payment account relationships now belong to the payment domain. Deploy
+  // only tracks the official-account / mini-program channel bindings.
+  const payment: ApplicationIntegrationReadinessDimension = { missing: [], status: "not-applicable" };
 
   const autoLoginRequirement: IntegrationRequirementKey | undefined = surface.autoLogin === "official-account"
     ? "official-account"
@@ -312,18 +310,10 @@ export function evaluateApplicationIntegrationReadiness(input: {
       ? { missing: [], status: "ready" }
       : { missing: [autoLoginRequirement], status: "incomplete" };
 
-  const checkoutReady = paymentReady && (surface.channelKinds.length === 0 || !missingRequiredChannels.length);
-  const checkout: ApplicationIntegrationReadinessDimension = surface.checkout
-    ? {
-      missing: checkoutReady
-        ? []
-        : [
-          ...(paymentReady ? [] : ["payment-account" as const]),
-          ...missingRequiredChannels,
-        ],
-      status: checkoutReady ? "ready" : "incomplete",
-    }
-    : { missing: [], status: "not-applicable" };
+  const checkout: ApplicationIntegrationReadinessDimension = {
+    missing: [],
+    status: "not-applicable",
+  };
 
   return { autoLogin, channel: { missing: missingRequiredChannels, status: channelStatus }, checkout, payment, surface };
 }

@@ -185,52 +185,6 @@ function chooseAppConfigAction(action: string): void {
 }
 
 describe("application integration actions", () => {
-  it("binds a payment account from the Deploy row and shows the summary chip", async () => {
-    const integrations = createIntegrationService();
-    renderPage({ integrations, loaders: createLoaders() });
-
-    await screen.findAllByText("Storefront");
-    clickGroup("deploy");
-    await screen.findAllByText("Storefront");
-
-    expect(screen.getByRole("button", { name: "应用配置" })).toBeTruthy();
-    openAppConfigMenu();
-    expect(screen.getByRole("menuitem", { name: "支付配置" })).toBeTruthy();
-    expect(screen.getByRole("menuitem", { name: "关联小程序配置" })).toBeTruthy();
-    expect(screen.getByRole("menuitem", { name: "公众号与登录授权" })).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("menuitem", { name: "支付配置" }));
-    expect(integrations.loadPaymentAccounts).toHaveBeenCalledTimes(1);
-
-    // The configure drawer repeats the row's snowflake id, so an operator
-    // editing integrations quotes the same anchor the list shows.
-    expect(screen.getAllByText("应用ID").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("410000000000000001").length).toBeGreaterThanOrEqual(2);
-
-    fireEvent.click(await screen.findByRole("button", { name: "添加支付账号" }));
-    fireEvent.click(await screen.findByRole("tab", { name: "租户" }));
-    fireEvent.click(await screen.findByRole("option", { name: /WeChat Pay Production/ }));
-    fireEvent.click(screen.getByRole("button", { name: "确认选择" }));
-    fireEvent.click(screen.getByRole("button", { name: "保存配置" }));
-
-    await waitFor(() => expect(integrations.save).toHaveBeenCalledTimes(1));
-    expect(integrations.save).toHaveBeenCalledWith(expect.objectContaining({
-      deployAppId: "deploy-1",
-      environments: [{
-        key: "production",
-        integration: expect.objectContaining({
-          paymentAccounts: [expect.objectContaining({
-            id: "pay-1",
-            isDefault: true,
-            providerCode: "wechat_pay",
-          })],
-        }),
-      }],
-    }));
-
-    expect(await screen.findByText("1 个支付账号")).toBeTruthy();
-  });
-
   it("binds an official account and a mini program in their own drawers", async () => {
     const integrations = createIntegrationService();
     renderPage({ integrations, loaders: createLoaders() });
@@ -265,82 +219,6 @@ describe("application integration actions", () => {
     await waitFor(() => expect(secondService.save).toHaveBeenCalledTimes(1));
     const miniSave = vi.mocked(secondService.save).mock.calls[0]?.[0];
     expect(miniSave?.environments[0]?.integration.miniProgram?.id).toBe("ra-mini-1");
-  });
-
-  it("asks a non-Deploy row for its Deploy anchor before saving", async () => {
-    const integrations = createIntegrationService();
-    const loaders = createLoaders();
-    loaders["app-store"].mockResolvedValue([
-      {
-        groupId: "app-store",
-        id: "store-1",
-        kind: "DESKTOP_WINDOWS",
-        name: "Store App",
-        status: "installed",
-        version: "1.0.0",
-      },
-    ]);
-    renderPage({ integrations, loaders });
-
-    await screen.findAllByText("Storefront");
-    // A store row has no deploy anchor of its own, so the drawer must ask for one.
-    clickGroup("app-store");
-    await screen.findAllByText("Store App");
-    chooseAppConfigAction("支付配置");
-
-    expect(await screen.findByText("关联 Deploy 应用")).toBeTruthy();
-    expect(screen.getByText("选择 Deploy 应用")).toBeTruthy();
-    expect(screen.getByText(/支付与渠道账号配置保存在 Deploy 应用上/)).toBeTruthy();
-    expect((screen.getByRole("button", { name: "保存配置" }) as HTMLButtonElement).disabled).toBe(true);
-  });
-
-  it("renders the app-kind readiness matrix for a WeChat mini program", async () => {
-    const miniProgramApplication: ApplicationRecord = {
-      ...deployApplication,
-      id: "deploy-mini",
-      kind: "WECHAT_MINIPROGRAM",
-      name: "Mini Storefront",
-      reference: "mini-storefront",
-    };
-    const integrations: ApplicationIntegrationService = {
-      ...createIntegrationService(),
-      loadBindings: vi.fn(async () => ({
-        environments: {},
-        legacySeed: false,
-        links: [],
-      })),
-      loadIamApplicationType: vi.fn(async () => "pc"),
-    };
-    renderPage({ integrations, loaders: createLoaders({ deploy: [miniProgramApplication] }) });
-
-    await screen.findAllByText("Mini Storefront");
-    clickGroup("deploy");
-    await screen.findAllByText("Mini Storefront");
-    chooseAppConfigAction("支付配置");
-
-    const readiness = await waitFor(() => {
-      const element = document.querySelector("[data-application-integration-app-kind='WECHAT_MINIPROGRAM']");
-      expect(element).not.toBeNull();
-      return element as Element;
-    });
-    expect(readiness.getAttribute("data-application-integration-readiness")).toBe("wechat-mini-program");
-    expect(readiness.querySelector("[data-readiness-dimension='channel']")?.getAttribute("data-readiness-status"))
-      .toBe("incomplete");
-    expect(readiness.querySelector("[data-readiness-dimension='autoLogin']")?.getAttribute("data-readiness-status"))
-      .toBe("incomplete");
-    expect(readiness.querySelector("[data-readiness-dimension='checkout']")?.getAttribute("data-readiness-status"))
-      .toBe("incomplete");
-    const miniRequirement = readiness.querySelector("[data-requirement='mini-program']");
-    expect(miniRequirement?.getAttribute("data-requirement-level")).toBe("required");
-    expect(miniRequirement?.getAttribute("data-requirement-configured")).toBe("false");
-    // The IAM installation is registered as `pc`; the drawer must surface the
-    // cross-plane mismatch instead of silently trusting one side. The lookup is
-    // keyed by the decimal `deploy_application_id`, not the public uuid.
-    expect(integrations.loadIamApplicationType).toHaveBeenCalledWith(
-      "410000000000000001",
-      "deploy-mini",
-    );
-    expect(await screen.findByText(/IAM 安装注册的应用类型是 pc/)).toBeTruthy();
   });
 
   it("offers only the bindings an iOS app can use", async () => {
@@ -380,15 +258,6 @@ describe("application integration actions", () => {
                 resourceAccountKind: "mini-program",
                 enabled: true,
               },
-              paymentAccounts: [{
-                id: "pay-1",
-                accountNo: "wechat-prod",
-                accountName: "WeChat Pay Production",
-                providerCode: "wechat_pay",
-                environment: "production",
-                accountMode: "direct",
-                isDefault: true,
-              }],
             },
           },
         },
@@ -401,16 +270,12 @@ describe("application integration actions", () => {
     clickGroup("deploy");
     await screen.findAllByText("Storefront");
 
-    expect(await screen.findByText("1 个支付账号")).toBeTruthy();
     // The deploy kind tab also reads "小程序"; the summary chip is the one on
     // the application row.
     expect(document.querySelector("[data-application-integration-summary]")?.textContent)
       .toContain("小程序");
 
-    chooseAppConfigAction("支付配置");
-    expect(await screen.findByText("已绑定支付账号")).toBeTruthy();
-    expect(screen.getByText("WeChat Pay Production")).toBeTruthy();
-    expect(screen.getByText("默认")).toBeTruthy();
+    expect(screen.queryByText("1 个支付账号")).toBeNull();
   });
 
   it("leads with the mini program configuration for a mini program application", async () => {

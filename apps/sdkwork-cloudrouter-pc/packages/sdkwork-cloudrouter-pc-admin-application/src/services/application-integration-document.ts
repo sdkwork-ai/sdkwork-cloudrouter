@@ -19,8 +19,6 @@ import type {
   ApplicationIntegrationIssue,
   ApplicationIntegrationSummary,
   ApplicationIntegrationValidationInput,
-  ApplicationPaymentAccountBinding,
-  ApplicationPaymentAccountOption,
   ApplicationResourceLinkRecord,
   BindableApplicationEnvironment,
   LinkedApplicationRef,
@@ -53,14 +51,13 @@ export function emptyApplicationIntegrationDocument(): ApplicationIntegrationDoc
 
 /** The environment configuration an unconfigured environment has. */
 export function emptyEnvironmentIntegration(): ApplicationEnvironmentIntegration {
-  return { paymentAccounts: [] };
+  return {};
 }
 
-/** `true` when no channel or payment account is configured. */
+/** `true` when no official account or mini program is configured. */
 export function isEnvironmentIntegrationEmpty(integration: ApplicationEnvironmentIntegration): boolean {
   return !integration.officialAccount
-    && !integration.miniProgram
-    && integration.paymentAccounts.length === 0;
+    && !integration.miniProgram;
 }
 
 /** Reads the binding document from a Deploy application `metadata` value. */
@@ -257,9 +254,7 @@ export function mapApplicationResourceLink(
     !id
     || !environment
     || !resourceRef
-    || (resourceKind !== "official_account"
-      && resourceKind !== "mini_program"
-      && resourceKind !== "payment_account")
+    || (resourceKind !== "official_account" && resourceKind !== "mini_program")
   ) {
     return undefined;
   }
@@ -296,16 +291,11 @@ export function environmentIntegrationsFromResourceLinks(
       continue;
     }
     const current = environments[environment] ?? emptyEnvironmentIntegration();
-    const next: ApplicationEnvironmentIntegration = {
-      ...current,
-      paymentAccounts: [...current.paymentAccounts],
-    };
+    const next: ApplicationEnvironmentIntegration = { ...current };
     if (link.resourceKind === "official_account") {
       next.officialAccount = channelBindingFromResourceLink(link, "official-account");
     } else if (link.resourceKind === "mini_program") {
       next.miniProgram = channelBindingFromResourceLink(link, "mini-program");
-    } else if (link.resourceKind === "payment_account") {
-      next.paymentAccounts.push(paymentBindingFromResourceLink(link));
     }
     environments[environment] = next;
   }
@@ -358,7 +348,6 @@ function summarizeEnvironments(
 ): ApplicationIntegrationSummary | undefined {
   let officialAccountCount = 0;
   let miniProgramCount = 0;
-  let paymentAccountCount = 0;
   let environmentCount = 0;
   let firstConfigured: ApplicationEnvironmentIntegration | undefined;
   for (const integration of Object.values(environments)) {
@@ -373,7 +362,6 @@ function summarizeEnvironments(
     if (integration.miniProgram) {
       miniProgramCount += 1;
     }
-    paymentAccountCount += integration.paymentAccounts.length;
   }
   if (environmentCount === 0) {
     return undefined;
@@ -384,7 +372,6 @@ function summarizeEnvironments(
     environmentCount,
     officialAccountCount,
     miniProgramCount,
-    paymentAccountCount,
   };
   if (appKind && firstConfigured) {
     const readiness = evaluateApplicationIntegrationReadiness({ appKind, integration: firstConfigured });
@@ -399,7 +386,7 @@ function summarizeEnvironments(
 /** One `apps.resourceLinks.update` upsert. */
 export interface ApplicationResourceLinkUpsert {
   environment: BindableApplicationEnvironment;
-  resourceKind: "mini_program" | "official_account" | "payment_account";
+  resourceKind: "mini_program" | "official_account";
   resourceRef: string;
   providerCode?: string;
   isDefault?: boolean;
@@ -461,23 +448,6 @@ export function buildResourceLinkChangeSet(input: {
     deletes.push({ id: existingMini.id });
   }
 
-  const existingPayments = new Map(
-    existing
-      .filter((link) => link.resourceKind === "payment_account")
-      .map((link) => [link.resourceRef, link]),
-  );
-  const desiredPayments = new Set(integration.paymentAccounts.map((account) => account.accountNo));
-  for (const [resourceRef, link] of existingPayments) {
-    if (!desiredPayments.has(resourceRef)) {
-      deletes.push({ id: link.id });
-    }
-  }
-  for (const account of integration.paymentAccounts) {
-    const current = existingPayments.get(account.accountNo);
-    if (!current || current.isDefault !== account.isDefault || current.providerCode !== account.providerCode) {
-      upserts.push(paymentUpsert(environment, account));
-    }
-  }
   return { deletes, upserts };
 }
 
@@ -542,34 +512,10 @@ function channelUpsert(
     },
     providerCode: binding.providerCode,
     resourceKind: binding.resourceAccountKind === "official-account" ? "official_account" : "mini_program",
-    resourceRef: binding.appId,
+    resourceRef: binding.id,
   };
 }
 
-function paymentUpsert(
-  environment: BindableApplicationEnvironment,
-  account: ApplicationPaymentAccountBinding,
-): ApplicationResourceLinkUpsert {
-  return {
-    bindingStatus: "ACTIVE",
-    environment,
-    ...(account.isDefault ? { isDefault: true } : {}),
-    metadata: {
-      accountId: account.id,
-      ...(account.accountName === undefined ? {} : { accountName: account.accountName }),
-      accountMode: account.accountMode,
-      environment: account.environment,
-      ...(account.settlementCurrency === undefined
-        ? {}
-        : { settlementCurrency: account.settlementCurrency }),
-      ...(account.countryCode === undefined ? {} : { countryCode: account.countryCode }),
-      source: "sdkwork-application-center",
-    },
-    ...(account.providerCode ? { providerCode: account.providerCode } : {}),
-    resourceKind: "payment_account",
-    resourceRef: account.accountNo,
-  };
-}
 
 function channelBindingFromResourceLink(
   link: ApplicationResourceLinkRecord,
@@ -582,8 +528,8 @@ function channelBindingFromResourceLink(
     )
     : undefined;
   return {
-    id: readString(metadata.accountId ?? metadata.sourceAccountId) ?? link.id,
-    appId: link.resourceRef,
+    id: readString(metadata.accountId ?? metadata.sourceAccountId) ?? link.resourceRef,
+    appId: readString(metadata.appId) ?? link.resourceRef,
     displayName: readString(metadata.displayName) ?? readString(metadata.appId) ?? link.resourceRef,
     providerCode: link.providerCode ?? readString(metadata.providerCode) ?? "wechat",
     ...(readString(metadata.accountType) === undefined
@@ -604,36 +550,6 @@ function channelBindingFromResourceLink(
   };
 }
 
-function paymentBindingFromResourceLink(link: ApplicationResourceLinkRecord): ApplicationPaymentAccountBinding {
-  const metadata = link.metadata;
-  return {
-    id: readString(metadata.accountId ?? metadata.sourceAccountId) ?? link.id,
-    accountNo: link.resourceRef,
-    ...(readString(metadata.accountName) === undefined
-      ? {}
-      : { accountName: readString(metadata.accountName) }),
-    providerCode: link.providerCode ?? readString(metadata.providerCode) ?? "unknown",
-    // The backfill stores the provider environment under `paymentEnvironment`;
-    // new console writes use `environment`.
-    environment: readString(metadata.paymentEnvironment ?? metadata.environment) ?? link.environment,
-    accountMode: readString(metadata.accountMode) ?? "direct",
-    ...(readString(metadata.settlementCurrency) === undefined
-      ? {}
-      : { settlementCurrency: readString(metadata.settlementCurrency) }),
-    ...(readString(metadata.countryCode) === undefined
-      ? {}
-      : { countryCode: readString(metadata.countryCode) }),
-    isDefault: link.isDefault,
-  };
-}
-
-/**
- * Finds the Deploy application an application-center row is configured on.
- *
- * Explicit links win over identifier matches. The identifier fallback keeps a
- * freshly registered IAM row or App Store row usable before anyone pinned its
- * anchor, because those rows carry the same app id/slug as the Deploy app.
- */
 export function resolveDeployApplicationForRecord(
   record: ApplicationRecord,
   deployApplications: readonly ApplicationRecord[],
@@ -728,32 +644,12 @@ export function resolvePaymentEnvironment(
  * and test environments may point at either development or sandbox accounts,
  * because providers label their test tier inconsistently.
  */
-export function isPaymentAccountCompatible(
-  accountEnvironment: string,
-  environmentKey: string | undefined,
-  environmentLevel?: string,
-): boolean {
-  const expected = resolvePaymentEnvironment(environmentKey, environmentLevel);
-  const actual = accountEnvironment.trim().toLowerCase();
-  if (expected === "production") {
-    return actual === "production";
-  }
-  if (expected === "development") {
-    return actual === "development" || actual === "sandbox";
-  }
-  return actual === "sandbox" || actual === "development";
-}
-
-/** Validates one environment's binding against the loaded account catalogs. */
 export function validateApplicationIntegration(
   input: ApplicationIntegrationValidationInput,
 ): ApplicationIntegrationIssue[] {
   const issues: ApplicationIntegrationIssue[] = [];
   const surface = resolveApplicationIntegrationSurface(input.appKind);
-  const paymentById = new Map(input.paymentAccounts.map((account) => [account.id, account]));
   const channelById = new Map(input.channelAccounts.map((account) => [account.id, account]));
-  const paymentIds = new Set<string>();
-  const defaultsByProvider = new Map<string, number>();
 
   if (!isBindableEnvironmentKey(input.environment)) {
     // Deploy can register extra environment keys, but a resource-link row only
@@ -782,67 +678,6 @@ export function validateApplicationIntegration(
       registered: registeredIamType,
       surface: surface.id,
     }));
-  }
-
-  for (const binding of input.integration.paymentAccounts) {
-    if (paymentIds.has(binding.id)) {
-      issues.push(issue("payment-duplicate", "error", { account: displayPayment(binding) }));
-      continue;
-    }
-    paymentIds.add(binding.id);
-    if (binding.isDefault) {
-      defaultsByProvider.set(binding.providerCode, (defaultsByProvider.get(binding.providerCode) ?? 0) + 1);
-    }
-    if (!surface.paymentApplies) {
-      issues.push(issue("payment-not-used-by-app-kind", "error", {
-        account: displayPayment(binding),
-        surface: surface.id,
-      }));
-    }
-    if (!matchesProviderPrefix(binding.providerCode, surface.paymentProviderPrefixes)) {
-      issues.push(issue("payment-provider-incompatible", "error", {
-        account: displayPayment(binding),
-        provider: binding.providerCode,
-        surface: surface.id,
-      }));
-    }
-    const account = paymentById.get(binding.id);
-    if (!account) {
-      issues.push(issue("payment-not-found", "warning", { account: displayPayment(binding) }));
-      continue;
-    }
-    if (account.status !== "active") {
-      issues.push(issue("payment-inactive", "error", {
-        account: displayPayment(account),
-        status: account.status,
-      }));
-    }
-    if (account.capabilities.pay === false) {
-      issues.push(issue("payment-capability-missing", "error", { account: displayPayment(account) }));
-    }
-    if (!isPaymentAccountCompatible(account.environment, input.environment, input.environmentLevel)) {
-      issues.push(issue("payment-environment-mismatch", "error", {
-        account: displayPayment(account),
-        expected: resolvePaymentEnvironment(input.environment, input.environmentLevel),
-        actual: account.environment,
-      }));
-    }
-    if (account.accountMode === "partner" && !hasSubMerchant(account.metadata)) {
-      issues.push(issue("payment-partner-sub-merchant-missing", "warning", {
-        account: displayPayment(account),
-      }));
-    }
-  }
-
-  for (const [providerCode, count] of defaultsByProvider) {
-    if (count > 1) {
-      issues.push(issue("payment-default-duplicate", "error", { provider: providerCode }));
-    }
-  }
-  for (const [providerCode, bindings] of groupPaymentsByProvider(input.integration.paymentAccounts)) {
-    if (bindings.length > 1 && !bindings.some((binding) => binding.isDefault)) {
-      issues.push(issue("payment-default-missing", "warning", { provider: providerCode }));
-    }
   }
 
   const channels = [input.integration.officialAccount, input.integration.miniProgram]
@@ -915,65 +750,12 @@ export function validateApplicationIntegration(
     }
   }
 
-  const wechatChannels = channels.filter((channel) => isWechatProvider(channel.providerCode));
-  const wechatPayAccounts = input.integration.paymentAccounts
-    .map((binding) => paymentById.get(binding.id))
-    .filter((account): account is ApplicationPaymentAccountOption =>
-      account !== undefined && account.providerCode === "wechat_pay");
-  const hasWechatPaymentCatalog = input.paymentAccounts.some(
-    (account) => account.providerCode === "wechat_pay" && account.status === "active",
-  );
-  // WeChat Pay only needs an openid-bearing channel (official account / mini
-  // program AppID) on the JSAPI surfaces. PC uses native/QR pay and the native
-  // mobile kinds use App pay, so their merchant AppID is an open-platform
-  // identity and must not be compared with the channel AppID. An unknown or
-  // legacy kind keeps the stricter check so legacy rows are not silently
-  // under-reported.
-  const wechatJsapiChannelExpected = surface.id === "unknown"
-    || surface.id === "h5"
-    || surface.id === "wechat-mini-program"
-    || surface.id === "web-legacy";
-  if (wechatJsapiChannelExpected && wechatChannels.length > 0 && hasWechatPaymentCatalog && wechatPayAccounts.length === 0) {
-    issues.push(issue("wechat-payment-missing", "warning", {
-      channel: wechatChannels.map((channel) => channel.displayName).join(" / "),
-    }));
-  }
-  if (wechatJsapiChannelExpected && wechatChannels.length === 0 && wechatPayAccounts.length > 0) {
-    issues.push(issue("wechat-channel-missing", "warning", { provider: "wechat_pay" }));
-  }
-  if (wechatJsapiChannelExpected && wechatChannels.length > 0) {
-    const channelAppIds = new Set(wechatChannels.map((channel) => channel.appId));
-    // On an H5 or mini program surface the runtime obtains the payer openid
-    // through the bound channel account and then submits it to WeChat Pay
-    // JSAPI under the merchant account's AppID. WeChat rejects that prepay
-    // request when the two AppIDs differ, so the mismatch is not a risk to
-    // note — it is a configuration the runtime cannot settle. On a legacy or
-    // unknown kind the same binding may be used by a non-JSAPI channel, so it
-    // stays a warning.
-    const appIdMustMatch = surface.id === "h5" || surface.id === "wechat-mini-program";
-    for (const account of wechatPayAccounts) {
-      const providerAppId = readString(account.metadata.appId);
-      if (providerAppId && !channelAppIds.has(providerAppId)) {
-        issues.push(issue(
-          "wechat-app-id-mismatch",
-          appIdMustMatch ? "error" : "warning",
-          {
-            account: displayPayment(account),
-            appId: providerAppId,
-            channelAppId: wechatChannels.map((channel) => channel.appId).join(" / "),
-            channel: wechatChannels.map((channel) => channel.displayName).join(" / "),
-          },
-        ));
-      }
-    }
-  }
-
   // The remaining findings describe commercial readiness rather than broken
   // rows, so they are warnings: an operator may legitimately bind payment
   // before the channel account is approved. An empty environment is untouched
   // state and is not nagged about.
   if (hasAnyIntegration(input.integration)) {
-    for (const requirement of surface.requires) {
+    for (const requirement of surface.requires.filter((item) => item !== "payment-account")) {
       if (!requirementPresent(requirement, input.integration)) {
         issues.push(issue("required-integration-missing", "warning", {
           requirement,
@@ -998,19 +780,6 @@ export function validateApplicationIntegration(
         surface: surface.id,
       }));
     }
-    const missingCheckoutChannel = surface.requires.some(
-      (requirement) => requirement !== "payment-account"
-        && !requirementPresent(requirement, input.integration),
-    );
-    if (
-      surface.checkout
-      && input.integration.paymentAccounts.length > 0
-      && missingCheckoutChannel
-    ) {
-      issues.push(issue("checkout-not-ready", "warning", {
-        surface: surface.id,
-      }));
-    }
   }
 
   return issues;
@@ -1026,7 +795,7 @@ function requirementPresent(
     case "mini-program":
       return Boolean(integration.miniProgram);
     case "payment-account":
-      return integration.paymentAccounts.length > 0;
+      return false;
   }
 }
 
@@ -1107,60 +876,12 @@ export function toChannelBinding(
 }
 
 /** Builds a binding snapshot from a catalog option. */
-export function toPaymentBinding(
-  option: ApplicationPaymentAccountOption,
-  isDefault: boolean,
-): ApplicationPaymentAccountBinding {
-  return {
-    id: option.id,
-    accountNo: option.accountNo,
-    ...(option.accountName === undefined ? {} : { accountName: option.accountName }),
-    providerCode: option.providerCode,
-    environment: option.environment,
-    accountMode: option.accountMode,
-    ...(option.settlementCurrency === undefined ? {} : { settlementCurrency: option.settlementCurrency }),
-    ...(option.countryCode === undefined ? {} : { countryCode: option.countryCode }),
-    isDefault,
-  };
-}
-
-/** Human label for a payment account inside validation parameters. */
-export function displayPayment(account: {
-  accountName?: string;
-  accountNo: string;
-  providerCode: string;
-}): string {
-  return account.accountName?.trim() || account.accountNo || account.providerCode;
-}
-
-/** Groups payment bindings by provider code. */
-export function groupPaymentsByProvider(
-  accounts: readonly ApplicationPaymentAccountBinding[],
-): Map<string, ApplicationPaymentAccountBinding[]> {
-  const grouped = new Map<string, ApplicationPaymentAccountBinding[]>();
-  for (const account of accounts) {
-    const list = grouped.get(account.providerCode) ?? [];
-    list.push(account);
-    grouped.set(account.providerCode, list);
-  }
-  return grouped;
-}
-
 function issue(
   code: ApplicationIntegrationIssue["code"],
   severity: ApplicationIntegrationIssue["severity"],
   params?: Readonly<Record<string, string>>,
 ): ApplicationIntegrationIssue {
   return params === undefined ? { code, severity } : { code, severity, params };
-}
-
-function hasSubMerchant(metadata: Readonly<Record<string, unknown>>): boolean {
-  return ["subAppId", "sub_appid", "subMchId", "sub_mch_id", "connectedAccountId", "stripeAccountId"]
-    .some((key) => Boolean(readString(metadata[key])));
-}
-
-function isWechatProvider(providerCode: string): boolean {
-  return providerCode.trim().toLowerCase().startsWith("wechat");
 }
 
 function normalizeEnvironmentIntegration(value: unknown): ApplicationEnvironmentIntegration {
@@ -1173,17 +894,9 @@ function normalizeEnvironmentIntegration(value: unknown): ApplicationEnvironment
     record.miniProgram ?? record.mini_program,
     "mini-program",
   );
-  const rawPayments = Array.isArray(record.paymentAccounts)
-    ? record.paymentAccounts
-    : Array.isArray(record.payment_accounts)
-      ? record.payment_accounts
-      : [];
   return {
     ...(officialAccount === undefined ? {} : { officialAccount }),
     ...(miniProgram === undefined ? {} : { miniProgram }),
-    paymentAccounts: rawPayments
-      .map((payment) => normalizePaymentBinding(payment))
-      .filter((payment): payment is ApplicationPaymentAccountBinding => payment !== undefined),
   };
 }
 
@@ -1225,34 +938,6 @@ function normalizeChannelBinding(
   };
 }
 
-function normalizePaymentBinding(value: unknown): ApplicationPaymentAccountBinding | undefined {
-  const record = asRecord(value);
-  const id = readString(record.id);
-  if (!id) {
-    return undefined;
-  }
-  const accountName = readString(record.accountName ?? record.account_name);
-  const settlementCurrency = readString(record.settlementCurrency ?? record.settlement_currency);
-  const countryCode = readString(record.countryCode ?? record.country_code);
-  return {
-    id,
-    accountNo: readString(record.accountNo ?? record.account_no) ?? id,
-    ...(accountName === undefined ? {} : { accountName }),
-    providerCode: readString(record.providerCode ?? record.provider_code) ?? "unknown",
-    environment: readString(record.environment) ?? "production",
-    accountMode: readString(record.accountMode ?? record.account_mode) ?? "direct",
-    ...(settlementCurrency === undefined ? {} : { settlementCurrency }),
-    ...(countryCode === undefined ? {} : { countryCode }),
-    isDefault: readBoolean(record.isDefault ?? record.is_default) ?? false,
-  };
-}
-
-/**
- * Reads the official-account login policy from a binding metadata value.
- *
- * Unknown or absent fields fall back to the conservative defaults so a row
- * written by an older console still opens with a complete form.
- */
 export function normalizeOfficialAccountLoginConfig(
   value: unknown,
 ): ApplicationOfficialAccountLoginConfig | undefined {
@@ -1337,19 +1022,6 @@ function serializeDocument(document: ApplicationIntegrationDocument): Record<str
       ...(integration.miniProgram === undefined
         ? {}
         : { miniProgram: serializeChannelBinding(integration.miniProgram) }),
-      paymentAccounts: integration.paymentAccounts.map((account) => ({
-        id: account.id,
-        accountNo: account.accountNo,
-        ...(account.accountName === undefined ? {} : { accountName: account.accountName }),
-        providerCode: account.providerCode,
-        environment: account.environment,
-        accountMode: account.accountMode,
-        ...(account.settlementCurrency === undefined
-          ? {}
-          : { settlementCurrency: account.settlementCurrency }),
-        ...(account.countryCode === undefined ? {} : { countryCode: account.countryCode }),
-        isDefault: account.isDefault,
-      })),
     };
   }
   return {

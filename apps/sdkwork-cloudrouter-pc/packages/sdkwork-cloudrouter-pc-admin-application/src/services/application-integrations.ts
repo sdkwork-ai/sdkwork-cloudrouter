@@ -20,7 +20,6 @@
 
 import {
   getSdkworkDeploymentsAppSdkClient,
-  getSdkworkPaymentBackendSdkClient,
   resolveStoredPortalTenantId,
 } from "@sdkwork/cloudroutes-pc-commons/runtime";
 
@@ -32,7 +31,6 @@ import type {
   ApplicationIntegrationSaveResult,
   ApplicationIntegrationService,
   ApplicationMiniProgramLoginCheck,
-  ApplicationPaymentAccountOption,
   ApplicationResourceLinkRecord,
   ChannelAccountKind,
   IntegrationAccountPage,
@@ -55,7 +53,6 @@ import {
 } from "./application-integration-document";
 import { getApplicationCatalogIamService } from "./iam-service";
 
-const CATALOG_PAGE_SIZE = 200;
 const CHANNEL_PAGE_SIZE = 200;
 /** Resource links are small rows; 200 per page covers every realistic app. */
 const RESOURCE_LINK_PAGE_SIZE = 200;
@@ -94,18 +91,6 @@ export function createApplicationIntegrationService(): ApplicationIntegrationSer
         .sort(compareChannelAccounts);
     },
 
-    async loadPaymentAccounts() {
-      const client = getSdkworkPaymentBackendSdkClient();
-      const page = await client.payments.providerAccounts.list({
-        page: 1,
-        pageSize: CATALOG_PAGE_SIZE,
-      });
-      return (page.items ?? [])
-        .map((item) => mapPaymentAccount(item))
-        .filter((item): item is ApplicationPaymentAccountOption => item !== undefined)
-        .sort(comparePaymentAccounts);
-    },
-
     async loadChannelAccountPage(kind, scope, query) {
       const service = getApplicationCatalogIamService();
       const serverPage = cursorPage(query.cursor);
@@ -120,27 +105,6 @@ export function createApplicationIntegrationService(): ApplicationIntegrationSer
         .filter((item) => scopeOf(item) === scope)
         .sort(compareChannelAccounts);
       return toAccountPage(items, payload, serverPage);
-    },
-
-    async loadPaymentAccountPage(scope, query) {
-      const client = getSdkworkPaymentBackendSdkClient();
-      const serverPage = cursorPage(query.cursor);
-      const page = await client.payments.providerAccounts.list({
-        page: serverPage,
-        pageSize: query.pageSize,
-        ...(query.search ? { q: query.search } : {}),
-      });
-      const items = (page.items ?? [])
-        .map((item) => mapPaymentAccount(item))
-        .filter((item): item is ApplicationPaymentAccountOption => item !== undefined)
-        .filter((item) => scopeOf(item) === scope)
-        .sort(comparePaymentAccounts);
-      const hasMore = Boolean(page.pageInfo?.hasMore);
-      return {
-        items,
-        hasMore,
-        ...(hasMore ? { nextCursor: String(serverPage + 1) } : {}),
-      } satisfies IntegrationAccountPage<ApplicationPaymentAccountOption>;
     },
 
     async loadEnvironments(deployAppId, fallbackEnvironment) {
@@ -455,40 +419,6 @@ function mapChannelAccount(
   };
 }
 
-function mapPaymentAccount(value: unknown): ApplicationPaymentAccountOption | undefined {
-  const record = asRecord(value);
-  const id = readString(record.id);
-  if (!id) {
-    return undefined;
-  }
-  const accountName = readString(record.accountName ?? record.account_name);
-  const settlementCurrency = readString(record.settlementCurrency ?? record.settlement_currency);
-  const countryCode = readString(record.countryCode ?? record.country_code);
-  const scope = resolveIntegrationAccountScope(record);
-  const organizationId = readString(
-    record.organizationId ?? record.organization_id ?? asRecord(record.metadata).organizationId,
-  );
-  const ownerUserId = readString(
-    record.ownerUserId ?? record.owner_user_id ?? asRecord(record.metadata).ownerUserId,
-  );
-  return {
-    id,
-    accountNo: readString(record.accountNo ?? record.account_no) ?? id,
-    ...(accountName === undefined ? {} : { accountName }),
-    providerCode: readString(record.providerCode ?? record.provider_code) ?? "unknown",
-    environment: readString(record.environment) ?? "production",
-    accountMode: readString(record.accountMode ?? record.account_mode) ?? "direct",
-    status: readString(record.status) ?? "inactive",
-    ...(settlementCurrency === undefined ? {} : { settlementCurrency }),
-    ...(countryCode === undefined ? {} : { countryCode }),
-    capabilities: asRecord(record.capabilities),
-    metadata: asRecord(record.metadata),
-    scope,
-    ...(organizationId === undefined ? {} : { organizationId }),
-    ...(ownerUserId === undefined ? {} : { ownerUserId }),
-  };
-}
-
 function mapEnvironment(value: unknown): ApplicationEnvironmentOption | undefined {
   const record = asRecord(value);
   const key = readString(record.envKey ?? record.env_key)?.toLowerCase();
@@ -587,15 +517,6 @@ function compareChannelAccounts(
   return Number(right.enabled) - Number(left.enabled)
     || left.displayName.localeCompare(right.displayName)
     || left.id.localeCompare(right.id);
-}
-
-function comparePaymentAccounts(
-  left: ApplicationPaymentAccountOption,
-  right: ApplicationPaymentAccountOption,
-): number {
-  return Number(right.status === "active") - Number(left.status === "active")
-    || left.providerCode.localeCompare(right.providerCode)
-    || (left.accountName ?? left.accountNo).localeCompare(right.accountName ?? right.accountNo);
 }
 
 function compareEnvironments(

@@ -179,28 +179,12 @@ export interface ApplicationMiniProgramLoginCheck {
   checkedAt?: string;
 }
 
-/** One bound payment provider account. */
-export interface ApplicationPaymentAccountBinding {
-  id: string;
-  accountNo: string;
-  accountName?: string;
-  providerCode: string;
-  environment: string;
-  accountMode: string;
-  settlementCurrency?: string;
-  countryCode?: string;
-  /** Exactly one account per provider may be the default. */
-  isDefault: boolean;
-}
-
 /** The integration configuration of one Deploy application environment. */
 export interface ApplicationEnvironmentIntegration {
   /** At most one official account per environment. */
   officialAccount?: ApplicationChannelAccountBinding;
   /** At most one mini program per environment. */
   miniProgram?: ApplicationChannelAccountBinding;
-  /** Any number of provider accounts; one default per provider. */
-  paymentAccounts: ApplicationPaymentAccountBinding[];
 }
 
 /** Complete binding document stored under `deploy_app.metadata.integrations`. */
@@ -246,25 +230,6 @@ export interface ApplicationChannelAccountOption {
   ownerUserId?: string;
 }
 
-/** Normalized payment provider account option. */
-export interface ApplicationPaymentAccountOption {
-  id: string;
-  accountNo: string;
-  accountName?: string;
-  providerCode: string;
-  environment: string;
-  accountMode: string;
-  status: string;
-  settlementCurrency?: string;
-  countryCode?: string;
-  capabilities: Readonly<Record<string, unknown>>;
-  metadata: Readonly<Record<string, unknown>>;
-  /** Ownership scope; absent legacy rows resolve to `tenant`. */
-  scope?: IntegrationAccountScope;
-  organizationId?: string;
-  ownerUserId?: string;
-}
-
 /** Compact row summary derived from a binding document. */
 export interface ApplicationIntegrationSummary {
   deployAppId: string;
@@ -273,7 +238,6 @@ export interface ApplicationIntegrationSummary {
   environmentCount: number;
   officialAccountCount: number;
   miniProgramCount: number;
-  paymentAccountCount: number;
   /**
    * Auto-login and cashier readiness of the first configured environment.
    *
@@ -307,7 +271,7 @@ export interface ApplicationResourceLinkRecord {
 }
 
 /** Wire spelling of a resource link kind (`deploy_application_resource_link`). */
-export type ApplicationIntegrationKindWire = "official_account" | "mini_program" | "payment_account";
+export type ApplicationIntegrationKindWire = "official_account" | "mini_program";
 
 /**
  * Bindings loaded for one Deploy application.
@@ -364,7 +328,6 @@ export interface ApplicationIntegrationSaveResult {
  */
 export interface ApplicationIntegrationService {
   loadChannelAccounts(kind: ChannelAccountKind): Promise<readonly ApplicationChannelAccountOption[]>;
-  loadPaymentAccounts(): Promise<readonly ApplicationPaymentAccountOption[]>;
   /**
    * Cursor-paged scope-aware catalog used by the generic picker.
    *
@@ -376,11 +339,6 @@ export interface ApplicationIntegrationService {
     scope: IntegrationAccountScope,
     query: IntegrationAccountQuery,
   ): Promise<IntegrationAccountPage<ApplicationChannelAccountOption>>;
-  /** Cursor-paged scope-aware payment catalog; see the channel counterpart. */
-  loadPaymentAccountPage?(
-    scope: IntegrationAccountScope,
-    query: IntegrationAccountQuery,
-  ): Promise<IntegrationAccountPage<ApplicationPaymentAccountOption>>;
   /**
    * Probes one linked mini program's sign-in configuration through IAM.
    *
@@ -469,6 +427,5 @@ export interface ApplicationIntegrationValidationInput {
   environment: string;
   environmentLevel?: string;
   integration: ApplicationEnvironmentIntegration;
-  paymentAccounts: readonly ApplicationPaymentAccountOption[];
   channelAccounts: readonly ApplicationChannelAccountOption[];
 }

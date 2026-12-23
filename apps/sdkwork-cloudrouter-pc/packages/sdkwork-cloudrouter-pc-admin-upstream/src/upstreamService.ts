@@ -31,6 +31,8 @@ import type {
   UpstreamAccountGroupInitializationPreviewResponse,
   UpstreamAccountGroupModelListEntry,
   CreateUpstreamAccountGroupTagRequest,
+  DiscoverUpstreamAccountModelsRequest,
+  DiscoverUpstreamAccountModelsResponse,
   UpdateUpstreamAccountGroupTagRequest,
   UpstreamResourceCatalogResponse,
   UpstreamSupplier,
@@ -282,6 +284,12 @@ export async function updateUpstreamAccountResources(
     input,
     { ifMatch: account.version },
   );
+}
+
+export async function discoverUpstreamAccountModels(
+  input: DiscoverUpstreamAccountModelsRequest,
+): Promise<DiscoverUpstreamAccountModelsResponse> {
+  return getCloudRouterBackendSdkClient().ai.upstreamAccounts.discoverModels(input);
 }
 
 export async function verifyUpstreamAccount(

@@ -257,7 +257,10 @@ pub use admin_transaction_center_store::{
 pub use admin_upstream_account_verifier::{
     AdminUpstreamAccountVerificationError, AdminUpstreamAccountVerificationFuture,
     AdminUpstreamAccountVerificationItem, AdminUpstreamAccountVerificationResult,
-    AdminUpstreamAccountVerifier, VerifyAdminUpstreamAccountCommand,
+    AdminUpstreamAccountVerifier, AdminUpstreamModelDiscoveryError,
+    AdminUpstreamModelDiscoveryFuture, AdminUpstreamModelDiscoveryItem,
+    AdminUpstreamModelDiscoveryResult, DiscoverAdminUpstreamModelsCommand,
+    VerifyAdminUpstreamAccountCommand,
 };
 pub use admin_upstream_store::*;
 pub use api_key_command_store::{

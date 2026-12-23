@@ -642,8 +642,6 @@ export type {
   ApplicationIntegrationSaveResult,
   ApplicationIntegrationService,
   ApplicationIntegrationSummary,
-  ApplicationPaymentAccountBinding,
-  ApplicationPaymentAccountOption,
   ChannelAccountKind,
   LinkedApplicationRef,
 } from "./types/application-integrations";

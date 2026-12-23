@@ -70,6 +70,8 @@ export type {
   CreateUpstreamSupplierRechargeOrderRequest,
   CreateUpstreamAccountRequest,
   CreateUpstreamSupplierRequest,
+  DiscoverUpstreamAccountModelsRequest,
+  DiscoverUpstreamAccountModelsResponse,
   ExplainUpstreamAccountGroupRouteRequest,
   InitializeOfficialUpstreamAccountGroupsRequest,
   LlmProtocolConfig,

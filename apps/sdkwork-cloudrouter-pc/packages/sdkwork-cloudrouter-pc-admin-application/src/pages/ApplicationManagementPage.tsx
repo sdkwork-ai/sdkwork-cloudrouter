@@ -2317,12 +2317,6 @@ function IntegrationSummaryChips({
       className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]"
       data-application-integration-summary={summary.deployAppId}
     >
-      {summary.paymentAccountCount > 0 ? (
-        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sdk-color-border-default)] px-2 py-0.5 text-[var(--sdk-color-text-secondary)]">
-          <CreditCard className="h-3 w-3" />
-          {template(copy.paymentCount, { count: String(summary.paymentAccountCount) })}
-        </span>
-      ) : null}
       {summary.officialAccountCount > 0 ? (
         <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sdk-color-border-default)] px-2 py-0.5 text-[var(--sdk-color-text-secondary)]">
           <MessageCircle className="h-3 w-3" />
@@ -2339,12 +2333,6 @@ function IntegrationSummaryChips({
         <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sdk-color-status-warning)] px-2 py-0.5 text-[var(--sdk-color-status-warning)]">
           <AlertTriangle className="h-3 w-3" />
           {copy.autoLoginPending}
-        </span>
-      ) : null}
-      {summary.readiness?.checkout === "incomplete" && summary.paymentAccountCount > 0 ? (
-        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sdk-color-status-warning)] px-2 py-0.5 text-[var(--sdk-color-status-warning)]">
-          <AlertTriangle className="h-3 w-3" />
-          {copy.checkoutPending}
         </span>
       ) : null}
     </div>

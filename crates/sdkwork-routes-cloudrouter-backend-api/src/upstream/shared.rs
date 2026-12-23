@@ -8,8 +8,8 @@ use sdkwork_cloudrouter_router_service::api::admin_sql_subject::SqlScopedAdminSu
 use sdkwork_cloudrouter_router_service::domain::{DecimalValue, DomainError};
 use sdkwork_cloudrouter_router_service::ports::{
     AdminLlmProtocolConfig, AdminUpstreamAccountVerificationError, AdminUpstreamAccountVerifier,
-    AdminUpstreamListQuery, AdminUpstreamPage, AdminUpstreamStore, AdminUpstreamSubject,
-    LlmProtocolCode,
+    AdminUpstreamListQuery, AdminUpstreamModelDiscoveryError, AdminUpstreamPage,
+    AdminUpstreamStore, AdminUpstreamSubject, LlmProtocolCode,
 };
 use sdkwork_models_contract_service::AdminAiResourceStore;
 use sdkwork_utils_rust::{
@@ -545,6 +545,21 @@ pub(super) fn verification_error(error: AdminUpstreamAccountVerificationError) -
     problem(code, error.to_string()).into_response()
 }
 
+pub(super) fn model_discovery_error(error: AdminUpstreamModelDiscoveryError) -> Response {
+    let code = match error {
+        AdminUpstreamModelDiscoveryError::TargetNotFound => SdkWorkResultCode::NotFound,
+        AdminUpstreamModelDiscoveryError::UnsupportedAuthType
+        | AdminUpstreamModelDiscoveryError::InvalidConfiguration => {
+            SdkWorkResultCode::UnprocessableEntity
+        }
+        AdminUpstreamModelDiscoveryError::UpstreamRejected(_)
+        | AdminUpstreamModelDiscoveryError::InvalidResponse
+        | AdminUpstreamModelDiscoveryError::UpstreamUnavailable => SdkWorkResultCode::BadGateway,
+        AdminUpstreamModelDiscoveryError::Internal => SdkWorkResultCode::InternalError,
+    };
+    problem(code, error.to_string()).into_response()
+}
+
 pub(super) fn not_found(entity: &str) -> Response {
     problem_keyed(
         SdkWorkResultCode::NotFound,
@@ -615,6 +630,42 @@ mod tests {
         let first = idempotency_uuid(&headers, &subject, 40).unwrap();
         assert_eq!(first, idempotency_uuid(&headers, &subject, 40).unwrap());
         assert_ne!(first, idempotency_uuid(&headers, &subject, 41).unwrap());
+    }
+
+    #[test]
+    fn discovery_errors_map_to_stable_problem_statuses() {
+        for (error, status) in [
+            (
+                AdminUpstreamModelDiscoveryError::TargetNotFound,
+                StatusCode::NOT_FOUND,
+            ),
+            (
+                AdminUpstreamModelDiscoveryError::UnsupportedAuthType,
+                StatusCode::UNPROCESSABLE_ENTITY,
+            ),
+            (
+                AdminUpstreamModelDiscoveryError::InvalidConfiguration,
+                StatusCode::UNPROCESSABLE_ENTITY,
+            ),
+            (
+                AdminUpstreamModelDiscoveryError::UpstreamRejected(401),
+                StatusCode::BAD_GATEWAY,
+            ),
+            (
+                AdminUpstreamModelDiscoveryError::InvalidResponse,
+                StatusCode::BAD_GATEWAY,
+            ),
+            (
+                AdminUpstreamModelDiscoveryError::UpstreamUnavailable,
+                StatusCode::BAD_GATEWAY,
+            ),
+            (
+                AdminUpstreamModelDiscoveryError::Internal,
+                StatusCode::INTERNAL_SERVER_ERROR,
+            ),
+        ] {
+            assert_eq!(status, model_discovery_error(error).status());
+        }
     }
 
     #[test]

@@ -16,7 +16,9 @@ use crate::infrastructure::provider::UpstreamProviderEndpoint;
 use crate::ports::{
     AccountBaseUrlConfig, AdminLlmProtocolConfig, AdminUpstreamAccountVerificationError,
     AdminUpstreamAccountVerificationFuture, AdminUpstreamAccountVerificationItem,
-    AdminUpstreamAccountVerifier, LlmProtocolCode, VerifyAdminUpstreamAccountCommand,
+    AdminUpstreamAccountVerifier, AdminUpstreamModelDiscoveryError,
+    AdminUpstreamModelDiscoveryFuture, AdminUpstreamModelDiscoveryItem,
+    DiscoverAdminUpstreamModelsCommand, LlmProtocolCode, VerifyAdminUpstreamAccountCommand,
 };
 
 const HEALTHY: i32 = 1;
@@ -56,6 +58,26 @@ impl AdminUpstreamAccountVerifier for PostgresAdminUpstreamAccountVerifier {
             async move { verify_account(&self.pool, self.secret_codec.as_ref(), command).await },
         )
     }
+
+    fn discover_models<'a>(
+        &'a self,
+        command: DiscoverAdminUpstreamModelsCommand,
+    ) -> AdminUpstreamModelDiscoveryFuture<'a> {
+        Box::pin(
+            async move { discover_models(&self.pool, self.secret_codec.as_ref(), command).await },
+        )
+    }
+}
+
+struct DiscoveryTarget {
+    supplier_id: i64,
+    supplier_code: String,
+    auth_method_code: String,
+    auth_type: String,
+    runtime_auth_config_json: String,
+    credential_id: Option<i64>,
+    secret_ciphertext: Option<String>,
+    secret_key_id: Option<String>,
 }
 
 struct VerificationTarget {
@@ -115,6 +137,218 @@ fn verification_protocol_code(protocol_code: &str) -> Option<LlmProtocolCode> {
         return Some(LlmProtocolCode::OpenaiChatCompletions);
     }
     None
+}
+
+async fn load_discovery_target(
+    pool: &PgPool,
+    command: &DiscoverAdminUpstreamModelsCommand,
+) -> Result<DiscoveryTarget, AdminUpstreamModelDiscoveryError> {
+    let supplier_row = sqlx::query(
+        r#"
+        SELECT supplier.id AS supplier_id,
+               supplier.supplier_code,
+               auth_method.auth_method_code,
+               auth_method.auth_type,
+               auth_method.runtime_auth_config::text AS runtime_auth_config_json
+        FROM ai_upstream_supplier supplier
+        JOIN ai_upstream_supplier_auth_method auth_method
+          ON auth_method.tenant_id = supplier.tenant_id
+         AND auth_method.organization_id = supplier.organization_id
+         AND auth_method.supplier_id = supplier.id
+         AND auth_method.auth_method_code = $4
+         AND auth_method.status = 1
+         AND auth_method.deleted_at IS NULL
+        WHERE supplier.tenant_id = $1
+          AND supplier.organization_id = $2
+          AND supplier.id = $3
+          AND supplier.status = 1
+          AND supplier.deleted_at IS NULL
+        LIMIT 1
+        "#,
+    )
+    .bind(command.subject.tenant_id)
+    .bind(command.subject.organization_id)
+    .bind(command.supplier_id)
+    .bind(&command.auth_method_code)
+    .fetch_optional(pool)
+    .await
+    .map_err(|_| AdminUpstreamModelDiscoveryError::Internal)?
+    .ok_or(AdminUpstreamModelDiscoveryError::TargetNotFound)?;
+
+    let supplier_id: i64 = supplier_row
+        .try_get("supplier_id")
+        .map_err(|_| AdminUpstreamModelDiscoveryError::Internal)?;
+    let supplier_code: String = supplier_row
+        .try_get("supplier_code")
+        .map_err(|_| AdminUpstreamModelDiscoveryError::Internal)?;
+    let auth_method_code: String = supplier_row
+        .try_get("auth_method_code")
+        .map_err(|_| AdminUpstreamModelDiscoveryError::Internal)?;
+    let auth_type: String = supplier_row
+        .try_get("auth_type")
+        .map_err(|_| AdminUpstreamModelDiscoveryError::Internal)?;
+    let runtime_auth_config_json: String = supplier_row
+        .try_get("runtime_auth_config_json")
+        .map_err(|_| AdminUpstreamModelDiscoveryError::Internal)?;
+
+    let mut credential_id = None;
+    let mut secret_ciphertext = None;
+    let mut secret_key_id = None;
+
+    if let Some(account_id) = command.account_id {
+        let account_auth_method = sqlx::query(
+            r#"
+            SELECT account.auth_method_code
+            FROM ai_upstream_account account
+            WHERE account.tenant_id = $1
+              AND account.organization_id = $2
+              AND account.id = $3
+              AND account.supplier_id = $4
+              AND account.status = 1
+              AND account.deleted_at IS NULL
+            LIMIT 1
+            "#,
+        )
+        .bind(command.subject.tenant_id)
+        .bind(command.subject.organization_id)
+        .bind(account_id)
+        .bind(command.supplier_id)
+        .fetch_optional(pool)
+        .await
+        .map_err(|_| AdminUpstreamModelDiscoveryError::Internal)?
+        .ok_or(AdminUpstreamModelDiscoveryError::TargetNotFound)?;
+        let account_auth_method: String = account_auth_method
+            .try_get("auth_method_code")
+            .map_err(|_| AdminUpstreamModelDiscoveryError::Internal)?;
+        if account_auth_method != command.auth_method_code {
+            return Err(AdminUpstreamModelDiscoveryError::InvalidConfiguration);
+        }
+
+        if command.api_key.is_none() {
+            let credential_row = sqlx::query(
+                r#"
+                SELECT credential.id AS credential_id,
+                       credential.secret_ciphertext,
+                       credential.secret_key_id
+                FROM ai_upstream_account_credential credential
+                WHERE credential.tenant_id = $1
+                  AND credential.organization_id = $2
+                  AND credential.account_id = $3
+                  AND credential.auth_method_code = $4
+                  AND credential.status = 1
+                  AND credential.is_active
+                  AND credential.deleted_at IS NULL
+                  AND (credential.expires_at IS NULL OR credential.expires_at > CURRENT_TIMESTAMP)
+                ORDER BY credential.priority ASC, credential.credential_version DESC, credential.id ASC
+                LIMIT 1
+                "#,
+            )
+            .bind(command.subject.tenant_id)
+            .bind(command.subject.organization_id)
+            .bind(account_id)
+            .bind(&command.auth_method_code)
+            .fetch_optional(pool)
+            .await
+            .map_err(|_| AdminUpstreamModelDiscoveryError::Internal)?
+            .ok_or(AdminUpstreamModelDiscoveryError::TargetNotFound)?;
+            credential_id = Some(
+                credential_row
+                    .try_get("credential_id")
+                    .map_err(|_| AdminUpstreamModelDiscoveryError::Internal)?,
+            );
+            secret_ciphertext = Some(
+                credential_row
+                    .try_get("secret_ciphertext")
+                    .map_err(|_| AdminUpstreamModelDiscoveryError::Internal)?,
+            );
+            secret_key_id = Some(
+                credential_row
+                    .try_get("secret_key_id")
+                    .map_err(|_| AdminUpstreamModelDiscoveryError::Internal)?,
+            );
+        }
+    }
+
+    if command.account_id.is_none() && command.api_key.is_none() {
+        return Err(AdminUpstreamModelDiscoveryError::InvalidConfiguration);
+    }
+
+    Ok(DiscoveryTarget {
+        supplier_id,
+        supplier_code,
+        auth_method_code,
+        auth_type,
+        runtime_auth_config_json,
+        credential_id,
+        secret_ciphertext,
+        secret_key_id,
+    })
+}
+
+async fn discover_models(
+    pool: &PgPool,
+    secret_codec: &(dyn UpstreamCredentialSecretCodec + Send + Sync),
+    command: DiscoverAdminUpstreamModelsCommand,
+) -> Result<AdminUpstreamModelDiscoveryItem, AdminUpstreamModelDiscoveryError> {
+    let target = load_discovery_target(pool, &command).await?;
+    let secret = match command.api_key.as_deref() {
+        Some(api_key) if !api_key.trim().is_empty() => api_key.trim().to_owned(),
+        Some(_) => return Err(AdminUpstreamModelDiscoveryError::InvalidConfiguration),
+        None => {
+            let account_id = command
+                .account_id
+                .ok_or(AdminUpstreamModelDiscoveryError::InvalidConfiguration)?;
+            let credential_id = target
+                .credential_id
+                .ok_or(AdminUpstreamModelDiscoveryError::TargetNotFound)?;
+            let secret_ciphertext = target
+                .secret_ciphertext
+                .as_deref()
+                .ok_or(AdminUpstreamModelDiscoveryError::TargetNotFound)?;
+            let secret_key_id = target
+                .secret_key_id
+                .as_deref()
+                .ok_or(AdminUpstreamModelDiscoveryError::TargetNotFound)?;
+            let secret_context = UpstreamCredentialSecretContext::new(
+                command.subject.tenant_id,
+                command.subject.organization_id,
+                account_id,
+                credential_id,
+            );
+            secret_codec
+                .decode_secret(secret_context, secret_key_id, secret_ciphertext)
+                .map_err(|_| AdminUpstreamModelDiscoveryError::InvalidConfiguration)?
+        }
+    };
+    let auth_profile =
+        resolve_upstream_runtime_auth_profile(&target.auth_type, &target.runtime_auth_config_json)
+            .map_err(|_| AdminUpstreamModelDiscoveryError::InvalidConfiguration)?;
+    let endpoint = UpstreamProviderEndpoint::new(command.base_url.clone(), secret)
+        .map_err(|_| AdminUpstreamModelDiscoveryError::InvalidConfiguration)?
+        .with_auth_profile(auth_profile);
+    let outcome = endpoint
+        .discover_models(Duration::from_millis(command.timeout_ms))
+        .await
+        .map_err(|_| AdminUpstreamModelDiscoveryError::UpstreamUnavailable)?;
+    if !outcome.success {
+        if (200..300).contains(&outcome.status_code) {
+            return Err(AdminUpstreamModelDiscoveryError::InvalidResponse);
+        }
+        return Err(AdminUpstreamModelDiscoveryError::UpstreamRejected(
+            outcome.status_code,
+        ));
+    }
+    Ok(AdminUpstreamModelDiscoveryItem {
+        supplier_id: target.supplier_id,
+        supplier_code: target.supplier_code,
+        account_id: command.account_id,
+        auth_method_code: target.auth_method_code,
+        base_url: command.base_url,
+        models: outcome.models,
+        status_code: outcome.status_code,
+        latency_ms: outcome.latency_ms,
+        discovered_at: command.requested_at,
+    })
 }
 
 async fn verify_account(
@@ -627,6 +861,32 @@ mod tests {
             "https://api.openai.com",
             effective_verification_base_url(&target("api_key"))
         );
+    }
+
+    #[test]
+    fn discovery_target_sql_enforces_scope_ownership_and_credential_lifecycle() {
+        let source = include_str!("verifier.rs");
+        for required_clause in [
+            "FROM ai_upstream_supplier supplier",
+            "WHERE supplier.tenant_id = $1",
+            "AND supplier.organization_id = $2",
+            "AND supplier.id = $3",
+            "auth_method.supplier_id = supplier.id",
+            "AND auth_method.auth_method_code = $4",
+            "FROM ai_upstream_account account",
+            "AND account.supplier_id = $4",
+            "FROM ai_upstream_account_credential credential",
+            "AND credential.account_id = $3",
+            "AND credential.auth_method_code = $4",
+            "AND credential.status = 1",
+            "AND credential.is_active",
+            "credential.expires_at > CURRENT_TIMESTAMP",
+        ] {
+            assert!(
+                source.contains(required_clause),
+                "discovery target SQL is missing: {required_clause}"
+            );
+        }
     }
 
     #[test]

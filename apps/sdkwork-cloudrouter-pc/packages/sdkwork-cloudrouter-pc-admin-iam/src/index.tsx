@@ -22,6 +22,7 @@ import { OrganizationSeatSubscriptionAction } from '@sdkwork/cloudrouter-pc-admi
 import { GrantTeamSubscriptionDialog } from '@sdkwork/cloudrouter-pc-admin-memberships/grant-team-subscription-dialog';
 import { OrganizationSeatExpansionAction } from '@sdkwork/cloudrouter-pc-admin-memberships/seat-expansion-action';
 import { ExpandTeamSubscriptionSeatsDialog } from '@sdkwork/cloudrouter-pc-admin-memberships/expand-team-subscription-seats-dialog';
+import { ChannelPaymentAssociations } from './payments/ChannelPaymentAssociations';
 
 export { IAM_ADMIN_DEFAULT_PATH } from './iamAdminContribution';
 
@@ -585,6 +586,15 @@ const LazyIamOauthMiniProgramsAdmin = lazy(async () => {
         <SdkworkIamOauthMiniProgramAccountsPage
           controller={controller}
           driveUploadImageService={driveUploadImageService}
+          renderPaymentAccounts={(account) => (
+            <ChannelPaymentAssociations
+              appKind="mini_program"
+              displayName={account.displayName}
+              providerAppId={account.appId}
+              providerCode="wechat"
+              resourceAccountId={account.miniProgramId}
+            />
+          )}
         />
       );
     },
@@ -639,6 +649,15 @@ const LazyIamOauthOfficialAccountsAdmin = lazy(async () => {
           controller={controller}
           driveUploadImageService={driveUploadImageService}
           loadDeployedMiniProgramApps={loadDeployedMiniProgramApps}
+          renderPaymentAccounts={(account) => (
+            <ChannelPaymentAssociations
+              appKind="official_account"
+              displayName={account.displayName}
+              providerAppId={account.appId}
+              providerCode="wechat"
+              resourceAccountId={account.id}
+            />
+          )}
         />
       );
     },

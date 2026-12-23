@@ -24841,6 +24841,148 @@
     },
     {
       "api_method": "POST",
+      "api_path": "/backend/v3/api/ai/upstream_accounts/discover_models",
+      "api_surface": "backend",
+      "file_targets": [],
+      "idempotency_required": false,
+      "if_match_required": false,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts#discoverUpstreamAccountModels@/admin/upstream",
+      "kind": "action",
+      "module": "pc-admin-upstream",
+      "openapi_exposed": true,
+      "operation": "discoverUpstreamAccountModels",
+      "operation_id": "upstreamAccounts.discoverModels",
+      "path_params": [],
+      "query_parameters": [],
+      "query_parameters_declared": false,
+      "read_sources": [
+        "ai_upstream_supplier",
+        "ai_upstream_supplier_auth_method",
+        "ai_upstream_account",
+        "ai_upstream_account_credential"
+      ],
+      "request_body_required": null,
+      "request_id_header": false,
+      "request_schema": {
+        "name": "DiscoverUpstreamAccountModelsRequest",
+        "schema": {
+          "additionalProperties": false,
+          "name": "DiscoverUpstreamAccountModelsRequest",
+          "properties": {
+            "accountId": {
+              "maxLength": 32,
+              "nullable": true,
+              "type": "string"
+            },
+            "apiKey": {
+              "description": "Draft credential for an account that has not been saved yet; absent reuses the stored active credential of the selected account.",
+              "maxLength": 65536,
+              "nullable": true,
+              "type": "string",
+              "writeOnly": true
+            },
+            "authMethodCode": {
+              "maxLength": 128,
+              "type": "string"
+            },
+            "baseUrl": {
+              "maxLength": 2048,
+              "type": "string"
+            },
+            "supplierId": {
+              "maxLength": 32,
+              "type": "string"
+            },
+            "timeoutMs": {
+              "format": "int32",
+              "maximum": 30000,
+              "minimum": 100,
+              "nullable": true,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "supplierId",
+            "authMethodCode",
+            "baseUrl"
+          ],
+          "type": "object"
+        }
+      },
+      "response_schema": {
+        "name": "DiscoverUpstreamAccountModelsResponse",
+        "schema": {
+          "additionalProperties": false,
+          "name": "DiscoverUpstreamAccountModelsResponse",
+          "properties": {
+            "accountId": {
+              "maxLength": 32,
+              "nullable": true,
+              "type": "string"
+            },
+            "authMethodCode": {
+              "maxLength": 128,
+              "type": "string"
+            },
+            "baseUrl": {
+              "maxLength": 2048,
+              "type": "string"
+            },
+            "discoveredAt": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "latencyMs": {
+              "maxLength": 32,
+              "type": "string"
+            },
+            "models": {
+              "items": {
+                "maxLength": 256,
+                "type": "string"
+              },
+              "maxItems": 1000,
+              "type": "array"
+            },
+            "statusCode": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "supplierCode": {
+              "maxLength": 128,
+              "type": "string"
+            },
+            "supplierId": {
+              "maxLength": 32,
+              "type": "string"
+            }
+          },
+          "required": [
+            "supplierId",
+            "supplierCode",
+            "accountId",
+            "authMethodCode",
+            "baseUrl",
+            "models",
+            "statusCode",
+            "latencyMs",
+            "discoveredAt"
+          ],
+          "type": "object"
+        }
+      },
+      "route": "/admin/upstream",
+      "route_scope": "admin",
+      "sdk_api_prefix": "/backend/v3/api",
+      "sdk_client": "SdkworkBackendClient",
+      "sdk_domain": "intelligence",
+      "sdk_family": "cloudrouter-backend-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+      "tag": "ai",
+      "write_tables": []
+    },
+    {
+      "api_method": "POST",
       "api_path": "/backend/v3/api/ai/upstream_account_groups/{accountGroupId}/route_explain",
       "api_surface": "backend",
       "file_targets": [],
@@ -41457,22 +41599,22 @@
       "DELETE": 25,
       "GET": 137,
       "PATCH": 24,
-      "POST": 69,
+      "POST": 70,
       "PUT": 17
     },
     "api_surface_counts": {
       "app": 83,
-      "backend": 189
+      "backend": 190
     },
-    "operation_count": 272,
+    "operation_count": 273,
     "route_scope_counts": {
-      "admin": 189,
+      "admin": 190,
       "console": 39,
       "public": 44
     },
     "sdk_client_counts": {
       "SdkworkAppClient": 83,
-      "SdkworkBackendClient": 189
+      "SdkworkBackendClient": 190
     }
   }
 }

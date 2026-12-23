@@ -44,11 +44,9 @@ import { formatDateTime } from "../services/format";
 import { templateMessage } from "../services/message-template";
 import {
   emptyEnvironmentIntegration,
-  isPaymentAccountCompatible,
   readApplicationIntegrationDocument,
   resolveDeployApplicationForRecord,
   toChannelBinding,
-  toPaymentBinding,
   validateApplicationIntegration,
 } from "../services/application-integration-document";
 import {
@@ -77,11 +75,11 @@ import type {
   ApplicationIntegrationService,
   ApplicationMiniProgramLoginCheck,
   ApplicationOfficialAccountLoginConfig,
-  ApplicationPaymentAccountOption,
   ChannelAccountKind,
   IntegrationAccountScope,
 } from "../types/application-integrations";
 import type { ApplicationRecord } from "../types/application-catalog";
+import { ApplicationPaymentAssociationsDrawer } from "./ApplicationPaymentAssociationsDrawer";
 
 interface CatalogState<T> {
   status: "loading" | "ready" | "error";
@@ -113,7 +111,26 @@ export interface ApplicationIntegrationDrawerProps {
  * validation and save semantics are identical for payments, official accounts
  * and mini programs; only the catalog and the editable slot differ.
  */
-export function ApplicationIntegrationDrawer({
+export function ApplicationIntegrationDrawer(props: ApplicationIntegrationDrawerProps) {
+  if (props.kind === "payment") {
+    const deployApp = resolveDeployApplicationForRecord(props.application, props.deployApplications);
+    const deployApplicationId = deployApp?.deployApplicationId ?? props.application.deployApplicationId;
+    if (deployApplicationId === undefined || deployApplicationId === "") {
+      return null;
+    }
+    return (
+      <ApplicationPaymentAssociationsDrawer
+        appKind={props.application.kind ?? deployApp?.kind ?? ""}
+        applicationName={props.application.name}
+        deployApplicationId={deployApplicationId}
+        onClose={props.onClose}
+      />
+    );
+  }
+  return <LegacyApplicationIntegrationDrawer {...props} />;
+}
+
+function LegacyApplicationIntegrationDrawer({
   application,
   deployApplications,
   kind,
@@ -128,10 +145,6 @@ export function ApplicationIntegrationDrawer({
   );
   const [initialDeployAppId] = useState(selectedDeployAppId);
   const [catalogReloadToken, setCatalogReloadToken] = useState(0);
-  const [paymentCatalog, setPaymentCatalog] = useState<CatalogState<ApplicationPaymentAccountOption>>({
-    items: [],
-    status: "loading",
-  });
   const [officialCatalog, setOfficialCatalog] = useState<CatalogState<ApplicationChannelAccountOption>>({
     items: [],
     status: "loading",
@@ -156,21 +169,6 @@ export function ApplicationIntegrationDrawer({
 
   // Catalogs are independent so a missing payment service cannot blank the
   // official-account drawer (and vice versa); each error is reported on its own.
-  useEffect(() => {
-    let cancelled = false;
-    setPaymentCatalog({ items: [], status: "loading" });
-    void service.loadPaymentAccounts()
-      .then((items) => {
-        if (!cancelled) setPaymentCatalog({ items, status: "ready" });
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) setPaymentCatalog({ error, items: [], status: "error" });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [catalogReloadToken, kind, service]);
-
   useEffect(() => {
     let cancelled = false;
     setOfficialCatalog({ items: [], status: "loading" });
@@ -336,7 +334,6 @@ export function ApplicationIntegrationDrawer({
       integration: draft,
       miniProgram: miniProgramCatalog,
       official: officialCatalog,
-      payment: paymentCatalog,
     })) {
       return [];
     }
@@ -346,7 +343,6 @@ export function ApplicationIntegrationDrawer({
       environment: environmentKey,
       ...(environment?.level === undefined ? {} : { environmentLevel: environment.level }),
       integration: draft,
-      paymentAccounts: paymentCatalog.items,
       channelAccounts: [...officialCatalog.items, ...miniProgramCatalog.items],
     });
   }, [
@@ -358,7 +354,6 @@ export function ApplicationIntegrationDrawer({
     iamApplicationType,
     miniProgramCatalog,
     officialCatalog,
-    paymentCatalog,
     selectedDeployAppId,
   ]);
 
@@ -385,7 +380,6 @@ export function ApplicationIntegrationDrawer({
         integration,
         miniProgram: miniProgramCatalog,
         official: officialCatalog,
-        payment: paymentCatalog,
       })) {
         continue;
       }
@@ -396,7 +390,6 @@ export function ApplicationIntegrationDrawer({
         environment: key,
         ...(option?.level === undefined ? {} : { environmentLevel: option.level }),
         integration,
-        paymentAccounts: paymentCatalog.items,
         channelAccounts: [...officialCatalog.items, ...miniProgramCatalog.items],
       }));
     }
@@ -410,7 +403,6 @@ export function ApplicationIntegrationDrawer({
     iamApplicationType,
     miniProgramCatalog,
     officialCatalog,
-    paymentCatalog,
   ]);
   const errorCount = [...changedIssuesByEnvironment.values()]
     .flat()
@@ -424,41 +416,6 @@ export function ApplicationIntegrationDrawer({
     setDrafts((current) => ({ ...current, [environmentKey]: next }));
     setFormError(undefined);
     setSaveError(undefined);
-  };
-
-  const bindPayment = (option: ApplicationPaymentAccountOption) => {
-    const sameProvider = draft.paymentAccounts.filter((account) => account.providerCode === option.providerCode);
-    const isDefault = !sameProvider.some((account) => account.isDefault);
-    setDraft({
-      ...draft,
-      paymentAccounts: [...draft.paymentAccounts, toPaymentBinding(option, isDefault)],
-    });
-  };
-
-  const removePayment = (accountId: string) => {
-    const target = draft.paymentAccounts.find((account) => account.id === accountId);
-    const rest = draft.paymentAccounts.filter((account) => account.id !== accountId);
-    if (target?.isDefault) {
-      const promotedIndex = rest.findIndex((account) => account.providerCode === target.providerCode);
-      if (promotedIndex >= 0) {
-        rest[promotedIndex] = { ...rest[promotedIndex], isDefault: true };
-      }
-    }
-    setDraft({ ...draft, paymentAccounts: rest });
-  };
-
-  const makePaymentDefault = (accountId: string) => {
-    const target = draft.paymentAccounts.find((account) => account.id === accountId);
-    if (!target) {
-      return;
-    }
-    setDraft({
-      ...draft,
-      paymentAccounts: draft.paymentAccounts.map((account) =>
-        account.providerCode === target.providerCode
-          ? { ...account, isDefault: account.id === accountId }
-          : account),
-    });
   };
 
   const bindChannel = (channelKind: ChannelAccountKind, option: ApplicationChannelAccountOption) => {
@@ -561,11 +518,7 @@ export function ApplicationIntegrationDrawer({
     }
   };
 
-  const relevantCatalog = kind === "payment"
-    ? paymentCatalog
-    : kind === "official-account"
-      ? officialCatalog
-      : miniProgramCatalog;
+  const relevantCatalog = kind === "official-account" ? officialCatalog : miniProgramCatalog;
   const catalogLoading = relevantCatalog.status === "loading"
     || environmentsStatus === "loading"
     || bindingsStatus === "loading";
@@ -627,53 +580,25 @@ export function ApplicationIntegrationDrawer({
       .filter((item) => matchesProviderPrefix(item.providerCode, surface.channelProviderPrefixes)),
     kind,
     messages,
-    paymentItems: paymentCatalog.items
-      .filter((item) => matchesProviderPrefix(item.providerCode, surface.paymentProviderPrefixes)),
     service,
   }), [
     kind,
     messages,
     miniProgramCatalog.items,
     officialCatalog.items,
-    paymentCatalog.items,
     service,
     surface.channelProviderPrefixes,
     surface.paymentProviderPrefixes,
   ]);
 
   const pickerInitialSelection = useMemo<readonly ScopeResourcePickerItem[]>(() => (
-    kind === "payment"
-      ? draft.paymentAccounts.map((account) => paymentBindingToPickerItem(account, messages))
-      : selectedChannel
-        ? [channelBindingToPickerItem(selectedChannel, messages)]
-        : []
-  ), [draft.paymentAccounts, kind, messages, selectedChannel]);
+    selectedChannel ? [channelBindingToPickerItem(selectedChannel, messages)] : []
+  ), [messages, selectedChannel]);
 
   const applyPickerSelection = (items: readonly ScopeResourcePickerItem[]) => {
-    if (kind === "payment") {
-      const existing = new Map(draft.paymentAccounts.map((account) => [account.id, account]));
-      const next: ApplicationEnvironmentIntegration["paymentAccounts"] = [];
-      for (const item of items) {
-        const prior = existing.get(item.id);
-        if (prior) {
-          next.push(prior);
-          continue;
-        }
-        const option = asPaymentOption(item.payload);
-        if (!option) {
-          continue;
-        }
-        const providerHasDefault = next.some(
-          (account) => account.providerCode === option.providerCode && account.isDefault,
-        );
-        next.push(toPaymentBinding(option, !providerHasDefault));
-      }
-      setDraft({ ...draft, paymentAccounts: next });
-    } else {
-      const option = asChannelOption(items[0]?.payload);
-      if (option) {
-        bindChannel(kind, option);
-      }
+    const option = asChannelOption(items[0]?.payload);
+    if (option) {
+      bindChannel(kind === "mini-program" ? "mini-program" : "official-account", option);
     }
     setPickerOpen(false);
   };
@@ -838,20 +763,6 @@ export function ApplicationIntegrationDrawer({
             </p>
           ) : null}
 
-          {!catalogLoading && !catalogFailed && kind === "payment" ? (
-            <PaymentSection
-              boundAccounts={draft.paymentAccounts}
-              copy={copy}
-              disabled={!environmentBindable}
-              environmentKey={environmentKey}
-              environmentLevel={environment?.level}
-              messages={messages}
-              onMakeDefault={makePaymentDefault}
-              onOpenPicker={() => setPickerOpen(true)}
-              onRemove={removePayment}
-            />
-          ) : null}
-
           {!catalogLoading && !catalogFailed && kind !== "payment" ? (
             <ChannelSection
               channelKind={kind}
@@ -916,110 +827,6 @@ export function ApplicationIntegrationDrawer({
   );
 }
 
-function PaymentSection({
-  boundAccounts,
-  copy,
-  disabled,
-  environmentKey,
-  environmentLevel,
-  messages,
-  onMakeDefault,
-  onOpenPicker,
-  onRemove,
-}: {
-  boundAccounts: ApplicationEnvironmentIntegration["paymentAccounts"];
-  copy: ApplicationCatalogMessages["integrations"];
-  disabled: boolean;
-  environmentKey: string;
-  environmentLevel?: string;
-  messages: ApplicationCatalogMessages;
-  onMakeDefault: (accountId: string) => void;
-  onOpenPicker: () => void;
-  onRemove: (accountId: string) => void;
-}) {
-  return (
-    <section className="space-y-3">
-      <h3 className="flex items-center gap-2 text-sm font-medium text-[var(--sdk-color-text-primary)]">
-        <CreditCard className="h-4 w-4" />
-        {copy.payment.boundTitle}
-      </h3>
-      {boundAccounts.length === 0 ? (
-        <p className="text-sm text-[var(--sdk-color-text-muted)]">{copy.payment.emptyBound}</p>
-      ) : (
-        <ul className="space-y-2">
-          {boundAccounts.map((account) => (
-            <li
-              className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--sdk-radius-control)] border border-[var(--sdk-color-border-default)] bg-[var(--sdk-color-surface-panel-muted)] px-3 py-2"
-              key={account.id}
-            >
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="truncate text-sm font-medium text-[var(--sdk-color-text-primary)]">
-                    {account.accountName ?? account.accountNo}
-                  </span>
-                  <span className="rounded-full border border-[var(--sdk-color-border-default)] px-2 py-0.5 text-[11px] text-[var(--sdk-color-text-muted)]">
-                    {providerLabel(account.providerCode)}
-                  </span>
-                  {account.isDefault ? (
-                    <span className="rounded-full bg-[var(--sdk-color-brand-primary-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--sdk-color-brand-primary)]">
-                      {copy.payment.defaultBadge}
-                    </span>
-                  ) : null}
-                </div>
-                <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-[var(--sdk-color-text-muted)]">
-                  <span>{copy.payment.accountNo}: {account.accountNo}</span>
-                  <span>{copy.payment.environment}: {paymentEnvironmentLabel(account.environment, messages)}</span>
-                  <span>{copy.payment.mode}: {account.accountMode === "partner" ? copy.payment.partnerMode : copy.payment.directMode}</span>
-                  {account.settlementCurrency ? (
-                    <span>{copy.payment.currency}: {account.settlementCurrency}</span>
-                  ) : null}
-                  {account.countryCode ? (
-                    <span>{copy.payment.country}: {account.countryCode}</span>
-                  ) : null}
-                  {!isPaymentAccountCompatible(account.environment, environmentKey, environmentLevel) ? (
-                    <span className="text-[var(--sdk-color-status-danger)]">
-                      {copy.payment.incompatible}
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-              <div className="flex items-center gap-1">
-                {!account.isDefault ? (
-                  <Button disabled={disabled} onClick={() => onMakeDefault(account.id)} size="sm" type="button" variant="outline">
-                    <Check className="h-3.5 w-3.5" />
-                    {copy.payment.makeDefault}
-                  </Button>
-                ) : null}
-                <Button
-                  aria-label={`${copy.payment.remove} ${account.accountName ?? account.accountNo}`}
-                  disabled={disabled}
-                  onClick={() => onRemove(account.id)}
-                  size="sm"
-                  type="button"
-                  variant="ghost"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      <Button disabled={disabled} onClick={onOpenPicker} type="button" variant="outline">
-        <Plus className="h-3.5 w-3.5" />
-        {copy.picker.paymentOpen}
-      </Button>
-    </section>
-  );
-}
-
-/**
- * Per-application official-account login policy.
- *
- * Two applications may bind the same official account, so the enable switch,
- * web-authorization scope and existing-account association channel are stored
- * on this application's binding rather than on the tenant or the account.
- */
 function OfficialAccountLoginConfigPanel({
   config,
   copy,
@@ -1596,7 +1403,7 @@ function requirementConfigured(
     case "mini-program":
       return Boolean(integration.miniProgram);
     case "payment-account":
-      return integration.paymentAccounts.length > 0;
+      return false;
   }
 }
 
@@ -1611,10 +1418,9 @@ function buildPickerSources(input: {
   channelItems: readonly ApplicationChannelAccountOption[];
   kind: ApplicationIntegrationKind;
   messages: ApplicationCatalogMessages;
-  paymentItems: readonly ApplicationPaymentAccountOption[];
   service: ApplicationIntegrationService;
 }): readonly ScopeResourcePickerSource[] {
-  const { channelItems, kind, messages, paymentItems, service } = input;
+  const { channelItems, kind, messages, service } = input;
   const copy = messages.integrations.picker;
   const scopes: readonly IntegrationAccountScope[] = ["personal", "organization", "tenant"];
   return scopes.map((scope) => ({
@@ -1622,18 +1428,7 @@ function buildPickerSources(input: {
     label: copy.scopes[scope],
     description: copy.scopeDescriptions[scope],
     load: async (query) => {
-      if (kind === "payment") {
-        if (service.loadPaymentAccountPage) {
-          const page = await service.loadPaymentAccountPage(scope, query);
-          return toPickerPage(page, (option) => paymentOptionToPickerItem(option, messages));
-        }
-        return localPickerPage(paymentItems, scope, query, (option) => paymentOptionToPickerItem(option, messages), (option) => [
-          option.accountName ?? "",
-          option.accountNo,
-          option.providerCode,
-        ]);
-      }
-      const channelKind = kind;
+      const channelKind = kind === "mini-program" ? "mini-program" : "official-account";
       if (service.loadChannelAccountPage) {
         const page = await service.loadChannelAccountPage(channelKind, scope, query);
         return toPickerPage(page, (option) => channelOptionToPickerItem(option, messages));
@@ -1733,40 +1528,6 @@ function channelBindingToPickerItem(
   };
 }
 
-function paymentOptionToPickerItem(
-  option: ApplicationPaymentAccountOption,
-  messages: ApplicationCatalogMessages,
-): ScopeResourcePickerItem {
-  return {
-    id: option.id,
-    scope: option.scope ?? "tenant",
-    label: option.accountName ?? option.accountNo,
-    description: [
-      providerLabel(option.providerCode),
-      paymentEnvironmentLabel(option.environment, messages),
-      option.accountMode === "partner" ? messages.integrations.payment.partnerMode : messages.integrations.payment.directMode,
-    ].join(" · "),
-    meta: option.accountNo,
-    badge: paymentStatusLabel(option.status, messages),
-    badgeTone: option.status === "active" ? "success" as const : "warning" as const,
-    payload: option,
-  };
-}
-
-function paymentBindingToPickerItem(
-  account: ApplicationEnvironmentIntegration["paymentAccounts"][number],
-  messages: ApplicationCatalogMessages,
-): ScopeResourcePickerItem {
-  return {
-    id: account.id,
-    scope: "tenant",
-    label: account.accountName ?? account.accountNo,
-    description: [providerLabel(account.providerCode), paymentEnvironmentLabel(account.environment, messages)].join(" · "),
-    meta: account.accountNo,
-    ...(account.isDefault ? { badge: messages.integrations.payment.defaultBadge, badgeTone: "success" as const } : {}),
-  };
-}
-
 function asChannelOption(value: unknown): ApplicationChannelAccountOption | undefined {
   if (!value || typeof value !== "object") {
     return undefined;
@@ -1774,16 +1535,6 @@ function asChannelOption(value: unknown): ApplicationChannelAccountOption | unde
   const record = value as Record<string, unknown>;
   return typeof record.id === "string" && typeof record.appId === "string" && typeof record.kind === "string"
     ? (value as ApplicationChannelAccountOption)
-    : undefined;
-}
-
-function asPaymentOption(value: unknown): ApplicationPaymentAccountOption | undefined {
-  if (!value || typeof value !== "object") {
-    return undefined;
-  }
-  const record = value as Record<string, unknown>;
-  return typeof record.id === "string" && typeof record.accountNo === "string" && typeof record.providerCode === "string"
-    ? (value as ApplicationPaymentAccountOption)
     : undefined;
 }
 
@@ -1869,7 +1620,6 @@ function isValidationReady(input: {
   integration: ApplicationEnvironmentIntegration;
   miniProgram: CatalogState<ApplicationChannelAccountOption>;
   official: CatalogState<ApplicationChannelAccountOption>;
-  payment: CatalogState<ApplicationPaymentAccountOption>;
 }): boolean {
   if (input.bindings === "loading") {
     return false;
@@ -1883,7 +1633,7 @@ function isValidationReady(input: {
   ) {
     return false;
   }
-  return integration.paymentAccounts.length === 0 || input.payment.status === "ready";
+  return true;
 }
 
 function isForbiddenError(error: unknown): boolean {
@@ -1991,9 +1741,5 @@ function integrationFingerprint(integration: ApplicationEnvironmentIntegration):
   return JSON.stringify({
     officialAccount: integration.officialAccount?.id ?? "",
     miniProgram: integration.miniProgram?.id ?? "",
-    paymentAccounts: [...integration.paymentAccounts]
-      .map((account) => `${account.id}:${account.providerCode}:${account.isDefault ? 1 : 0}`)
-      .sort(),
   });
 }
-

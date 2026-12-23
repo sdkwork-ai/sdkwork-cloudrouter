@@ -52,7 +52,7 @@
     },
     {
       "path": "src/api/ai.ts",
-      "sha256": "0013d7722e8a963ae1ca515da9525bf7598e5add7bf98c0f383fd25f83c0e52c"
+      "sha256": "90c4a1e615300e4cc6417962f3757f8c5c8b90766c6de52e56425bf914934239"
     },
     {
       "path": "src/api/base.ts",
@@ -595,6 +595,14 @@
       "sha256": "da2fb5d9438c98818f0632f77f6fc9602e042981f214747027c4f2dc57cf7af8"
     },
     {
+      "path": "src/types/discover-upstream-account-models-request.ts",
+      "sha256": "b57b98ab93d36d15e96d05de447c6a540f7519af7105db810817c1ab850d1e29"
+    },
+    {
+      "path": "src/types/discover-upstream-account-models-response.ts",
+      "sha256": "7d5205ff870176670b58a269f16741ab0555fa088d80a18034ca89d80f5211b6"
+    },
+    {
       "path": "src/types/exchange-rule-mutation-request.ts",
       "sha256": "dbf96104007c8ddd09815122957e44bbd492086430813a6ccd811534e249dc76"
     },
@@ -616,7 +624,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "9783c40a48284a89f6c70760efd8b7e6220df95bee911ba5cf3e87d9fa793130"
+      "sha256": "19aa24a1af076204b515c3e3ed4bb62eed15ffc44507747cc85a2dd25edc2d14"
     },
     {
       "path": "src/types/initialize-official-upstream-account-groups-request.ts",
