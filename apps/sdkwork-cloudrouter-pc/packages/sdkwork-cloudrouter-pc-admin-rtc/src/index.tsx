@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import { getCloudRouterRtcAdminService } from './rtcService';
 
@@ -68,9 +68,17 @@ const LazyRtcAdminCenter = lazy(async () => {
 });
 
 function RtcAdminRoute({ path }: { path: string }) {
+  const location = useLocation();
+  // Detail routes (`/admin/rtc/rooms/:roomId`) are registered as a shared
+  // static element; the actual browser pathname carries the concrete ids the
+  // workspace must see (a static `:roomId` placeholder would leave detail
+  // pages loading forever).
+  const resolvedPath = location.pathname.startsWith('/admin/rtc')
+    ? location.pathname
+    : path;
   return (
     <Suspense fallback={<RtcAdminRouteLoading />}>
-      <LazyRtcAdminCenter path={path} />
+      <LazyRtcAdminCenter path={resolvedPath} />
     </Suspense>
   );
 }
