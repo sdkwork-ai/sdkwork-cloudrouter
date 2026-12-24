@@ -59,13 +59,15 @@ pub enum TenantInflightRenewal {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TenantInflightLease {
     tenant_id: i64,
+    organization_id: i64,
     owner_token: String,
 }
 
 impl TenantInflightLease {
-    fn new(tenant_id: i64, owner_token: String) -> Self {
+    fn new(tenant_id: i64, organization_id: i64, owner_token: String) -> Self {
         Self {
             tenant_id,
+            organization_id,
             owner_token,
         }
     }
@@ -84,7 +86,7 @@ const LOCAL_LEASE_TTL: Duration = Duration::from_secs(15 * 60);
 /// cannot permanently consume capacity.
 pub struct LocalTenantInflightCounter {
     max_inflight: u32,
-    leases: Mutex<HashMap<i64, HashMap<String, Instant>>>,
+    leases: Mutex<HashMap<(i64, i64), HashMap<String, Instant>>>,
 }
 
 impl LocalTenantInflightCounter {
@@ -103,7 +105,8 @@ impl TenantInflightCounter for LocalTenantInflightCounter {
             Ok(guard) => guard,
             Err(poisoned) => poisoned.into_inner(),
         };
-        let tenant_leases = leases.entry(lease.tenant_id).or_default();
+        let scope = (lease.tenant_id, lease.organization_id);
+        let tenant_leases = leases.entry(scope).or_default();
         tenant_leases.retain(|_, seen| seen.elapsed() < LOCAL_LEASE_TTL);
         if tenant_leases.contains_key(&lease.owner_token) {
             return true;
@@ -121,7 +124,8 @@ impl TenantInflightCounter for LocalTenantInflightCounter {
             Ok(guard) => guard,
             Err(poisoned) => poisoned.into_inner(),
         };
-        match leases.get(&lease.tenant_id) {
+        let scope = (lease.tenant_id, lease.organization_id);
+        match leases.get(&scope) {
             Some(tokens) if tokens.contains_key(&lease.owner_token) => {
                 TenantInflightRenewal::Renewed
             }
@@ -134,10 +138,11 @@ impl TenantInflightCounter for LocalTenantInflightCounter {
             Ok(guard) => guard,
             Err(poisoned) => poisoned.into_inner(),
         };
-        if let Some(tenant_leases) = leases.get_mut(&lease.tenant_id) {
+        let scope = (lease.tenant_id, lease.organization_id);
+        if let Some(tenant_leases) = leases.get_mut(&scope) {
             tenant_leases.remove(&lease.owner_token);
             if tenant_leases.is_empty() {
-                leases.remove(&lease.tenant_id);
+                leases.remove(&scope);
             }
         }
     }
@@ -196,8 +201,8 @@ impl RedisTenantInflightCounter {
         self.connection.get().await
     }
 
-    fn redis_key(&self, tenant_id: i64) -> String {
-        format!("{}:{tenant_id}", self.key_prefix)
+    fn redis_key(&self, tenant_id: i64, organization_id: i64) -> String {
+        format!("{}:{tenant_id}:{organization_id}", self.key_prefix)
     }
 
     fn lua_try_acquire() -> &'static str {
@@ -259,7 +264,7 @@ impl TenantInflightCounter for RedisTenantInflightCounter {
             // than allowing unbounded in-flight growth.
             return false;
         };
-        let key = self.redis_key(lease.tenant_id);
+        let key = self.redis_key(lease.tenant_id, lease.organization_id);
         tokio::time::timeout(
             self.command_timeout,
             redis::cmd("EVAL")
@@ -281,7 +286,7 @@ impl TenantInflightCounter for RedisTenantInflightCounter {
         let Some(mut conn) = self.connection().await else {
             return TenantInflightRenewal::Unavailable;
         };
-        let key = self.redis_key(lease.tenant_id);
+        let key = self.redis_key(lease.tenant_id, lease.organization_id);
         match tokio::time::timeout(
             self.command_timeout,
             redis::cmd("EVAL")
@@ -320,7 +325,7 @@ impl TenantInflightCounter for RedisTenantInflightCounter {
         let Some(mut conn) = self.connection().await else {
             return;
         };
-        let key = self.redis_key(lease.tenant_id);
+        let key = self.redis_key(lease.tenant_id, lease.organization_id);
         let _ = tokio::time::timeout(
             self.command_timeout,
             redis::cmd("EVAL")
@@ -446,6 +451,7 @@ impl TenantInflightInterceptor {
         self.counter
             .release(&TenantInflightLease::new(
                 invocation.subject.tenant_id,
+                invocation.subject.organization_id,
                 owner_token,
             ))
             .await;
@@ -515,9 +521,18 @@ impl InvocationInterceptor for TenantInflightInterceptor {
         let counter = self.counter.clone();
         Box::pin(async move {
             let tenant_id = invocation.subject.tenant_id;
-            let lease = TenantInflightLease::new(tenant_id, generate_lease_owner_token()?);
+            let organization_id = invocation.subject.organization_id;
+            let lease = TenantInflightLease::new(
+                tenant_id,
+                organization_id,
+                generate_lease_owner_token()?,
+            );
             if !counter.try_acquire(&lease).await {
-                tracing::warn!(tenant_id, "tenant in-flight concurrency limit exceeded");
+                tracing::warn!(
+                    tenant_id,
+                    organization_id,
+                    "tenant in-flight concurrency limit exceeded"
+                );
                 // In-flight leases are released dynamically (TTL is only the
                 // safety bound), so a 1-second retry hint is a reasonable
                 // backoff for OpenAI SDK clients; the `Retry-After` header is
@@ -579,9 +594,9 @@ mod tests {
     #[tokio::test]
     async fn local_counter_enforces_cap() {
         let counter = LocalTenantInflightCounter::new(TenantInflightConfig { max_inflight: 2 });
-        let first = TenantInflightLease::new(1, "first".to_owned());
-        let second = TenantInflightLease::new(1, "second".to_owned());
-        let third = TenantInflightLease::new(1, "third".to_owned());
+        let first = TenantInflightLease::new(1, 0, "first".to_owned());
+        let second = TenantInflightLease::new(1, 0, "second".to_owned());
+        let third = TenantInflightLease::new(1, 0, "third".to_owned());
         assert!(counter.try_acquire(&first).await);
         assert!(counter.try_acquire(&second).await);
         assert!(!counter.try_acquire(&third).await);
@@ -592,15 +607,15 @@ mod tests {
     #[tokio::test]
     async fn local_counter_isolates_tenants() {
         let counter = LocalTenantInflightCounter::new(TenantInflightConfig { max_inflight: 1 });
-        let tenant_one = TenantInflightLease::new(1, "one".to_owned());
-        let tenant_two = TenantInflightLease::new(2, "two".to_owned());
-        let tenant_two_next = TenantInflightLease::new(2, "two-next".to_owned());
+        let tenant_one = TenantInflightLease::new(1, 0, "one".to_owned());
+        let tenant_two = TenantInflightLease::new(2, 0, "two".to_owned());
+        let tenant_two_next = TenantInflightLease::new(2, 0, "two-next".to_owned());
         assert!(counter.try_acquire(&tenant_one).await);
         // Tenant 2 has its own independent slot.
         assert!(counter.try_acquire(&tenant_two).await);
         assert!(
             !counter
-                .try_acquire(&TenantInflightLease::new(1, "other".to_owned()))
+                .try_acquire(&TenantInflightLease::new(1, 0, "other".to_owned()))
                 .await
         );
         counter.release(&tenant_two).await;
@@ -608,19 +623,41 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn local_counter_isolates_organizations_within_one_tenant() {
+        let counter = LocalTenantInflightCounter::new(TenantInflightConfig { max_inflight: 1 });
+        let tenant_scope = TenantInflightLease::new(1, 0, "tenant".to_owned());
+        let org_scope = TenantInflightLease::new(1, 5, "org-five".to_owned());
+        assert!(counter.try_acquire(&tenant_scope).await);
+        // Another organization of the same tenant has its own independent slot.
+        assert!(counter.try_acquire(&org_scope).await);
+        assert!(
+            !counter
+                .try_acquire(&TenantInflightLease::new(1, 0, "tenant-second".to_owned()))
+                .await
+        );
+        assert!(
+            !counter
+                .try_acquire(&TenantInflightLease::new(1, 5, "org-five-second".to_owned()))
+                .await
+        );
+        counter.release(&tenant_scope).await;
+        counter.release(&org_scope).await;
+    }
+
+    #[tokio::test]
     async fn local_counter_release_cleans_up_zero_entries() {
         let counter = LocalTenantInflightCounter::new(TenantInflightConfig { max_inflight: 5 });
-        let lease = TenantInflightLease::new(7, "owner".to_owned());
+        let lease = TenantInflightLease::new(7, 0, "owner".to_owned());
         assert!(counter.try_acquire(&lease).await);
         counter.release(&lease).await;
-        assert!(!counter.leases.lock().unwrap().contains_key(&7));
+        assert!(!counter.leases.lock().unwrap().contains_key(&(7, 0)));
     }
 
     #[tokio::test]
     async fn stale_release_cannot_remove_a_newer_lease() {
         let counter = LocalTenantInflightCounter::new(TenantInflightConfig { max_inflight: 1 });
-        let expired = TenantInflightLease::new(7, "expired".to_owned());
-        let current = TenantInflightLease::new(7, "current".to_owned());
+        let expired = TenantInflightLease::new(7, 0, "expired".to_owned());
+        let current = TenantInflightLease::new(7, 0, "current".to_owned());
 
         assert!(counter.try_acquire(&expired).await);
         counter.release(&expired).await;
@@ -633,7 +670,7 @@ mod tests {
         );
         assert!(
             !counter
-                .try_acquire(&TenantInflightLease::new(7, "blocked".to_owned()))
+                .try_acquire(&TenantInflightLease::new(7, 0, "blocked".to_owned()))
                 .await
         );
     }
@@ -641,13 +678,13 @@ mod tests {
     #[tokio::test]
     async fn reacquiring_the_same_token_is_idempotent() {
         let counter = LocalTenantInflightCounter::new(TenantInflightConfig { max_inflight: 1 });
-        let lease = TenantInflightLease::new(9, "same".to_owned());
+        let lease = TenantInflightLease::new(9, 0, "same".to_owned());
 
         assert!(counter.try_acquire(&lease).await);
         assert!(counter.try_acquire(&lease).await);
         assert!(
             !counter
-                .try_acquire(&TenantInflightLease::new(9, "other".to_owned()))
+                .try_acquire(&TenantInflightLease::new(9, 0, "other".to_owned()))
                 .await
         );
     }
@@ -655,7 +692,7 @@ mod tests {
     #[tokio::test]
     async fn local_renewal_reports_confirmed_lease_loss() {
         let counter = LocalTenantInflightCounter::new(TenantInflightConfig { max_inflight: 1 });
-        let lease = TenantInflightLease::new(9, "owner".to_owned());
+        let lease = TenantInflightLease::new(9, 0, "owner".to_owned());
 
         assert_eq!(
             TenantInflightRenewal::LeaseLost,
@@ -672,7 +709,7 @@ mod tests {
 
     #[test]
     fn transient_renewal_failure_does_not_cancel_but_confirmed_loss_does() {
-        let lease = TenantInflightLease::new(11, "owner".to_owned());
+        let lease = TenantInflightLease::new(11, 0, "owner".to_owned());
         let signal = InvocationCancellationSignal::default();
 
         assert!(handle_renewal_result(

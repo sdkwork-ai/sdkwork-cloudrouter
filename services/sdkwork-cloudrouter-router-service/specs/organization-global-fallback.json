@@ -12,12 +12,15 @@
       "operations": [
         "infrastructure.sql.catalog.visible_model_prices",
         "infrastructure.sql.catalog.scoped_pricing_plan",
+        "infrastructure.sql.catalog.default_billing_region",
         "infrastructure.sql.account_rate_card.find_active_pricing_plan",
         "infrastructure.sql.account_rate_card.sync_legacy_account_group_rate_cards",
-        "infrastructure.sql.postgres.api_key_command_store.find_pricing_plan_id"
+        "infrastructure.sql.postgres.api_key_command_store.find_pricing_plan_id",
+        "infrastructure.sql.postgres.pricing_region_preference.load"
       ],
       "resources": [
         "model_price",
+        "pricing_default_region",
         "cloudrouter_pricing_plan",
         "cloudrouter_pricing_rule",
         "cloudrouter_account_rate_card"
@@ -25,9 +28,26 @@
       "sources": [
         "src/infrastructure/sql/catalog.rs",
         "src/infrastructure/sql/account_rate_card.rs",
-        "src/infrastructure/sql/postgres/api_key_command_store.rs"
+        "src/infrastructure/sql/postgres/api_key_command_store.rs",
+        "src/infrastructure/sql/postgres/pricing_region_preference.rs"
       ],
       "fallbackRule": "For model pricing and pricing-plan resolution only: select the organization-owned tier first, then the tenant-global organization_id = 0 tier when no organization row applies, and the platform-global tenant_id = 0 / organization_id = 0 catalog tier as the final declared tier. A single lookup returns one highest-specificity tier. tenant_id remains bound to the verified tenant for tenant-owned rows. Routing resources (account groups, upstream accounts, credentials, membership, permissions, quotas) never use this fallback."
+    },
+    {
+      "domain": "base-data",
+      "readOnly": true,
+      "operations": [
+        "infrastructure.sql.queries.snapshot.load_upstream_account_routes"
+      ],
+      "resources": [
+        "ai_resource_group",
+        "ai_resource_group_item",
+        "ai_resource"
+      ],
+      "sources": [
+        "src/infrastructure/sql/queries/snapshot.rs"
+      ],
+      "fallbackRule": "For resource catalog definitions only (read-only): resolve a resource group/resource definition by the binding's exact scope first, then the verified tenant's tenant-global definition (organization_id = 0), then the platform-global definition (tenant_id = 0, organization_id = 0). Resource bindings, account groups, upstream accounts, credentials, membership, permissions, quotas, API keys, and audit records always keep their exact resolved scope and never use this fallback."
     }
   ]
 }

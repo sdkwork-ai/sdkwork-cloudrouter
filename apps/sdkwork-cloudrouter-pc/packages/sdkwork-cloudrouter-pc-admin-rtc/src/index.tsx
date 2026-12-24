@@ -46,9 +46,12 @@ const LazyRtcAdminCenter = lazy(async () => {
       // router (not the hash strategy of the standalone RTC app).
       const navigateTo = useCallback(
         (workspacePath: string) => {
-          const cloudRouterPath = workspacePath.startsWith('/admin')
-            ? `/admin/rtc${workspacePath.slice('/admin'.length)}`
+          const normalizedPath = workspacePath.startsWith('#')
+            ? workspacePath.slice(1)
             : workspacePath;
+          const cloudRouterPath = normalizedPath.startsWith('/admin')
+            ? `/admin/rtc${normalizedPath.slice('/admin'.length)}`
+            : normalizedPath;
           navigate(cloudRouterPath);
         },
         [navigate],

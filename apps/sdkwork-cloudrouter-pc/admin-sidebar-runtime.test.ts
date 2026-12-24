@@ -493,3 +493,45 @@ test("storage center exposes the knowledge base group and Provider administratio
     ["/admin/storage/knowledgeDefaultProvider"],
   );
 });
+
+test("rtc center organizes overview, live operations, provider setup, and delivery tools", () => {
+  const rtcMenu = getAdminModuleMenu("rtc");
+
+  assert.deepEqual(
+    rtcMenu.groups.map((group) => group.groupKey),
+    [
+      "admin.menu.rtc.overview",
+      "admin.menu.rtc.realtime",
+      "admin.menu.rtc.media",
+      "admin.menu.rtc.provider",
+      "admin.menu.rtc.system",
+    ],
+  );
+
+  const groupPaths = rtcMenu.groups.map((group) => group.items.map((item) => item.path));
+  assert.deepEqual(groupPaths, [
+    ["/admin/rtc/dashboard"],
+    ["/admin/rtc/rooms", "/admin/rtc/media-sessions"],
+    ["/admin/rtc/media-artifacts", "/admin/rtc/quality-samples"],
+    [
+      "/admin/rtc/providers",
+      "/admin/rtc/provider-accounts",
+      "/admin/rtc/provider-applications",
+      "/admin/rtc/provider-credentials",
+      "/admin/rtc/provider-profiles",
+      "/admin/rtc/provider-routes",
+      "/admin/rtc/wizard",
+    ],
+    ["/admin/rtc/webhook-events", "/admin/rtc/query-jobs"],
+  ]);
+
+  assert.deepEqual(
+    getActiveSidebarItemPaths("/admin/rtc/rooms/room-1", rtcMenu),
+    ["/admin/rtc/rooms"],
+  );
+  assert.deepEqual(
+    getActiveSidebarItemPaths("/admin/rtc/media-sessions/media-1", rtcMenu),
+    ["/admin/rtc/media-sessions"],
+  );
+  assert.equal(getActiveModuleFromPath("/admin/rtc/dashboard"), "rtc");
+});

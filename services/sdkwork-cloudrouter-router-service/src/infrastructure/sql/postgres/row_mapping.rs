@@ -397,6 +397,8 @@ pub async fn load_upstream_supplier_model_access(
 ) -> Result<Vec<UpstreamSupplierModelAccessRow>, sqlx::Error> {
     map_query(sql, |row| {
         Ok(UpstreamSupplierModelAccessRow {
+            tenant_id: row.try_get("tenant_id")?,
+            organization_id: row.try_get("organization_id")?,
             supplier_id: row.try_get("supplier_id")?,
             supplier_code: row.try_get("supplier_code")?,
             supplier_type: row.try_get("supplier_type")?,

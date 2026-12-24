@@ -137,8 +137,9 @@ pub use open_recharge::{
 };
 pub use openai_auth_token::{
     apply_api_key_account_group_override, authenticated_context_from_auth_token_identity,
-    authenticated_context_from_auth_token_identity_with_routing, OpenAiAuthTokenAuthenticator,
-    OpenAiAuthTokenError, OpenAiAuthTokenIdentity,
+    authenticated_context_from_auth_token_identity_with_routing,
+    validate_api_key_context_scope, OpenAiAuthTokenAuthenticator, OpenAiAuthTokenError,
+    OpenAiAuthTokenIdentity,
 };
 pub use openai_chat::openai_chat_completions_router;
 pub use openai_chat::openai_chat_completions_router_with_auth_extensions;

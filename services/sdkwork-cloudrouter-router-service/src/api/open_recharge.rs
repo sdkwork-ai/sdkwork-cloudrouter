@@ -24,6 +24,7 @@ use sdkwork_utils_rust::{format_datetime, now, uuid, SdkWorkResultCode};
 use serde::{Deserialize, Serialize};
 
 use crate::api::GatewayBalanceStore;
+use crate::api::openai_auth_token::validate_api_key_context_scope;
 use crate::application::{ApiKeyAuthenticator, ApiKeySecretHasher, AuthenticateApiKeyQuery};
 use crate::ports::PricingCatalog;
 
@@ -262,6 +263,8 @@ where
     let context = authenticator
         .authenticate(AuthenticateApiKeyQuery { credential_secret })
         .map_err(|_| authentication_error(StatusCode::UNAUTHORIZED, "invalid api key"))?;
+    validate_api_key_context_scope(state.catalog.as_ref(), &context)
+        .map_err(|message| authentication_error(StatusCode::FORBIDDEN, &message))?;
     let organization_id =
         (context.organization_id > 0).then(|| context.organization_id.to_string());
     Ok(OpenRechargeSubject {

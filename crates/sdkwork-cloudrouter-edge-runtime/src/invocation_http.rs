@@ -10,7 +10,7 @@ use sdkwork_cloudrouter_router_service::application::{
     GatewayInvocationPolicyViolation, Invocation, InvocationBody, InvocationClassificationRequest,
     InvocationDispatchResponse, InvocationError, InvocationErrorKind, InvocationPipelineExecution,
     InvocationRequest, InvocationResourceClassifier, InvocationSubject, InvocationSurface,
-    OpenAiResourceClassifier, OpenApiModelExposureCache, ProviderNativeResourceClassifier,
+    OpenAiResourceClassifier, SystemCatalogModelExposureCache, ProviderNativeResourceClassifier,
     ResourceType,
 };
 use sdkwork_cloudrouter_router_service::ports::{
@@ -1315,7 +1315,7 @@ async fn apply_gateway_dispatch_defaults<C>(
     invocation: &mut Invocation,
     catalog: &C,
     account_group_id: i64,
-    open_api_model_exposure: Option<&OpenApiModelExposureCache>,
+    open_api_model_exposure: Option<&SystemCatalogModelExposureCache>,
 ) where
     C: UpstreamAccountRouteCatalog,
 {
@@ -1391,12 +1391,6 @@ async fn apply_gateway_dispatch_defaults<C>(
             .trim_start_matches("/v1/models/")
             .trim_end_matches("/groups")
             .trim_end_matches('/');
-        let scope = catalog
-            .list_upstream_account_groups()
-            .into_iter()
-            .find(|group| group.id == account_group_id)
-            .map(|group| (group.tenant_id, group.organization_id))
-            .unwrap_or((0, 0));
         let found =
             sdkwork_cloudrouter_router_service::application::resolve_catalog_model(catalog, model);
         let not_found = found.is_none();
@@ -1405,8 +1399,8 @@ async fn apply_gateway_dispatch_defaults<C>(
                 let data = sdkwork_cloudrouter_router_service::application::model_group_options_for_context(
                     catalog,
                     &found,
-                    scope.0,
-                    scope.1,
+                    invocation.subject.tenant_id,
+                    invocation.subject.organization_id,
                     None,
                     Some(account_group_id),
                 )
@@ -1479,6 +1473,8 @@ async fn apply_gateway_dispatch_defaults<C>(
         let data = sdkwork_cloudrouter_router_service::api::list_group_scoped_vendors(
             catalog,
             account_group_id,
+            invocation.subject.tenant_id,
+            invocation.subject.organization_id,
         )
         .into_iter()
         .map(|vendor| {
@@ -2234,12 +2230,12 @@ mod gateway_dispatch_defaults_tests {
 
     struct FakeEnabledModels(std::collections::BTreeSet<String>);
 
-    impl sdkwork_cloudrouter_router_service::application::OpenApiModelExposureSource
+    impl sdkwork_cloudrouter_router_service::application::SystemCatalogModelExposureSource
         for FakeEnabledModels
     {
         fn load_enabled_catalog_keys(
             &self,
-        ) -> sdkwork_cloudrouter_router_service::application::OpenApiModelExposureFuture<
+        ) -> sdkwork_cloudrouter_router_service::application::SystemCatalogModelExposureFuture<
             '_,
             std::collections::BTreeSet<String>,
         > {
@@ -2250,7 +2246,7 @@ mod gateway_dispatch_defaults_tests {
 
     #[tokio::test]
     async fn models_response_only_lists_admin_enabled_models() {
-        use sdkwork_cloudrouter_router_service::application::OpenApiModelExposureCache;
+        use sdkwork_cloudrouter_router_service::application::SystemCatalogModelExposureCache;
 
         let mut catalog = catalog();
         catalog.add_model(AiModel::new(
@@ -2265,7 +2261,7 @@ mod gateway_dispatch_defaults_tests {
         ]
         .into_iter()
         .collect();
-        let exposure = OpenApiModelExposureCache::new(std::sync::Arc::new(FakeEnabledModels(keys)));
+        let exposure = SystemCatalogModelExposureCache::new(std::sync::Arc::new(FakeEnabledModels(keys)));
 
         let mut invocation = models_invocation();
         apply_gateway_dispatch_defaults(&mut invocation, &catalog, 10, Some(&exposure)).await;

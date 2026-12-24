@@ -1,12 +1,15 @@
 import {
+  buildRtcRoomCallUrl,
   createBackendRtcClient,
   type ProviderProfileVerifyResult,
   type RtcAdminCenterServices,
+  type RtcTestRoomCallTarget,
 } from '@sdkwork/rtc-pc-admin-core';
 import {
   getCloudRouterGlobalTokenManager,
   resolveCloudRouterDependencyBackendBaseUrl,
 } from '@sdkwork/cloudroutes-pc-commons/sdk-clients';
+import { readCloudRouterRuntimeEnv } from '@sdkwork/cloudroutes-pc-commons/utils/env';
 
 /**
  * Cloud Router RTC admin service.
@@ -24,6 +27,43 @@ import {
  */
 
 let cloudRouterRtcAdminService: RtcAdminCenterServices | null = null;
+
+function readRtcRoomCallEnv(name: string): string | undefined {
+  const runtimeValue = readCloudRouterRuntimeEnv(name)?.trim();
+  if (runtimeValue) {
+    return runtimeValue;
+  }
+  const buildEnv = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env ?? {};
+  const buildValue = buildEnv[name]?.trim();
+  return buildValue || undefined;
+}
+
+/**
+ * Resolves the RTC PC/H5 client application origin used by room test calls.
+ *
+ * The RTC application is a separate deployed surface (`sdkwork-rtc`), so the
+ * Cloud Router admin links to its adaptive public ingress instead of hosting
+ * the media runtime itself. Operators configure the target origin through the
+ * canonical RTC application public URL env keys; local development falls back
+ * to the sibling RTC dev ingress port declared by `sdkwork-rtc` topology.
+ */
+function resolveRtcRoomCallBaseUrl(platform: RtcTestRoomCallTarget['platform']): string {
+  const sharedBaseUrl = readRtcRoomCallEnv('VITE_SDKWORK_RTC_APPLICATION_PUBLIC_HTTP_URL');
+  const pcBaseUrl = readRtcRoomCallEnv('VITE_SDKWORK_RTC_PC_APPLICATION_PUBLIC_HTTP_URL');
+  const h5BaseUrl = readRtcRoomCallEnv('VITE_SDKWORK_RTC_H5_APPLICATION_PUBLIC_HTTP_URL');
+  const resolved =
+    platform === 'pc' ? pcBaseUrl || sharedBaseUrl : h5BaseUrl || sharedBaseUrl || pcBaseUrl;
+  if (resolved) {
+    return resolved;
+  }
+  if (
+    (import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV
+    && typeof window !== 'undefined'
+  ) {
+    return `${window.location.protocol}//${window.location.hostname}:4949`;
+  }
+  return '';
+}
 
 /**
  * Idempotency key for mutating RTC commands (API_SPEC §15.6). Every create /
@@ -274,6 +314,10 @@ export function getCloudRouterRtcAdminService(): RtcAdminCenterServices {
               createdAfter: params?.createdAfter,
             })
             .then(toListPage),
+      },
+      testRooms: {
+        resolveCallUrl: (target) =>
+          buildRtcRoomCallUrl(resolveRtcRoomCallBaseUrl(target.platform), target),
       },
     };
   }

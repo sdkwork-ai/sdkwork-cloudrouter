@@ -304,8 +304,11 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
                     // A pricing gap in one bound group must not fail the whole
                     // request: another bound group may have a priced account
                     // for the same model. Prefer the pricing error if every
-                    // group fails, because it is the most actionable signal.
-                    last_pricing_unavailable = Some(error);
+                    // group fails, because it is the most actionable signal;
+                    // keep the first (highest-priority group) error.
+                    if last_pricing_unavailable.is_none() {
+                        last_pricing_unavailable = Some(error);
+                    }
                 }
                 Err(error) => {
                     // 保留首个（最高优先级分组）的错误：后续分组的失败多为
@@ -866,8 +869,11 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
                     if error.kind() == UpstreamRouteSelectionErrorKind::PricingUnavailable =>
                 {
                     // See `select_model_route_plan`: a pricing gap in one
-                    // bound group must not fail the whole request.
-                    last_pricing_unavailable = Some(error);
+                    // bound group must not fail the whole request. Keep the
+                    // first (highest-priority group) pricing error.
+                    if last_pricing_unavailable.is_none() {
+                        last_pricing_unavailable = Some(error);
+                    }
                 }
                 Err(error) => {
                     // 保留首个（最高优先级分组）的错误：后续分组的失败多为
@@ -3376,7 +3382,7 @@ where
 ///
 /// 与分组级支持范围一致，这是供应声明而不是封禁：vendor 或模型拼写无法解析
 /// 时放行，避免把未知模型误判为“不提供”。
-fn account_group_member_allows_model<C>(
+pub(crate) fn account_group_member_allows_model<C>(
     catalog: &C,
     group_id: i64,
     account_id: i64,

@@ -29,7 +29,7 @@ use crate::domain::{
     ModelGroupCatalogModel, ModelGroupCatalogVendor, ModelGroupOption, SessionAccountGroup,
     SessionAccountGroupModality, UpstreamAccountRoute, UserAccountGroupRoute,
 };
-use crate::ports::{AccountGroupModelAccess, PricingCatalog, UpstreamAccountRouteCatalog};
+use crate::ports::{AccountGroupModelAccess, UpstreamAccountRouteCatalog};
 
 /// Pre-computed group membership for one catalog snapshot.
 pub struct ModelGroupRoutingIndex {
@@ -121,7 +121,7 @@ impl ModelGroupRoutingIndex {
         modality: Option<SessionAccountGroupModality>,
     ) -> Vec<ModelGroupOption>
     where
-        C: PricingCatalog + ?Sized,
+        C: UpstreamAccountRouteCatalog + ?Sized,
     {
         self.groups_for_model_with_effective_default(
             catalog,
@@ -150,7 +150,7 @@ impl ModelGroupRoutingIndex {
         modality: Option<SessionAccountGroupModality>,
     ) -> (Vec<ModelGroupOption>, Option<(Vec<i64>, String)>)
     where
-        C: PricingCatalog + ?Sized,
+        C: UpstreamAccountRouteCatalog + ?Sized,
     {
         let supported: Vec<&SessionAccountGroup> = self
             .groups
@@ -215,7 +215,7 @@ impl ModelGroupRoutingIndex {
         model: &AiModel,
     ) -> bool
     where
-        C: PricingCatalog + ?Sized,
+        C: UpstreamAccountRouteCatalog + ?Sized,
     {
         let modalities = model_modalities(model);
         let modality_served = modalities.iter().any(|modality| {
@@ -256,7 +256,7 @@ impl ModelGroupRoutingIndex {
         user_id: i64,
     ) -> Vec<i64>
     where
-        C: PricingCatalog + ?Sized,
+        C: UpstreamAccountRouteCatalog + ?Sized,
     {
         self.effective_default(catalog, model, tenant_id, organization_id, user_id)
             .map(|(ids, _)| ids)
@@ -279,7 +279,7 @@ impl ModelGroupRoutingIndex {
         user_id: i64,
     ) -> Option<(Vec<i64>, String)>
     where
-        C: PricingCatalog + ?Sized,
+        C: UpstreamAccountRouteCatalog + ?Sized,
     {
         let supported = self
             .groups
@@ -345,7 +345,7 @@ impl ModelGroupRoutingIndex {
         organization_id: i64,
     ) -> Option<(i64, String)>
     where
-        C: PricingCatalog + ?Sized,
+        C: UpstreamAccountRouteCatalog + ?Sized,
     {
         let modality = model_primary_modality(model);
         let keys = [model.model.clone(), model.catalog_key.clone()];
@@ -440,11 +440,46 @@ pub fn model_reachable_via_routes<C>(
     routes: &[&UpstreamAccountRoute],
 ) -> bool
 where
-    C: PricingCatalog + ?Sized,
+    C: UpstreamAccountRouteCatalog + ?Sized,
 {
     if routes.is_empty() {
         return false;
     }
+    // Member-level supportedModels declarations are part of the same
+    // reachability question routing answers: a group cannot be advertised as
+    // serving a model when every account reachable for it is excluded by its
+    // own membership declaration.
+    let vendor_code = super::upstream_route_selector::resolve_model_vendor_code(
+        catalog,
+        &model.model,
+        Some(&model.catalog_key),
+    )
+    .or_else(|| {
+        let vendor = model.vendor_code.trim();
+        (!vendor.is_empty()).then(|| vendor.to_owned())
+    });
+    let spellings = super::upstream_route_selector::model_access_spellings(
+        catalog,
+        &model.model,
+        Some(&model.catalog_key),
+    );
+    let member_allowed_routes: Vec<&UpstreamAccountRoute> = routes
+        .iter()
+        .copied()
+        .filter(|route| {
+            super::upstream_route_selector::account_group_member_allows_model(
+                catalog,
+                account_group_id,
+                route.account_id,
+                vendor_code.as_deref(),
+                &spellings,
+            )
+        })
+        .collect();
+    if member_allowed_routes.is_empty() {
+        return false;
+    }
+    let routes = &member_allowed_routes;
     let model_keys = [model.model.as_str(), model.catalog_key.as_str()];
     let serviceable = routes.iter().any(|route| {
         route
@@ -627,7 +662,7 @@ pub fn build_model_group_catalog<C>(
     index: &ModelGroupRoutingIndex,
 ) -> Vec<ModelGroupCatalogModality>
 where
-    C: PricingCatalog + ?Sized,
+    C: UpstreamAccountRouteCatalog + ?Sized,
 {
     let (tenant_id, organization_id, user_id) = subject;
     let vendor_code = vendor_code
@@ -983,38 +1018,27 @@ where
         .filter(|key| !key.is_empty())
         .collect::<Vec<_>>();
     let declared = catalog.supported_group_ids_for_model(&keys);
-    // The support index is tenant-wide: only declarations of the groups in
-    // this request's candidate set may decide the fallback. A group in another
-    // tenant declaring the same model must not narrow an unconstrained
-    // candidate set here to empty.
-    let declared_in_candidates = candidates.iter().any(|id| declared.contains(id));
-    // Fall back only when **no candidate group** declares a support scope.
-    // Distinguish that from "the candidate group declares support for other
-    // models": consulting the per-group scopes keeps a narrowed vendor honest,
-    // because a group that declared `openai` but listed only `gpt-4o` must not
-    // serve `gpt-4o-mini` merely because no other group matched.
-    if !declared_in_candidates && !any_candidate_declares_support(catalog, &candidates, &keys) {
+    // A support scope is a *per-group supply declaration*: a candidate group
+    // without a scope (or with an unconstrained scope) serves every model and
+    // must not be dropped merely because another candidate group declared a
+    // narrower list. Only candidate groups that actually declare a scope are
+    // narrowed by that declaration.
+    let any_candidate_declares_support = candidates.iter().any(|group_id| {
+        catalog
+            .account_group_support_scope(*group_id)
+            .is_some_and(|scope| !scope.is_unconstrained())
+    });
+    if !any_candidate_declares_support {
         return candidates;
     }
     candidates
         .into_iter()
-        .filter(|group_id| declared.contains(group_id))
+        .filter(|group_id| match catalog.account_group_support_scope(*group_id) {
+            None => true,
+            Some(scope) if scope.is_unconstrained() => true,
+            Some(_) => declared.contains(group_id),
+        })
         .collect()
-}
-
-/// True when any candidate group carries a non-unconstrained support scope that
-/// was consulted for `keys`. Used only to tell "nobody configured support
-/// ranges" apart from "the declaring groups are not candidates here".
-fn any_candidate_declares_support<C>(catalog: &C, candidates: &[i64], keys: &[&str]) -> bool
-where
-    C: UpstreamAccountRouteCatalog + ?Sized,
-{
-    let _ = keys;
-    candidates.iter().any(|group_id| {
-        catalog
-            .account_group_support_scope(*group_id)
-            .is_some_and(|scope| !scope.is_unconstrained())
-    })
 }
 pub fn group_model_access_forbids(
     access: Option<&AccountGroupModelAccess>,
@@ -1373,6 +1397,41 @@ mod tests {
     }
 
     #[test]
+    fn member_supported_models_narrows_group_membership() {
+        let mut catalog = InMemoryPricingCatalog::default();
+        let supported = AiModel::new("gpt-4o", "GPT-4o", "openai", vec!["chat"]);
+        let unsupported = AiModel::new("gpt-4o-mini", "GPT-4o mini", "openai", vec!["chat"]);
+        catalog.add_model(supported.clone());
+        catalog.add_model(unsupported.clone());
+        catalog.add_upstream_account_group(group(10, "restricted-group", false));
+        catalog.set_upstream_account_group_modality_scope(10, AccountGroupModalityScope::mixed());
+        catalog.add_upstream_account_route(unrestricted_route(1004, 10));
+        catalog.set_account_group_member_support_scope(
+            10,
+            1004,
+            AccountGroupSupportScope::new(
+                &[],
+                vec![SupportedModelEntry::new(
+                    "openai",
+                    vec!["gpt-4o".to_owned()],
+                )],
+            ),
+        );
+        let index = ModelGroupRoutingIndex::build(&catalog);
+        assert_eq!(
+            vec![10],
+            index
+                .groups_for_model(&catalog, &supported, TENANT_ID, 0, None, None)
+                .iter()
+                .map(|group| group.group_id)
+                .collect::<Vec<_>>()
+        );
+        assert!(index
+            .groups_for_model(&catalog, &unsupported, TENANT_ID, 0, None, None)
+            .is_empty());
+    }
+
+    #[test]
     fn declared_support_narrows_the_candidate_pool() {
         let mut catalog = InMemoryPricingCatalog::default();
         catalog.set_account_group_support_scope(
@@ -1504,6 +1563,28 @@ mod tests {
             vec![10],
             narrow_candidates_to_declared_support(&catalog, &uppercase_model, vec![10]),
             "uppercase request keys must match the declaration"
+        );
+    }
+
+    #[test]
+    fn unconstrained_candidate_survives_another_candidates_support_declaration() {
+        let mut catalog = InMemoryPricingCatalog::default();
+        catalog.set_account_group_support_scope(
+            10,
+            AccountGroupSupportScope::new(
+                &[],
+                vec![SupportedModelEntry::new(
+                    "openai",
+                    vec!["gpt-4.1".to_owned()],
+                )],
+            ),
+        );
+        catalog.set_account_group_support_scope(20, AccountGroupSupportScope::unconstrained());
+        let model = AiModel::new("gpt-4o", "GPT-4o", "openai", vec!["chat"]);
+        assert_eq!(
+            vec![20],
+            narrow_candidates_to_declared_support(&catalog, &model, vec![10, 20]),
+            "group 10 declares a different model while group 20 is unconstrained and must stay routable"
         );
     }
 

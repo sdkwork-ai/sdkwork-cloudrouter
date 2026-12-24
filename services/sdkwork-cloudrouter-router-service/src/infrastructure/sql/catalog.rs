@@ -186,19 +186,27 @@ pub struct SqlPricingCatalogSnapshot {
     gateway_risk_rules: Vec<GatewayRiskRule>,
     upstream_account_group_metric_snapshots: Vec<UpstreamAccountGroupMetricSnapshot>,
     prices: Vec<ScopedModelPrice>,
-    group_resource_prices: Vec<crate::domain::GroupResourcePrice>,
-    /// Per-resource group prices, indexed by account group id. The resolver
-    /// asks for one group at a time, so the layer is bucketed once at snapshot
-    /// build time instead of scanned per priced request.
-    group_resource_prices_by_group: HashMap<i64, Vec<crate::domain::GroupResourcePrice>>,
+    /// Per-resource group prices plus their owning `(tenant_id, organization_id)`
+    /// scope; the scope is kept so lookup cannot cross scopes even when a group
+    /// id is supplied by an unvalidated caller.
+    group_resource_prices: Vec<(i64, i64, crate::domain::GroupResourcePrice)>,
+    /// Per-resource group prices, indexed by
+    /// `(tenant_id, organization_id, account_group_id)`. The resolver asks for
+    /// one group at a time, so the layer is bucketed once at snapshot build
+    /// time instead of scanned per priced request.
+    group_resource_prices_by_group:
+        HashMap<(i64, i64, i64), Vec<crate::domain::GroupResourcePrice>>,
     managed_provider_secrets: BTreeMap<String, String>,
     upstream_route_gate_diagnosis: Option<UpstreamRouteGateDiagnosis>,
     account_group_model_access_by_id: HashMap<i64, AccountGroupModelAccess>,
-    supplier_model_access_by_code: HashMap<String, SupplierModelAccess>,
+    /// Scope-keyed by `(tenant_id, organization_id, supplier_code)` so two
+    /// scopes that define the same supplier code never overwrite each other.
+    supplier_model_access_by_code: HashMap<(i64, i64, String), SupplierModelAccess>,
     account_model_access_by_id: HashMap<i64, AccountModelAccess>,
-    supplier_default_base_url_by_code: HashMap<String, String>,
-    /// 供应商类型（`official` / `relay`），键为小写 `supplier_code`。
-    supplier_type_by_code: HashMap<String, String>,
+    supplier_default_base_url_by_code: HashMap<(i64, i64, String), String>,
+    /// Supplier type (`official` / `relay`), keyed by
+    /// `(tenant_id, organization_id, lowercase supplier_code)`.
+    supplier_type_by_code: HashMap<(i64, i64, String), String>,
     account_base_url_config_by_id: HashMap<i64, AccountBaseUrlConfig>,
     account_billing_modes: HashMap<i64, String>,
     /// Accounts that opted into the vendor-aligned mock profile. Populated only
@@ -714,7 +722,7 @@ impl SqlPricingCatalogSnapshot {
         let group_resource_prices = rows
             .group_resource_prices
             .into_iter()
-            .map(|row| row.value)
+            .map(|row| (row.tenant_id, row.organization_id, row.value))
             .collect::<Vec<_>>();
         let account_group_model_access_by_id = rows
             .upstream_account_groups
@@ -735,7 +743,11 @@ impl SqlPricingCatalogSnapshot {
             .iter()
             .map(|row| {
                 Ok((
-                    row.supplier_code.clone(),
+                    (
+                        row.tenant_id,
+                        row.organization_id,
+                        row.supplier_code.clone(),
+                    ),
                     SupplierModelAccess {
                         supplier_code: row.supplier_code.clone(),
                         blacklist: parse_vendor_model_list(&row.model_blacklist_json)?,
@@ -808,7 +820,8 @@ impl SqlPricingCatalogSnapshot {
         // 默认计费 region 映射；按 tenant/org/catalog_key 唯一键组装。全局
         // (0,0) 配置作为未匹配时的兜底，具体租户配置优先。
         let default_regions_by_key = default_regions_by_key_from_rows(&rows.default_regions);
-        // 供应商默认 Base URL 映射（非 LLM 资源请求走默认端点）；同一供应商多行取同一值
+        // 供应商默认 Base URL 映射（非 LLM 资源请求走默认端点）；按作用域建键，
+        // 避免不同 tenant/org 的同名供应商互相覆盖。
         let supplier_default_base_url_by_code = rows
             .upstream_account_routes
             .iter()
@@ -817,7 +830,12 @@ impl SqlPricingCatalogSnapshot {
                     .as_deref()
                     .map(str::trim)
                     .filter(|value| !value.is_empty())
-                    .map(|value| (row.supplier_code.clone(), value.to_owned()))
+                    .map(|value| {
+                        (
+                            (row.tenant_id, row.organization_id, row.supplier_code.clone()),
+                            value.to_owned(),
+                        )
+                    })
             })
             .collect::<HashMap<_, _>>();
         // 供应商类型映射（official / relay）。路由决策据此选择模型寻址方式：
@@ -832,7 +850,11 @@ impl SqlPricingCatalogSnapshot {
                     return None;
                 }
                 Some((
-                    supplier_code.to_ascii_lowercase(),
+                    (
+                        row.tenant_id,
+                        row.organization_id,
+                        supplier_code.to_ascii_lowercase(),
+                    ),
                     supplier_type.to_ascii_lowercase(),
                 ))
             })
@@ -1077,9 +1099,9 @@ impl SqlPricingCatalogSnapshot {
         self.group_resource_prices_by_group =
             self.group_resource_prices
                 .iter()
-                .fold(HashMap::new(), |mut index, price| {
+                .fold(HashMap::new(), |mut index, (tenant_id, organization_id, price)| {
                     index
-                        .entry(price.account_group_id)
+                        .entry((*tenant_id, *organization_id, price.account_group_id))
                         .or_default()
                         .push(price.clone());
                     index
@@ -1292,21 +1314,44 @@ impl UpstreamAccountRouteCatalog for RefreshableSqlPricingCatalog {
             .account_group_member_support_scope(group_id, account_id)
     }
 
-    fn supplier_model_access(&self, supplier_code: &str) -> Option<SupplierModelAccess> {
-        self.current_snapshot().supplier_model_access(supplier_code)
+    fn supplier_model_access(
+        &self,
+        supplier_code: &str,
+        tenant_id: i64,
+        organization_id: i64,
+    ) -> Option<SupplierModelAccess> {
+        self.current_snapshot().supplier_model_access(
+            supplier_code,
+            tenant_id,
+            organization_id,
+        )
     }
 
-    fn supplier_default_base_url(&self, supplier_code: &str) -> Option<String> {
+    fn supplier_default_base_url(
+        &self,
+        supplier_code: &str,
+        tenant_id: i64,
+        organization_id: i64,
+    ) -> Option<String> {
         self.current_snapshot()
             .supplier_default_base_url_by_code
-            .get(supplier_code)
+            .get(&(tenant_id, organization_id, supplier_code.to_owned()))
             .cloned()
     }
 
-    fn supplier_type(&self, supplier_code: &str) -> Option<String> {
+    fn supplier_type(
+        &self,
+        supplier_code: &str,
+        tenant_id: i64,
+        organization_id: i64,
+    ) -> Option<String> {
         self.current_snapshot()
             .supplier_type_by_code
-            .get(&supplier_code.trim().to_ascii_lowercase())
+            .get(&(
+                tenant_id,
+                organization_id,
+                supplier_code.trim().to_ascii_lowercase(),
+            ))
             .cloned()
     }
 
@@ -1783,9 +1828,8 @@ impl PricingCatalog for SqlPricingCatalogSnapshot {
         organization_id: i64,
         account_group_id: i64,
     ) -> Vec<crate::domain::GroupResourcePrice> {
-        let _ = (tenant_id, organization_id);
         self.group_resource_prices_by_group
-            .get(&account_group_id)
+            .get(&(tenant_id, organization_id, account_group_id))
             .cloned()
             .unwrap_or_default()
     }
@@ -1972,9 +2016,14 @@ impl UpstreamAccountRouteCatalog for SqlPricingCatalogSnapshot {
             .cloned()
     }
 
-    fn supplier_model_access(&self, supplier_code: &str) -> Option<SupplierModelAccess> {
+    fn supplier_model_access(
+        &self,
+        supplier_code: &str,
+        tenant_id: i64,
+        organization_id: i64,
+    ) -> Option<SupplierModelAccess> {
         self.supplier_model_access_by_code
-            .get(supplier_code)
+            .get(&(tenant_id, organization_id, supplier_code.to_owned()))
             .cloned()
     }
 
@@ -1982,15 +2031,29 @@ impl UpstreamAccountRouteCatalog for SqlPricingCatalogSnapshot {
         self.account_model_access_by_id.get(&account_id).cloned()
     }
 
-    fn supplier_default_base_url(&self, supplier_code: &str) -> Option<String> {
+    fn supplier_default_base_url(
+        &self,
+        supplier_code: &str,
+        tenant_id: i64,
+        organization_id: i64,
+    ) -> Option<String> {
         self.supplier_default_base_url_by_code
-            .get(supplier_code)
+            .get(&(tenant_id, organization_id, supplier_code.to_owned()))
             .cloned()
     }
 
-    fn supplier_type(&self, supplier_code: &str) -> Option<String> {
+    fn supplier_type(
+        &self,
+        supplier_code: &str,
+        tenant_id: i64,
+        organization_id: i64,
+    ) -> Option<String> {
         self.supplier_type_by_code
-            .get(&supplier_code.trim().to_ascii_lowercase())
+            .get(&(
+                tenant_id,
+                organization_id,
+                supplier_code.trim().to_ascii_lowercase(),
+            ))
             .cloned()
     }
 
@@ -2072,12 +2135,22 @@ impl PricingDefaultRegionProvider for SqlPricingCatalogSnapshot {
         organization_id: i64,
         catalog_key: &str,
     ) -> Option<String> {
-        self.default_regions_by_key
+        if let Some(region) = self
+            .default_regions_by_key
             .get(&(tenant_id, organization_id, catalog_key.to_owned()))
-            .or_else(|| {
-                self.default_regions_by_key
-                    .get(&(0, 0, catalog_key.to_owned()))
-            })
+        {
+            return Some(region.clone());
+        }
+        if tenant_id > 0 && organization_id != 0 {
+            if let Some(region) = self
+                .default_regions_by_key
+                .get(&(tenant_id, 0, catalog_key.to_owned()))
+            {
+                return Some(region.clone());
+            }
+        }
+        self.default_regions_by_key
+            .get(&(0, 0, catalog_key.to_owned()))
             .cloned()
     }
 }

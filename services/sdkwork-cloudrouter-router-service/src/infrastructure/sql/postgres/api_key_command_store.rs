@@ -314,8 +314,10 @@ async fn find_pricing_plan_id(
         WHERE status = 1
           AND deleted_at IS NULL
           AND plan_code = $1
-          AND (tenant_id = $2 OR tenant_id = 0)
-          AND (organization_id = $3 OR organization_id = 0)
+          AND (
+                (tenant_id = $2 AND organization_id IN ($3, 0))
+             OR (tenant_id = 0 AND organization_id = 0)
+          )
         ORDER BY CASE
             WHEN tenant_id = $2 AND organization_id = $3 THEN 0
             WHEN tenant_id = $2 AND organization_id = 0 THEN 1
@@ -1512,4 +1514,31 @@ fn is_unique_violation(error: &sqlx::Error) -> bool {
         .and_then(|database_error| database_error.code())
         .map(|code| code.as_ref() == "23505")
         .unwrap_or(false)
+}
+
+#[cfg(test)]
+mod tests {
+    const SOURCE: &str = include_str!("api_key_command_store.rs");
+
+    #[test]
+    fn default_channel_group_pricing_plan_lookup_stays_inside_declared_fallback_tiers() {
+        let source = SOURCE.split("#[cfg(test)]").next().unwrap_or(SOURCE);
+        assert!(
+            source.contains("(tenant_id = $2 AND organization_id IN ($3, 0))"),
+            "the tenant-owned tier must only allow the exact organization or tenant-global sentinel"
+        );
+        assert!(
+            source.contains("(tenant_id = 0 AND organization_id = 0)"),
+            "the platform-global tier must be exactly (0, 0)"
+        );
+        for widened in [
+            "tenant_id = $2 OR tenant_id = 0",
+            "organization_id = $3 OR organization_id = 0",
+        ] {
+            assert!(
+                !source.contains(widened),
+                "pricing plan lookup must not combine independent OR widening `{widened}`"
+            );
+        }
+    }
 }

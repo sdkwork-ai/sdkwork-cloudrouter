@@ -22,6 +22,7 @@ use crate::api::openai_contract::{
     OpenAiModelGroupResponse, OpenAiVendorListResponse, OpenAiVendorModelResponse,
     OpenAiVendorResponse,
 };
+use crate::api::openai_auth_token::validate_api_key_context_scope;
 use crate::api::openai_error::openai_error;
 use crate::application::{
     account_route_is_callable_for_group_with_mock, model_access_forbidden_reason_for_spellings,
@@ -122,7 +123,12 @@ where
             .and_then(|value| value.to_str().ok()),
     );
 
-    let data = list_group_scoped_vendors(state.catalog.as_ref(), context.group_id)
+    let data = list_group_scoped_vendors(
+        state.catalog.as_ref(),
+        context.group_id,
+        context.tenant_id,
+        context.organization_id,
+    )
         .into_iter()
         .map(|vendor| OpenAiVendorResponse {
             code: vendor.code,
@@ -166,10 +172,34 @@ where
 ///
 /// Each model also carries the account groups that can serve it, so a model
 /// picker can show the caller's routable groups without a second round trip.
-pub fn list_group_scoped_vendors<C>(catalog: &C, account_group_id: i64) -> Vec<GatewayVendorModels>
+pub fn list_group_scoped_vendors<C>(
+    catalog: &C,
+    account_group_id: i64,
+    tenant_id: i64,
+    organization_id: i64,
+) -> Vec<GatewayVendorModels>
 where
     C: UpstreamAccountRouteCatalog,
 {
+    let Some(group) = catalog
+        .list_upstream_account_groups()
+        .into_iter()
+        .find(|group| group.id == account_group_id)
+    else {
+        return Vec::new();
+    };
+    if !crate::domain::upstream_account_group_in_subject_scope(&group, tenant_id, organization_id)
+    {
+        tracing::warn!(
+            account_group_id,
+            group_tenant_id = group.tenant_id,
+            group_organization_id = group.organization_id,
+            tenant_id,
+            organization_id,
+            "vendor listing rejected: account group is outside the caller's resolved scope"
+        );
+        return Vec::new();
+    }
     let callable_accounts = catalog
         .list_upstream_account_routes()
         .into_iter()
@@ -187,12 +217,6 @@ where
     // 分组支持范围（供应声明）：未声明的模型不进入可见列表，和路由执行
     // 的“固定分组不派发范围外模型”保持同一口径。
     let support_scope = catalog.account_group_support_scope(account_group_id);
-    let scope = catalog
-        .list_upstream_account_groups()
-        .into_iter()
-        .find(|group| group.id == account_group_id)
-        .map(|group| (group.tenant_id, group.organization_id))
-        .unwrap_or((0, 0));
     let callable_refs = callable_accounts.iter().collect::<Vec<_>>();
     let mut by_vendor: BTreeMap<String, (String, Vec<GatewayVendorModel>)> = BTreeMap::new();
     catalog.visit_models(None, &mut |model| {
@@ -228,8 +252,8 @@ where
         let groups = crate::application::model_group_options_for_context(
             catalog,
             model,
-            scope.0,
-            scope.1,
+            tenant_id,
+            organization_id,
             None,
             Some(account_group_id),
         )
@@ -275,7 +299,7 @@ where
     };
     let authenticator =
         ApiKeyAuthenticator::new(state.catalog.as_ref(), state.api_key_hasher.as_ref());
-    authenticator
+    let context = authenticator
         .authenticate(AuthenticateApiKeyQuery { credential_secret })
         .map_err(|_| {
             Box::new(openai_error(
@@ -284,7 +308,16 @@ where
                 "invalid_request_error",
                 "api key credential is invalid",
             ))
-        })
+        })?;
+    validate_api_key_context_scope(state.catalog.as_ref(), &context).map_err(|message| {
+        Box::new(openai_error(
+            StatusCode::FORBIDDEN,
+            "invalid_api_key_scope",
+            "invalid_request_error",
+            message,
+        ))
+    })?;
+    Ok(context)
 }
 
 #[cfg(test)]
@@ -344,7 +377,7 @@ mod list_group_scoped_vendors_tests {
             }],
             whitelist: Vec::new(),
         });
-        let vendors = list_group_scoped_vendors(&catalog, 10);
+        let vendors = list_group_scoped_vendors(&catalog, 10, 0, 0);
         assert_eq!(1, vendors.len());
         assert_eq!(
             vec!["gpt-4o"],
@@ -367,7 +400,7 @@ mod list_group_scoped_vendors_tests {
                 models: vec!["gpt-4o-mini".to_owned()],
             }],
         });
-        let vendors = list_group_scoped_vendors(&catalog, 10);
+        let vendors = list_group_scoped_vendors(&catalog, 10, 0, 0);
         assert_eq!(1, vendors.len());
         assert_eq!(
             vec!["gpt-4o-mini"],
@@ -380,8 +413,15 @@ mod list_group_scoped_vendors_tests {
     }
 
     #[test]
+    fn vendors_require_the_caller_scope_to_match_the_account_group_scope() {
+        let catalog = catalog();
+        assert!(!list_group_scoped_vendors(&catalog, 10, 0, 0).is_empty());
+        assert!(list_group_scoped_vendors(&catalog, 10, 0, 5).is_empty());
+    }
+
+    #[test]
     fn vendors_unrestricted_groups_see_all_reachable_models() {
-        let vendors = list_group_scoped_vendors(&catalog(), 10);
+        let vendors = list_group_scoped_vendors(&catalog(), 10, 0, 0);
         assert_eq!(1, vendors.len());
         assert_eq!(2, vendors[0].models.len());
     }
@@ -400,7 +440,7 @@ mod list_group_scoped_vendors_tests {
                 )],
             ),
         );
-        let vendors = list_group_scoped_vendors(&catalog, 10);
+        let vendors = list_group_scoped_vendors(&catalog, 10, 0, 0);
         assert_eq!(1, vendors.len());
         assert_eq!(
             vec!["gpt-4o"],

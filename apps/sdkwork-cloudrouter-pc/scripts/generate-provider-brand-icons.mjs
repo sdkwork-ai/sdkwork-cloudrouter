@@ -3,11 +3,12 @@
  * Generates brand-mark modules for SDKWork admin consoles from the CC0
  * `simple-icons` icon set.
  *
- * Two brand sets are owned here, each keyed by the **wire code** of the entity
+ * Brand sets are owned here, each keyed by the **wire code** of the entity
  * that renders it, so a backend enum member is always the lookup key:
  *
  *   --set payment   payment provider codes  (`stripe`, `alipay`, `wechat_pay`…)
  *   --set storage   storage provider kinds  (`aliyun_oss`, `cloudflare_r2`…)
+ *   --set rtc       RTC provider kinds      (`agora`, `volcengine`, `livekit`…)
  *
  * Why generate instead of shipping a runtime dependency: brand marks are inert
  * path strings, so a console keeps no extra package at runtime, no network
@@ -25,6 +26,7 @@
  * Usage:
  *   node apps/sdkwork-cloudrouter-pc/scripts/generate-provider-brand-icons.mjs --set payment
  *   node apps/sdkwork-cloudrouter-pc/scripts/generate-provider-brand-icons.mjs --set storage
+ *   node apps/sdkwork-cloudrouter-pc/scripts/generate-provider-brand-icons.mjs --set rtc
  *   node apps/sdkwork-cloudrouter-pc/scripts/generate-provider-brand-icons.mjs --set payment \
  *     --out ../sdkwork-payment/apps/sdkwork-payment-pc/packages/sdkwork-payment-pc-admin-core/src/components/payment-provider-brand-icons.generated.ts
  *   SIMPLE_ICONS_JSON=/path/to/icons.json node ...  (offline override)
@@ -114,6 +116,28 @@ const STORAGE_BRANDS = {
   digitalocean_spaces: { icon: 'digitalocean', hex: '0080FF' },
 };
 
+/**
+ * RTC provider kinds -> upstream glyph + brand colour.
+ *
+ * Vendors whose published mark is absent from the CC0 set (Tencent Cloud
+ * TRTC, Volcengine, NetEase Yunxin, ZEGO, RongCloud, 100ms, Daily) are
+ * resolved to a deterministic monogram instead of borrowing an unrelated
+ * logo. Amazon Chime and Azure Communication Services use their parent
+ * cloud's mark because the product carries that vendor identity.
+ */
+const RTC_BRANDS = {
+  agora: { icon: 'agora', hex: '099DFD' },
+  aliyun: { icon: 'alibabacloud', hex: 'FF6A00' },
+  huawei: { icon: 'huawei', hex: 'FF0000' },
+  baidu: { icon: 'baidu', hex: '2932E1' },
+  zoom: { icon: 'zoom', hex: '0B5CFF' },
+  twilio: { icon: 'twilio', hex: 'F22F46' },
+  'aws-chime-sdk': { icon: 'amazonwebservices', hex: 'FF9900' },
+  'azure-communication-services': { icon: 'microsoftazure', hex: '0078D4' },
+  jitsi: { icon: 'jitsi', hex: '97979A' },
+  livekit: { icon: 'livekit', hex: 'FFFFFF', ink: '111827' },
+};
+
 const SETS = {
   payment: {
     brands: PAYMENT_BRANDS,
@@ -143,6 +167,25 @@ const SETS = {
     moduleName: 'STORAGE_PROVIDER_BRAND_ICONS',
     interfaceName: 'StorageProviderBrandIcon',
     title: 'Brand marks for the admin storage provider inventory',
+    codeNoun: 'provider kind',
+  },
+  rtc: {
+    brands: RTC_BRANDS,
+    defaultOutput: join(
+      REPO_ROOT,
+      '..',
+      'sdkwork-rtc',
+      'apps',
+      'sdkwork-rtc-pc',
+      'packages',
+      'sdkwork-rtc-pc-admin-core',
+      'src',
+      'components',
+      'rtc-provider-brand-icons.generated.ts',
+    ),
+    moduleName: 'RTC_PROVIDER_BRAND_ICONS',
+    interfaceName: 'RtcProviderBrandIcon',
+    title: 'Brand marks for the admin RTC provider inventory',
     codeNoun: 'provider kind',
   },
 };

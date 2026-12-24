@@ -121,8 +121,14 @@ pub use routing::{
     InvocationRouteCandidateKind, InvocationRoutePlan, InvocationRouting, StickyMode,
     StickyRouteConstraint, StickyRouting, StickyScope,
 };
-pub use routing_filter::{routing_filter_context, FilterRejectionKind, RoutingFilterChain};
-pub use routing_pipeline::{RouteKind, RoutingPipeline};
+pub use routing_filter::{
+    routing_filter_context, CandidateFilter, FilterDecision, FilterRejection, FilterRejectionKind,
+    RoutingFilterChain, RoutingFilterContext,
+};
+pub use routing_pipeline::{
+    ApiResourceRoutePlanner, ModelRoutePlanner, RouteKind, RoutePlanner, RoutePlannerRegistry,
+    RoutingFramework, RoutingPipeline,
+};
 pub use secrets::SecretResolutionInterceptor;
 pub use settlement::PricingSettlementInterceptor;
 pub use state::{Invocation, InvocationCancellationSignal, InvocationId, InvocationRequest};

@@ -769,6 +769,8 @@ impl UserAccountGroupRouteRow {
 /// 与"中转站"两类上游：中转站按全限定 `vendor/model` 寻址模型，官方按
 /// vendor-native id 寻址。与访问策略同行读取避免多一条快照查询。
 pub struct UpstreamSupplierModelAccessRow {
+    pub tenant_id: i64,
+    pub organization_id: i64,
     pub supplier_id: i64,
     pub supplier_code: String,
     pub supplier_type: String,

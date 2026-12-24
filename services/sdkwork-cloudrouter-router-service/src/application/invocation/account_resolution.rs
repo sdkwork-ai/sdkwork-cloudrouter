@@ -67,6 +67,7 @@ where
             let ctx = routing_filter_context(
                 self.catalog.as_ref(),
                 invocation.subject.tenant_id,
+                invocation.subject.organization_id,
                 screening_model.as_deref(),
                 invocation.resource.requested_model_catalog_key.as_deref(),
             );

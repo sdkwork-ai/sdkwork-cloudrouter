@@ -207,7 +207,7 @@ fn group_scoped_vendors_require_callable_accounts() {
         "gpt-4o-mini",
     ));
 
-    let vendors = list_group_scoped_vendors(&catalog, 10);
+    let vendors = list_group_scoped_vendors(&catalog, 10, 0, 0);
     assert!(vendors.is_empty(), "unusable accounts must not be listed");
 
     // Making the account callable lists the vendor with its model.
@@ -216,7 +216,7 @@ fn group_scoped_vendors_require_callable_accounts() {
             .with_account_group_binding(10, 100, 100)
             .with_upstream_endpoint(Some("https://api.openai.com"), Some("cred:openai")),
     );
-    let vendors = list_group_scoped_vendors(&catalog, 10);
+    let vendors = list_group_scoped_vendors(&catalog, 10, 0, 0);
     assert_eq!(1, vendors.len());
     assert_eq!("openai", vendors[0].code);
     assert_eq!("OpenAI", vendors[0].name);
@@ -224,7 +224,7 @@ fn group_scoped_vendors_require_callable_accounts() {
     assert_eq!("gpt-4o-mini", vendors[0].models[0].id);
 
     // A different group sees nothing.
-    assert!(list_group_scoped_vendors(&catalog, 99).is_empty());
+    assert!(list_group_scoped_vendors(&catalog, 99, 0, 0).is_empty());
 }
 
 #[test]
@@ -254,7 +254,7 @@ fn vendor_name_falls_back_to_the_code_when_unknown() {
         "custom-model",
     ));
 
-    let vendors = list_group_scoped_vendors(&catalog, 10);
+    let vendors = list_group_scoped_vendors(&catalog, 10, 0, 0);
     assert_eq!(1, vendors.len());
     assert_eq!("custom_vendor", vendors[0].code);
     assert_eq!(

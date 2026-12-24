@@ -1,10 +1,15 @@
 //! 计费主体解析端口。
 //!
-//! 网关在 API key 鉴权成功后调用本端口，把 (tenant_id, user_id, key 绑定
-//! 组织) 解析为本次请求的计费主体（个人钱包 or 团队钱包）。真源是 IAM
+//! 网关在 API key 鉴权成功后调用本端口，把 (tenant_id, organization_id,
+//! user_id) 解析为本次请求的计费主体（个人钱包 or 团队钱包）。真源是 IAM
 //! 服务的 `iam_organization_membership`；网关侧通过
 //! `iam_gateway_billing_subject` 投影表消费（生产者负责在成员关系变更时
 //! 维护投影，消费者与生产者解耦）。
+//!
+//! 作用域规则（API_SPEC §10.4）：凭证 `organization_id == 0`（TENANT 登录
+//! 或未绑定组织的 Key）固定为租户级个人计费桶，不得从成员关系列表推导
+//! 组织；`organization_id > 0` 的凭证只有在该组织是用户 active 成员时才
+//! 解析为团队计费。
 
 use std::future::Future;
 use std::pin::Pin;
@@ -64,11 +69,11 @@ impl BillingSubjectError {
 /// 计费主体的判定来源，用于审计与可观测性。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BillingSubjectSource {
-    /// key 显式绑定组织（控制台在团队上下文创建的 key）。
+    /// 凭证显式绑定组织（组织登录或团队上下文创建的 key）。
     KeyBound,
-    /// 用户仅归属一个有效组织，自动跟随。
+    /// 历史兼容：旧实现曾按单一成员关系自动跟随（当前租户级作用域不再推导组织）。
     SingleMembership,
-    /// 用户归属多个组织，按默认组织（is_primary）判定。
+    /// 历史兼容：旧实现曾按默认组织自动跟随（当前租户级作用域不再推导组织）。
     PrimaryMembership,
     /// 投影表显式指定的个人计费（例如用户主动关闭团队计费）。
     ExplicitPersonal,

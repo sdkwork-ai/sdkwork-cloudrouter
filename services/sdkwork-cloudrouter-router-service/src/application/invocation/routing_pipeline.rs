@@ -18,7 +18,7 @@ use std::sync::Arc;
 
 use super::{
     apply_pricing_identity, resolve_pricing_identity, Invocation, InvocationError,
-    InvocationResource,
+    InvocationErrorKind, InvocationResource,
 };
 use crate::application::AuthenticatedApiKeyContext;
 #[cfg(test)]
@@ -66,27 +66,214 @@ impl RouteKind {
     }
 }
 
-/// 统一路由管道：模型类 / API 资源类共享的编排入口。
+/// Pluggable route-planning strategy contract.
 ///
-/// 底层规划由 `UpstreamRouteSelector`（模型类/账号类）完成，策略体现在其
-/// 排序结果中；后续 `RoutingFilterChain` 与策略注册表在账号解析阶段
-/// 选择最终账号。
-pub struct RoutingPipeline<C>
+/// The framework owns the cross-cutting stages (`route_kind` resolution and
+/// pricing-identity rebasing); each [`RoutePlanner`] owns one route family and
+/// receives already-normalized catalog context through the facade. New route
+/// families can be introduced or overridden without editing the orchestration
+/// loop or touching the invocation pipeline.
+pub trait RoutePlanner<C>: Send + Sync + 'static
+where
+    C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
+{
+    /// Route family handled by this planner.
+    fn route_kind(&self) -> RouteKind;
+
+    /// Stable machine-readable name for diagnostics and tests.
+    fn name(&self) -> &'static str;
+
+    /// Plan ordered route candidates for the current invocation.
+    fn plan(
+        &self,
+        catalog: &C,
+        invocation: &mut Invocation,
+        context: AuthenticatedApiKeyContext,
+    ) -> Result<(), InvocationError>;
+}
+
+/// Default planner for model-addressable routes (chat, responses, embeddings,
+/// model-routed media, provider-native model calls).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct ModelRoutePlanner;
+
+impl<C> RoutePlanner<C> for ModelRoutePlanner
+where
+    C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
+{
+    fn route_kind(&self) -> RouteKind {
+        RouteKind::Model
+    }
+
+    fn name(&self) -> &'static str {
+        "model_route_planner"
+    }
+
+    fn plan(
+        &self,
+        catalog: &C,
+        invocation: &mut Invocation,
+        context: AuthenticatedApiKeyContext,
+    ) -> Result<(), InvocationError> {
+        super::route_planning::plan_model_route_pipeline(catalog, invocation, context)
+    }
+}
+
+/// Default planner for API-resource / provider-native account routes that do
+/// not carry a routable model identity.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct ApiResourceRoutePlanner;
+
+impl<C> RoutePlanner<C> for ApiResourceRoutePlanner
+where
+    C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
+{
+    fn route_kind(&self) -> RouteKind {
+        RouteKind::Api
+    }
+
+    fn name(&self) -> &'static str {
+        "api_resource_route_planner"
+    }
+
+    fn plan(
+        &self,
+        catalog: &C,
+        invocation: &mut Invocation,
+        context: AuthenticatedApiKeyContext,
+    ) -> Result<(), InvocationError> {
+        super::route_planning::plan_account_route_pipeline(catalog, invocation, context)
+    }
+}
+
+/// Registry of pluggable route planners keyed by [`RouteKind`].
+///
+/// Registering a planner for an existing route kind replaces the previous
+/// implementation (last writer wins), which lets tests or product editions
+/// override one family while keeping the rest of the built-in framework.
+pub struct RoutePlannerRegistry<C>
+where
+    C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
+{
+    planners: Vec<Box<dyn RoutePlanner<C>>>,
+}
+
+impl<C> RoutePlannerRegistry<C>
+where
+    C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
+{
+    pub fn new() -> Self {
+        Self {
+            planners: vec![
+                Box::new(ModelRoutePlanner),
+                Box::new(ApiResourceRoutePlanner),
+            ],
+        }
+    }
+
+    /// Registers a planner, replacing any existing planner for the same route
+    /// kind. Returns the previous planner name when a replacement occurred.
+    pub fn register(&mut self, planner: Box<dyn RoutePlanner<C>>) -> Option<&'static str> {
+        let kind = planner.route_kind();
+        if let Some(existing) = self
+            .planners
+            .iter_mut()
+            .find(|existing| existing.route_kind() == kind)
+        {
+            let previous = existing.name();
+            *existing = planner;
+            return Some(previous);
+        }
+        self.planners.push(planner);
+        None
+    }
+
+    pub fn planner_for(&self, kind: RouteKind) -> Option<&dyn RoutePlanner<C>> {
+        self.planners
+            .iter()
+            .find(|planner| planner.route_kind() == kind)
+            .map(Box::as_ref)
+    }
+
+    pub fn planner_names(&self) -> Vec<&'static str> {
+        self.planners.iter().map(|planner| planner.name()).collect()
+    }
+}
+
+impl<C> Default for RoutePlannerRegistry<C>
+where
+    C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
+{
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<C> std::fmt::Debug for RoutePlannerRegistry<C>
+where
+    C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
+{
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_list()
+            .entries(self.planners.iter().map(|planner| planner.name()))
+            .finish()
+    }
+}
+
+/// Framework-level routing facade.
+///
+/// Responsibilities are split into stable layers:
+/// 1. `RoutingFramework` — catalog ownership, cross-cutting route binding and
+///    pricing-identity rebasing, and planner dispatch;
+/// 2. [`RoutePlanner`] — family-specific route planning implementations
+///    (`Model` vs `Api`), replaceable through [`Self::with_planner`];
+/// 3. [`crate::application::RoutingFilterChain`] — composable candidate
+///    filters executed by `AccountResolutionInterceptor` after planning.
+///
+/// Keeping this facade thin makes the routing engine testable in isolation and
+/// leaves candidate selection, pricing, and interoperability policies behind
+/// explicit extension points instead of ad-hoc branches.
+pub struct RoutingFramework<C>
 where
     C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
 {
     catalog: Arc<C>,
+    planners: RoutePlannerRegistry<C>,
 }
 
-impl<C> RoutingPipeline<C>
+/// Backward-compatible name for the routing framework facade.
+pub type RoutingPipeline<C> = RoutingFramework<C>;
+
+impl<C> RoutingFramework<C>
 where
     C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
 {
     pub fn new(catalog: Arc<C>) -> Self {
-        Self { catalog }
+        Self {
+            catalog,
+            planners: RoutePlannerRegistry::new(),
+        }
+    }
+
+    /// Overrides one route family with a custom [`RoutePlanner`] while keeping
+    /// all other built-in planners and the cross-cutting framework stages.
+    pub fn with_planner<P>(mut self, planner: P) -> Self
+    where
+        P: RoutePlanner<C>,
+    {
+        self.planners.register(Box::new(planner));
+        self
+    }
+
+    /// Names of planners currently registered on this framework instance.
+    pub fn planner_names(&self) -> Vec<&'static str> {
+        self.planners.planner_names()
     }
 
     /// 统一规划入口：按 `RouteKind` 分流到模型类 / API 资源类规划。
+    /// Unified planning entry: resolves the persisted route kind and pricing
+    /// identity once, then dispatches to the registered planner for that kind.
     pub fn plan_route(
         &self,
         invocation: &mut Invocation,
@@ -94,18 +281,18 @@ where
     ) -> Result<(), InvocationError> {
         self.apply_persisted_route_kind(invocation);
         self.apply_pricing_identity(invocation);
-        match RouteKind::of(&invocation.resource) {
-            RouteKind::Model => super::route_planning::plan_model_route_pipeline(
-                self.catalog.as_ref(),
-                invocation,
-                context,
-            ),
-            RouteKind::Api => super::route_planning::plan_account_route_pipeline(
-                self.catalog.as_ref(),
-                invocation,
-                context,
-            ),
-        }
+        let route_kind = RouteKind::of(&invocation.resource);
+        let planner = self.planners.planner_for(route_kind).ok_or_else(|| {
+            InvocationError::new(
+                InvocationErrorKind::Routing,
+                format!(
+                    "no route planner registered for route kind {:?} (registered: {:?})",
+                    route_kind,
+                    self.planners.planner_names()
+                ),
+            )
+        })?;
+        planner.plan(self.catalog.as_ref(), invocation, context)
     }
 
     /// 应用目录驱动的定价身份（定价资源键 + 计费计量单位）。
@@ -279,6 +466,76 @@ mod tests {
         let _ = pipeline;
         let _ = &mut invocation;
         assert_eq!(RouteKind::Model, RouteKind::of(&invocation.resource));
+    }
+
+    #[test]
+    fn custom_route_planner_replaces_builtin_family_via_framework() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+
+        struct RecordingPlanner {
+            called: Arc<AtomicBool>,
+        }
+
+        impl<C> RoutePlanner<C> for RecordingPlanner
+        where
+            C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
+        {
+            fn route_kind(&self) -> RouteKind {
+                RouteKind::Api
+            }
+
+            fn name(&self) -> &'static str {
+                "recording_api_planner"
+            }
+
+            fn plan(
+                &self,
+                _catalog: &C,
+                _invocation: &mut Invocation,
+                _context: AuthenticatedApiKeyContext,
+            ) -> Result<(), InvocationError> {
+                self.called.store(true, Ordering::SeqCst);
+                Ok(())
+            }
+        }
+
+        let called = Arc::new(AtomicBool::new(false));
+        let catalog = Arc::new(crate::infrastructure::InMemoryPricingCatalog::default());
+        let framework = RoutingFramework::new(catalog).with_planner(RecordingPlanner {
+            called: Arc::clone(&called),
+        });
+        assert_eq!(
+            vec!["model_route_planner", "recording_api_planner"],
+            framework.planner_names()
+        );
+        assert_eq!(
+            "recording_api_planner",
+            framework
+                .planners
+                .planner_for(RouteKind::Api)
+                .expect("api planner registered")
+                .name()
+        );
+
+        let mut invocation = invocation();
+        invocation.resource.route_kind = Some(RouteKind::Api);
+        let context = AuthenticatedApiKeyContext {
+            api_key_id: 1,
+            api_key_name_snapshot: "key".to_owned(),
+            tenant_id: 10,
+            organization_id: 20,
+            user_id: 30,
+            group_id: 1,
+            group_code: "group-1".to_owned(),
+            pricing_plan_code: "standard".to_owned(),
+        };
+        framework
+            .plan_route(&mut invocation, context)
+            .expect("custom planner owns the api route family");
+        assert!(
+            called.load(Ordering::SeqCst),
+            "the registered planner must be dispatched for its route kind"
+        );
     }
 
     #[test]

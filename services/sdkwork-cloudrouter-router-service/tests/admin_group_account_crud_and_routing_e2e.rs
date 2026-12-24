@@ -467,12 +467,24 @@ impl UpstreamAccountRouteCatalog for SharedPricingCatalog {
         self.read().account_group_model_access(group_id)
     }
 
-    fn supplier_model_access(&self, supplier_code: &str) -> Option<SupplierModelAccess> {
-        self.read().supplier_model_access(supplier_code)
+    fn supplier_model_access(
+        &self,
+        supplier_code: &str,
+        tenant_id: i64,
+        organization_id: i64,
+    ) -> Option<SupplierModelAccess> {
+        self.read()
+            .supplier_model_access(supplier_code, tenant_id, organization_id)
     }
 
-    fn supplier_default_base_url(&self, supplier_code: &str) -> Option<String> {
-        self.read().supplier_default_base_url(supplier_code)
+    fn supplier_default_base_url(
+        &self,
+        supplier_code: &str,
+        tenant_id: i64,
+        organization_id: i64,
+    ) -> Option<String> {
+        self.read()
+            .supplier_default_base_url(supplier_code, tenant_id, organization_id)
     }
 }
 
@@ -700,8 +712,10 @@ fn seed_catalog(provider_a: &str, provider_b: &str) -> InMemoryPricingCatalog {
     // Routing policy + rule scoped to the default group.
 
     // A dummy api key so `find_api_key(0)` is absent (auth-token channel).
+    // Owner scope matches the tenant-level default group (organization_id = 0)
+    // so the fixture also satisfies the API-key scope guard.
     catalog.add_api_key(
-        GatewayApiKey::new(101, DEFAULT_GROUP_ID, "sk-live", "dummy").with_owner(TENANT_ID, 20, 30),
+        GatewayApiKey::new(101, DEFAULT_GROUP_ID, "sk-live", "dummy").with_owner(TENANT_ID, 0, 30),
     );
 
     catalog

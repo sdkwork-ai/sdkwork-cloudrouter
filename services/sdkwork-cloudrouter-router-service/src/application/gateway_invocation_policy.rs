@@ -158,13 +158,10 @@ impl GatewayInvocationPolicyGuard {
         apply_default_rate_limit_floor(&mut rate_spec);
         if rate_spec.requests_per_second.is_some() || rate_spec.requests_per_day.is_some() {
             // The auth-token channel has no gateway key, so scope its floor to
-            // the resolved tenant/user identity instead of `api-key:0`, which
-            // would let every auth-token session share one limiter bucket.
-            let scope_key = if auth.api_key_id > 0 {
-                format!("api-key:{}", auth.api_key_id)
-            } else {
-                format!("auth-token:{}:{}", auth.tenant_id, auth.user_id)
-            };
+            // the resolved (tenant, organization, user) identity instead of
+            // `api-key:0` or a tenant-only bucket: different organizations of
+            // the same user must not share a rate-limit bucket.
+            let scope_key = invocation_rate_limit_scope_key(auth);
             self.rate_limiter
                 .check_and_record(&scope_key, &rate_spec)
                 .await
@@ -177,6 +174,20 @@ impl GatewayInvocationPolicyGuard {
         }
 
         Ok(())
+    }
+}
+
+fn invocation_rate_limit_scope_key(auth: &AuthenticatedApiKeyContext) -> String {
+    if auth.api_key_id > 0 {
+        format!(
+            "api-key:{}:{}:{}",
+            auth.tenant_id, auth.organization_id, auth.api_key_id
+        )
+    } else {
+        format!(
+            "auth-token:{}:{}:{}",
+            auth.tenant_id, auth.organization_id, auth.user_id
+        )
     }
 }
 
@@ -348,6 +359,61 @@ fn parse_ipv4(value: &str) -> Option<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::application::AuthenticatedApiKeyContext;
+
+    #[test]
+    fn auth_token_rate_limit_keys_are_isolated_per_organization() {
+        let tenant_scope = AuthenticatedApiKeyContext {
+            api_key_id: 0,
+            api_key_name_snapshot: "session".to_owned(),
+            tenant_id: 100001,
+            organization_id: 0,
+            user_id: 30,
+            group_id: 10,
+            group_code: "tenant-pool".to_owned(),
+            pricing_plan_code: "standard".to_owned(),
+        };
+        let org_five = AuthenticatedApiKeyContext {
+            organization_id: 5,
+            group_code: "org-5-pool".to_owned(),
+            ..tenant_scope.clone()
+        };
+        let org_six = AuthenticatedApiKeyContext {
+            organization_id: 6,
+            group_code: "org-6-pool".to_owned(),
+            ..tenant_scope.clone()
+        };
+        assert_eq!(
+            "auth-token:100001:0:30",
+            invocation_rate_limit_scope_key(&tenant_scope)
+        );
+        assert_eq!(
+            "auth-token:100001:5:30",
+            invocation_rate_limit_scope_key(&org_five)
+        );
+        assert_ne!(
+            invocation_rate_limit_scope_key(&org_five),
+            invocation_rate_limit_scope_key(&org_six)
+        );
+    }
+
+    #[test]
+    fn api_key_rate_limit_keys_bind_tenant_and_organization_and_key() {
+        let auth = AuthenticatedApiKeyContext {
+            api_key_id: 101,
+            api_key_name_snapshot: "sk-live".to_owned(),
+            tenant_id: 100001,
+            organization_id: 5,
+            user_id: 30,
+            group_id: 10,
+            group_code: "org-5-pool".to_owned(),
+            pricing_plan_code: "standard".to_owned(),
+        };
+        assert_eq!(
+            "api-key:100001:5:101",
+            invocation_rate_limit_scope_key(&auth)
+        );
+    }
 
     #[test]
     fn allowlist_accepts_exact_and_cidr_matches() {

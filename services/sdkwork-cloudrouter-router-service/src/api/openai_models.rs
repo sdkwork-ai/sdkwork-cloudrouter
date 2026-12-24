@@ -9,7 +9,8 @@ use sdkwork_cloudrouter_http::ApiKeyIdentity;
 
 use crate::api::openai_auth_token::{
     apply_api_key_account_group_override,
-    authenticated_context_from_auth_token_identity_with_routing, OpenAiAuthTokenAuthenticator,
+    authenticated_context_from_auth_token_identity_with_routing, validate_api_key_context_scope,
+    OpenAiAuthTokenAuthenticator,
 };
 use crate::api::openai_contract::{
     OpenAiModelGroupListResponse, OpenAiModelGroupResponse, OpenAiModelListResponse,
@@ -291,15 +292,8 @@ where
         OpenApiCredentialKind::ApiKey => {
             let authenticator =
                 ApiKeyAuthenticator::new(state.catalog.as_ref(), state.api_key_hasher.as_ref());
-            authenticator
+            let context = authenticator
                 .authenticate(AuthenticateApiKeyQuery { credential_secret })
-                .map(|context| {
-                    apply_api_key_account_group_override(
-                        state.catalog.as_ref(),
-                        context,
-                        requested_group,
-                    )
-                })
                 .map_err(|_| {
                     Box::new(openai_error(
                         StatusCode::UNAUTHORIZED,
@@ -307,7 +301,22 @@ where
                         "invalid_request_error",
                         "api key credential is invalid",
                     ))
-                })
+                })?;
+            validate_api_key_context_scope(state.catalog.as_ref(), &context).map_err(
+                |message| {
+                    Box::new(openai_error(
+                        StatusCode::FORBIDDEN,
+                        "invalid_api_key_scope",
+                        "invalid_request_error",
+                        message,
+                    ))
+                },
+            )?;
+            Ok(apply_api_key_account_group_override(
+                state.catalog.as_ref(),
+                context,
+                requested_group,
+            ))
         }
         OpenApiCredentialKind::AuthToken => {
             let Some(authenticator) = state.auth_token_authenticator.as_deref() else {

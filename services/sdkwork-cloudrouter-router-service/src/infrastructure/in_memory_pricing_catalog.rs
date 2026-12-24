@@ -44,10 +44,12 @@ pub struct InMemoryPricingCatalog {
     /// `ai_upstream_account_group_member.supported_models`. Only configured
     /// (non-unconstrained) memberships are stored.
     support_scope_by_group_member: HashMap<(i64, i64), crate::domain::AccountGroupSupportScope>,
-    supplier_model_access: HashMap<String, SupplierModelAccess>,
+    /// Scope-keyed supplier model access; `(0, 0, code)` acts as the legacy
+    /// unscoped fixture entry so existing single-scope tests keep working.
+    supplier_model_access: HashMap<(i64, i64, String), SupplierModelAccess>,
     account_model_access: HashMap<i64, AccountModelAccess>,
-    supplier_default_base_urls: HashMap<String, String>,
-    supplier_type_by_code: HashMap<String, String>,
+    supplier_default_base_urls: HashMap<(i64, i64, String), String>,
+    supplier_type_by_code: HashMap<(i64, i64, String), String>,
     /// Supplier per-protocol Base URLs, mirroring `ai_upstream_supplier.protocols`.
     /// Tests drive the same per-protocol precedence the SQL snapshot serves.
     supplier_protocol_base_urls: HashMap<String, Vec<AdminLlmProtocolConfig>>,
@@ -167,21 +169,58 @@ impl InMemoryPricingCatalog {
     }
 
     pub fn set_supplier_model_access(&mut self, access: SupplierModelAccess) {
-        self.supplier_model_access
-            .insert(access.supplier_code.clone(), access);
+        self.set_supplier_model_access_for_scope(0, 0, access);
+    }
+
+    pub fn set_supplier_model_access_for_scope(
+        &mut self,
+        tenant_id: i64,
+        organization_id: i64,
+        access: SupplierModelAccess,
+    ) {
+        self.supplier_model_access.insert(
+            (tenant_id, organization_id, access.supplier_code.clone()),
+            access,
+        );
     }
 
     pub fn set_supplier_default_base_url(&mut self, supplier_code: &str, url: &str) {
-        self.supplier_default_base_urls
-            .insert(supplier_code.to_owned(), url.to_owned());
+        self.set_supplier_default_base_url_for_scope(0, 0, supplier_code, url);
+    }
+
+    pub fn set_supplier_default_base_url_for_scope(
+        &mut self,
+        tenant_id: i64,
+        organization_id: i64,
+        supplier_code: &str,
+        url: &str,
+    ) {
+        self.supplier_default_base_urls.insert(
+            (tenant_id, organization_id, supplier_code.to_owned()),
+            url.to_owned(),
+        );
     }
 
     /// Declares the supplier business type (`official` / `relay`) so tests can
     /// exercise relay model addressing. The SQL snapshot loads this from
     /// `ai_upstream_supplier.supplier_type`.
     pub fn set_supplier_type(&mut self, supplier_code: &str, supplier_type: &str) {
+        self.set_supplier_type_for_scope(0, 0, supplier_code, supplier_type);
+    }
+
+    pub fn set_supplier_type_for_scope(
+        &mut self,
+        tenant_id: i64,
+        organization_id: i64,
+        supplier_code: &str,
+        supplier_type: &str,
+    ) {
         self.supplier_type_by_code.insert(
-            supplier_code.trim().to_ascii_lowercase(),
+            (
+                tenant_id,
+                organization_id,
+                supplier_code.trim().to_ascii_lowercase(),
+            ),
             supplier_type.trim().to_ascii_lowercase(),
         );
     }
@@ -382,6 +421,9 @@ impl PricingCatalog for InMemoryPricingCatalog {
         _organization_id: i64,
         account_group_id: i64,
     ) -> Vec<crate::domain::GroupResourcePrice> {
+        // Test fixtures are single-scope; the SQL snapshot (production) indexes
+        // rows by `(tenant_id, organization_id, account_group_id)` and returns
+        // an empty list for any out-of-scope lookup.
         self.group_resource_prices
             .iter()
             .filter(|price| price.account_group_id == account_group_id)
@@ -569,21 +611,50 @@ impl UpstreamAccountRouteCatalog for InMemoryPricingCatalog {
             .cloned()
     }
 
-    fn supplier_model_access(&self, supplier_code: &str) -> Option<SupplierModelAccess> {
-        self.supplier_model_access.get(supplier_code).cloned()
+    fn supplier_model_access(
+        &self,
+        supplier_code: &str,
+        tenant_id: i64,
+        organization_id: i64,
+    ) -> Option<SupplierModelAccess> {
+        self.supplier_model_access
+            .get(&(tenant_id, organization_id, supplier_code.to_owned()))
+            .or_else(|| {
+                self.supplier_model_access
+                    .get(&(0, 0, supplier_code.to_owned()))
+            })
+            .cloned()
     }
 
     fn account_model_access(&self, account_id: i64) -> Option<AccountModelAccess> {
         self.account_model_access.get(&account_id).cloned()
     }
 
-    fn supplier_default_base_url(&self, supplier_code: &str) -> Option<String> {
-        self.supplier_default_base_urls.get(supplier_code).cloned()
+    fn supplier_default_base_url(
+        &self,
+        supplier_code: &str,
+        tenant_id: i64,
+        organization_id: i64,
+    ) -> Option<String> {
+        self.supplier_default_base_urls
+            .get(&(tenant_id, organization_id, supplier_code.to_owned()))
+            .or_else(|| {
+                self.supplier_default_base_urls
+                    .get(&(0, 0, supplier_code.to_owned()))
+            })
+            .cloned()
     }
 
-    fn supplier_type(&self, supplier_code: &str) -> Option<String> {
+    fn supplier_type(
+        &self,
+        supplier_code: &str,
+        tenant_id: i64,
+        organization_id: i64,
+    ) -> Option<String> {
+        let code = supplier_code.trim().to_ascii_lowercase();
         self.supplier_type_by_code
-            .get(&supplier_code.trim().to_ascii_lowercase())
+            .get(&(tenant_id, organization_id, code.clone()))
+            .or_else(|| self.supplier_type_by_code.get(&(0, 0, code)))
             .cloned()
     }
 
@@ -615,12 +686,22 @@ impl PricingDefaultRegionProvider for InMemoryPricingCatalog {
         organization_id: i64,
         catalog_key: &str,
     ) -> Option<String> {
-        self.default_regions_by_key
+        if let Some(region) = self
+            .default_regions_by_key
             .get(&(tenant_id, organization_id, catalog_key.to_owned()))
-            .or_else(|| {
-                self.default_regions_by_key
-                    .get(&(0, 0, catalog_key.to_owned()))
-            })
+        {
+            return Some(region.clone());
+        }
+        if tenant_id > 0 && organization_id != 0 {
+            if let Some(region) = self
+                .default_regions_by_key
+                .get(&(tenant_id, 0, catalog_key.to_owned()))
+            {
+                return Some(region.clone());
+            }
+        }
+        self.default_regions_by_key
+            .get(&(0, 0, catalog_key.to_owned()))
             .cloned()
     }
 }

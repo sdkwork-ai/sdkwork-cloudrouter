@@ -1,5 +1,5 @@
 use std::num::NonZeroUsize;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use crate::gateway_balance_account::PostgresGatewayBalanceStore;
 use crate::gateway_billing_account::PostgresGatewayBillingStore;
@@ -31,7 +31,7 @@ use sdkwork_cloudrouter_router_service::application::{
     resolve_upstream_credential_rotation_config, resolve_usage_retention_config,
     resolve_usage_settlement_worker_config, ApiKeySecretHasher, CatalogRefreshDecisionState,
     GatewayAccountingRetryHealth, GatewayAccountingRetryWorker, GatewayAccountingRetryWorkerConfig,
-    OpenApiModelExposureCache, PostgresOpenApiModelExposureSource,
+    SystemCatalogModelExposureCache, PostgresSystemCatalogModelExposureSource,
     PaymentReconciliationRuntimeStore, PaymentReconciliationWorker,
     PaymentReconciliationWorkerConfig, RetryingGatewayUsageRecorder, RuntimeCacheManager,
     RuntimeInvocationReaper, RuntimeInvocationReaperConfig, RuntimeStreamBus,
@@ -242,7 +242,7 @@ struct InvocationRuntimeRoutesInput<'a, C> {
     billing_subject_resolver:
         Option<Arc<dyn sdkwork_cloudrouter_router_service::ports::BillingSubjectResolver>>,
     /// Tenant-scoped admin model exposure for the open-api `/v1/models` list.
-    open_api_model_exposure: Option<Arc<OpenApiModelExposureCache>>,
+    open_api_model_exposure: Option<Arc<SystemCatalogModelExposureCache>>,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -416,6 +416,44 @@ struct RelayAuthenticatedOpenAiPassthroughInput<C> {
     provider_http_pool_config: ProviderRelayHttpPoolConfig,
 }
 
+fn legacy_relay_passthrough_active_gauge() -> Option<&'static prometheus::IntGauge> {
+    static GAUGE: OnceLock<Option<prometheus::IntGauge>> = OnceLock::new();
+    GAUGE
+        .get_or_init(|| {
+            let opts = prometheus::Opts::new(
+                "legacy_relay_passthrough_active",
+                "1 when the unmetered legacy static relay passthrough is active; 0 when the \
+                 fully metered invocation pipeline is in use.",
+            )
+            .namespace("cloudrouter");
+            match prometheus::IntGauge::with_opts(opts) {
+                Ok(gauge) => {
+                    if let Err(error) = prometheus::register(Box::new(gauge.clone())) {
+                        tracing::warn!(
+                            error = %error,
+                            "cloudrouter_legacy_relay_passthrough_active metric registration failed"
+                        );
+                    }
+                    Some(gauge)
+                }
+                Err(error) => {
+                    tracing::warn!(
+                        error = %error,
+                        "cloudrouter_legacy_relay_passthrough_active metric construction failed"
+                    );
+                    None
+                }
+            }
+        })
+        .as_ref()
+}
+
+fn publish_legacy_relay_passthrough_status(active: bool) {
+    if let Some(gauge) = legacy_relay_passthrough_active_gauge() {
+        gauge.set(if active { 1 } else { 0 });
+    }
+}
+
 fn merge_relay_authenticated_openai_passthrough<C>(
     input: RelayAuthenticatedOpenAiPassthroughInput<C>,
 ) -> Result<Router, GatewayRouterError>
@@ -436,6 +474,10 @@ where
         provider_response_timeout,
         provider_http_pool_config,
     } = input;
+    // Register and publish the observability flag on every construction path so
+    // production dashboards always see `0` when the fully metered pipeline is
+    // active instead of a missing metric family.
+    publish_legacy_relay_passthrough_status(false);
     if secret_resolver_configured {
         return Ok(router);
     }
@@ -459,6 +501,7 @@ where
         "provider secret resolver is not configured: legacy static relay passthrough is active; \
          relay usage is NOT metered and model/account routing is bypassed"
     );
+    publish_legacy_relay_passthrough_status(true);
     Ok(router.merge(
         crate::passthrough::authenticated_gateway_passthrough_router_with_adapter_config_and_query_string_api_key_policy(
             crate::passthrough::AuthenticatedGatewayPassthroughConfig {
@@ -510,7 +553,7 @@ struct DatabaseRuntimeRoutesInput<'a, C> {
     billing_subject_resolver:
         Option<Arc<dyn sdkwork_cloudrouter_router_service::ports::BillingSubjectResolver>>,
     /// Tenant-scoped admin model exposure for the open-api `/v1/models` list.
-    open_api_model_exposure: Option<Arc<OpenApiModelExposureCache>>,
+    open_api_model_exposure: Option<Arc<SystemCatalogModelExposureCache>>,
 }
 
 fn router_with_database_runtime_routes<C>(
@@ -963,7 +1006,7 @@ struct AllInOneRuntimeContext {
     payment_host: std::sync::Arc<sdkwork_payment_service_host::PaymentServiceHost>,
     /// Tenant-scoped admin model exposure for the open-api `/v1/models` list
     /// (DB-backed, 15-minute TTL, invalidated by the catalog sync worker).
-    open_api_model_exposure: Arc<OpenApiModelExposureCache>,
+    open_api_model_exposure: Arc<SystemCatalogModelExposureCache>,
 }
 
 #[derive(Default)]
@@ -1754,11 +1797,12 @@ async fn router_with_database_bootstrap(
             snapshot.managed_provider_secrets(),
         );
         let catalog = Arc::new(RefreshableSqlPricingCatalog::new(snapshot));
-        // Tenant-scoped admin model exposure for the open-api `/v1/models`
+        // System-catalog admin model exposure for the open-api `/v1/models`
         // list: DB-backed with a 15-minute TTL, invalidated by the background
-        // sdkwork-models catalog sync below.
-        let open_api_model_exposure = Arc::new(OpenApiModelExposureCache::new(Arc::new(
-            PostgresOpenApiModelExposureSource::new(pool.clone()),
+        // sdkwork-models catalog sync below. Reads only platform-global
+        // `ai_model` rows (`tenant_id = 0, organization_id = 0`).
+        let open_api_model_exposure = Arc::new(SystemCatalogModelExposureCache::new(Arc::new(
+            PostgresSystemCatalogModelExposureSource::new(pool.clone()),
         )));
         let usage_settlement_wakeup =
             maybe_spawn_postgres_usage_settlement_worker(&pool, usage_settlement_worker_config)
@@ -2595,8 +2639,8 @@ async fn all_in_one_runtime_context_from_env() -> anyhow::Result<AllInOneRuntime
             snapshot.managed_provider_secrets(),
         );
         let catalog = Arc::new(RefreshableSqlPricingCatalog::new(snapshot));
-        let open_api_model_exposure = Arc::new(OpenApiModelExposureCache::new(Arc::new(
-            PostgresOpenApiModelExposureSource::new(pool.clone()),
+        let open_api_model_exposure = Arc::new(SystemCatalogModelExposureCache::new(Arc::new(
+            PostgresSystemCatalogModelExposureSource::new(pool.clone()),
         )));
         // The ai-metering module (`ai_metering_usage`/`ai_metering_request_trace`)
         // is co-located with the account `acct_*` ledger in the federated
@@ -3397,7 +3441,7 @@ fn spawn_model_catalog_sync_worker(
     catalog: Arc<RefreshableSqlPricingCatalog>,
     provider_secret_resolver: Option<Arc<RefreshableProviderSecretMapResolver>>,
     credential_secret_codec: Arc<dyn UpstreamCredentialSecretCodec + Send + Sync>,
-    open_api_model_exposure: Option<Arc<OpenApiModelExposureCache>>,
+    open_api_model_exposure: Option<Arc<SystemCatalogModelExposureCache>>,
     interval: Duration,
     circuit_breaker_recovery_window_seconds: u64,
 ) -> tokio::task::JoinHandle<()> {
@@ -4453,6 +4497,14 @@ impl From<PostgresCatalogLoadError> for GatewayRouterError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn legacy_relay_passthrough_metric_is_registered() {
+        publish_legacy_relay_passthrough_status(false);
+        let gauge = legacy_relay_passthrough_active_gauge()
+            .expect("legacy relay passthrough metric must be registered");
+        let _ = gauge.get();
+    }
 
     #[test]
     fn server_runtime_rejects_sqlite_before_database_initialization() {

@@ -1,7 +1,9 @@
 //! 计费主体解析的 TTL 缓存装饰器。
 //!
-//! 缓存键为 (tenant_id, user_id)：成员关系变更的生效延迟由 TTL 约束
-//! （默认 60s）。仅缓存成功结果；`Transient`（存储抖动）不缓存，下一
+//! 缓存键为 (tenant_id, organization_id, user_id)：同一个用户在 TENANT
+//! 作用域（organization_id = 0）与不同 ORGANIZATION 作用域下的计费主体结论
+//! 互不相同，缺少组织维度会跨组织串用缓存。成员关系变更的生效延迟由 TTL
+//! 约束（默认 60s）。仅缓存成功结果；`Transient`（存储抖动）不缓存，下一
 //! 请求自动重试；`MembershipRequired` 是确定性结果（key 绑定组织但非
 //! 成员），同样缓存以免被失效 key 高频打库。
 
@@ -49,7 +51,7 @@ struct CacheEntry {
 /// 换取实现简单与确定性行为）。
 pub struct CachedBillingSubjectResolver {
     inner: Arc<dyn BillingSubjectResolver>,
-    cache: Mutex<HashMap<(i64, i64), CacheEntry>>,
+    cache: Mutex<HashMap<(i64, i64, i64), CacheEntry>>,
     ttl: Duration,
     max_entries: usize,
     metrics: BillingSubjectCacheMetrics,
@@ -84,17 +86,17 @@ impl CachedBillingSubjectResolver {
         &self.metrics
     }
 
-    /// 立即失效指定主体的缓存（成员关系主动变更通知入口）。
-    pub fn invalidate(&self, tenant_id: i64, user_id: i64) {
+    /// 立即失效指定主体（tenant + organization + user）的缓存。
+    pub fn invalidate(&self, tenant_id: i64, organization_id: i64, user_id: i64) {
         self.cache
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .remove(&(tenant_id, user_id));
+            .remove(&(tenant_id, organization_id, user_id));
     }
 
     fn cached(
         &self,
-        key: (i64, i64),
+        key: (i64, i64, i64),
     ) -> Option<Result<ResolvedBillingSubject, BillingSubjectError>> {
         let mut cache = self
             .cache
@@ -109,7 +111,11 @@ impl CachedBillingSubjectResolver {
         }
     }
 
-    fn store(&self, key: (i64, i64), value: Result<ResolvedBillingSubject, BillingSubjectError>) {
+    fn store(
+        &self,
+        key: (i64, i64, i64),
+        value: Result<ResolvedBillingSubject, BillingSubjectError>,
+    ) {
         let mut cache = self
             .cache
             .lock()
@@ -152,7 +158,7 @@ impl BillingSubjectResolver for CachedBillingSubjectResolver {
             if context.tenant_id <= 0 || context.user_id <= 0 {
                 return Ok(ResolvedBillingSubject::personal());
             }
-            let key = (context.tenant_id, context.user_id);
+            let key = (context.tenant_id, context.organization_id, context.user_id);
             if let Some(value) = self.cached(key) {
                 self.metrics.hits.fetch_add(1, Ordering::Relaxed);
                 if value.is_err() {
@@ -212,6 +218,9 @@ mod tests {
         ) -> BillingSubjectFuture<'a> {
             Box::pin(async move {
                 self.calls.fetch_add(1, Ordering::SeqCst);
+                if context.organization_id == 0 {
+                    return Ok(ResolvedBillingSubject::personal());
+                }
                 if context.organization_id == 77 {
                     return Err(BillingSubjectError::MembershipRequired {
                         organization_id: 77,
@@ -223,7 +232,7 @@ mod tests {
                 Ok(ResolvedBillingSubject::team(
                     42,
                     Some("团队A".into()),
-                    BillingSubjectSource::SingleMembership,
+                    BillingSubjectSource::KeyBound,
                 ))
             })
         }
@@ -252,8 +261,8 @@ mod tests {
         );
 
         // 成功结果缓存：第二次命中缓存，不触发底层调用。
-        let first = resolver.resolve(&context(1, 2, 0)).await.unwrap();
-        let second = resolver.resolve(&context(1, 2, 0)).await.unwrap();
+        let first = resolver.resolve(&context(1, 2, 42)).await.unwrap();
+        let second = resolver.resolve(&context(1, 2, 42)).await.unwrap();
         assert_eq!(first, second);
         assert_eq!(first.kind, BillingOwnerKind::Organization);
         assert_eq!(first.organization_id, 42);
@@ -295,9 +304,36 @@ mod tests {
             std::time::Duration::from_secs(60),
             1024,
         );
-        let _ = resolver.resolve(&context(1, 9, 0)).await;
-        resolver.invalidate(1, 9);
-        let _ = resolver.resolve(&context(1, 9, 0)).await;
+        let _ = resolver.resolve(&context(1, 9, 42)).await;
+        resolver.invalidate(1, 42, 9);
+        let _ = resolver.resolve(&context(1, 9, 42)).await;
         assert_eq!(inner.calls.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn same_user_in_different_organizations_is_cached_separately() {
+        let inner = Arc::new(CountingResolver::default());
+        let resolver = CachedBillingSubjectResolver::with_options(
+            Arc::clone(&inner) as Arc<dyn BillingSubjectResolver>,
+            std::time::Duration::from_secs(60),
+            1024,
+        );
+        // The same user in organization 77 (no membership), the tenant scope
+        // (organization_id = 0, personal bucket), and organization 42 (active
+        // membership) must occupy three distinct cache entries.
+        let denied = resolver.resolve(&context(1, 2, 77)).await;
+        assert!(matches!(
+            denied,
+            Err(BillingSubjectError::MembershipRequired {
+                organization_id: 77
+            })
+        ));
+        let tenant_scope = resolver.resolve(&context(1, 2, 0)).await.unwrap();
+        assert_eq!(BillingOwnerKind::Personal, tenant_scope.kind);
+        assert_eq!(0, tenant_scope.organization_id);
+        let scoped = resolver.resolve(&context(1, 2, 42)).await.unwrap();
+        assert_eq!(BillingOwnerKind::Organization, scoped.kind);
+        assert_eq!(scoped.organization_id, 42);
+        assert_eq!(inner.calls.load(Ordering::SeqCst), 3);
     }
 }

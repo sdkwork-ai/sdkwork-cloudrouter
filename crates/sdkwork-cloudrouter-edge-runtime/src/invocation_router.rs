@@ -18,7 +18,7 @@ use sdkwork_cloudrouter_router_service::application::{
     BillingSettlementInterceptor, BillingTransactionInterceptor, CircuitBreakerConfig,
     CircuitBreakerInterceptor, DispatchExecutor, GatewayInvocationPolicyGuard,
     GatewayInvocationRateLimiter, IdempotencyInterceptor, InvocationPipeline, MetricsInterceptor,
-    OpenApiModelExposureCache, PayloadExtractionInterceptor, PricingFinalizationInterceptor,
+    SystemCatalogModelExposureCache, PayloadExtractionInterceptor, PricingFinalizationInterceptor,
     PricingPreflightInterceptor, PricingSettlementInterceptor, ProviderAdapterDispatchInterceptor,
     ResponseNormalizationInterceptor, RoutePlanningInterceptor, RoutingDecisionLogInterceptor,
     StickyCommitInterceptor, StickyResolutionInterceptor, TeamServiceCreditInterceptor,
@@ -66,7 +66,7 @@ where
     /// Tenant-scoped admin model exposure for the open-api `GET /v1/models`
     /// list (DB-backed, 15-minute TTL). `None` falls back to the catalog-wide
     /// channel classification.
-    pub(crate) open_api_model_exposure: Option<Arc<OpenApiModelExposureCache>>,
+    pub(crate) open_api_model_exposure: Option<Arc<SystemCatalogModelExposureCache>>,
 }
 
 impl<C> Clone for InvocationRouterState<C>
@@ -163,7 +163,7 @@ pub struct InvocationRouterOptions<'a> {
     pub auth_token_authenticator: Option<Arc<dyn OpenAiAuthTokenAuthenticator + Send + Sync>>,
     /// Tenant-scoped admin model exposure for the open-api `GET /v1/models`
     /// list. `None` keeps the catalog-wide channel classification.
-    pub open_api_model_exposure: Option<Arc<OpenApiModelExposureCache>>,
+    pub open_api_model_exposure: Option<Arc<SystemCatalogModelExposureCache>>,
 }
 
 impl Default for InvocationRouterOptions<'_> {

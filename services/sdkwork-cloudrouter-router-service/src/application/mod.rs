@@ -68,7 +68,10 @@ pub use admin_read_model_cache::{
 };
 pub use open_api_model_exposure::{
     OpenApiModelExposureCache, OpenApiModelExposureFuture, OpenApiModelExposureSource,
-    PostgresOpenApiModelExposureSource, OPEN_API_MODEL_EXPOSURE_CACHE_TTL,
+    PostgresOpenApiModelExposureSource, SystemCatalogModelExposureCache,
+    SystemCatalogModelExposureFuture, SystemCatalogModelExposureSource,
+    PostgresSystemCatalogModelExposureSource, OPEN_API_MODEL_EXPOSURE_CACHE_TTL,
+    SYSTEM_CATALOG_MODEL_EXPOSURE_CACHE_TTL,
 };
 pub use ai_route_taxonomy::{
     builtin_ai_route_taxonomy, find_builtin_ai_route, AiRouteTaxonomyEntry, AiRoutingIndex,
@@ -154,8 +157,11 @@ pub use invocation::{
     PricingFinalizationInterceptor, PricingPreflightInterceptor, PricingSettlementInterceptor,
     ProviderAdapterDispatchInterceptor, ProviderNativeResourceClassifier,
     RequestTransformInterceptor, ResolvedProviderSecret, ResourceType,
-    ResponseNormalizationInterceptor, RouteKind, RoutePlanningInterceptor,
-    RoutingDecisionLogInterceptor, RoutingPipeline, SecretResolutionInterceptor,
+    ResponseNormalizationInterceptor, ApiResourceRoutePlanner, CandidateFilter, FilterDecision,
+    FilterRejection, FilterRejectionKind, ModelRoutePlanner, RouteKind, RoutePlanningInterceptor,
+    RoutePlanner, RoutePlannerRegistry, RoutingDecisionLogInterceptor, RoutingFilterChain,
+    RoutingFilterContext, RoutingFramework, RoutingPipeline, routing_filter_context,
+    SecretResolutionInterceptor,
     StickyCommitInterceptor, StickyMode, StickyResolutionInterceptor, StickyRouteConstraint,
     StickyRouting, StickyScope, StreamTerminalOutcome, StreamingUsageAccumulator,
     StreamingUsageFormat, TenantInflightConfig, TenantInflightInterceptor,

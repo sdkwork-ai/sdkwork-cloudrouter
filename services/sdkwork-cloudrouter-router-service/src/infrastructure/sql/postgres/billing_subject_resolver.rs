@@ -4,10 +4,12 @@
 //! 关系投影（镜像），由生产者（IAM 同步或运维工具）在成员关系变更时
 //! 维护。网关只读，解析逻辑在网关侧执行：
 //!
-//! 1. key 显式绑定组织：投影中存在 (tenant, user, org) 的 active 行 →
-//!    团队计费；不存在 → `MembershipRequired`（key 失效，显式 403）。
-//! 2. key 未绑定组织：恰好一个 active 组织 → 跟随；多个 → 取
-//!    `is_primary`；无 primary → 回退个人并告警；零个 → 个人。
+//! 1. 凭证解析出的 `organization_id != 0`（ORGANIZATION 登录或绑定组织的
+//!    API Key）：投影中存在 (tenant, user, org) 的 active 行 → 团队计费；
+//!    不存在 → `MembershipRequired`（显式 403）。
+//! 2. 凭证解析出的 `organization_id == 0`（TENANT 登录或未绑定组织的 Key）：
+//!    计费主体固定为租户级个人桶，**不再**根据用户成员关系列表推导组织，
+//!    避免一个租户级凭据跨作用域扣费到某个组织钱包。
 
 use sqlx::PgPool;
 
@@ -30,7 +32,6 @@ pub struct PostgresBillingSubjectResolver {
 struct MembershipRow {
     organization_id: i64,
     organization_name_snapshot: String,
-    is_primary: bool,
 }
 
 impl PostgresBillingSubjectResolver {
@@ -55,24 +56,20 @@ impl PostgresBillingSubjectResolver {
         tenant_id: i64,
         user_id: i64,
     ) -> Result<Vec<MembershipRow>, BillingSubjectError> {
-        sqlx::query_as::<_, (i64, String, i32)>(
+        sqlx::query_as::<_, (i64, String)>(
             r#"
-            -- Both columns are nullable in the projection schema. Decoding a
-            -- NULL into String/i32 would turn the whole read into a Transient
-            -- error; an unbound key then falls back to personal billing and
-            -- skips the team seat/Credits gate. Normalize the nullable facts.
+            -- organization_name_snapshot is nullable in the projection schema.
+            -- Decoding a NULL into String would turn the whole read into a
+            -- Transient error; normalize the nullable fact.
             SELECT organization_id,
-                   COALESCE(organization_name_snapshot, ''),
-                   COALESCE(is_primary, 0)
+                   COALESCE(organization_name_snapshot, '')
             FROM iam_gateway_membership
             WHERE tenant_id = $1
               AND user_id = $2
               AND status = 1
               AND deleted_at IS NULL
               -- organization_id = 0 is the tenant sentinel, never a commercial
-              -- organization. Treating such a row as a membership would resolve
-              -- an unbound key to team(0); seat admission then rejects the
-              -- zero scope and personal traffic becomes a 403 team_seat_required.
+              -- organization.
               AND organization_id > 0
             "#,
         )
@@ -83,10 +80,9 @@ impl PostgresBillingSubjectResolver {
         .map(|rows| {
             rows.into_iter()
                 .map(
-                    |(organization_id, organization_name_snapshot, is_primary)| MembershipRow {
+                    |(organization_id, organization_name_snapshot)| MembershipRow {
                         organization_id,
                         organization_name_snapshot,
-                        is_primary: is_primary != 0,
                     },
                 )
                 .collect()
@@ -100,64 +96,39 @@ impl PostgresBillingSubjectResolver {
     }
 }
 
+fn resolve_membership_subject(
+    context: &AuthenticatedApiKeyContext,
+    rows: &[MembershipRow],
+) -> Result<ResolvedBillingSubject, BillingSubjectError> {
+    if context.tenant_id <= 0 || context.user_id <= 0 || context.organization_id == 0 {
+        return Ok(ResolvedBillingSubject::personal());
+    }
+    match rows
+        .iter()
+        .find(|row| row.organization_id == context.organization_id)
+    {
+        Some(row) => Ok(ResolvedBillingSubject::team(
+            row.organization_id,
+            non_empty(row.organization_name_snapshot.as_str()),
+            BillingSubjectSource::KeyBound,
+        )),
+        None => Err(BillingSubjectError::MembershipRequired {
+            organization_id: context.organization_id,
+        }),
+    }
+}
+
 impl BillingSubjectResolver for PostgresBillingSubjectResolver {
     fn resolve<'a>(&'a self, context: &'a AuthenticatedApiKeyContext) -> BillingSubjectFuture<'a> {
         Box::pin(async move {
-            // 服务级/平台级主体不参与团队计费，保持既有行为。
-            if context.tenant_id <= 0 || context.user_id <= 0 {
+            // 服务级/平台级主体与 TENANT 作用域凭证不参与团队计费，直接解析为个人。
+            if context.tenant_id <= 0 || context.user_id <= 0 || context.organization_id == 0 {
                 return Ok(ResolvedBillingSubject::personal());
             }
             let rows = self
                 .active_memberships(context.tenant_id, context.user_id)
                 .await?;
-            if context.organization_id != 0 {
-                // KeyBound：key 声明的组织必须是用户的 active 成员关系。
-                return match rows
-                    .iter()
-                    .find(|row| row.organization_id == context.organization_id)
-                {
-                    Some(row) => Ok(ResolvedBillingSubject::team(
-                        row.organization_id,
-                        non_empty(row.organization_name_snapshot.as_str()),
-                        BillingSubjectSource::KeyBound,
-                    )),
-                    None => Err(BillingSubjectError::MembershipRequired {
-                        organization_id: context.organization_id,
-                    }),
-                };
-            }
-            match rows.len() {
-                0 => Ok(ResolvedBillingSubject::personal()),
-                1 => {
-                    let row = &rows[0];
-                    Ok(ResolvedBillingSubject::team(
-                        row.organization_id,
-                        non_empty(row.organization_name_snapshot.as_str()),
-                        BillingSubjectSource::SingleMembership,
-                    ))
-                }
-                _ => {
-                    let primary = rows.iter().find(|row| row.is_primary);
-                    match primary {
-                        Some(row) => Ok(ResolvedBillingSubject::team(
-                            row.organization_id,
-                            non_empty(row.organization_name_snapshot.as_str()),
-                            BillingSubjectSource::PrimaryMembership,
-                        )),
-                        None => {
-                            // 多组织且未设置默认组织：无法确定计费主体，
-                            // 回退个人计费，由可观测性告警推动用户设置。
-                            tracing::warn!(
-                                tenant_id = context.tenant_id,
-                                user_id = context.user_id,
-                                memberships = rows.len(),
-                                "billing subject ambiguous: multiple active memberships without primary; falling back to personal billing"
-                            );
-                            Ok(ResolvedBillingSubject::personal())
-                        }
-                    }
-                }
-            }
+            resolve_membership_subject(context, &rows)
         })
     }
 }
@@ -229,9 +200,12 @@ pub async fn billing_subject_resolver_for_pool(
 
 #[cfg(test)]
 mod tests {
-    use super::{non_empty, PersonalFallbackBillingSubjectResolver};
+    use super::{
+        non_empty, resolve_membership_subject, MembershipRow, PersonalFallbackBillingSubjectResolver,
+    };
     use crate::application::AuthenticatedApiKeyContext;
-    use crate::ports::{BillingSubjectError, BillingSubjectResolver};
+    use crate::domain::BillingOwnerKind;
+    use crate::ports::{BillingSubjectError, BillingSubjectResolver, BillingSubjectSource};
 
     #[test]
     fn non_empty_trims_and_rejects_blank() {
@@ -260,5 +234,40 @@ mod tests {
             Err(BillingSubjectError::Transient(_))
         ));
         assert!(resolver.resolve(&context(0)).await.is_ok());
+    }
+
+    fn membership(organization_id: i64, organization_name_snapshot: &str) -> MembershipRow {
+        MembershipRow {
+            organization_id,
+            organization_name_snapshot: organization_name_snapshot.to_owned(),
+        }
+    }
+
+    #[test]
+    fn tenant_scope_credential_stays_on_the_personal_bucket_with_active_memberships() {
+        let rows = vec![membership(5, "Org Five"), membership(6, "Org Six")];
+        let resolved = resolve_membership_subject(&context(0), &rows)
+            .expect("tenant-scoped credentials always resolve personal billing");
+        assert_eq!(BillingOwnerKind::Personal, resolved.kind);
+        assert_eq!(0, resolved.organization_id);
+        assert_eq!(BillingSubjectSource::ExplicitPersonal, resolved.source);
+    }
+
+    #[test]
+    fn organization_scope_requires_an_active_membership_in_the_declared_organization() {
+        let rows = vec![membership(5, "Org Five")];
+        let resolved = resolve_membership_subject(&context(5), &rows)
+            .expect("an active membership resolves organization team billing");
+        assert_eq!(BillingOwnerKind::Organization, resolved.kind);
+        assert_eq!(5, resolved.organization_id);
+        assert_eq!(Some("Org Five".to_owned()), resolved.organization_name_snapshot);
+        assert_eq!(BillingSubjectSource::KeyBound, resolved.source);
+
+        let error = resolve_membership_subject(&context(6), &rows)
+            .expect_err("a missing active membership must fail closed");
+        assert!(matches!(
+            error,
+            BillingSubjectError::MembershipRequired { organization_id: 6 }
+        ));
     }
 }

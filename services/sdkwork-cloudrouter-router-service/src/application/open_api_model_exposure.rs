@@ -5,10 +5,10 @@
 //! catalog keys from PostgreSQL and caches the set for a bounded TTL instead of
 //! hitting the database on every request.
 //!
-//! * TTL: [`OPEN_API_MODEL_EXPOSURE_CACHE_TTL`] (15 minutes). An expired entry
+//! * TTL: [`SYSTEM_CATALOG_MODEL_EXPOSURE_CACHE_TTL`] (15 minutes). An expired entry
 //!   is reloaded from the database on the next request.
 //! * Invalidation: the background sdkwork-models catalog sync calls
-//!   [`OpenApiModelExposureCache::invalidate_all`] after it reconciles the
+//!   [`SystemCatalogModelExposureCache::invalidate_all`] after it reconciles the
 //!   catalog so a newly added, deprecated or removed model never waits for the
 //!   TTL to expire before the list reflects it.
 //! * Availability: a failed refresh keeps serving the last known set rather
@@ -16,7 +16,9 @@
 //!
 //! `ai_model` holds the shared system catalog (`tenant_id = 0`,
 //! `organization_id = 0`); the admin status toggle edits those rows, so the
-//! cache is global rather than per caller tenant.
+//! cache is intentionally global rather than per caller tenant/organization.
+//! It never holds tenant- or organization-owned rows; any tenant-specific model
+//! exposure must introduce a scoped cache keyed by both scopes.
 
 use std::collections::BTreeSet;
 use std::future::Future;
@@ -27,33 +29,33 @@ use std::time::{Duration, Instant};
 use sqlx::PgPool;
 
 /// How long the admin-enabled catalog key set stays cached.
-pub const OPEN_API_MODEL_EXPOSURE_CACHE_TTL: Duration = Duration::from_secs(15 * 60);
+pub const SYSTEM_CATALOG_MODEL_EXPOSURE_CACHE_TTL: Duration = Duration::from_secs(15 * 60);
 
-/// Future returned by an [`OpenApiModelExposureSource`].
-pub type OpenApiModelExposureFuture<'a, T> =
+/// Future returned by an [`SystemCatalogModelExposureSource`].
+pub type SystemCatalogModelExposureFuture<'a, T> =
     Pin<Box<dyn Future<Output = Result<T, String>> + Send + 'a>>;
 
 /// Loads the catalog keys the admin currently enables for the open-api list.
-pub trait OpenApiModelExposureSource: Send + Sync {
-    fn load_enabled_catalog_keys(&self) -> OpenApiModelExposureFuture<'_, BTreeSet<String>>;
+pub trait SystemCatalogModelExposureSource: Send + Sync {
+    fn load_enabled_catalog_keys(&self) -> SystemCatalogModelExposureFuture<'_, BTreeSet<String>>;
 }
 
 /// PostgreSQL source reading the admin-enabled `ai_model` rows.
 ///
 /// The predicate mirrors the catalog snapshot loader: live system rows whose
 /// `status`, release stage, shelf state and routing state all allow serving.
-pub struct PostgresOpenApiModelExposureSource {
+pub struct PostgresSystemCatalogModelExposureSource {
     pool: PgPool,
 }
 
-impl PostgresOpenApiModelExposureSource {
+impl PostgresSystemCatalogModelExposureSource {
     pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
 }
 
-impl OpenApiModelExposureSource for PostgresOpenApiModelExposureSource {
-    fn load_enabled_catalog_keys(&self) -> OpenApiModelExposureFuture<'_, BTreeSet<String>> {
+impl SystemCatalogModelExposureSource for PostgresSystemCatalogModelExposureSource {
+    fn load_enabled_catalog_keys(&self) -> SystemCatalogModelExposureFuture<'_, BTreeSet<String>> {
         let pool = self.pool.clone();
         Box::pin(async move {
             let keys = sqlx::query_scalar::<_, String>(
@@ -85,25 +87,25 @@ struct CachedExposure {
 }
 
 /// 15-minute TTL cache over the admin-enabled catalog key set.
-pub struct OpenApiModelExposureCache {
-    source: Arc<dyn OpenApiModelExposureSource>,
+pub struct SystemCatalogModelExposureCache {
+    source: Arc<dyn SystemCatalogModelExposureSource>,
     ttl: Duration,
     clock: Clock,
     entry: Mutex<Option<CachedExposure>>,
 }
 
-impl OpenApiModelExposureCache {
-    pub fn new(source: Arc<dyn OpenApiModelExposureSource>) -> Self {
+impl SystemCatalogModelExposureCache {
+    pub fn new(source: Arc<dyn SystemCatalogModelExposureSource>) -> Self {
         Self::with_ttl_and_clock(
             source,
-            OPEN_API_MODEL_EXPOSURE_CACHE_TTL,
+            SYSTEM_CATALOG_MODEL_EXPOSURE_CACHE_TTL,
             Arc::new(Instant::now),
         )
     }
 
     /// Test seam: same semantics with an explicit TTL and monotonic clock.
     pub fn with_ttl_and_clock(
-        source: Arc<dyn OpenApiModelExposureSource>,
+        source: Arc<dyn SystemCatalogModelExposureSource>,
         ttl: Duration,
         clock: Clock,
     ) -> Self {
@@ -164,6 +166,22 @@ impl OpenApiModelExposureCache {
     }
 }
 
+/// Backward-compatible alias for the former `OpenApiModelExposureCache` name.
+/// The cache holds only the platform-global system `ai_model` catalog (`tenant_id = 0`,
+/// `organization_id = 0`); it is not a tenant- or organization-owned cache.
+pub type OpenApiModelExposureCache = SystemCatalogModelExposureCache;
+/// Backward-compatible alias for the former `OpenApiModelExposureSource` name.
+#[deprecated(note = "use SystemCatalogModelExposureSource")]
+pub trait OpenApiModelExposureSource: SystemCatalogModelExposureSource {}
+#[allow(deprecated)]
+impl<T: SystemCatalogModelExposureSource + ?Sized> OpenApiModelExposureSource for T {}
+/// Backward-compatible alias for the former `OpenApiModelExposureFuture` name.
+pub type OpenApiModelExposureFuture<'a, T> = SystemCatalogModelExposureFuture<'a, T>;
+/// Backward-compatible alias for the former `PostgresOpenApiModelExposureSource` name.
+pub type PostgresOpenApiModelExposureSource = PostgresSystemCatalogModelExposureSource;
+/// Backward-compatible alias for the former `OPEN_API_MODEL_EXPOSURE_CACHE_TTL` name.
+pub const OPEN_API_MODEL_EXPOSURE_CACHE_TTL: Duration = SYSTEM_CATALOG_MODEL_EXPOSURE_CACHE_TTL;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -185,8 +203,8 @@ mod tests {
         }
     }
 
-    impl OpenApiModelExposureSource for FakeExposureSource {
-        fn load_enabled_catalog_keys(&self) -> OpenApiModelExposureFuture<'_, BTreeSet<String>> {
+    impl SystemCatalogModelExposureSource for FakeExposureSource {
+        fn load_enabled_catalog_keys(&self) -> SystemCatalogModelExposureFuture<'_, BTreeSet<String>> {
             self.loads.fetch_add(1, Ordering::SeqCst);
             if self.fail.load(Ordering::SeqCst) {
                 return Box::pin(async { Err("database unavailable".to_owned()) });
@@ -202,7 +220,7 @@ mod tests {
             "openai/gpt-4o-mini",
             "deepseek/deepseek-flash",
         ]));
-        let cache = OpenApiModelExposureCache::new(source);
+        let cache = SystemCatalogModelExposureCache::new(source);
         let keys = cache.enabled_catalog_keys().await.unwrap();
         assert_eq!(
             vec!["deepseek/deepseek-flash".to_owned(), "openai/gpt-4o-mini".to_owned()],
@@ -215,8 +233,8 @@ mod tests {
         let now = Arc::new(Mutex::new(Instant::now()));
         let clock_now = Arc::clone(&now);
         let source = Arc::new(FakeExposureSource::new(&["openai/gpt-4o-mini"]));
-        let cache = OpenApiModelExposureCache::with_ttl_and_clock(
-            Arc::clone(&source) as Arc<dyn OpenApiModelExposureSource>,
+        let cache = SystemCatalogModelExposureCache::with_ttl_and_clock(
+            Arc::clone(&source) as Arc<dyn SystemCatalogModelExposureSource>,
             Duration::from_secs(900),
             Arc::new(move || *clock_now.lock().unwrap()),
         );
@@ -249,8 +267,8 @@ mod tests {
         let now = Arc::new(Mutex::new(Instant::now()));
         let clock_now = Arc::clone(&now);
         let source = Arc::new(FakeExposureSource::new(&["openai/gpt-4o-mini"]));
-        let cache = OpenApiModelExposureCache::with_ttl_and_clock(
-            Arc::clone(&source) as Arc<dyn OpenApiModelExposureSource>,
+        let cache = SystemCatalogModelExposureCache::with_ttl_and_clock(
+            Arc::clone(&source) as Arc<dyn SystemCatalogModelExposureSource>,
             Duration::from_secs(900),
             Arc::new(move || *clock_now.lock().unwrap()),
         );
@@ -267,7 +285,7 @@ mod tests {
     async fn error_without_a_previous_value_propagates() {
         let source = Arc::new(FakeExposureSource::new(&[]));
         source.fail.store(true, Ordering::SeqCst);
-        let cache = OpenApiModelExposureCache::new(source);
+        let cache = SystemCatalogModelExposureCache::new(source);
         assert!(cache.enabled_catalog_keys().await.is_err());
     }
 }

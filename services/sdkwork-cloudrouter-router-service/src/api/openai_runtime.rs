@@ -133,7 +133,7 @@ where
         )));
     };
     let authenticator = ApiKeyAuthenticator::new(catalog, api_key_hasher);
-    authenticator
+    let context = authenticator
         .authenticate(AuthenticateApiKeyQuery { credential_secret })
         .map_err(|_| {
             Box::new(openai_error(
@@ -142,7 +142,16 @@ where
                 "invalid_request_error",
                 "api key credential is invalid",
             ))
-        })
+        })?;
+    crate::api::validate_api_key_context_scope(catalog, &context).map_err(|message| {
+        Box::new(openai_error(
+            StatusCode::FORBIDDEN,
+            "invalid_api_key_scope",
+            "invalid_request_error",
+            message,
+        ))
+    })?;
+    Ok(context)
 }
 
 /// 鉴权成功后解析计费主体（团队计费）。
@@ -547,7 +556,7 @@ fn openai_api_code(capability_label: &str) -> &'static str {
 
 fn resolve_model_route(
     catalog: &(impl UpstreamAccountRouteCatalog + ?Sized),
-    _context: &AuthenticatedApiKeyContext,
+    context: &AuthenticatedApiKeyContext,
     requested_model: &str,
     vendor_code: &str,
     catalog_key: &str,
@@ -636,7 +645,8 @@ fn resolve_model_route(
         ));
     }
 
-    let supplier_type = catalog.supplier_type(&model_route.supplier_code);
+    let supplier_type =
+        catalog.supplier_type(&model_route.supplier_code, context.tenant_id, context.organization_id);
     let provider_model = account_mapping
         .as_ref()
         .and_then(|rule| rule.effective_provider_model().map(str::to_owned))
@@ -661,7 +671,11 @@ fn resolve_model_route(
         .as_ref()
         .map(|route| route.account_id)
         .and_then(|account_id| catalog.account_base_url_config(account_id));
-    let supplier_default_base_url = catalog.supplier_default_base_url(&model_route.supplier_code);
+    let supplier_default_base_url = catalog.supplier_default_base_url(
+        &model_route.supplier_code,
+        context.tenant_id,
+        context.organization_id,
+    );
     let protocol = protocol_code_from_api_code(model_route.api_code.as_deref());
     let provider_base_url = resolve_upstream_base_url(
         RoutingCapability::Chat,

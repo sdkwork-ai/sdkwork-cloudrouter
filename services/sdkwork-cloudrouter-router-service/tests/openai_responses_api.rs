@@ -144,7 +144,16 @@ fn catalog_with_hashed_api_key(key_hash: String) -> InMemoryPricingCatalog {
 }
 
 fn catalog_with_hashed_api_key_missing_billing_subject(key_hash: String) -> InMemoryPricingCatalog {
-    let mut catalog = catalog_with_hashed_api_key(key_hash.clone());
+    // Keep the key/group in one exact scope so the fixture reaches the
+    // billing-subject validation stage (tenant/user gaps) instead of failing
+    // the API key scope guard.
+    let mut catalog = InMemoryPricingCatalog::default();
+    catalog.add_upstream_account_group(UpstreamAccountGroup::new(
+        10,
+        "standard-group",
+        "standard",
+        DecimalValue::parse("1.100000").unwrap(),
+    ));
     catalog.add_api_key(GatewayApiKey::new(101, 10, "sk-live", &key_hash));
     catalog
 }

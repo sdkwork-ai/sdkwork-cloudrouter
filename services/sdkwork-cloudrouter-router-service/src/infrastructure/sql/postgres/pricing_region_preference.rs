@@ -60,7 +60,7 @@ impl PricingRegionPreferences {
               AND effective_from <= CURRENT_TIMESTAMP
               AND (effective_to IS NULL OR effective_to > CURRENT_TIMESTAMP)
               AND (
-                    (tenant_id = $1 AND organization_id = $2)
+                    (tenant_id = $1 AND (organization_id = $2 OR organization_id = 0))
                  OR (tenant_id = 0 AND organization_id = 0)
               )
             "#,

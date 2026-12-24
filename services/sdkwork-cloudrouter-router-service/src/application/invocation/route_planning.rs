@@ -228,6 +228,8 @@ where
     );
 
     let plan = selection.plan;
+    let tenant_id = invocation.subject.tenant_id;
+    let organization_id = invocation.subject.organization_id;
     let candidates = plan
         .routes
         .into_iter()
@@ -237,6 +239,8 @@ where
                 &requested_model,
                 invocation.resource.capability,
                 selection,
+                tenant_id,
+                organization_id,
             )
         })
         .collect::<Vec<_>>();
@@ -475,7 +479,11 @@ where
     let group = sticky_route
         .account_group_id
         .and_then(|group_id| catalog.find_upstream_account_group(group_id));
-    let supplier_type = catalog.supplier_type(&sticky_route.supplier_code);
+    let supplier_type = catalog.supplier_type(
+        &sticky_route.supplier_code,
+        invocation.subject.tenant_id,
+        invocation.subject.organization_id,
+    );
     InvocationRouteCandidate {
         kind: InvocationRouteCandidateKind::Sticky,
         supplier_code: sticky_route.supplier_code.clone(),
@@ -518,7 +526,11 @@ where
             catalog
                 .account_base_url_config(sticky_route.account_id)
                 .as_ref(),
-            catalog.supplier_default_base_url(&sticky_route.supplier_code),
+            catalog.supplier_default_base_url(
+                &sticky_route.supplier_code,
+                invocation.subject.tenant_id,
+                invocation.subject.organization_id,
+            ),
             account_route
                 .as_ref()
                 .and_then(|route| route.base_url.clone()),
@@ -565,6 +577,8 @@ fn mapped_model_candidate<C>(
     requested_model: &str,
     capability: RoutingCapability,
     selection: SelectedUpstreamModelRoute,
+    tenant_id: i64,
+    organization_id: i64,
 ) -> InvocationRouteCandidate
 where
     C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
@@ -618,13 +632,17 @@ where
     let catalog_key = route.catalog_key.clone();
     let model = route.model.clone();
     let provider_model = route.provider_model.clone();
-    let supplier_default_base_url = catalog.supplier_default_base_url(&route.supplier_code);
+    let supplier_default_base_url = catalog.supplier_default_base_url(
+        &route.supplier_code,
+        tenant_id,
+        organization_id,
+    );
     let account_config = catalog.account_base_url_config(route.account_id);
     // 克隆 api_code：其借用指向 selection.route，须在移动 selection 前解耦
     let api_code = route.api_code.clone();
     // Resolve the supplier business type before `selection` is moved: the route
     // borrows the selection, and the model addressing below depends on the type.
-    let supplier_type = catalog.supplier_type(&route.supplier_code);
+    let supplier_type = catalog.supplier_type(&route.supplier_code, tenant_id, organization_id);
     let resolved_provider_model = account_mapping
         .as_ref()
         .and_then(|rule| rule.effective_provider_model().map(str::to_owned))
@@ -735,7 +753,11 @@ where
     C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
 {
     let route = selection.route;
-    let supplier_type = catalog.supplier_type(&route.supplier_code);
+    let supplier_type = catalog.supplier_type(
+        &route.supplier_code,
+        invocation.subject.tenant_id,
+        invocation.subject.organization_id,
+    );
     InvocationRouteCandidate {
         kind: InvocationRouteCandidateKind::UpstreamAccount,
         supplier_code: route.supplier_code.clone(),
@@ -764,7 +786,11 @@ where
             invocation.resource.capability,
             protocol_code_from_api_code(Some(invocation.resource.api_code.as_str())),
             catalog.account_base_url_config(route.account_id).as_ref(),
-            catalog.supplier_default_base_url(&route.supplier_code),
+            catalog.supplier_default_base_url(
+                &route.supplier_code,
+                invocation.subject.tenant_id,
+                invocation.subject.organization_id,
+            ),
             route.base_url.clone(),
         ),
         secret_ref: route.secret_ref.clone(),
@@ -793,7 +819,11 @@ fn account_route_candidate<C>(
 where
     C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
 {
-    let supplier_type = catalog.supplier_type(&route.supplier_code);
+    let supplier_type = catalog.supplier_type(
+        &route.supplier_code,
+        invocation.subject.tenant_id,
+        invocation.subject.organization_id,
+    );
     InvocationRouteCandidate {
         kind: InvocationRouteCandidateKind::UpstreamAccount,
         supplier_code: route.supplier_code.clone(),
@@ -822,7 +852,11 @@ where
             invocation.resource.capability,
             protocol_code_from_api_code(Some(invocation.resource.api_code.as_str())),
             catalog.account_base_url_config(route.account_id).as_ref(),
-            catalog.supplier_default_base_url(&route.supplier_code),
+            catalog.supplier_default_base_url(
+                &route.supplier_code,
+                invocation.subject.tenant_id,
+                invocation.subject.organization_id,
+            ),
             route.base_url.clone(),
         ),
         secret_ref: route.secret_ref.clone(),
@@ -991,6 +1025,10 @@ where
                 "sticky upstream account is no longer bound to the account group".to_owned(),
             );
         }
+        let group_code = catalog
+            .find_upstream_account_group(group_id)
+            .map(|group| group.code)
+            .unwrap_or_else(|| group_id.to_string());
         // The group's model blacklist/whitelist also governs sticky routes:
         // a forbidden model invalidates the sticky route so the request falls
         // back to regular route planning, which rejects it with a
@@ -1021,7 +1059,7 @@ where
                     return Some(model_access_forbidden_message(
                         rule,
                         requested_model,
-                        &group_id.to_string(),
+                        &group_code,
                     ));
                 }
             }
@@ -1031,7 +1069,7 @@ where
                 crate::application::upstream_route_selector::account_group_support_rejection(
                     catalog,
                     group_id,
-                    &group_id.to_string(),
+                    &group_code,
                     requested_model,
                     catalog_key.as_deref(),
                 )
@@ -1040,8 +1078,11 @@ where
             }
             // 供应商/账号级黑白名单同样约束 sticky：命中即失效，回退后由
             // 过滤链挑一个未被禁止的账号。
-            if let Some(access) = catalog.supplier_model_access(account_route.supplier_code.trim())
-            {
+            if let Some(access) = catalog.supplier_model_access(
+                account_route.supplier_code.trim(),
+                invocation.subject.tenant_id,
+                invocation.subject.organization_id,
+            ) {
                 if model_access_forbidden_reason_lists(
                     vendor_code.as_deref(),
                     &spellings,
@@ -1163,10 +1204,24 @@ where
     if binding_catalog_key.is_empty() {
         return None;
     }
-    let matches_request = catalog
-        .model_catalog_keys_by_name(requested_model)
-        .iter()
-        .any(|key| key == binding_catalog_key);
+    let normalized = crate::domain::normalize_wire_model_id(requested_model);
+    let matches_request = requested_model.eq_ignore_ascii_case(binding_catalog_key)
+        || normalized.eq_ignore_ascii_case(binding_catalog_key)
+        || catalog
+            .model_catalog_keys_by_name(requested_model)
+            .iter()
+            .any(|key| key.eq_ignore_ascii_case(binding_catalog_key))
+        || catalog
+            .model_catalog_keys_by_name(&normalized)
+            .iter()
+            .any(|key| key.eq_ignore_ascii_case(binding_catalog_key))
+        || [
+            crate::application::resolve_effective_catalog_model(catalog, requested_model),
+            crate::application::resolve_effective_catalog_model(catalog, &normalized),
+        ]
+        .into_iter()
+        .flatten()
+        .any(|model| model.catalog_key.eq_ignore_ascii_case(binding_catalog_key));
     if matches_request {
         return None;
     }

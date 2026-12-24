@@ -1303,6 +1303,8 @@ ORDER BY route.tenant_id ASC, route.organization_id ASC, route.user_id ASC,
     pub fn load_upstream_supplier_model_access() -> &'static str {
         r#"
 SELECT
+    supplier.tenant_id,
+    supplier.organization_id,
     supplier.id AS supplier_id,
     supplier.supplier_code,
     supplier.supplier_type,

@@ -19,7 +19,7 @@ use crate::api::openai_error::openai_error;
 use crate::api::AUTH_TOKEN_SESSION_NAME_SNAPSHOT;
 use crate::application::AuthenticatedApiKeyContext;
 use crate::domain::{RoutingCapability, SessionAccountGroupModality};
-use crate::ports::{GatewayUsageAttribution, UpstreamAccountRouteCatalog};
+use crate::ports::{GatewayUsageAttribution, PricingCatalog, UpstreamAccountRouteCatalog};
 
 /// Error type for the auth-token channel (an HTTP response to return).
 pub type OpenAiAuthTokenError = Box<Response>;
@@ -52,6 +52,53 @@ pub trait OpenAiAuthTokenAuthenticator: Send + Sync + 'static {
         raw_bearer_token: &str,
         access_token: Option<&str>,
     ) -> Result<OpenAiAuthTokenIdentity, OpenAiAuthTokenError>;
+}
+
+/// Verifies that an API-key context's resolved account group belongs to the
+/// API key's own tenant/organization scope.
+///
+/// The credential record is the tenant/organization authority for open-api
+/// traffic (`API_SPEC.md` §10.5). A stale or misconfigured key whose default
+/// group points to a tenant-level group (while the key is organization-bound)
+/// or to another organization's group must fail closed before any group-scoped
+/// listing, routing, or synthetic response reads that group.
+pub fn validate_api_key_context_scope<C>(
+    catalog: &C,
+    context: &AuthenticatedApiKeyContext,
+) -> Result<(), String>
+where
+    C: PricingCatalog + ?Sized,
+{
+    if context.api_key_id > 0 {
+        if let Some(api_key) = catalog.find_api_key(context.api_key_id) {
+            if api_key.tenant_id != context.tenant_id
+                || api_key.organization_id != context.organization_id
+                || api_key.user_id != context.user_id
+            {
+                return Err(
+                    "api key context does not match the credential record ownership".to_owned(),
+                );
+            }
+        }
+    }
+    let Some(group) = catalog.find_upstream_account_group(context.group_id) else {
+        return Err(format!(
+            "api key default account group {} is not available",
+            context.group_id
+        ));
+    };
+    if !crate::domain::upstream_account_group_in_subject_scope(
+        &group,
+        context.tenant_id,
+        context.organization_id,
+    ) {
+        return Err(format!(
+            "api key default account group {} is owned by tenant/organization scope \
+             ({}, {}) and is not in the key's resolved scope ({}, {})",
+            group.id, group.tenant_id, group.organization_id, context.tenant_id, context.organization_id
+        ));
+    }
+    Ok(())
 }
 
 /// Materialises the invocation context for a resolved session identity by
@@ -788,6 +835,46 @@ mod tests {
                 .contains("organization_id"),
             "client error messages must not leak internal identity field names"
         );
+    }
+
+    #[test]
+    fn api_key_context_scope_guard_requires_the_default_group_in_key_scope() {
+        let mut catalog = InMemoryPricingCatalog::default();
+        catalog.add_upstream_account_group(UpstreamAccountGroup::new_scoped(
+            10,
+            TENANT_ID,
+            7,
+            "org-7-pool",
+            "standard",
+            DecimalValue::ONE,
+        ));
+        catalog.add_api_key(
+            GatewayApiKey::new(101, 10, "sk-org8", "dummy").with_owner(TENANT_ID, 8, 30),
+        );
+        catalog.add_api_key(
+            GatewayApiKey::new(102, 10, "sk-org7", "dummy").with_owner(TENANT_ID, 7, 30),
+        );
+        let out_of_scope = AuthenticatedApiKeyContext {
+            api_key_id: 101,
+            tenant_id: TENANT_ID,
+            organization_id: 8,
+            user_id: 30,
+            api_key_name_snapshot: "sk-org8".to_owned(),
+            group_id: 10,
+            group_code: "org-7-pool".to_owned(),
+            pricing_plan_code: "standard".to_owned(),
+        };
+        let error = validate_api_key_context_scope(&catalog, &out_of_scope)
+            .expect_err("an organization-bound key must not read another organization's group");
+        assert!(error.contains("is not in the key's resolved scope"), "{error}");
+
+        let in_scope = AuthenticatedApiKeyContext {
+            api_key_id: 102,
+            organization_id: 7,
+            ..out_of_scope
+        };
+        validate_api_key_context_scope(&catalog, &in_scope)
+            .expect("a key and its default group in the same organization scope are valid");
     }
 
     #[test]

@@ -1,16 +1,21 @@
 use std::sync::{Arc, Barrier};
 
+use chrono::{TimeZone, Utc};
 use sdkwork_cloudrouter_router_service::domain::{
-    DecimalValue, UpstreamAccountFallbackMode, UpstreamAccountRoutingStrategy,
+    DecimalValue, GroupPriceMode, GroupResourcePrice, Money, UpstreamAccountFallbackMode,
+    UpstreamAccountRoutingStrategy,
 };
 use sdkwork_cloudrouter_router_service::infrastructure::sql::catalog::{
     PricingCatalogRows, RefreshableSqlPricingCatalog, SqlPricingCatalogSnapshot,
 };
 use sdkwork_cloudrouter_router_service::infrastructure::sql::rows::{
-    ModelMappingRuleRow, UpstreamAccountGroupRow, UpstreamAccountRouteRow,
+    GroupResourcePriceRow, ModelMappingRuleRow, PricingDefaultRegionRow, UpstreamAccountGroupRow,
+    UpstreamAccountRouteRow, UpstreamSupplierModelAccessRow,
 };
 use sdkwork_cloudrouter_router_service::infrastructure::sql::PricingCatalogSql;
-use sdkwork_cloudrouter_router_service::ports::UpstreamAccountRouteCatalog;
+use sdkwork_cloudrouter_router_service::ports::{
+    PricingCatalog, PricingDefaultRegionProvider, UpstreamAccountRouteCatalog,
+};
 
 const CANONICAL_UPSTREAM_TABLES: [&str; 10] = [
     "ai_upstream_supplier",
@@ -516,6 +521,184 @@ fn refreshable_catalog_reuses_the_same_route_allocation_between_reads() {
 
     assert!(Arc::ptr_eq(&first, &second));
     assert_eq!(3001, first[0].account_id);
+}
+
+#[test]
+fn supplier_configuration_is_indexed_by_exact_tenant_and_organization_scope() {
+    let mut first_route = upstream_account_route_row(3001);
+    first_route.tenant_id = 10;
+    first_route.organization_id = 20;
+    first_route.supplier_default_base_url = Some("https://scope-org-20.example/v1".to_owned());
+    let mut second_route = upstream_account_route_row(3002);
+    second_route.tenant_id = 10;
+    second_route.organization_id = 21;
+    second_route.supplier_default_base_url = Some("https://scope-org-21.example/v1".to_owned());
+
+    let snapshot = SqlPricingCatalogSnapshot::from_rows(PricingCatalogRows {
+        upstream_account_routes: vec![first_route, second_route],
+        upstream_supplier_model_access: vec![
+            UpstreamSupplierModelAccessRow {
+                tenant_id: 10,
+                organization_id: 20,
+                supplier_id: 5001,
+                supplier_code: "openai".to_owned(),
+                supplier_type: "relay".to_owned(),
+                model_blacklist_json:
+                    r#"[{"vendorCode":"openai","models":["gpt-4"]}]"#.to_owned(),
+                model_whitelist_json: "[]".to_owned(),
+            },
+            UpstreamSupplierModelAccessRow {
+                tenant_id: 10,
+                organization_id: 21,
+                supplier_id: 5001,
+                supplier_code: "openai".to_owned(),
+                supplier_type: "official".to_owned(),
+                model_blacklist_json: "[]".to_owned(),
+                model_whitelist_json:
+                    r#"[{"vendorCode":"openai","models":["gpt-4o"]}]"#.to_owned(),
+            },
+        ],
+        ..PricingCatalogRows::default()
+    })
+    .expect("scoped supplier fixtures must be valid");
+
+    assert_eq!(
+        Some("relay".to_owned()),
+        snapshot.supplier_type("openai", 10, 20)
+    );
+    assert_eq!(
+        Some("official".to_owned()),
+        snapshot.supplier_type("openai", 10, 21)
+    );
+    assert_eq!(
+        None,
+        snapshot.supplier_type("openai", 10, 22),
+        "an unmapped organization must not borrow another organization's supplier type"
+    );
+    assert_eq!(
+        1,
+        snapshot
+            .supplier_model_access("openai", 10, 20)
+            .expect("scope 10/20 policy")
+            .blacklist
+            .len()
+    );
+    assert!(
+        snapshot
+            .supplier_model_access("openai", 10, 21)
+            .expect("scope 10/21 policy")
+            .blacklist
+            .is_empty()
+    );
+    assert!(
+        snapshot.supplier_model_access("openai", 10, 22).is_none(),
+        "a same-coded supplier in another organization must never leak its model policy"
+    );
+    assert_eq!(
+        Some("https://scope-org-20.example/v1".to_owned()),
+        snapshot.supplier_default_base_url("openai", 10, 20)
+    );
+    assert_eq!(
+        Some("https://scope-org-21.example/v1".to_owned()),
+        snapshot.supplier_default_base_url("openai", 10, 21)
+    );
+    assert_eq!(
+        None,
+        snapshot.supplier_default_base_url("openai", 10, 22),
+        "a same-coded supplier in another organization must never leak its default base URL"
+    );
+}
+
+#[test]
+fn group_resource_prices_are_filtered_by_exact_tenant_organization_and_group() {
+    let row = |tenant_id: i64, organization_id: i64, account_group_id: i64| {
+        GroupResourcePriceRow {
+            tenant_id,
+            organization_id,
+            value: GroupResourcePrice {
+                account_group_id,
+                resource_type: "model".to_owned(),
+                catalog_key: "openai/gpt-4o".to_owned(),
+                operation_code: String::new(),
+                meter_code: "llm_input_token".to_owned(),
+                region_code: "global".to_owned(),
+                provider_code: String::new(),
+                price_mode: GroupPriceMode::Multiplier,
+                multiplier: DecimalValue::parse("1.100000").unwrap(),
+                markup_amount: Money::usd("0.000000").unwrap(),
+                unit_price_override: None,
+                effective_from: Utc.timestamp_opt(1_800_000_000, 0).single().unwrap(),
+                effective_to: None,
+            },
+        }
+    };
+    let snapshot = SqlPricingCatalogSnapshot::from_rows(PricingCatalogRows {
+        group_resource_prices: vec![
+            row(10, 20, 100),
+            row(10, 21, 100),
+            row(10, 20, 101),
+        ],
+        ..PricingCatalogRows::default()
+    })
+    .expect("group resource price fixtures must be valid");
+
+    assert_eq!(1, snapshot.list_group_resource_prices(10, 20, 100).len());
+    assert_eq!(1, snapshot.list_group_resource_prices(10, 21, 100).len());
+    assert!(
+        snapshot.list_group_resource_prices(10, 22, 100).is_empty(),
+        "out-of-scope organization must not receive another organization's group price"
+    );
+    assert!(
+        snapshot.list_group_resource_prices(10, 20, 999).is_empty(),
+        "unknown group id must not borrow prices"
+    );
+    assert!(
+        snapshot.list_group_resource_prices(0, 0, 100).is_empty(),
+        "global sentinel lookup must not fall back to tenant-owned group prices"
+    );
+}
+
+#[test]
+fn default_billing_region_follows_declared_organization_tenant_platform_tiers() {
+    let row = |tenant_id: i64, organization_id: i64, region_code: &str| {
+        PricingDefaultRegionRow {
+            tenant_id,
+            organization_id,
+            catalog_key: "openai/gpt-4o".to_owned(),
+            default_region_code: region_code.to_owned(),
+        }
+    };
+    let snapshot = SqlPricingCatalogSnapshot::from_rows(PricingCatalogRows {
+        default_regions: vec![
+            row(0, 0, "us"),
+            row(10, 0, "cn"),
+            row(20, 0, "eu"),
+            row(20, 21, "jp"),
+        ],
+        ..PricingCatalogRows::default()
+    })
+    .expect("default region fixtures must be valid");
+
+    assert_eq!(
+        Some("jp".to_owned()),
+        snapshot.default_billing_region(20, 21, "openai/gpt-4o"),
+        "an organization-owned default region wins"
+    );
+    assert_eq!(
+        Some("eu".to_owned()),
+        snapshot.default_billing_region(20, 22, "openai/gpt-4o"),
+        "an organization without its own default falls back to the tenant-global tier"
+    );
+    assert_eq!(
+        Some("cn".to_owned()),
+        snapshot.default_billing_region(10, 0, "openai/gpt-4o"),
+        "a TENANT-login scope reads its tenant-global default"
+    );
+    assert_eq!(
+        Some("us".to_owned()),
+        snapshot.default_billing_region(30, 44, "openai/gpt-4o"),
+        "a tenant without any configured default falls back to the platform-global tier"
+    );
 }
 
 #[test]

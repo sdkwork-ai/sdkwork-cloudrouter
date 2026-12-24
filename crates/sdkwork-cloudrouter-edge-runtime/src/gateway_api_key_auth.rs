@@ -133,7 +133,7 @@ where
         ));
     };
     let authenticator = ApiKeyAuthenticator::new(catalog, api_key_hasher);
-    authenticator
+    let context = authenticator
         .authenticate(AuthenticateApiKeyQuery { credential_secret })
         .map_err(|_| {
             gateway_auth_error(
@@ -142,7 +142,17 @@ where
                 "invalid_request_error",
                 "api key credential is invalid",
             )
-        })
+        })?;
+    sdkwork_cloudrouter_router_service::api::validate_api_key_context_scope(catalog, &context)
+        .map_err(|message| {
+            gateway_auth_error(
+                StatusCode::FORBIDDEN,
+                "invalid_api_key_scope",
+                "invalid_request_error",
+                message,
+            )
+        })?;
+    Ok(context)
 }
 
 /// Authenticates a public invocation request through the flexible bearer
@@ -186,9 +196,8 @@ where
     match default_open_api_bearer_classifier().classify(credential_secret) {
         sdkwork_web_core::OpenApiCredentialKind::ApiKey => {
             let authenticator = ApiKeyAuthenticator::new(catalog, api_key_hasher);
-            authenticator
+            let context = authenticator
                 .authenticate(AuthenticateApiKeyQuery { credential_secret })
-                .map(GatewayIdentity::ApiKey)
                 .map_err(|_| {
                     gateway_auth_error(
                         StatusCode::UNAUTHORIZED,
@@ -196,7 +205,19 @@ where
                         "invalid_request_error",
                         "api key credential is invalid",
                     )
-                })
+                })?;
+            sdkwork_cloudrouter_router_service::api::validate_api_key_context_scope(
+                catalog, &context,
+            )
+            .map_err(|message| {
+                gateway_auth_error(
+                    StatusCode::FORBIDDEN,
+                    "invalid_api_key_scope",
+                    "invalid_request_error",
+                    message,
+                )
+            })?;
+            Ok(GatewayIdentity::ApiKey(context))
         }
         sdkwork_web_core::OpenApiCredentialKind::AuthToken => {
             let Some(authenticator) = auth_token_authenticator else {

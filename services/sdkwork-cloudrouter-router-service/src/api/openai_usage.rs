@@ -1434,6 +1434,23 @@ mod tests {
         );
     }
 
+    /// The tenant-global (`organization_id = 0`) default sits between the
+    /// organization-owned default and the platform-global `(0, 0)` default.
+    #[test]
+    fn usage_billing_region_falls_back_to_tenant_default_before_global() {
+        let mut catalog = InMemoryPricingCatalog::default();
+        catalog.set_default_billing_region(0, 0, "deepseek/deepseek-v4-flash", "us");
+        catalog.set_default_billing_region(7, 0, "deepseek/deepseek-v4-flash", "cn");
+        let ctx = context(7, 8);
+        let global = route("deepseek/deepseek-v4-flash", "global");
+
+        assert_eq!(
+            "cn",
+            usage_billing_region(&catalog, &ctx, &global),
+            "an organization without its own default falls back to the tenant-global default"
+        );
+    }
+
     /// With no default configured the route region is preserved unchanged —
     /// legacy behavior stays intact for models that only price `global`.
     #[test]
