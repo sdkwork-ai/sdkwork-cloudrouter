@@ -100,6 +100,10 @@ x-cloudrouter-common: &cloudrouter-common
     # RTC persistence hydration scope (a "default" literal is rejected).
     SDKWORK_RTC_HYDRATE_TENANT_ID: "100001"
     SDKWORK_RTC_HYDRATE_ORGANIZATION_ID: "0"
+    # RTC provider credential sealing key. Development/test images carry a
+    # local default; staging/demo/production must inject it from the secret store.
+    SDKWORK_RTC_PROVIDER_CREDENTIAL_MASTER_SECRET: ${SDKWORK_RTC_PROVIDER_CREDENTIAL_MASTER_SECRET:-}
+    SDKWORK_RTC_PROVIDER_CREDENTIAL_LEGACY_MASTER_SECRETS: ${SDKWORK_RTC_PROVIDER_CREDENTIAL_LEGACY_MASTER_SECRETS:-}
     # Drive deploy sandbox: the default /opt/deploy is not writable in the
     # container; redirect it onto the persistent data volume.
     SDKWORK_DEPLOY_SANDBOX_ROOT: /var/lib/sdkwork/router/deploy-sandbox

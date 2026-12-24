@@ -113,6 +113,11 @@ function resolveDevRuntimeSecrets() {
 // `DEFAULT_MEDIA_GATEWAY_API_KEY_SECRET`, which seeds the matching
 // `iam_gateway_api_key` row in development-like installs.
 const DEFAULT_DEV_MEDIA_GATEWAY_API_KEY = 'sk-dev-internal-media-gateway';
+// Mirrors sdkwork-rtc/etc/topology/overrides/*.development.env so locally
+// configured RTC provider secrets can be sealed and hydrated by the composed
+// RTC runtime without a manual env override.
+const DEFAULT_DEV_RTC_PROVIDER_CREDENTIAL_MASTER_SECRET =
+  'sdkwork-rtc-development-provider-credential-master';
 const UPSTREAM_CREDENTIAL_KEY_RING_ENV =
   'SDKWORK_CLOUDROUTER_UPSTREAM_CREDENTIAL_KEY_RING';
 const UPSTREAM_CREDENTIAL_KEY_RING_FILE_ENV =
@@ -848,6 +853,16 @@ function serviceEnv(settings, bindEnvName, bindValue, {
     delete baseEnv.SDKWORK_CLOUDROUTER_REDIS_DATABASE;
     delete baseEnv.SDKWORK_CLOUDROUTER_REDIS_USERNAME;
   }
+  const runtimeEnvironment = String(
+    process.env.SDKWORK_CLOUDROUTER_ROUTER_ENVIRONMENT ??
+      process.env.SDKWORK_ENVIRONMENT ??
+      'development',
+  ).toLowerCase();
+  const rtcCredentialMasterSecret =
+    process.env.SDKWORK_RTC_PROVIDER_CREDENTIAL_MASTER_SECRET ??
+    (runtimeEnvironment === 'development' || runtimeEnvironment === 'test'
+      ? DEFAULT_DEV_RTC_PROVIDER_CREDENTIAL_MASTER_SECRET
+      : undefined);
   const env = {
     ...baseEnv,
     ...IAM_APPLICATION_BOOTSTRAP_ENV,
@@ -862,6 +877,9 @@ function serviceEnv(settings, bindEnvName, bindValue, {
     SDKWORK_CLOUDROUTER_REDIS_ENABLED:
       process.env.SDKWORK_CLOUDROUTER_REDIS_ENABLED ?? 'true',
     SDKWORK_CLOUDROUTER_STARTUP_INSTALL_MODE: startupInstallMode,
+    ...(rtcCredentialMasterSecret
+      ? { SDKWORK_RTC_PROVIDER_CREDENTIAL_MASTER_SECRET: rtcCredentialMasterSecret }
+      : {}),
     SDKWORK_MODELS_CATALOG_ROOT: settings.modelsCatalogRoot,
     SDKWORK_CLOUDROUTER_MODEL_RANKING_RUN_ON_STARTUP:
       process.env.SDKWORK_CLOUDROUTER_MODEL_RANKING_RUN_ON_STARTUP ?? 'false',
