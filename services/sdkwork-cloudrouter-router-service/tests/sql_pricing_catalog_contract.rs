@@ -221,7 +221,9 @@ fn upstream_account_route_query_projects_the_complete_callable_route() {
         "health CASE must treat unknown health (0) as healthy for endpoint and account"
     );
     assert!(sql.contains("member.account_id = c.id"));
-    assert!(sql.contains("COALESCE(member.enabled, true)"));
+    // ai_upstream_account_group_member.enabled is NOT NULL (schema contract),
+    // so the callable predicate binds the boolean directly.
+    assert!(sql.contains("AND member.enabled"));
     // Organization-login routing: a group's accounts must be owned by the same
     // organization as the group (the member row ties group and account scope).
     // An organization login therefore cannot pick up a tenant-level

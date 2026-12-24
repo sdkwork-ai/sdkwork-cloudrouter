@@ -539,11 +539,16 @@ fn upstream_model_discovery_outcome(
     body: Option<&Value>,
 ) -> UpstreamProviderModelDiscovery {
     let catalog = body.and_then(|value| {
-        ["data", "models"]
-            .into_iter()
-            .find_map(|key| value.get(key).filter(|entry| entry.is_array()))
+        ["data", "models"].into_iter().find_map(|key| {
+            value
+                .get(key)
+                .filter(|entry| entry.is_array())
+                .map(|entry| (key, entry))
+        })
     });
-    let Some(entries) = catalog.and_then(Value::as_array) else {
+    let Some((catalog_key, entries)) = catalog.and_then(|(key, entry)| {
+        entry.as_array().map(|entries| (key, entries))
+    }) else {
         return UpstreamProviderModelDiscovery {
             success: false,
             status_code,
@@ -562,7 +567,7 @@ fn upstream_model_discovery_outcome(
     let mut models = Vec::new();
     let mut seen = std::collections::HashSet::new();
     for entry in entries {
-        let Some(id) = discovered_model_id(entry) else {
+        let Some(id) = discovered_model_id(entry, catalog_key == "models") else {
             continue;
         };
         if !seen.insert(id.to_lowercase()) {
@@ -581,13 +586,17 @@ fn upstream_model_discovery_outcome(
     }
 }
 
-fn discovered_model_id(entry: &Value) -> Option<String> {
+fn discovered_model_id(entry: &Value, allow_name_field: bool) -> Option<String> {
     let raw = match entry {
         Value::String(value) => value.as_str(),
         Value::Object(object) => object
             .get("id")
             .and_then(Value::as_str)
-            .or_else(|| object.get("name").and_then(Value::as_str))
+            .or_else(|| {
+                allow_name_field
+                    .then(|| object.get("name").and_then(Value::as_str))
+                    .flatten()
+            })
             .or_else(|| object.get("model").and_then(Value::as_str))
             .unwrap_or_default(),
         _ => return None,
