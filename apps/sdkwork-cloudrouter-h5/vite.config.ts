@@ -150,7 +150,24 @@ export default defineConfig(({ mode, command }) => {
       'i18next',
       'lucide-react',
       'motion',
+      // Without dedupe the optimizer scan resolves '@sdkwork/sdk-common'
+      // from whichever importer it crawls first — a generated SDK tree
+      // carrying a nested, older 1.0.9 copy whose dist lacks
+      // `resolveBaseUrlWithAlignProtocol` — and every importer then gets
+      // that stale bundle ("does not provide an export named ...").
+      // Deduping pins resolution to this app's workspace-linked 1.0.10.
+      '@sdkwork/sdk-common',
     ],
+  },
+  optimizeDeps: {
+    // '@sdkwork/utils' is a workspace source-entry package (its exports map
+    // to src/*.ts). Left to the optimizer crawl, the first importer it scans
+    // wins for every importer: a generated SDK tree carrying a nested,
+    // older published copy (0.11.0 dist without `TOKEN_POINTS_SCALE`) got
+    // bundled for all importers, including sdkwork-account-service which
+    // links the current workspace source. Excluding it serves the linked
+    // source per importer, like the PC renderer's PORTAL_SOURCE_OPTIMIZE_EXCLUDE.
+    exclude: ['@sdkwork/utils'],
   },
   plugins: [
     // The OAuth surface consumes IAM SDK routes, so the credential-entry

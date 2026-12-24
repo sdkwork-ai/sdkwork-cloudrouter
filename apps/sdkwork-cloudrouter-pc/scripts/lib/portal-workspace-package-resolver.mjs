@@ -2,6 +2,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const portalPackageModuleCache = new Map();
+// Memoized scans for the expensive fallbacks below. The dep-optimizer crawl
+// resolves thousands of (specifier, importer) pairs; without these caches
+// every miss re-read the `.pnpm` store listing and every workspace
+// package.json (~70ms each), stretching a cold optimizeDeps run to minutes
+// during which Vite answers optimized-dep requests with 504. Installs do
+// not change these listings mid-session (the dev server restarts on
+// install), so process-lifetime memoization preserves resolution results.
+const workspaceEntriesCache = new Map();
+const workspacePackageIndexCache = new Map();
+const pnpmStoreEntriesCache = new Map();
+const pnpmPackageJsonCache = new Map();
 
 export const PORTAL_PACKAGE_COMPAT_ALIASES = Object.freeze({
   '@sdkwork/cloudrouter-pc-commons': '@sdkwork/cloudroutes-pc-commons',
@@ -65,20 +76,41 @@ export function resolvePortalPackageJson(packageName, configDir, parentUrl) {
 
   const pnpmRoot = path.join(configDir, 'node_modules', '.pnpm');
   if (fs.existsSync(pnpmRoot)) {
-    const encodedPrefix = packageName.replace('/', '+');
-    const candidates = fs.readdirSync(pnpmRoot)
-      .filter((entry) => entry.startsWith(encodedPrefix.slice(0, Math.min(encodedPrefix.length, 24))))
-      .sort();
-    for (const candidate of candidates) {
-      const packageJsonPath = path.join(pnpmRoot, candidate, 'node_modules', ...packageName.split('/'), 'package.json');
-      if (fs.existsSync(packageJsonPath)) {
-        return packageJsonPath;
+    const pnpmCacheKey = `${pnpmRoot}::${packageName}`;
+    const cachedPnpm = pnpmPackageJsonCache.get(pnpmCacheKey);
+    if (cachedPnpm !== undefined) {
+      if (cachedPnpm) {
+        return cachedPnpm;
       }
-    }
-    for (const candidate of fs.readdirSync(pnpmRoot).sort()) {
-      const packageJsonPath = path.join(pnpmRoot, candidate, 'node_modules', ...packageName.split('/'), 'package.json');
-      if (fs.existsSync(packageJsonPath)) {
-        return packageJsonPath;
+    } else {
+      let storeEntries = pnpmStoreEntriesCache.get(pnpmRoot);
+      if (!storeEntries) {
+        storeEntries = fs.readdirSync(pnpmRoot).sort();
+        pnpmStoreEntriesCache.set(pnpmRoot, storeEntries);
+      }
+      const encodedPrefix = packageName.replace('/', '+');
+      const candidates = storeEntries
+        .filter((entry) => entry.startsWith(encodedPrefix.slice(0, Math.min(encodedPrefix.length, 24))));
+      let found = null;
+      for (const candidate of candidates) {
+        const packageJsonPath = path.join(pnpmRoot, candidate, 'node_modules', ...packageName.split('/'), 'package.json');
+        if (fs.existsSync(packageJsonPath)) {
+          found = packageJsonPath;
+          break;
+        }
+      }
+      if (!found) {
+        for (const candidate of storeEntries) {
+          const packageJsonPath = path.join(pnpmRoot, candidate, 'node_modules', ...packageName.split('/'), 'package.json');
+          if (fs.existsSync(packageJsonPath)) {
+            found = packageJsonPath;
+            break;
+          }
+        }
+      }
+      pnpmPackageJsonCache.set(pnpmCacheKey, found);
+      if (found) {
+        return found;
       }
     }
   }
@@ -126,6 +158,10 @@ function appendExpandedWorkspaceGlob(basePathWithGlob, appendRoot) {
 }
 
 function expandPortalWorkspaceEntries(configDir) {
+  const cached = workspaceEntriesCache.get(configDir);
+  if (cached) {
+    return cached;
+  }
   const repoRoot = path.resolve(configDir, '../..');
   const workspaceSources = [];
   const portalPackageJsonPath = path.join(configDir, 'package.json');
@@ -156,21 +192,27 @@ function expandPortalWorkspaceEntries(configDir) {
     appendExpandedWorkspaceGlob(source, appendRoot);
   }
 
+  workspaceEntriesCache.set(configDir, roots);
   return roots;
 }
 
 function resolvePortalPackageJsonFromWorkspaces(packageName, configDir) {
-  for (const workspaceRoot of expandPortalWorkspaceEntries(configDir)) {
-    const packageJsonPath = path.join(workspaceRoot, 'package.json');
-    if (!fs.existsSync(packageJsonPath)) {
-      continue;
+  let index = workspacePackageIndexCache.get(configDir);
+  if (!index) {
+    index = new Map();
+    for (const workspaceRoot of expandPortalWorkspaceEntries(configDir)) {
+      const packageJsonPath = path.join(workspaceRoot, 'package.json');
+      if (!fs.existsSync(packageJsonPath)) {
+        continue;
+      }
+      const packageJson = readPackageJsonManifest(packageJsonPath);
+      if (packageJson.name && !index.has(packageJson.name)) {
+        index.set(packageJson.name, packageJsonPath);
+      }
     }
-    const packageJson = readPackageJsonManifest(packageJsonPath);
-    if (packageJson.name === packageName) {
-      return packageJsonPath;
-    }
+    workspacePackageIndexCache.set(configDir, index);
   }
-  return null;
+  return index.get(packageName) ?? null;
 }
 
 function normalizeFsPath(value) {
@@ -384,6 +426,10 @@ export function resolvePortalPackageModule(specifier, configDir, parentUrl) {
   const parsedSpecifier = parsePackageSpecifier(compatSpecifier);
   const packageJsonPath = resolvePortalPackageJson(parsedSpecifier.packageName, configDir, parentUrl);
   if (!packageJsonPath) {
+    // Cache misses too: the optimizer crawl re-asks for the same
+    // unresolvable specifier from many importers, and each re-ask used to
+    // redo the full store/workspace scans.
+    portalPackageModuleCache.set(cacheKey, null);
     return null;
   }
 
@@ -397,6 +443,7 @@ export function resolvePortalPackageModule(specifier, configDir, parentUrl) {
     }
   }
   if (!resolved) {
+    portalPackageModuleCache.set(cacheKey, null);
     return null;
   }
   resolved = canonicalizePortalModulePath(resolved);
@@ -406,4 +453,8 @@ export function resolvePortalPackageModule(specifier, configDir, parentUrl) {
 
 export function clearPortalPackageModuleCache() {
   portalPackageModuleCache.clear();
+  workspaceEntriesCache.clear();
+  workspacePackageIndexCache.clear();
+  pnpmStoreEntriesCache.clear();
+  pnpmPackageJsonCache.clear();
 }

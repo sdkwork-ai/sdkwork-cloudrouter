@@ -922,6 +922,7 @@ export default defineConfig(({mode, command}) => {
             strictPort: true,
             fs: {
               allow: [
+                'D:/sdkwork-space',
                 configDir,
                 workspaceRoot,
                 appbaseRoot,

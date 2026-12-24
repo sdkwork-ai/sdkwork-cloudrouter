@@ -123,6 +123,11 @@ export type AdminMenuItem = {
   labelKey: string;
   icon: LucideIcon;
   iconColor?: string;
+  /**
+   * Extra route prefixes (internal tabs of a consolidated page) that keep this
+   * sidebar entry active while their content is displayed.
+   */
+  activePathPrefixes?: readonly string[];
 };
 
 /**

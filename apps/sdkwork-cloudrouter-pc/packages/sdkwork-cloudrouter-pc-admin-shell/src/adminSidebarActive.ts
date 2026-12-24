@@ -4,16 +4,30 @@ function isPathMatch(pathname: string, itemPath: string): boolean {
   return pathname === itemPath || pathname.startsWith(`${itemPath}/`);
 }
 
+function pathMatchLength(pathname: string, item: AdminMenuItem): number {
+  let best = -1;
+  const candidates = [item.path, ...(item.activePathPrefixes ?? [])];
+  for (const candidate of candidates) {
+    if (isPathMatch(pathname, candidate)) {
+      best = Math.max(best, candidate.length);
+    }
+  }
+  return best;
+}
+
 function pickMostSpecificMatch(pathname: string, items: readonly AdminMenuItem[]): AdminMenuItem | null {
   let bestMatch: AdminMenuItem | null = null;
+  let bestMatchLength = -1;
 
   for (const item of items) {
-    if (!isPathMatch(pathname, item.path)) {
+    const matchLength = pathMatchLength(pathname, item);
+    if (matchLength < 0) {
       continue;
     }
 
-    if (!bestMatch || item.path.length > bestMatch.path.length) {
+    if (!bestMatch || matchLength > bestMatchLength) {
       bestMatch = item;
+      bestMatchLength = matchLength;
     }
   }
 

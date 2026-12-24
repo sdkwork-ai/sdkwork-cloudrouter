@@ -81,6 +81,12 @@ export interface CloudRouterRtcAdminMenuItem {
   labelKey: string;
   icon: LucideIcon;
   iconColor?: string;
+  /**
+   * Additional path prefixes that keep this sidebar entry active while the
+   * user is on one of its internal tabs (for example provider accounts under
+   * the consolidated provider management entry).
+   */
+  activePathPrefixes?: string[];
 }
 
 export interface CloudRouterRtcAdminMenuGroup {
@@ -97,11 +103,17 @@ export const RTC_ADMIN_MENU: CloudRouterRtcAdminMenu = {
   moduleId: 'rtc',
   groups: RTC_ADMIN_NAVIGATION.map((group) => ({
     groupKey: group.groupKey,
-    items: group.items.map((item) => ({
-      path: buildRtcAdminNavigationPath(item.segment, RTC_ADMIN_PATH_PREFIX),
-      labelKey: item.labelKey,
-      icon: RTC_ADMIN_NAVIGATION_ICONS[item.iconKey],
-    })),
+    items: group.items.map((item) => {
+      const childPrefixes = (item.childSegments ?? []).map((segment) =>
+        buildRtcAdminNavigationPath(segment, RTC_ADMIN_PATH_PREFIX),
+      );
+      return {
+        path: buildRtcAdminNavigationPath(item.segment, RTC_ADMIN_PATH_PREFIX),
+        labelKey: item.labelKey,
+        icon: RTC_ADMIN_NAVIGATION_ICONS[item.iconKey],
+        ...(childPrefixes.length > 0 ? { activePathPrefixes: childPrefixes } : {}),
+      };
+    }),
   })),
 };
 
@@ -120,14 +132,17 @@ const RTC_ADMIN_ROUTE_DETAIL_PARAMS: Readonly<Record<string, string>> = {
 export const RTC_ADMIN_ROUTE_RECORDS: readonly CloudRouterRtcAdminRouteRecord[] = [
   { path: 'rtc', requiredPermission: 'cloudrouter.admin.access', redirectTo: RTC_ADMIN_DEFAULT_PATH },
   ...RTC_ADMIN_NAVIGATION.flatMap((group) => group.items).flatMap((item) => {
-    const basePath = `rtc/${item.segment}`;
-    const detailParam = RTC_ADMIN_ROUTE_DETAIL_PARAMS[item.segment];
-    return [
-      { path: basePath, requiredPermission: 'cloudrouter.admin.access' },
-      ...(detailParam
-        ? [{ path: `${basePath}/:${detailParam}`, requiredPermission: 'cloudrouter.admin.access' }]
-        : []),
-    ];
+    const segments = [item.segment, ...(item.childSegments ?? [])];
+    return segments.flatMap((segment) => {
+      const basePath = `rtc/${segment}`;
+      const detailParam = RTC_ADMIN_ROUTE_DETAIL_PARAMS[segment];
+      return [
+        { path: basePath, requiredPermission: 'cloudrouter.admin.access' },
+        ...(detailParam
+          ? [{ path: `${basePath}/:${detailParam}`, requiredPermission: 'cloudrouter.admin.access' }]
+          : []),
+      ];
+    });
   }),
 ];
 

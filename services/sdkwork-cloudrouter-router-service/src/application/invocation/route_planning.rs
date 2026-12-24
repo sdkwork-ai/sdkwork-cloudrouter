@@ -21,7 +21,7 @@ use crate::domain::{
     has_text, BillingMeter, ModelUpstreamRoute, ResolveModelMappingContext, RoutingCapability,
     UpstreamAccountRoute,
 };
-use crate::ports::{AccountBaseUrlConfig, PricingCatalog, UpstreamAccountRouteCatalog};
+use crate::ports::{AccountBaseUrlConfig, UpstreamAccountRouteCatalog};
 
 #[derive(Clone)]
 pub struct RoutePlanningInterceptor<C>

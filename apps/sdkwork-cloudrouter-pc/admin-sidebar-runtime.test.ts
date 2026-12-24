@@ -513,15 +513,7 @@ test("rtc center organizes overview, live operations, provider setup, and delive
     ["/admin/rtc/dashboard"],
     ["/admin/rtc/rooms", "/admin/rtc/media-sessions"],
     ["/admin/rtc/media-artifacts", "/admin/rtc/quality-samples"],
-    [
-      "/admin/rtc/providers",
-      "/admin/rtc/provider-accounts",
-      "/admin/rtc/provider-applications",
-      "/admin/rtc/provider-credentials",
-      "/admin/rtc/provider-profiles",
-      "/admin/rtc/provider-routes",
-      "/admin/rtc/wizard",
-    ],
+    ["/admin/rtc/providers"],
     ["/admin/rtc/webhook-events", "/admin/rtc/query-jobs"],
   ]);
 
@@ -533,5 +525,21 @@ test("rtc center organizes overview, live operations, provider setup, and delive
     getActiveSidebarItemPaths("/admin/rtc/media-sessions/media-1", rtcMenu),
     ["/admin/rtc/media-sessions"],
   );
+  // Provider setup is one sidebar entry whose internal tabs keep it active.
+  assert.deepEqual(groupPaths[3], ["/admin/rtc/providers"]);
+  for (const providerTabPath of [
+    "/admin/rtc/provider-accounts",
+    "/admin/rtc/provider-applications",
+    "/admin/rtc/provider-credentials",
+    "/admin/rtc/provider-profiles",
+    "/admin/rtc/provider-routes",
+    "/admin/rtc/wizard",
+  ]) {
+    assert.deepEqual(
+      getActiveSidebarItemPaths(providerTabPath, rtcMenu),
+      ["/admin/rtc/providers"],
+      `${providerTabPath} must highlight the consolidated provider entry`,
+    );
+  }
   assert.equal(getActiveModuleFromPath("/admin/rtc/dashboard"), "rtc");
 });
