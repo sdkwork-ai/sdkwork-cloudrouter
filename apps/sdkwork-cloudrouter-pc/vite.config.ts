@@ -27,6 +27,7 @@ import { createOemBrandAssetPlugin, resolveOemBrandingKey } from '../../scripts/
 import { loadEnvFile } from '../../scripts/lib/merge-env-file.mjs';
 import { resolveCloudRouterBrowserDeployApplicationId } from '../../scripts/dev/cloud-router-application-env.mjs';
 import { readOemDevSurfaceEnv } from '../../scripts/lib/oem-dev-surface-env.mjs';
+import { PORTAL_DEV_WATCH_IGNORED } from '../../scripts/lib/portal-dev-watch-ignored.mjs';
 
 const TYPESCRIPT_SOURCE_PATTERN = /\.(?:ts|tsx|mts|cts)$/;
 const SOURCE_MAP_PATTERN = /\n?\/\/# sourceMappingURL=.*$/;
@@ -920,6 +921,11 @@ export default defineConfig(({mode, command}) => {
             host: resolvePortalDevHost(process.env),
             port: resolvePortalDevPort(process.env),
             strictPort: true,
+            watch: {
+              // Screenshot/trace output is local test artifact, not app source.
+              // Watching it can throw EBUSY on Windows and kill the PC renderer.
+              ignored: [...PORTAL_DEV_WATCH_IGNORED],
+            },
             fs: {
               allow: [
                 'D:/sdkwork-space',

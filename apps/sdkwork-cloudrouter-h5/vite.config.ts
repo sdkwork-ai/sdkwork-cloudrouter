@@ -8,6 +8,7 @@ import react from '@vitejs/plugin-react';
 import { createSdkworkCredentialEntryBootstrapVitePlugin, createSdkworkPublicApplicationAccessTokenVitePlugin } from '../../../sdkwork-iam/apps/sdkwork-iam-common/packages/sdkwork-iam-credential-entry/src/vite.ts';
 import { loadEnvFile } from '../../scripts/lib/merge-env-file.mjs';
 import { readOemDevSurfaceEnv } from '../../scripts/lib/oem-dev-surface-env.mjs';
+import { PORTAL_DEV_WATCH_IGNORED } from '../../scripts/lib/portal-dev-watch-ignored.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
@@ -168,6 +169,13 @@ export default defineConfig(({ mode, command }) => {
     // links the current workspace source. Excluding it serves the linked
     // source per importer, like the PC renderer's PORTAL_SOURCE_OPTIMIZE_EXCLUDE.
     exclude: ['@sdkwork/utils'],
+  },
+  server: {
+    watch: {
+      // Screenshot/trace output is local test artifact, not app source.
+      // Watching it can throw EBUSY on Windows and kill the H5 renderer.
+      ignored: [...PORTAL_DEV_WATCH_IGNORED],
+    },
   },
   plugins: [
     // The OAuth surface consumes IAM SDK routes, so the credential-entry

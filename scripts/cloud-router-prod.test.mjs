@@ -12,6 +12,7 @@ import {
   OEM_DEV_SURFACE_CONFIG_DIR_ENV,
   resolveOemDevSurfaceEnvFile,
 } from './lib/oem-dev-surface-env.mjs';
+import { PORTAL_DEV_WATCH_IGNORED } from './lib/portal-dev-watch-ignored.mjs';
 
 async function readJsonFile(filePath) {
   const fs = await import('node:fs/promises');
@@ -136,4 +137,10 @@ test('OEM dev surface overlay is opt-in and resolves only the renderer-owned car
     }),
     /requires SDKWORK_OEM_DOMAIN/u,
   );
+});
+
+test('browser dev watchers ignore local screenshot and test artifact directories', () => {
+  assert.ok(PORTAL_DEV_WATCH_IGNORED.includes('**/.screenshots/**'));
+  assert.ok(PORTAL_DEV_WATCH_IGNORED.includes('**/test-results/**'));
+  assert.ok(!PORTAL_DEV_WATCH_IGNORED.some((pattern) => pattern === '**/src/**'));
 });

@@ -553,6 +553,25 @@ async function startOemOnlineDev(context) {
     process.once('SIGINT', onSignal);
     process.once('SIGTERM', onSignal);
   });
+  let resolveRendererExit;
+  const rendererExit = new Promise((resolve) => {
+    resolveRendererExit = resolve;
+  });
+  for (const [architecture, renderer] of handle.renderers) {
+    const onRendererExit = (code, signal) => {
+      if (stopping) return;
+      report.stderr(
+        `renderer ${architecture} exited unexpectedly (${signal ?? code ?? 'unknown'}); `
+        + 'stopping the OEM session instead of silently serving desktop requests from the other renderer.',
+      );
+      resolveRendererExit(1);
+    };
+    if (renderer.child.exitCode !== null || renderer.child.signalCode !== null) {
+      onRendererExit(renderer.child.exitCode, renderer.child.signalCode);
+    } else {
+      renderer.child.once('exit', onRendererExit);
+    }
+  }
 
   report.stdout(
     `online dev session: ${delivery.id}; profile ${PROFILE_ID} `
@@ -571,7 +590,7 @@ async function startOemOnlineDev(context) {
   );
 
   try {
-    const exitCode = await Promise.race([signalExit]);
+    const exitCode = await Promise.race([signalExit, rendererExit]);
     return exitCode;
   } finally {
     cleanup();
