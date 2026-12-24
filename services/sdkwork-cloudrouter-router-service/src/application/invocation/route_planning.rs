@@ -178,7 +178,7 @@ where
     // 按**解析后的 catalog key** 取值：OpenRouter 风格请求名（如
     // `anthropic/claude-opus-4.5`）与目录键（`anthropic/claude-opus-4-5`）
     // 存在拼写差，按原始请求名查会得到空 vendor 列表。
-    let preferred_catalog_key = resolve_catalog_key(catalog, invocation, &requested_model)?;
+    let preferred_catalog_key = resolve_mapped_catalog_key(catalog, invocation, &requested_model)?;
     let billing_meter = invocation
         .billing
         .meter
@@ -207,13 +207,16 @@ where
             }
         })?;
     let catalog_key = selection.catalog_key;
+    let pricing_key_changed =
+        invocation.resource.requested_model_catalog_key.as_deref() != Some(catalog_key.as_str());
     invocation.resource.requested_model_catalog_key = Some(catalog_key.clone());
     invocation.resource.resolved_vendor_codes = catalog.model_vendor_codes_by_name(&catalog_key);
-    // A fallback route may resolve a different catalog model than the name
-    // lookup used by the pricing-identity stage that ran before routing. Rebase
-    // the billing identity onto the key that actually serves the request so
-    // preflight, settlement, and usage extraction keep one authority.
-    if selection.fallback_used {
+    // A fallback or model-mapping route may resolve a different catalog model
+    // than the name lookup used by the pricing-identity stage that ran before
+    // routing. Rebase the billing identity onto the key that actually serves
+    // the request so preflight, settlement, and usage extraction keep one
+    // authority.
+    if selection.fallback_used || pricing_key_changed {
         let identity = resolve_pricing_identity(catalog, invocation);
         apply_pricing_identity(invocation, &identity);
     }
@@ -243,7 +246,7 @@ where
                 organization_id,
             )
         })
-        .collect::<Vec<_>>();
+        .collect::<Result<Vec<_>, _>>()?;
     log_planned_candidates(invocation, &candidates, "model route");
     invocation.routing.route_plan = Some(InvocationRoutePlan::new(candidates));
     Ok(())
@@ -576,10 +579,10 @@ fn mapped_model_candidate<C>(
     catalog: &C,
     requested_model: &str,
     capability: RoutingCapability,
-    selection: SelectedUpstreamModelRoute,
+    mut selection: SelectedUpstreamModelRoute,
     tenant_id: i64,
     organization_id: i64,
-) -> InvocationRouteCandidate
+) -> Result<InvocationRouteCandidate, InvocationError>
 where
     C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
 {
@@ -629,6 +632,41 @@ where
                     .and_then(|route| route.endpoint_code.as_deref()),
             ),
     );
+    let mut route = selection.route.clone();
+    if let Some(target_key) = account_mapping
+        .as_ref()
+        .map(|rule| rule.effective_catalog_key().trim().to_owned())
+        .filter(|key| !key.is_empty() && !key.eq_ignore_ascii_case(&route.catalog_key))
+    {
+        let mut mapped = catalog
+            .list_model_upstream_routes(&target_key)
+            .into_iter()
+            .find(|candidate| {
+                candidate.account_id == route.account_id
+                    && candidate.supplier_code == route.supplier_code
+            })
+            .ok_or_else(|| {
+                route_error(format!(
+                    "upstream account {} has no mapped route for model {}",
+                    route.account_id, target_key
+                ))
+            })?;
+        if !has_text(mapped.base_url.as_deref()) {
+            mapped.base_url = route.base_url.clone();
+        }
+        if !has_text(mapped.secret_ref.as_deref()) {
+            mapped.secret_ref = route.secret_ref.clone();
+        }
+        if mapped.timeout_ms.is_none() {
+            mapped.timeout_ms = route.timeout_ms;
+        }
+        if mapped.retry_policy.is_none() {
+            mapped.retry_policy = route.retry_policy.clone();
+        }
+        selection.route = mapped.clone();
+        route = mapped;
+    }
+    let route = &route;
     let catalog_key = route.catalog_key.clone();
     let model = route.model.clone();
     let provider_model = route.provider_model.clone();
@@ -668,7 +706,7 @@ where
     candidate.mock_enabled = catalog.account_mock_enabled(candidate.account_id);
     candidate.circuit_failure_threshold =
         catalog.circuit_breaker_failure_threshold(candidate.account_id);
-    candidate
+    Ok(candidate)
 }
 
 /// Finds the live account-route metadata for a selected model route.
@@ -916,6 +954,52 @@ fn authenticated_context(
     })
 }
 
+fn resolve_mapped_catalog_key<C>(
+    catalog: &C,
+    invocation: &Invocation,
+    requested_model: &str,
+) -> Result<String, InvocationError>
+where
+    C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
+{
+    let normalized = crate::domain::normalize_wire_model_id(requested_model);
+    let mapping_source = if normalized.trim().is_empty() {
+        requested_model.trim()
+    } else {
+        normalized.as_str()
+    };
+    let global_mapping =
+        catalog.resolve_model_mapping(mapping_source, &ResolveModelMappingContext::new());
+    let global_effective = global_mapping
+        .as_ref()
+        .map(|mapping| mapping.effective_catalog_key())
+        .unwrap_or(mapping_source);
+    let global_model = crate::application::resolve_catalog_model(catalog, global_effective)
+        .or_else(|| crate::application::resolve_catalog_model(catalog, requested_model));
+    let vendor_code = global_model
+        .as_ref()
+        .map(|model| model.vendor_code.as_str())
+        .unwrap_or("");
+    let vendor_mapping = if vendor_code.trim().is_empty() {
+        None
+    } else {
+        catalog.resolve_model_mapping(
+            mapping_source,
+            &ResolveModelMappingContext::new().with_vendor_code(vendor_code),
+        )
+    };
+    let mapped_effective = vendor_mapping
+        .as_ref()
+        .or(global_mapping.as_ref())
+        .map(|mapping| mapping.effective_catalog_key());
+    if let Some(effective) = mapped_effective {
+        if let Some(mapped_model) = crate::application::resolve_catalog_model(catalog, effective) {
+            return Ok(mapped_model.catalog_key);
+        }
+    }
+    resolve_catalog_key(catalog, invocation, requested_model)
+}
+
 fn resolve_catalog_key<C>(
     catalog: &C,
     invocation: &Invocation,
@@ -1006,9 +1090,12 @@ where
     if !account_route.is_account_healthy() {
         return Some("sticky upstream account is not healthy".to_owned());
     }
-    if !has_text(account_route.base_url.as_deref())
-        || (!has_text(account_route.secret_ref.as_deref())
-            && account_route.auth_profile.default_headers.is_empty())
+    let mock_callable = catalog.account_mock_enabled(account_route.account_id)
+        && super::mock_enabled_for_dispatch(true);
+    if !mock_callable
+        && (!has_text(account_route.base_url.as_deref())
+            || (!has_text(account_route.secret_ref.as_deref())
+                && account_route.auth_profile.default_headers.is_empty()))
     {
         return Some("sticky upstream account is not callable".to_owned());
     }

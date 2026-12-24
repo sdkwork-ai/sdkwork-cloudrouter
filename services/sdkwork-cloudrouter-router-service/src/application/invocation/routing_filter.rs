@@ -484,14 +484,25 @@ impl RoutingFilterChain {
 }
 
 fn candidate_is_callable(candidate: &InvocationRouteCandidate) -> bool {
-    !candidate.supplier_code.trim().is_empty()
-        && candidate.account_id > 0
-        && !candidate
-            .base_url
-            .as_deref()
-            .unwrap_or("")
-            .trim()
-            .is_empty()
+    candidate_is_callable_for(candidate, super::mock_enabled_for_dispatch(true))
+}
+
+fn candidate_is_callable_for(
+    candidate: &InvocationRouteCandidate,
+    allow_mock_dispatch: bool,
+) -> bool {
+    if candidate.supplier_code.trim().is_empty() || candidate.account_id <= 0 {
+        return false;
+    }
+    if candidate.mock_enabled && allow_mock_dispatch {
+        return true;
+    }
+    !candidate
+        .base_url
+        .as_deref()
+        .unwrap_or("")
+        .trim()
+        .is_empty()
         && (!candidate
             .secret_ref
             .as_deref()
@@ -601,6 +612,24 @@ mod tests {
             .expect("unrestricted candidate selected");
         assert_eq!(result.account.account_id, 1);
         assert!(result.failover_candidates.is_empty());
+    }
+
+    #[test]
+    fn mock_candidate_bypasses_transport_only_when_mock_dispatch_enabled() {
+        let mut mock = candidate(1, None, InvocationRouteCandidateKind::Model);
+        mock.base_url = None;
+        mock.secret_ref = None;
+        mock.mock_enabled = true;
+        assert!(candidate_is_callable_for(&mock, true));
+        assert!(
+            !candidate_is_callable_for(&mock, false),
+            "a mock account must not be callable outside development/test environments"
+        );
+
+        let mut missing_transport = candidate(2, None, InvocationRouteCandidateKind::Model);
+        missing_transport.base_url = None;
+        missing_transport.secret_ref = None;
+        assert!(!candidate_is_callable_for(&missing_transport, true));
     }
 
     #[test]

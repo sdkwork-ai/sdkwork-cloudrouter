@@ -8,9 +8,10 @@ use sdkwork_cloudrouter_router_service::application::{
 };
 use sdkwork_cloudrouter_router_service::domain::{
     AiModel, BillingMeter, DecimalValue, GatewayApiKey, GatewayApiKeyAccountGroupBinding,
-    ModelPrice, ModelUpstreamRoute, ModelVendor, ModelVendorDefinition, Money, PriceSide,
-    PricingPlan, RoutingCapability, UpstreamAccountFallbackMode, UpstreamAccountGroup,
-    UpstreamAccountRoute, UpstreamAccountRoutingStrategy,
+    ModelMappingBindingType, ModelMappingRule, ModelPrice, ModelUpstreamRoute, ModelVendor,
+    ModelVendorDefinition, Money, PriceSide, PricingPlan, RoutingCapability,
+    UpstreamAccountFallbackMode, UpstreamAccountGroup, UpstreamAccountRoute,
+    UpstreamAccountRoutingStrategy,
 };
 use sdkwork_cloudrouter_router_service::ports::{AccountGroupModelAccess, VendorModelListEntry};
 use sdkwork_cloudrouter_router_service::infrastructure::InMemoryPricingCatalog;
@@ -318,6 +319,129 @@ async fn plans_model_route_and_resolves_account() {
     assert_eq!(
         Some("vault://providers/openrouter-main/main"),
         account.secret_ref.as_deref()
+    );
+}
+
+#[tokio::test]
+async fn applies_global_model_mapping_before_invocation_route_planning() {
+    let mut catalog = base_catalog();
+    add_model_route(
+        &mut catalog,
+        3001,
+        "openrouter-main",
+        "gpt-4o-mini-main",
+        "openai.chat_completions",
+        "0.110000",
+    );
+    catalog.add_model_mapping(
+        ModelMappingRule::new(
+            1,
+            ModelMappingBindingType::Global,
+            "openai-fast",
+            "openai/gpt-4o-mini",
+            10,
+        )
+        .with_target_provider_model("mapped-fast-model"),
+    );
+    let catalog = Arc::new(catalog);
+    let mut invocation = openai_invocation(
+        Method::POST,
+        "/v1/chat/completions",
+        InvocationBody::json(json!({
+            "model": "openai-fast",
+            "messages": [{"role": "user", "content": "ping"}]
+        })),
+    );
+    invocation.resource.requested_model = Some("openai-fast".to_owned());
+
+    RoutePlanningInterceptor::new(catalog.clone())
+        .before(&mut invocation)
+        .await
+        .expect("route planning");
+
+    assert_eq!(
+        Some("openai/gpt-4o-mini"),
+        invocation.resource.requested_model_catalog_key.as_deref()
+    );
+    let plan = invocation.routing.route_plan.as_ref().expect("route plan");
+    assert_eq!(
+        Some("mapped-fast-model"),
+        plan.candidates[0].provider_model.as_deref()
+    );
+    AccountResolutionInterceptor::new(catalog)
+        .before(&mut invocation)
+        .await
+        .expect("account resolution");
+    assert_eq!(
+        Some("mapped-fast-model"),
+        invocation.account.expect("account").provider_model.as_deref()
+    );
+}
+
+#[tokio::test]
+async fn applies_account_scoped_model_mapping_to_the_invocation_route_plan() {
+    let mut catalog = base_catalog();
+    add_model_route(
+        &mut catalog,
+        3001,
+        "openrouter-main",
+        "gpt-4o-mini-main",
+        "openai.chat_completions",
+        "0.110000",
+    );
+    catalog.add_model(
+        AiModel::new("gpt-4o", "GPT-4o", "openai", vec!["chat"])
+            .with_catalog_key("openai/gpt-4o"),
+    );
+    catalog.add_model_upstream_route(
+        ModelUpstreamRoute::new_for_catalog_key(
+            "openai/gpt-4o",
+            "gpt-4o",
+            "openrouter-main",
+            3001,
+            "gpt-4o-mapped",
+        )
+        .with_api_code("openai.chat_completions")
+        .with_upstream_endpoint(
+            Some("https://provider.example/openrouter-main".to_owned()),
+            Some("vault://providers/openrouter-main/main".to_owned()),
+        ),
+    );
+    catalog.add_model_mapping(
+        ModelMappingRule::new(
+            2,
+            ModelMappingBindingType::UpstreamAccount,
+            "gpt-4o-mini",
+            "openai/gpt-4o",
+            10,
+        )
+        .with_binding_id(3001),
+    );
+    let catalog = Arc::new(catalog);
+    let mut invocation = openai_invocation(
+        Method::POST,
+        "/v1/chat/completions",
+        InvocationBody::json(json!({
+            "model": "gpt-4o-mini",
+            "messages": [{"role": "user", "content": "ping"}]
+        })),
+    );
+    invocation.resource.requested_model = Some("gpt-4o-mini".to_owned());
+
+    RoutePlanningInterceptor::new(catalog.clone())
+        .before(&mut invocation)
+        .await
+        .expect("route planning");
+
+    let plan = invocation.routing.route_plan.as_ref().expect("route plan");
+    assert_eq!(1, plan.candidates.len());
+    assert_eq!(
+        Some("openai/gpt-4o"),
+        plan.candidates[0].catalog_key.as_deref()
+    );
+    assert_eq!(
+        Some("gpt-4o-mapped"),
+        plan.candidates[0].provider_model.as_deref()
     );
 }
 
