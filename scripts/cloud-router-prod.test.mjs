@@ -37,6 +37,13 @@ test('prod args keep the profile pin and capture only an explicit OEM domain', (
   ]);
   assert.equal(parseCloudRouterProdArgs(['--oem-domain=birdcoder.com'], {}).oemDomain, 'birdcoder.com');
   assert.equal(parseCloudRouterProdArgs([], { SDKWORK_OEM_DOMAIN: 'birdcoder.com' }).oemDomain, 'birdcoder.com');
+  const defaulted = parseCloudRouterProdArgs(['--oem-domain', 'birdcoder.com'], {});
+  assert.equal(defaulted.deploymentProfile, 'cloud');
+  assert.equal(defaulted.environment, 'production');
+  assert.deepEqual(defaulted.forwarded, [
+    '--deployment-profile', 'cloud',
+    '--environment', 'production',
+  ]);
   assert.throws(
     () => parseCloudRouterProdArgs(['--deployment-profile', 'standalone', '--environment', 'production'], {}),
     /deployment profile cloud/u,

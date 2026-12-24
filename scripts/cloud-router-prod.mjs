@@ -15,6 +15,7 @@
 
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -152,6 +153,18 @@ export function parseCloudRouterProdArgs(argv, env = process.env) {
   }
   if (settings.environment && settings.environment !== ENVIRONMENT) {
     throw new Error(`prod must select environment production, received ${settings.environment}`);
+  }
+  // `prod` is defined as the cloud.production development surface. Pin the
+  // profile even when the launcher is invoked directly without the package
+  // script's flags, so it can never inherit the sdkwork-app dev default
+  // (`standalone.development`).
+  if (!settings.deploymentProfile) {
+    settings.deploymentProfile = DEPLOYMENT_PROFILE;
+    settings.forwarded.unshift('--deployment-profile', DEPLOYMENT_PROFILE);
+  }
+  if (!settings.environment) {
+    settings.environment = ENVIRONMENT;
+    settings.forwarded.push('--environment', ENVIRONMENT);
   }
   return settings;
 }
@@ -414,8 +427,46 @@ function sessionPath() {
   );
 }
 
+function probeLoopbackPort(host, port) {
+  return new Promise((resolve) => {
+    const server = net.createServer();
+    server.once('error', () => resolve(false));
+    server.listen({ host, port, exclusive: true }, () => {
+      server.close(() => resolve(true));
+    });
+  });
+}
+
+async function assertAdaptiveDeliveryBindingsAvailable(delivery) {
+  const targets = [];
+  const ingressUrl = new URL(delivery.browserVisibleOrigin);
+  targets.push({
+    label: 'adaptive web ingress',
+    host: ingressUrl.hostname,
+    port: Number.parseInt(ingressUrl.port, 10),
+  });
+  for (const renderer of delivery.renderers) {
+    targets.push({
+      label: `${renderer.architecture} renderer`,
+      host: renderer.host,
+      port: renderer.port,
+    });
+  }
+  for (const target of targets) {
+    if (!Number.isInteger(target.port) || target.port <= 0) continue;
+    if (!(await probeLoopbackPort(target.host, target.port))) {
+      throw new Error(
+        `OEM online dev cannot start: ${target.label} port ${target.host}:${target.port} is already in use. `
+        + 'Stop the conflicting local process (for example `pnpm stop`) and retry so PC/mobile device '
+        + 'selection never silently falls back to the other renderer.',
+      );
+    }
+  }
+}
+
 async function startOemOnlineDev(context) {
   const { runtime, plan, delivery, effectiveEnv, selectedOem, domain } = context;
+  await assertAdaptiveDeliveryBindingsAvailable(delivery);
   const report = {
     stdout: (message) => process.stdout.write(`[cloudrouter-prod] ${message}\n`),
     stderr: (message) => process.stderr.write(`[cloudrouter-prod] ${message}\n`),
@@ -436,6 +487,20 @@ async function startOemOnlineDev(context) {
       }
     }
     throw error;
+  }
+  const unavailable = delivery.renderers
+    .filter((renderer) => {
+      const started = [...handle.renderers.values()]
+        .find((candidate) => candidate.architecture === renderer.architecture);
+      return !started?.ready;
+    })
+    .map((renderer) => `${renderer.architecture} (${renderer.applicationRoot})`);
+  if (unavailable.length > 0) {
+    handle.close();
+    throw new Error(
+      `OEM online dev renderer(s) did not become ready: ${unavailable.join(', ')}. `
+      + 'Refusing to serve a PC request from the mobile renderer or the reverse.',
+    );
   }
 
   const sessionFile = sessionPath();
@@ -490,7 +555,9 @@ async function startOemOnlineDev(context) {
   });
 
   report.stdout(
-    `online dev session: ${delivery.id} (${PROFILE_ID}); edge ${context.edge}; OEM ${selectedOem.key} (${domain})`,
+    `online dev session: ${delivery.id}; profile ${PROFILE_ID} `
+    + '(deployment-profile=cloud, environment=production, client-only dev surface); '
+    + `edge ${context.edge}; OEM ${selectedOem.key} (${domain})`,
   );
   report.stdout(`entry: ${delivery.browserVisibleOrigin}`);
   report.stdout(
