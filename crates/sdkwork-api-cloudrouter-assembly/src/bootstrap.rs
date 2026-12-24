@@ -1711,6 +1711,34 @@ mod tests {
         routes.extend_from_slice(open_manifest.routes());
         let manifest = sdkwork_web_core::HttpRouteManifest::from_owned_routes(routes);
 
+        // The gateway authenticates against this manifest before dispatch. A
+        // vendor operation promoted to its official root path keeps its
+        // namespaced compatibility path (`x-sdkwork-legacy-contract-path`);
+        // both must be routable with the same operation identity and auth.
+        for (method, official, legacy) in [
+            ("POST", "/v1/messages", "/anthropic/v1/messages"),
+            (
+                "POST",
+                "/v1/messages/batches",
+                "/anthropic/v1/messages/batches",
+            ),
+            (
+                "POST",
+                "/api/v1/services/aigc/text2image/image-synthesis",
+                "/alibaba/api/v1/services/aigc/text2image/image-synthesis",
+            ),
+        ] {
+            let official_route = manifest
+                .match_route(method, official)
+                .unwrap_or_else(|| panic!("{method} {official} must be registered"));
+            let legacy_route = manifest
+                .match_route(method, legacy)
+                .unwrap_or_else(|| panic!("{method} {legacy} must stay registered"));
+            assert_eq!(official_route.operation_id, legacy_route.operation_id);
+            assert_eq!(official_route.auth, legacy_route.auth);
+            assert_eq!(legacy_route.path, legacy);
+        }
+
         // Mirror sdkwork-api-cloudrouter-standalone-gateway::main: `/v1` and
         // the vendor prefixes are open-api surfaces, and the gateway surface
         // must exclude them. Otherwise open-api auth profiles

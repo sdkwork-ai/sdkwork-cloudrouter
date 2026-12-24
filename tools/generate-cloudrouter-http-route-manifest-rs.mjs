@@ -90,6 +90,7 @@ function routeEntry(route, authorities) {
     )${suffix},`;
 }
 
+
 /// Emits `.with_log_retention("...")` when the route's OpenAPI authority
 /// declares `x-sdkwork-log-retention` (values: `"permanent"` or `"<n>d"`),
 /// so per-route retention declarations survive the generated-manifest
@@ -233,21 +234,21 @@ async function processTarget(target, mode) {
     return {
       surface: target.surface,
       status: "ok",
-      routeCount: manifest.routes.length,
+      routeCount: content.match(/HttpRoute::/g).length,
     };
   }
   if (mode.check) {
     return {
       surface: target.surface,
       status: "drift",
-      routeCount: manifest.routes.length,
+      routeCount: content.match(/HttpRoute::/g).length,
     };
   }
   await writeFile(outputPath, content, "utf8");
   return {
     surface: target.surface,
     status: "wrote",
-    routeCount: manifest.routes.length,
+    routeCount: content.match(/HttpRoute::/g).length,
   };
 }
 

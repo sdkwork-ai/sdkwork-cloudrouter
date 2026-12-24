@@ -423,7 +423,7 @@ function buildRouteEntries(document, target) {
       if (!HTTP_METHODS.has(method) || !operation || typeof operation !== "object") {
         continue;
       }
-      routes.push({
+      const entry = {
         method: method.toUpperCase(),
         path: routePath,
         operationId: operation.operationId ?? null,
@@ -457,7 +457,39 @@ function buildRouteEntries(document, target) {
         },
         requestContext: "WebRequestContext",
         apiSurface: target.apiSurface,
-      });
+      };
+      routes.push(entry);
+      // The gateway authenticates against this manifest before dispatch. An
+      // official-root vendor operation keeps its namespaced compatibility path
+      // (`x-sdkwork-legacy-contract-path`); the path must be a first-class
+      // route with the same operation identity, not just OpenAPI metadata.
+      // Authority: sdkwork-specs/OPEN_API_BASE_URL_COMPATIBILITY_SPEC.md.
+      if (target.apiSurface === "open-api") {
+        const legacyPath = operation["x-sdkwork-legacy-contract-path"];
+        if (typeof legacyPath === "string" && legacyPath && legacyPath !== routePath) {
+          if (!legacyPath.startsWith("/")) {
+            throw new Error(
+              `invalid x-sdkwork-legacy-contract-path for ${entry.method} ${routePath}: ${legacyPath}`,
+            );
+          }
+          if (document.paths?.[legacyPath]?.[method]) {
+            throw new Error(
+              `legacy path ${entry.method} ${legacyPath} of ${entry.operationId} is already a canonical operation`,
+            );
+          }
+          if (
+            routes.some(
+              (candidate) =>
+                candidate.method === entry.method && candidate.path === legacyPath,
+            )
+          ) {
+            throw new Error(
+              `legacy path ${entry.method} ${legacyPath} is declared by more than one operation`,
+            );
+          }
+          routes.push({ ...entry, path: legacyPath });
+        }
+      }
     }
   }
 

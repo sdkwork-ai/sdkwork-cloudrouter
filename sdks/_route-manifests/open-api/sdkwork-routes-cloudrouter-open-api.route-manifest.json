@@ -184,8 +184,64 @@
       "apiSurface": "open-api"
     },
     {
+      "method": "GET",
+      "path": "/zhipu/api/paas/v4/async-result/{task_id}",
+      "operationId": "zhipuRetrieveVideoGeneration",
+      "tags": [
+        "Videos/zhipu"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "zhipu-v4",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
       "method": "POST",
       "path": "/api/paas/v4/images/generations",
+      "operationId": "zhipuCreateImageGeneration",
+      "tags": [
+        "Images/zhipu"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "zhipu-v4",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
+      "path": "/zhipu/api/paas/v4/images/generations",
       "operationId": "zhipuCreateImageGeneration",
       "tags": [
         "Images/zhipu"
@@ -241,7 +297,63 @@
     },
     {
       "method": "POST",
+      "path": "/zhipu/api/paas/v4/videos/generations",
+      "operationId": "zhipuCreateVideoGeneration",
+      "tags": [
+        "Videos/zhipu"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "zhipu-v4",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
       "path": "/api/v1/services/aigc/multimodal-generation/generation",
+      "operationId": "alibabaCreateSpeech",
+      "tags": [
+        "Audio/alibaba"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "alibaba-dashscope-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
+      "path": "/alibaba/api/v1/services/audio/tts/SpeechSynthesizer",
       "operationId": "alibabaCreateSpeech",
       "tags": [
         "Audio/alibaba"
@@ -297,7 +409,63 @@
     },
     {
       "method": "POST",
+      "path": "/alibaba/api/v1/services/aigc/text2image/image-synthesis",
+      "operationId": "alibabaCreateImageGeneration",
+      "tags": [
+        "Images/alibaba"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "alibaba-dashscope-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
       "path": "/api/v1/services/aigc/video-generation/video-synthesis",
+      "operationId": "alibabaCreateVideoGeneration",
+      "tags": [
+        "Videos/alibaba"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "alibaba-dashscope-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
+      "path": "/alibaba/api/v1/services/aigc/video-generation/video-synthesis",
       "operationId": "alibabaCreateVideoGeneration",
       "tags": [
         "Videos/alibaba"
@@ -326,6 +494,34 @@
     {
       "method": "GET",
       "path": "/api/v1/tasks/{task_id}",
+      "operationId": "alibabaRetrieveVideoGenerationTask",
+      "tags": [
+        "Videos/alibaba"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "alibaba-dashscope-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "GET",
+      "path": "/alibaba/api/v1/tasks/{task_id}",
       "operationId": "alibabaRetrieveVideoGenerationTask",
       "tags": [
         "Videos/alibaba"
@@ -381,7 +577,63 @@
     },
     {
       "method": "POST",
+      "path": "/volcengine/api/v3/audio/speech",
+      "operationId": "volcengineCreateSpeech",
+      "tags": [
+        "Audio/volcengine"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "volcengine-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
       "path": "/api/v3/tts/unidirectional",
+      "operationId": "bytedanceCreateSpeech",
+      "tags": [
+        "Audio/bytedance"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "bytedance-tts-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
+      "path": "/bytedance/api/v3/tts/unidirectional",
       "operationId": "bytedanceCreateSpeech",
       "tags": [
         "Audio/bytedance"
@@ -520,8 +772,64 @@
       "apiSurface": "open-api"
     },
     {
+      "method": "POST",
+      "path": "/luma_ai/dream-machine/v1/generations",
+      "operationId": "lumaCreateVideoGeneration",
+      "tags": [
+        "Videos/luma_ai"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "luma-dream-machine-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
       "method": "GET",
       "path": "/dream-machine/v1/generations/{generation_id}",
+      "operationId": "lumaRetrieveVideoGeneration",
+      "tags": [
+        "Videos/luma_ai"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "luma-dream-machine-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "GET",
+      "path": "/luma_ai/dream-machine/v1/generations/{generation_id}",
       "operationId": "lumaRetrieveVideoGeneration",
       "tags": [
         "Videos/luma_ai"
@@ -577,7 +885,63 @@
     },
     {
       "method": "POST",
+      "path": "/vidu/ent/v2/img2video",
+      "operationId": "viduCreateImageToVideo",
+      "tags": [
+        "Videos/vidu"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "vidu-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
       "path": "/ent/v2/reference2image",
+      "operationId": "viduCreateReferenceToImage",
+      "tags": [
+        "Images/vidu"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "vidu-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
+      "path": "/vidu/ent/v2/reference2image",
       "operationId": "viduCreateReferenceToImage",
       "tags": [
         "Images/vidu"
@@ -633,7 +997,63 @@
     },
     {
       "method": "POST",
+      "path": "/vidu/ent/v2/reference2video",
+      "operationId": "viduCreateReferenceToVideo",
+      "tags": [
+        "Videos/vidu"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "vidu-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
       "path": "/ent/v2/start-end2video",
+      "operationId": "viduCreateStartEndToVideo",
+      "tags": [
+        "Videos/vidu"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "vidu-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
+      "path": "/vidu/ent/v2/start-end2video",
       "operationId": "viduCreateStartEndToVideo",
       "tags": [
         "Videos/vidu"
@@ -662,6 +1082,34 @@
     {
       "method": "GET",
       "path": "/ent/v2/tasks/{task_id}/creations",
+      "operationId": "viduGetTaskCreations",
+      "tags": [
+        "Videos/vidu"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "vidu-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "GET",
+      "path": "/vidu/ent/v2/tasks/{task_id}/creations",
       "operationId": "viduGetTaskCreations",
       "tags": [
         "Videos/vidu"
@@ -717,7 +1165,63 @@
     },
     {
       "method": "POST",
+      "path": "/vidu/ent/v2/template",
+      "operationId": "viduCreateTemplate",
+      "tags": [
+        "Videos/vidu"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "vidu-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
       "path": "/ent/v2/text2audio",
+      "operationId": "viduCreateTextToAudio",
+      "tags": [
+        "Audio/vidu"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "vidu-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
+      "path": "/vidu/ent/v2/text2audio",
       "operationId": "viduCreateTextToAudio",
       "tags": [
         "Audio/vidu"
@@ -773,7 +1277,63 @@
     },
     {
       "method": "POST",
+      "path": "/vidu/ent/v2/text2video",
+      "operationId": "viduCreateTextToVideo",
+      "tags": [
+        "Videos/vidu"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "vidu-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
       "path": "/ent/v2/timing2audio",
+      "operationId": "viduCreateTimingToAudio",
+      "tags": [
+        "Audio/vidu"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "vidu-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
+      "path": "/vidu/ent/v2/timing2audio",
       "operationId": "viduCreateTimingToAudio",
       "tags": [
         "Audio/vidu"
@@ -940,6 +1500,34 @@
       "apiSurface": "open-api"
     },
     {
+      "method": "POST",
+      "path": "/kling/v1/videos/motion-control",
+      "operationId": "klingCreateMotionControl",
+      "tags": [
+        "Videos/kling"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "kling-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
       "method": "GET",
       "path": "/openapi/v2/video/result/{video_id}",
       "operationId": "pixverseRetrieveVideoGeneration",
@@ -968,8 +1556,64 @@
       "apiSurface": "open-api"
     },
     {
+      "method": "GET",
+      "path": "/pixverse/openapi/v2/video/result/{video_id}",
+      "operationId": "pixverseRetrieveVideoGeneration",
+      "tags": [
+        "Videos/pixverse"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "pixverse-openapi-v2",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
       "method": "POST",
       "path": "/openapi/v2/video/text/generate",
+      "operationId": "pixverseCreateVideoGeneration",
+      "tags": [
+        "Videos/pixverse"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "pixverse-openapi-v2",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
+      "path": "/pixverse/openapi/v2/video/text/generate",
       "operationId": "pixverseCreateVideoGeneration",
       "tags": [
         "Videos/pixverse"
@@ -1220,8 +1864,64 @@
       "apiSurface": "open-api"
     },
     {
+      "method": "POST",
+      "path": "/kling/v1/audio/text-to-audio",
+      "operationId": "klingCreateTextToAudio",
+      "tags": [
+        "Audio/kling"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "kling-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
       "method": "GET",
       "path": "/v1/audio/text-to-audio/{task_id}",
+      "operationId": "klingRetrieveTextToAudio",
+      "tags": [
+        "Audio/kling"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "kling-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "GET",
+      "path": "/kling/v1/audio/text-to-audio/{task_id}",
       "operationId": "klingRetrieveTextToAudio",
       "tags": [
         "Audio/kling"
@@ -1306,6 +2006,34 @@
     {
       "method": "POST",
       "path": "/v1/audio/video-to-audio",
+      "operationId": "klingCreateVideoToAudio",
+      "tags": [
+        "Audio/kling"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "kling-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
+      "path": "/kling/v1/audio/video-to-audio",
       "operationId": "klingCreateVideoToAudio",
       "tags": [
         "Audio/kling"
@@ -2480,6 +3208,34 @@
       "apiSurface": "open-api"
     },
     {
+      "method": "GET",
+      "path": "/minimax/v1/files/retrieve",
+      "operationId": "minimaxRetrieveVideoFile",
+      "tags": [
+        "Videos/minimax"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "minimax-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
       "method": "DELETE",
       "path": "/v1/files/{file_id}",
       "operationId": "deleteFile",
@@ -2593,7 +3349,63 @@
     },
     {
       "method": "POST",
+      "path": "/black_forest_labs/v1/flux-3-video",
+      "operationId": "blackForestLabsCreateVideo",
+      "tags": [
+        "Videos/black_forest_labs"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "black-forest-labs-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
       "path": "/v1/flux-{model}",
+      "operationId": "blackForestLabsCreateImage",
+      "tags": [
+        "Images/black_forest_labs"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "black-forest-labs-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
+      "path": "/black_forest_labs/v1/flux-{model}",
       "operationId": "blackForestLabsCreateImage",
       "tags": [
         "Images/black_forest_labs"
@@ -2648,8 +3460,64 @@
       "apiSurface": "open-api"
     },
     {
+      "method": "GET",
+      "path": "/black_forest_labs/v1/get_result",
+      "operationId": "blackForestLabsRetrieveImageTask",
+      "tags": [
+        "Images/black_forest_labs"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "black-forest-labs-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
       "method": "POST",
       "path": "/v1/image_to_video",
+      "operationId": "runwayCreateImageToVideo",
+      "tags": [
+        "Videos/runway"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "runway-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
+      "path": "/runway/v1/image_to_video",
       "operationId": "runwayCreateImageToVideo",
       "tags": [
         "Videos/runway"
@@ -2760,6 +3628,34 @@
       "apiSurface": "open-api"
     },
     {
+      "method": "GET",
+      "path": "/kling/v1/tasks/{task_id}",
+      "operationId": "klingRetrieveImageGeneration",
+      "tags": [
+        "Images/kling"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "kling-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
       "method": "POST",
       "path": "/v1/images/variations",
       "operationId": "createImageVariation",
@@ -2816,8 +3712,64 @@
       "apiSurface": "open-api"
     },
     {
+      "method": "GET",
+      "path": "/xai/v1/images/{request_id}",
+      "operationId": "xaiRetrieveImageGeneration",
+      "tags": [
+        "Images/xai"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "xai-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
       "method": "POST",
       "path": "/v1/messages",
+      "operationId": "anthropicCreateMessage",
+      "tags": [
+        "Chat/anthropic"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "anthropic-messages",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
+      "path": "/anthropic/v1/messages",
       "operationId": "anthropicCreateMessage",
       "tags": [
         "Chat/anthropic"
@@ -2872,6 +3824,34 @@
       "apiSurface": "open-api"
     },
     {
+      "method": "GET",
+      "path": "/anthropic/v1/messages/batches",
+      "operationId": "anthropicListMessageBatches",
+      "tags": [
+        "Batches/anthropic"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "anthropic-messages",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
       "method": "POST",
       "path": "/v1/messages/batches",
       "operationId": "anthropicCreateMessageBatch",
@@ -2900,8 +3880,64 @@
       "apiSurface": "open-api"
     },
     {
+      "method": "POST",
+      "path": "/anthropic/v1/messages/batches",
+      "operationId": "anthropicCreateMessageBatch",
+      "tags": [
+        "Batches/anthropic"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "anthropic-messages",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
       "method": "GET",
       "path": "/v1/messages/batches/{batch_id}",
+      "operationId": "anthropicRetrieveMessageBatch",
+      "tags": [
+        "Batches/anthropic"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "anthropic-messages",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "GET",
+      "path": "/anthropic/v1/messages/batches/{batch_id}",
       "operationId": "anthropicRetrieveMessageBatch",
       "tags": [
         "Batches/anthropic"
@@ -2957,7 +3993,63 @@
     },
     {
       "method": "POST",
+      "path": "/anthropic/v1/messages/batches/{batch_id}/cancel",
+      "operationId": "anthropicCancelMessageBatch",
+      "tags": [
+        "Batches/anthropic"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "anthropic-messages",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
       "path": "/v1/messages/count_tokens",
+      "operationId": "anthropicCountMessageTokens",
+      "tags": [
+        "Chat/anthropic"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "anthropic-messages",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
+      "path": "/anthropic/v1/messages/count_tokens",
       "operationId": "anthropicCountMessageTokens",
       "tags": [
         "Chat/anthropic"
@@ -3125,7 +4217,63 @@
     },
     {
       "method": "POST",
+      "path": "/elevenlabs/v1/music",
+      "operationId": "elevenlabsCreateMusicGeneration",
+      "tags": [
+        "Music/elevenlabs"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "elevenlabs-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
       "path": "/v1/music/generations",
+      "operationId": "sunoCreateMusicGeneration",
+      "tags": [
+        "Music/suno"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "suno-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
+      "path": "/suno/v1/music/generations",
       "operationId": "sunoCreateMusicGeneration",
       "tags": [
         "Music/suno"
@@ -3180,6 +4328,34 @@
       "apiSurface": "open-api"
     },
     {
+      "method": "GET",
+      "path": "/suno/v1/music/generations/{task_id}",
+      "operationId": "sunoRetrieveMusicGeneration",
+      "tags": [
+        "Music/suno"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "suno-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
       "method": "POST",
       "path": "/v1/music_generation",
       "operationId": "minimaxCreateMusicGeneration",
@@ -3208,8 +4384,64 @@
       "apiSurface": "open-api"
     },
     {
+      "method": "POST",
+      "path": "/minimax/v1/music_generation",
+      "operationId": "minimaxCreateMusicGeneration",
+      "tags": [
+        "Music/minimax"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "minimax-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
       "method": "GET",
       "path": "/v1/query/video_generation",
+      "operationId": "minimaxRetrieveVideoGeneration",
+      "tags": [
+        "Videos/minimax"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "minimax-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "GET",
+      "path": "/minimax/v1/query/video_generation",
       "operationId": "minimaxRetrieveVideoGeneration",
       "tags": [
         "Videos/minimax"
@@ -3816,8 +5048,64 @@
       "apiSurface": "open-api"
     },
     {
+      "method": "POST",
+      "path": "/mureka/v1/song/generate",
+      "operationId": "murekaCreateMusicGeneration",
+      "tags": [
+        "Music/mureka"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "mureka-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
       "method": "GET",
       "path": "/v1/song/query/{task_id}",
+      "operationId": "murekaRetrieveMusicGeneration",
+      "tags": [
+        "Music/mureka"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "mureka-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "GET",
+      "path": "/mureka/v1/song/query/{task_id}",
       "operationId": "murekaRetrieveMusicGeneration",
       "tags": [
         "Music/mureka"
@@ -3873,7 +5161,63 @@
     },
     {
       "method": "POST",
+      "path": "/elevenlabs/v1/sound-generation",
+      "operationId": "elevenlabsCreateSoundGeneration",
+      "tags": [
+        "Audio/elevenlabs"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "elevenlabs-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
       "path": "/v1/systemone",
+      "operationId": "typesafeCreateSystemOneDecision",
+      "tags": [
+        "Chat/typesafe"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "typesafe-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
+      "path": "/typesafe/v1/systemone",
       "operationId": "typesafeCreateSystemOneDecision",
       "tags": [
         "Chat/typesafe"
@@ -3929,7 +5273,63 @@
     },
     {
       "method": "POST",
+      "path": "/minimax/v1/t2a_v2",
+      "operationId": "minimaxCreateSpeech",
+      "tags": [
+        "Audio/minimax"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "minimax-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
       "path": "/v1/text-to-speech/{voice_id}",
+      "operationId": "elevenlabsCreateTextToSpeech",
+      "tags": [
+        "Audio/elevenlabs"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "elevenlabs-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
+      "path": "/elevenlabs/v1/text-to-speech/{voice_id}",
       "operationId": "elevenlabsCreateTextToSpeech",
       "tags": [
         "Audio/elevenlabs"
@@ -3985,7 +5385,63 @@
     },
     {
       "method": "POST",
+      "path": "/runway/v1/text_to_image",
+      "operationId": "runwayCreateImage",
+      "tags": [
+        "Images/runway"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "runway-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
       "path": "/v1/text_to_video",
+      "operationId": "runwayCreateTextToVideo",
+      "tags": [
+        "Videos/runway"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "runway-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
+      "path": "/runway/v1/text_to_video",
       "operationId": "runwayCreateTextToVideo",
       "tags": [
         "Videos/runway"
@@ -5132,6 +6588,34 @@
       "apiSurface": "open-api"
     },
     {
+      "method": "POST",
+      "path": "/minimax/v1/video_generation",
+      "operationId": "minimaxCreateVideoGeneration",
+      "tags": [
+        "Videos/minimax"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "minimax-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
       "method": "GET",
       "path": "/v1/videos",
       "operationId": "listVideos",
@@ -5190,6 +6674,34 @@
     {
       "method": "POST",
       "path": "/v1/videos/avatar/image2video",
+      "operationId": "klingCreateAvatar",
+      "tags": [
+        "Videos/kling"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "kling-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
+      "path": "/kling/v1/videos/avatar",
       "operationId": "klingCreateAvatar",
       "tags": [
         "Videos/kling"
@@ -5356,8 +6868,64 @@
       "apiSurface": "open-api"
     },
     {
+      "method": "POST",
+      "path": "/kling/v1/videos/image2video",
+      "operationId": "klingCreateImageToVideo",
+      "tags": [
+        "Videos/kling"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "kling-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
       "method": "GET",
       "path": "/v1/videos/image2video/{task_id}",
+      "operationId": "klingRetrieveImageToVideo",
+      "tags": [
+        "Videos/kling"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "kling-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "GET",
+      "path": "/kling/v1/videos/image2video/{task_id}",
       "operationId": "klingRetrieveImageToVideo",
       "tags": [
         "Videos/kling"
@@ -5412,8 +6980,64 @@
       "apiSurface": "open-api"
     },
     {
+      "method": "POST",
+      "path": "/kling/v1/videos/generations",
+      "operationId": "klingCreateVideoGeneration",
+      "tags": [
+        "Videos/kling"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "kling-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
       "method": "GET",
       "path": "/v1/videos/text2video/{task_id}",
+      "operationId": "klingRetrieveVideoGeneration",
+      "tags": [
+        "Videos/kling"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "kling-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "GET",
+      "path": "/kling/v1/videos/generations/{task_id}",
       "operationId": "klingRetrieveVideoGeneration",
       "tags": [
         "Videos/kling"
@@ -5580,8 +7204,64 @@
       "apiSurface": "open-api"
     },
     {
+      "method": "POST",
+      "path": "/elevenlabs/v1/voices/add",
+      "operationId": "elevenlabsCreateVoiceClone",
+      "tags": [
+        "Audio/elevenlabs"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "elevenlabs-v1",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
       "method": "GET",
       "path": "/v1beta/cachedContents",
+      "operationId": "googleListCachedContents",
+      "tags": [
+        "Responses/google"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "GET",
+      "path": "/google/v1beta/cachedContents",
       "operationId": "googleListCachedContents",
       "tags": [
         "Responses/google"
@@ -5636,8 +7316,64 @@
       "apiSurface": "open-api"
     },
     {
+      "method": "POST",
+      "path": "/google/v1beta/cachedContents",
+      "operationId": "googleCreateCachedContent",
+      "tags": [
+        "Responses/google"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
       "method": "DELETE",
       "path": "/v1beta/cachedContents/{cached_content_id}",
+      "operationId": "googleDeleteCachedContent",
+      "tags": [
+        "Responses/google"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "DELETE",
+      "path": "/google/v1beta/cachedContents/{cached_content_id}",
       "operationId": "googleDeleteCachedContent",
       "tags": [
         "Responses/google"
@@ -5693,7 +7429,63 @@
     },
     {
       "method": "GET",
+      "path": "/google/v1beta/cachedContents/{cached_content_id}",
+      "operationId": "googleRetrieveCachedContent",
+      "tags": [
+        "Responses/google"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "GET",
       "path": "/v1beta/files",
+      "operationId": "googleListFiles",
+      "tags": [
+        "Files/google"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "GET",
+      "path": "/google/v1beta/files",
       "operationId": "googleListFiles",
       "tags": [
         "Files/google"
@@ -5748,8 +7540,64 @@
       "apiSurface": "open-api"
     },
     {
+      "method": "POST",
+      "path": "/google/v1beta/files",
+      "operationId": "googleUploadFile",
+      "tags": [
+        "Files/google"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
       "method": "DELETE",
       "path": "/v1beta/files/{file_id}",
+      "operationId": "googleDeleteFile",
+      "tags": [
+        "Files/google"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "DELETE",
+      "path": "/google/v1beta/files/{file_id}",
       "operationId": "googleDeleteFile",
       "tags": [
         "Files/google"
@@ -5805,7 +7653,63 @@
     },
     {
       "method": "GET",
+      "path": "/google/v1beta/files/{file_id}",
+      "operationId": "googleRetrieveFile",
+      "tags": [
+        "Files/google"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "GET",
       "path": "/v1beta/models/{model}/operations/{operation_id}",
+      "operationId": "googleRetrieveVideoOperation",
+      "tags": [
+        "Videos/google"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "GET",
+      "path": "/google/v1beta/models/{model}/operations/{operation_id}",
       "operationId": "googleRetrieveVideoOperation",
       "tags": [
         "Videos/google"
@@ -5861,7 +7765,63 @@
     },
     {
       "method": "POST",
+      "path": "/google/v1beta/models/{model}:batchEmbedContents",
+      "operationId": "googleBatchEmbedContents",
+      "tags": [
+        "Embeddings/google"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
       "path": "/v1beta/models/{model}:countTokens",
+      "operationId": "googleCountTokens",
+      "tags": [
+        "Chat/google"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
+      "path": "/google/v1beta/models/{model}:countTokens",
       "operationId": "googleCountTokens",
       "tags": [
         "Chat/google"
@@ -5917,7 +7877,63 @@
     },
     {
       "method": "POST",
+      "path": "/google/v1beta/models/{model}:embedContent",
+      "operationId": "googleEmbedContent",
+      "tags": [
+        "Embeddings/google"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
       "path": "/v1beta/models/{model}:generateContent",
+      "operationId": "googleGenerateContent",
+      "tags": [
+        "Chat/google"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
+      "path": "/google/v1beta/models/{model}:generateContent",
       "operationId": "googleGenerateContent",
       "tags": [
         "Chat/google"
@@ -5973,7 +7989,63 @@
     },
     {
       "method": "POST",
+      "path": "/google/v1beta/models/{model}:generateImages",
+      "operationId": "googleGenerateImages",
+      "tags": [
+        "Images/google"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
       "path": "/v1beta/models/{model}:predictLongRunning",
+      "operationId": "googleGenerateVideos",
+      "tags": [
+        "Videos/google"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
+      "path": "/google/v1beta/models/{model}:generateVideos",
       "operationId": "googleGenerateVideos",
       "tags": [
         "Videos/google"
@@ -6029,6 +8101,34 @@
     },
     {
       "method": "POST",
+      "path": "/google/v1beta/models/{model}:streamGenerateContent",
+      "operationId": "googleStreamGenerateContent",
+      "tags": [
+        "Chat/google"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "google-gemini-v1beta",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
       "path": "/v2beta/audio/stable-audio-2/text-to-audio",
       "operationId": "stabilityAiCreateAudio",
       "tags": [
@@ -6057,7 +8157,63 @@
     },
     {
       "method": "POST",
+      "path": "/stability_ai/v2beta/audio/stable-audio-2/text-to-audio",
+      "operationId": "stabilityAiCreateAudio",
+      "tags": [
+        "Audio/stability_ai"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "stability-ai-v2beta",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
       "path": "/v2beta/stable-image/generate/{mode}",
+      "operationId": "stabilityAiCreateImage",
+      "tags": [
+        "Images/stability_ai"
+      ],
+      "x-sdkwork-wire-protocol": "external",
+      "x-sdkwork-external-protocol-id": "stability-ai-v2beta",
+      "auth": {
+        "mode": "api-key-or-dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::routes",
+        "name": null
+      },
+      "ownership": {
+        "owner": "sdkwork-cloudrouter",
+        "apiAuthority": "sdkwork-cloudrouter-open-api"
+      },
+      "source": {
+        "routeCrate": "sdkwork-routes-cloudrouter-open-api",
+        "openApiAuthority": "apps/sdkwork-cloudrouter-pc/public/openapi.json"
+      },
+      "requestContext": "WebRequestContext",
+      "apiSurface": "open-api"
+    },
+    {
+      "method": "POST",
+      "path": "/stability_ai/v2beta/stable-image/generate/{mode}",
       "operationId": "stabilityAiCreateImage",
       "tags": [
         "Images/stability_ai"
