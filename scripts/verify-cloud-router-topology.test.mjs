@@ -229,7 +229,7 @@ test('root package.json wires @sdkwork/app-topology and canonical dev scripts', 
   // stays cloud.
   assert.equal(
     packageJson.scripts.prod,
-    'node scripts/lib/ensure-cloud-router-node-deps.mjs && pnpm exec sdkwork-app dev --deployment-profile cloud --environment production',
+    'node scripts/lib/ensure-cloud-router-node-deps.mjs && node scripts/cloud-router-prod.mjs --deployment-profile cloud --environment production',
   );
   // APP_RUNTIME_TOPOLOGY_SPEC.md section 8.2: `sdkwork-app dev` consults
   // `_sdkwork:dev:<deploymentProfile>` in the repository root first and returns

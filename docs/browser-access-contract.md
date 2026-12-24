@@ -105,14 +105,16 @@
 
 `pnpm prod` 是 PNPM_SCRIPT_SPEC §3.1 规定的唯一具名例外：它让本机开发表面（热更新）指向**已部署的生产环境**，用于复现生产专有问题。它不是部署命令，不构建、不打包、不 apply 任何生产变更。
 
-- **启动链**：`pnpm prod` → `sdkwork-app dev --deployment-profile cloud --environment production` → 加载 `cloud.production` 档案（`etc/topology/cloud.production.env`）→ 起两个私有渲染器（Vite mode `cloud.production`，4736/4737）+ 自适应入口（4734）。不启动任何本地网关、边缘、数据库或 worker 进程（拓扑档案 `cloud.production.processes` 只声明 `client`）。
-- **同源纪律（无 CORS 问题的原因）**：浏览器文档仍是同源相对 `/`（`/v1`、`/app/v3/api`、`/backend/v3/api`）；4734 入口把规范 API 路径**服务端**转发到 `platform.api-gateway` 声明的 `https://api.sdkwork.com`。浏览器从不跨域直连生产域，因此生产 CORS（只含生产页面域）不参与，也就不会出现 `net::ERR_FAILED` 预检失败。
+- **启动链**：`pnpm prod` → `scripts/cloud-router-prod.mjs --deployment-profile cloud --environment production` → 默认委托 `sdkwork-app dev --deployment-profile cloud --environment production` → 加载 `cloud.production` 档案（`etc/topology/cloud.production.env`）→ 起两个私有渲染器（Vite mode `cloud.production`，4736/4737）+ 自适应入口（4734）。不启动任何本地网关、边缘、数据库或 worker 进程（拓扑档案 `cloud.production.processes` 只声明 `client`）。
+- **OEM 域启动（对齐 sdkwork-enterprise-admin）**：`pnpm prod -- --oem-domain birdcoder.com`（或 `SDKWORK_OEM_DOMAIN=birdcoder.com`）。启动器经 `oem-binding.mjs` 解析绑定，校验 `etc/oem/<key>/config/<domain>/<domain>.sdkwork-cloudrouter-pc.cloud.production.env` 与对应 H5 surface env 的 manifest/文件摘要/绑定摘要，读取各端自己的公开应用 token；用该绑定 `environments.production.apiBaseUrl`（birdcoder 为 `https://api.birdcoder.com`）作为 4734 入口的服务端 fan-out 目标，并以 `VITE_SDKWORK_OEM` 等品牌变量渲染所选品牌。未指定 `--oem-domain` 时保持原有 `sdkwork-app dev` 链路与默认品牌。
+- **OEM 凭据与安全**：OEM 域启动使用已物化、已校验的公开应用凭据（PC/H5 各自的 deploy application anchor，`token_class=application`），不要求私有生产 operator token，也不生成新凭据或扩大生产 CORS 允许列表；浏览器文档仍为同源相对 base，API 请求由 4734 入口服务端转发到所选 OEM edge。未知/冲突域、`release.enabled=false`、缺失或摘要不匹配的 surface manifest、app anchor 与 token claim 不一致，均在启动任何子进程之前 fail-closed。
+- **同源纪律（无 CORS 问题的原因）**：浏览器文档仍是同源相对 `/`（`/v1`、`/app/v3/api`、`/backend/v3/api`）；4734 入口把规范 API 路径**服务端**转发到 `platform.api-gateway` 声明的生产网关（默认品牌为 `https://api.sdkwork.com`，OEM 域为所选绑定的 `environments.production.apiBaseUrl`，如 `https://api.birdcoder.com`）。浏览器从不跨域直连生产域，因此生产 CORS（只含生产页面域）不参与，也就不会出现 `net::ERR_FAILED` 预检失败。
 - **档案值仍为纯域名**：`cloud.production.env` 只新增三个本机开发 bind/端口（`..._WEB_DEV_INGRESS_BIND=127.0.0.1:4734`、PC/H5 渲染器端口），所有 `*_URL` 保持域名，构建/部署产物不会继承 loopback。生产 CORS 允许列表不因 `pnpm prod` 改动（禁止把 4734/localhost 加进生产 CORS）。
-- **凭据前置（fail-closed）**：生产生命周期不会生成本地 fixture token。启动前必须在忽略提交的 `.env.cloud.production.bootstrap.local` 中提供私有来源的 `SDKWORK_ACCESS_TOKEN`（该文件被仓库根 `.gitignore` 的 `.env.*` 规则忽略，不得提交）。缺失时 `sdkwork-app` 直接失败并提示 "provision it from a private secret source"，不会静默降级到本机栈。
-- **健康检查**：`cloud.production.healthSurfaces` 的远程面不可达即 fail-closed，不回退 loopback。
+- **凭据前置（fail-closed）**：未指定 OEM 域时，生产生命周期不会生成本地 fixture token。启动前必须在忽略提交的 `.env.cloud.production.bootstrap.local` 中提供私有来源的 `SDKWORK_ACCESS_TOKEN`（该文件被仓库根 `.gitignore` 的 `.env.*` 规则忽略，不得提交）。缺失时 `sdkwork-app` 直接失败并提示 "provision it from a private secret source"，不会静默降级到本机栈。
+- **健康检查**：`cloud.production.healthSurfaces` 的远程面不可达即 fail-closed，不回退 loopback；OEM 域启动在拉起渲染器前探测所选 edge 的 `/healthz`，不可达同样直接失败。
 - **退出回收**：与其它档案一致，进程退出时按档案 `bindEnv` 回收监听端口；因此运行 `pnpm prod` 期间不要在本机 3900/18080/18081 上并行跑属于其它仓库的本地边缘进程。`pnpm stop` 只按 development 档案回收（`sdkwork-app stop` 的清理目标只含 development profile），不会触碰生产端口。
 - **不构成发布证据**：`pnpm prod` 与 `release:*` / `deploy:*` / `bin/` 无任何替代关系。
-- **回归**：`scripts/dev/browser-dev-access-contract.test.mjs` 的 `[cloud.production]` 用例断言同源文档 + 生产网关风扇出 + 只起 client 进程；`scripts/verify-cloud-router-topology.test.mjs` 断言档案声明与 `prod` 脚本接线。
+- **回归**：`scripts/dev/browser-dev-access-contract.test.mjs` 的 `[cloud.production]` 用例断言同源文档 + 生产网关风扇出 + 只起 client 进程；`scripts/verify-cloud-router-topology.test.mjs` 断言档案声明与 `prod` 脚本接线；`scripts/cloud-router-prod.test.mjs` 断言 OEM 域解析、surface env 校验与 PC/H5 各自的 token 归属。
 
 ## 3. 为什么 `pnpm dev` 会"看到两个端口"
 

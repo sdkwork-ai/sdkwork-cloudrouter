@@ -7,6 +7,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { createSdkworkCredentialEntryBootstrapVitePlugin, createSdkworkPublicApplicationAccessTokenVitePlugin } from '../../../sdkwork-iam/apps/sdkwork-iam-common/packages/sdkwork-iam-credential-entry/src/vite.ts';
 import { loadEnvFile } from '../../scripts/lib/merge-env-file.mjs';
+import { readOemDevSurfaceEnv } from '../../scripts/lib/oem-dev-surface-env.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
@@ -66,7 +67,15 @@ function readProfilePublicApplicationAccessToken(
   appDir: string,
   mode: string,
   env: NodeJS.ProcessEnv = process.env,
+  oemDevEnv: NodeJS.ProcessEnv = {},
 ): string | undefined {
+  // `pnpm prod -- --oem-domain <domain>` injects the verified OEM surface env
+  // overlay; its H5 public application token must win over the committed
+  // default-brand profile token.
+  const oemDevToken = oemDevEnv.SDKWORK_ACCESS_TOKEN?.trim();
+  if (oemDevToken) {
+    return oemDevToken;
+  }
   const profileToken = loadEnvFile(path.join(appDir, `.env.${mode}`)).SDKWORK_ACCESS_TOKEN?.trim();
   if (profileToken) {
     return profileToken;
@@ -91,6 +100,7 @@ function createCredentialEntryPlugins(
   mode: string,
   environment: string,
   command: 'build' | 'serve',
+  oemDevEnv: NodeJS.ProcessEnv = {},
 ): Plugin[] {
   const lifecycle = resolveCredentialEntryLifecycleFromMode(mode, environment);
   if (command === 'serve' && lifecycle === 'development') {
@@ -102,7 +112,7 @@ function createCredentialEntryPlugins(
   }
   return [
     createSdkworkPublicApplicationAccessTokenVitePlugin({
-      accessToken: readProfilePublicApplicationAccessToken(appDir, mode),
+      accessToken: readProfilePublicApplicationAccessToken(appDir, mode, process.env, oemDevEnv),
       environment: lifecycle,
       profileId: mode,
     }),
@@ -112,7 +122,11 @@ function createCredentialEntryPlugins(
 // Canonical Adaptive Web H5 production layout:
 //   dist/<deploymentProfile>/<envAlias> — e.g. dist/cloud/dev, dist/cloud/prod
 // (browser-dist-layout.mjs is the authority; FRONTEND_CODE_SPEC.md §7.)
-export default defineConfig(({ mode, command }) => ({
+export default defineConfig(({ mode, command }) => {
+  const env = loadEnv(mode, __dirname, '');
+  const oemDevEnv = command === 'serve' ? readOemDevSurfaceEnv({ configDir: __dirname }) : {};
+  const effectiveEnv = { ...env, ...oemDevEnv };
+  return {
   // Renderer-owned, label-carrying dependency cache (see
   // ADAPTIVE_RENDERER_CACHE_LABEL): the adaptive ingress routes
   // `/node_modules/.vite/<label>/...` back to this renderer.
@@ -145,17 +159,18 @@ export default defineConfig(({ mode, command }) => ({
     // public VITE_* key or a Vite define. Development uses the private bootstrap
     // token; every other lifecycle carries the committed public application
     // token so a built/deployed renderer can start a login.
-    ...createCredentialEntryPlugins(__dirname, mode, resolveViteEnvironment(mode, process.env), command),
+    ...createCredentialEntryPlugins(__dirname, mode, resolveViteEnvironment(mode, process.env), command, oemDevEnv),
     react(),
     tailwindcss(),
     cloudrouterRuntimeEnvDocumentPlugin(mode),
     createOemBrandAssetPlugin({
       rootDir: path.resolve(__dirname, '../..'),
-      oemKey: resolveOemBrandingKey({ ...loadEnv(mode, __dirname, ''), ...process.env }),
+      oemKey: resolveOemBrandingKey({ ...effectiveEnv, ...process.env }),
     }),
   ],
   build: {
     outDir: resolveBrowserDistOutDir(resolveViteEnvironment(mode), process.env.SDKWORK_DEPLOYMENT_PROFILE),
     emptyOutDir: true,
   },
-}));
+  };
+});

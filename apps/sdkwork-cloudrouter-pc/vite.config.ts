@@ -26,6 +26,7 @@ import { WORKSPACE_SOURCE_RESOLVE_EXTENSIONS } from '../../scripts/lib/workspace
 import { createOemBrandAssetPlugin, resolveOemBrandingKey } from '../../scripts/lib/oem-brand-assets.mjs';
 import { loadEnvFile } from '../../scripts/lib/merge-env-file.mjs';
 import { resolveCloudRouterBrowserDeployApplicationId } from '../../scripts/dev/cloud-router-application-env.mjs';
+import { readOemDevSurfaceEnv } from '../../scripts/lib/oem-dev-surface-env.mjs';
 
 const TYPESCRIPT_SOURCE_PATTERN = /\.(?:ts|tsx|mts|cts)$/;
 const SOURCE_MAP_PATTERN = /\n?\/\/# sourceMappingURL=.*$/;
@@ -717,7 +718,15 @@ function readPortalProfilePublicApplicationAccessToken(
   configDir: string,
   mode: string,
   env: NodeJS.ProcessEnv = process.env,
+  oemDevEnv: NodeJS.ProcessEnv = {},
 ): string | undefined {
+  // `pnpm prod -- --oem-domain <domain>` injects the verified OEM surface env
+  // overlay; its public application token belongs to the selected brand and
+  // must win over the committed default-brand profile token.
+  const oemDevToken = oemDevEnv.SDKWORK_ACCESS_TOKEN?.trim();
+  if (oemDevToken) {
+    return oemDevToken;
+  }
   const profileToken = loadEnvFile(path.join(configDir, `.env.${mode}`)).SDKWORK_ACCESS_TOKEN?.trim();
   if (profileToken) {
     return profileToken;
@@ -745,6 +754,7 @@ function createPortalCredentialEntryPlugins(
   mode: string,
   environment: string,
   command: 'build' | 'serve',
+  oemDevEnv: NodeJS.ProcessEnv = {},
 ): Plugin[] {
   const lifecycle = resolveCredentialEntryLifecycleFromMode(mode, environment);
   if (command === 'serve' && lifecycle === 'development') {
@@ -756,7 +766,7 @@ function createPortalCredentialEntryPlugins(
   }
   return [
     createSdkworkPublicApplicationAccessTokenVitePlugin({
-      accessToken: readPortalProfilePublicApplicationAccessToken(configDir, mode),
+      accessToken: readPortalProfilePublicApplicationAccessToken(configDir, mode, process.env, oemDevEnv),
       // IAM makes the deploy application the identity of every access token
       // (APP_ACCESS_TOKEN_SPEC.md): the token's `app_id`/`aud` is the per-surface
       // deploy anchor (`SDKWORK_DEPLOY_APPLICATION_ID[_<SURFACE>]`), not the
@@ -832,7 +842,9 @@ export default defineConfig(({mode, command}) => {
     sdkworkAiotRoot,
   ];
   const env = loadEnv(mode, configDir, '');
-  const oemBrandingKey = resolveOemBrandingKey({ ...env, ...process.env });
+  const oemDevEnv = command === 'serve' ? readOemDevSurfaceEnv({ configDir }) : {};
+  const effectiveEnv = { ...env, ...oemDevEnv };
+  const oemBrandingKey = resolveOemBrandingKey({ ...effectiveEnv, ...process.env });
   // Vite `mode` is a profile id (`standalone.development` / `cloud.development`),
   // never a bare lifecycle name. Normalize once through the shared helper, then
   // derive everything else from it: the credential-entry plugin's injection gate
@@ -841,9 +853,9 @@ export default defineConfig(({mode, command}) => {
   return {
     cacheDir: path.resolve(configDir, 'node_modules/.vite-portal'),
     plugins: [
-      ...createPortalCredentialEntryPlugins(configDir, mode, lifecycleEnvironment, command),
+      ...createPortalCredentialEntryPlugins(configDir, mode, lifecycleEnvironment, command, oemDevEnv),
       cloudrouterMarkdownCjsInteropShim(configDir),
-      cloudrouterRuntimeEnvPlugin(() => ({ ...process.env, ...env }), configDir),
+      cloudrouterRuntimeEnvPlugin(() => ({ ...process.env, ...effectiveEnv }), configDir),
       createOemBrandAssetPlugin({ rootDir: workspaceRoot, oemKey: oemBrandingKey }),
       react(),
       cloudrouterNodeEnvTransform(),
@@ -937,9 +949,9 @@ export default defineConfig(({mode, command}) => {
                 sdkworkAiotRoot,
               ],
             },
-            proxy: resolvePortalDevProxy({ ...process.env, ...env }),
+            proxy: resolvePortalDevProxy({ ...process.env, ...effectiveEnv }),
             // Disable HMR in automated product smoke runs when file watching is noisy.
-            hmr: resolvePortalDevHmr({ ...process.env, ...env }),
+            hmr: resolvePortalDevHmr({ ...process.env, ...effectiveEnv }),
           },
         }
       : {}),
