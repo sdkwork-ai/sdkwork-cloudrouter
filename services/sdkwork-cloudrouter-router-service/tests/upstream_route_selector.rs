@@ -6,10 +6,10 @@ use sdkwork_cloudrouter_router_service::application::{
 };
 use sdkwork_cloudrouter_router_service::domain::{
     AccountGroupSupportScope, AiModel, BillingMeter, DecimalValue, GatewayApiKey,
-    GatewayApiKeyAccountGroupBinding, ModelPrice, ModelVendor, ModelVendorDefinition, Money,
-    PriceSide, PricingPlan, RoutingCapability, SupportedModelEntry, UpstreamAccountFallbackMode,
-    UpstreamAccountGroup, UpstreamAccountGroupBinding, UpstreamAccountRoute,
-    UpstreamAccountRoutingStrategy, UpstreamResourceEntitlement,
+    GatewayApiKeyAccountGroupBinding, ModelPrice, ModelUpstreamRoute, ModelVendor,
+    ModelVendorDefinition, Money, PriceSide, PricingPlan, RoutingCapability, SupportedModelEntry,
+    UpstreamAccountFallbackMode, UpstreamAccountGroup, UpstreamAccountGroupBinding,
+    UpstreamAccountRoute, UpstreamAccountRoutingStrategy, UpstreamResourceEntitlement,
 };
 use sdkwork_cloudrouter_router_service::infrastructure::InMemoryPricingCatalog;
 use sdkwork_cloudrouter_router_service::ports::{AccountGroupModelAccess, VendorModelListEntry};
@@ -270,6 +270,41 @@ fn select_account(catalog: &InMemoryPricingCatalog, group_id: i64) -> i64 {
         .unwrap()
         .route
         .account_id
+}
+
+/// Binds `API_KEY_ID` to a lower-priority standard group and a higher-priority
+/// premium group. Callers keep `context.group_id` on the key's default group so
+/// the selector expands both bindings in priority order.
+fn bind_two_route_groups(
+    catalog: &mut InMemoryPricingCatalog,
+    standard_group_id: i64,
+    premium_group_id: i64,
+) {
+    catalog.add_upstream_account_group(account_group(
+        premium_group_id,
+        UpstreamAccountRoutingStrategy::Failover,
+        UpstreamAccountFallbackMode::None,
+    ));
+    catalog.add_api_key(
+        GatewayApiKey::new(API_KEY_ID, standard_group_id, "sk-test", "hash:sk-test")
+            .with_owner(TENANT_ID, ORGANIZATION_ID, USER_ID)
+            .with_account_group_bindings(vec![
+                GatewayApiKeyAccountGroupBinding::new(
+                    standard_group_id,
+                    "standard",
+                    "standard",
+                    100,
+                    100,
+                ),
+                GatewayApiKeyAccountGroupBinding::new(
+                    premium_group_id,
+                    "premium",
+                    "standard",
+                    1,
+                    100,
+                ),
+            ]),
+    );
 }
 
 #[test]
@@ -1373,6 +1408,123 @@ fn pricing_gap_in_one_bound_group_falls_back_to_another_group() {
 
     assert_eq!(priced_group_id, selected.group_id);
     assert_eq!(4001, selected.route.account_id);
+}
+
+/// When every bound group fails pricing, the reported diagnostic must come from
+/// the highest-priority binding instead of whichever group was evaluated last.
+#[test]
+fn model_route_pricing_error_reports_the_highest_priority_bound_group() {
+    let standard_group_id = 44;
+    let premium_group_id = 45;
+    let mut catalog = catalog_for_group(account_group(
+        standard_group_id,
+        UpstreamAccountRoutingStrategy::Failover,
+        UpstreamAccountFallbackMode::None,
+    ));
+    bind_two_route_groups(&mut catalog, standard_group_id, premium_group_id);
+    catalog.add_model(
+        AiModel::new("unpriced-model", "Unpriced Model", "openai", vec!["chat"])
+            .with_catalog_key("openai/unpriced-model"),
+    );
+    for (group_id, account_id, supplier_code) in [
+        (premium_group_id, 4001, "supplier-premium"),
+        (standard_group_id, 3001, "supplier-standard"),
+    ] {
+        catalog.add_upstream_account_route(account_route(
+            group_id,
+            account_id,
+            supplier_code,
+            1,
+            100,
+        ));
+        catalog.add_model_upstream_route(
+            ModelUpstreamRoute::new_for_catalog_key(
+                "openai/unpriced-model",
+                "unpriced-model",
+                supplier_code,
+                account_id,
+                "unpriced-model",
+            )
+            .with_api_code(API_CODE)
+            .with_upstream_endpoint(
+                Some(format!("https://{supplier_code}.example.com/v1")),
+                Some(format!(
+                    "managed://upstream-account-credential/{}",
+                    account_id * 100
+                )),
+            ),
+        );
+    }
+    let mut query = model_query(standard_group_id);
+    query.catalog_key = "openai/unpriced-model".to_owned();
+    query.requested_model = "unpriced-model".to_owned();
+
+    let error = UpstreamRouteSelector::new(&catalog)
+        .select_model_route(query)
+        .expect_err("an unpriced model must not produce a route");
+
+    assert_eq!(
+        UpstreamRouteSelectionErrorKind::PricingUnavailable,
+        error.kind()
+    );
+    let message = error.to_string();
+    assert!(
+        message.contains("supplier-premium") && message.contains("account 4001"),
+        "the highest-priority group diagnostic must be kept: {message}"
+    );
+    assert!(
+        !message.contains("supplier-standard"),
+        "a lower-priority group diagnostic must not overwrite the first one: {message}"
+    );
+}
+
+/// Same priority rule for the account-resource planner path.
+#[test]
+fn account_route_pricing_error_reports_the_highest_priority_bound_group() {
+    let standard_group_id = 46;
+    let premium_group_id = 47;
+    let mut catalog = catalog_for_group(account_group(
+        standard_group_id,
+        UpstreamAccountRoutingStrategy::Failover,
+        UpstreamAccountFallbackMode::None,
+    ));
+    bind_two_route_groups(&mut catalog, standard_group_id, premium_group_id);
+    catalog.add_upstream_account_route(account_route(
+        premium_group_id,
+        4001,
+        "supplier-premium",
+        1,
+        100,
+    ));
+    catalog.add_upstream_account_route(account_route(
+        standard_group_id,
+        3001,
+        "supplier-standard",
+        1,
+        100,
+    ));
+
+    let error = UpstreamRouteSelector::new(&catalog)
+        .select_account_route(SelectUpstreamAccountRouteQuery {
+            route_key: "openai/unpriced-resource".to_owned(),
+            api_code: "openai.unpriced_resource".to_owned(),
+            ..account_route_query(standard_group_id)
+        })
+        .expect_err("an unpriced resource route must not be selected");
+
+    assert_eq!(
+        UpstreamRouteSelectionErrorKind::PricingUnavailable,
+        error.kind()
+    );
+    let message = error.to_string();
+    assert!(
+        message.contains("supplier-premium") && message.contains("account 4001"),
+        "the highest-priority group diagnostic must be kept: {message}"
+    );
+    assert!(
+        !message.contains("supplier-standard"),
+        "a lower-priority group diagnostic must not overwrite the first one: {message}"
+    );
 }
 
 /// Prices are keyed by catalog/model, not by supplier/account: both candidates
