@@ -633,6 +633,54 @@ mod tests {
     }
 
     #[test]
+    fn extra_filter_is_appended_after_builtin_filters_and_narrows_candidates() {
+        struct DropAccount(i64);
+
+        impl CandidateFilter for DropAccount {
+            fn name(&self) -> &'static str {
+                "drop_account"
+            }
+
+            fn apply(
+                &self,
+                _ctx: &RoutingFilterContext<'_>,
+                candidates: Vec<InvocationRouteCandidate>,
+            ) -> FilterDecision {
+                FilterDecision::Continue(
+                    candidates
+                        .into_iter()
+                        .filter(|candidate| candidate.account_id != self.0)
+                        .collect(),
+                )
+            }
+        }
+
+        let catalog = test_catalog();
+        let chain =
+            RoutingFilterChain::new().with_extra_filter(Box::new(DropAccount(1)));
+        assert_eq!(
+            vec![
+                "model_access",
+                "account_health",
+                "account_callable",
+                "sticky_route",
+                "drop_account",
+            ],
+            chain.filter_names()
+        );
+        let selected = chain
+            .select_account(
+                &ctx(&catalog),
+                vec![
+                    candidate(1, None, InvocationRouteCandidateKind::Model),
+                    candidate(2, None, InvocationRouteCandidateKind::Model),
+                ],
+            )
+            .expect("custom filter leaves the second candidate selectable");
+        assert_eq!(2, selected.account.account_id);
+    }
+
+    #[test]
     fn empty_candidates_yield_route_unavailable() {
         let catalog = test_catalog();
         let chain = RoutingFilterChain::new();

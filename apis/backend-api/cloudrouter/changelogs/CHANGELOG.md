@@ -19,6 +19,14 @@
   `protocols` declarations are backfilled from the canonical seed, and
   soft-deleted rows are skipped. The response reports `total`, `created`,
   `updated`, and `skipped` counts.
+- New `POST /backend/v3/api/ai/upstream_accounts/initialize_defaults`
+  (`upstreamAccounts.initializeDefaults`) runs the console's one-click
+  initialization for the caller's tenant + organization: it seeds the bundled
+  official and SDKWork/BirdCoder relay suppliers, creates the official 1.0x
+  modality groups and the per-brand relay 1.0x groups (LLM, video, image, music,
+  voice, sound effects), then creates the missing `{vendor}-default` official
+  accounts and `{supplier}-default` relay accounts bound to those groups. The
+  command is idempotent and reports supplier, group and account counts.
 - New `POST /backend/v3/api/ai/upstream_account_groups/initialize_official`
   (`upstreamAccountGroups.initializeOfficial`) plans and creates the official
   1.0x account groups for every vendor and modality in the sdkwork-models

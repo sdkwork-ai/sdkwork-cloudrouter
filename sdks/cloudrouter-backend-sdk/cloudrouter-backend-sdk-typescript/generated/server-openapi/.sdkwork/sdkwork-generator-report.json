@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "5c30e1a2be8c07875c7ee0a3ed6305a162b011c6179c63ee65d1b2d0ef30c51d",
+  "changeFingerprint": "7734e45fc1c6cd9cae027ff37ab26dc5dffc7a3080a92027f4221596d250bf85",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -167,6 +167,8 @@
           "src/types/data-center-source.ts",
           "src/types/data-center-table-page.ts",
           "src/types/data-center-table.ts",
+          "src/types/default-upstream-account-initialization-item.ts",
+          "src/types/default-upstream-accounts-initialization.ts",
           "src/types/discover-upstream-account-models-request.ts",
           "src/types/discover-upstream-account-models-response.ts",
           "src/types/exchange-rule-mutation-request.ts",
@@ -175,6 +177,8 @@
           "src/types/firewall-rule-item.ts",
           "src/types/firewall-rule-page.ts",
           "src/types/index.ts",
+          "src/types/initialize-default-upstream-accounts-request.ts",
+          "src/types/initialize-default-upstream-accounts-response.ts",
           "src/types/initialize-official-upstream-account-groups-request.ts",
           "src/types/initialize-official-upstream-account-groups-response.ts",
           "src/types/installation-status-response.ts",
@@ -495,10 +499,10 @@
     "localVersions": []
   },
   "stats": {
-    "totalFiles": 450,
-    "models": 419,
+    "totalFiles": 455,
+    "models": 424,
     "apis": 8,
-    "types": 421
+    "types": 426
   },
   "warnings": [
     {
@@ -545,12 +549,12 @@
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 310,
+    "writtenFiles": 314,
     "skippedScaffoldFiles": 0,
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "5c30e1a2be8c07875c7ee0a3ed6305a162b011c6179c63ee65d1b2d0ef30c51d",
+    "changeFingerprint": "7734e45fc1c6cd9cae027ff37ab26dc5dffc7a3080a92027f4221596d250bf85",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -699,6 +703,8 @@
         "src/types/data-center-source.ts",
         "src/types/data-center-table-page.ts",
         "src/types/data-center-table.ts",
+        "src/types/default-upstream-account-initialization-item.ts",
+        "src/types/default-upstream-accounts-initialization.ts",
         "src/types/discover-upstream-account-models-request.ts",
         "src/types/discover-upstream-account-models-response.ts",
         "src/types/exchange-rule-mutation-request.ts",
@@ -707,6 +713,8 @@
         "src/types/firewall-rule-item.ts",
         "src/types/firewall-rule-page.ts",
         "src/types/index.ts",
+        "src/types/initialize-default-upstream-accounts-request.ts",
+        "src/types/initialize-default-upstream-accounts-response.ts",
         "src/types/initialize-official-upstream-account-groups-request.ts",
         "src/types/initialize-official-upstream-account-groups-response.ts",
         "src/types/installation-status-response.ts",
@@ -1026,6 +1034,8 @@
             "src/types/data-center-source.ts",
             "src/types/data-center-table-page.ts",
             "src/types/data-center-table.ts",
+            "src/types/default-upstream-account-initialization-item.ts",
+            "src/types/default-upstream-accounts-initialization.ts",
             "src/types/discover-upstream-account-models-request.ts",
             "src/types/discover-upstream-account-models-response.ts",
             "src/types/exchange-rule-mutation-request.ts",
@@ -1034,6 +1044,8 @@
             "src/types/firewall-rule-item.ts",
             "src/types/firewall-rule-page.ts",
             "src/types/index.ts",
+            "src/types/initialize-default-upstream-accounts-request.ts",
+            "src/types/initialize-default-upstream-accounts-response.ts",
             "src/types/initialize-official-upstream-account-groups-request.ts",
             "src/types/initialize-official-upstream-account-groups-response.ts",
             "src/types/installation-status-response.ts",

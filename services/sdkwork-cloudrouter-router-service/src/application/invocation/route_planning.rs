@@ -1354,7 +1354,16 @@ fn route_error(message: impl Into<String>) -> InvocationError {
 
 #[cfg(test)]
 mod tests {
-    use crate::domain::resolve_provider_model_id;
+    use super::session_sticky_model_mismatch_reason;
+    use crate::application::invocation::{
+        Invocation, InvocationBilling, InvocationRequest, InvocationResource, InvocationSubject,
+        StickyRouteConstraint,
+    };
+    use crate::domain::{
+        AiModel, AiRouteModelRequirement, BillingOwnerKind, ModelMappingBindingType,
+        ModelMappingRule, RoutingCapability, resolve_provider_model_id,
+    };
+    use crate::infrastructure::InMemoryPricingCatalog;
 
     fn provider_model(catalog_key: &str, model: &str, provider_model: &str) -> String {
         resolve_provider_model_id(
@@ -1452,6 +1461,101 @@ mod tests {
         assert_eq!(
             "deepseek-flash",
             provider_model("deepseek/deepseek-flash", "", "")
+        );
+    }
+
+    #[test]
+    fn session_sticky_accepts_wire_normalization_and_model_mapping() {
+        let mut catalog = InMemoryPricingCatalog::default();
+        catalog.add_model(
+            AiModel::new(
+                "claude-opus-4-5",
+                "Claude Opus 4.5",
+                "anthropic",
+                vec!["chat"],
+            )
+            .with_catalog_key("anthropic/claude-opus-4-5"),
+        );
+        catalog.add_model(
+            AiModel::new("mapped-model", "Mapped Model", "openai", vec!["chat"])
+                .with_catalog_key("openai/mapped-model"),
+        );
+        catalog.add_model_mapping(ModelMappingRule::new(
+            1,
+            ModelMappingBindingType::Global,
+            "legacy-alias",
+            "openai/mapped-model",
+            10,
+        ));
+
+        let invocation_with = |model: &str| {
+            Invocation::new(
+                InvocationRequest::new(axum::http::Method::POST, "/v1/chat/completions"),
+                InvocationSubject {
+                    session_usage_attribution: None,
+                    auth_type: crate::application::invocation::InvocationAuthType::GatewayApiKey,
+                    api_key_id: Some(1),
+                    api_key_name_snapshot: None,
+                    tenant_id: 10,
+                    organization_id: 20,
+                    user_id: 30,
+                    billing_organization_id: 0,
+                    billing_owner: BillingOwnerKind::Personal,
+                    account_group_id: Some(1),
+                    account_group_code: Some("group-1".to_owned()),
+                    pricing_plan_code: None,
+                    roles: Vec::new(),
+                    scopes: Vec::new(),
+                },
+                InvocationResource::model_call(
+                    "openai/chat/completions",
+                    "openai.chat_completions",
+                    RoutingCapability::Chat,
+                    AiRouteModelRequirement::Required,
+                )
+                .with_requested_model(model),
+                InvocationBilling::free(),
+            )
+        };
+        let session_sticky = |catalog_key: &str| StickyRouteConstraint {
+            supplier_code: "openai".to_owned(),
+            account_id: 1,
+            account_group_id: Some(1),
+            vendor_code: None,
+            api_code: None,
+            catalog_key: Some(catalog_key.to_owned()),
+            provider_model: None,
+            region_code: None,
+            sticky_scope: Some(super::STICKY_SCOPE_SESSION.to_owned()),
+        };
+
+        let wire_alias = invocation_with("anthropic:claude-opus-4.5");
+        assert_eq!(
+            None,
+            session_sticky_model_mismatch_reason(
+                &catalog,
+                &wire_alias,
+                &session_sticky("anthropic/claude-opus-4-5"),
+            )
+        );
+
+        let mapped = invocation_with("legacy-alias");
+        assert_eq!(
+            None,
+            session_sticky_model_mismatch_reason(
+                &catalog,
+                &mapped,
+                &session_sticky("openai/mapped-model"),
+            )
+        );
+        assert!(
+            session_sticky_model_mismatch_reason(
+                &catalog,
+                &mapped,
+                &session_sticky("openai/other-model"),
+            )
+            .is_some(),
+            "a binding committed for a different model must still invalidate the session sticky route"
         );
     }
 }

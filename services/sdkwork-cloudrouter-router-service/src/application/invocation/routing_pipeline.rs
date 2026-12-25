@@ -516,6 +516,15 @@ mod tests {
                 .expect("api planner registered")
                 .name()
         );
+        assert_eq!(
+            "model_route_planner",
+            framework
+                .planners
+                .planner_for(RouteKind::Model)
+                .expect("model planner remains registered")
+                .name(),
+            "overriding one route family must leave the other built-in planner intact"
+        );
 
         let mut invocation = invocation();
         invocation.resource.route_kind = Some(RouteKind::Api);
@@ -535,6 +544,68 @@ mod tests {
         assert!(
             called.load(Ordering::SeqCst),
             "the registered planner must be dispatched for its route kind"
+        );
+    }
+
+    #[test]
+    fn default_framework_registers_builtin_planners_and_propagates_errors() {
+        struct FailingPlanner;
+
+        impl<C> RoutePlanner<C> for FailingPlanner
+        where
+            C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
+        {
+            fn route_kind(&self) -> RouteKind {
+                RouteKind::Api
+            }
+
+            fn name(&self) -> &'static str {
+                "failing_api_planner"
+            }
+
+            fn plan(
+                &self,
+                _catalog: &C,
+                _invocation: &mut Invocation,
+                _context: AuthenticatedApiKeyContext,
+            ) -> Result<(), InvocationError> {
+                Err(InvocationError::new(
+                    InvocationErrorKind::Routing,
+                    "custom planner failure",
+                ))
+            }
+        }
+
+        let catalog = Arc::new(crate::infrastructure::InMemoryPricingCatalog::default());
+        let framework = RoutingFramework::new(catalog);
+        assert_eq!(
+            vec!["model_route_planner", "api_resource_route_planner"],
+            framework.planner_names()
+        );
+        let framework = framework.with_planner(FailingPlanner);
+        assert_eq!(
+            vec!["model_route_planner", "failing_api_planner"],
+            framework.planner_names()
+        );
+
+        let mut invocation = invocation();
+        invocation.resource.route_kind = Some(RouteKind::Api);
+        let context = AuthenticatedApiKeyContext {
+            api_key_id: 1,
+            api_key_name_snapshot: "key".to_owned(),
+            tenant_id: 10,
+            organization_id: 20,
+            user_id: 30,
+            group_id: 1,
+            group_code: "group-1".to_owned(),
+            pricing_plan_code: "standard".to_owned(),
+        };
+        let error = framework
+            .plan_route(&mut invocation, context)
+            .expect_err("planner error must propagate through the framework");
+        assert!(
+            error.to_string().contains("custom planner failure"),
+            "unexpected error: {error}"
         );
     }
 

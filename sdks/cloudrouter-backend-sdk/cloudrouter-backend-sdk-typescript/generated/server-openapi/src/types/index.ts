@@ -306,3 +306,7 @@ export type { UpstreamSupplierResourceListResponse } from './upstream-supplier-r
 
 export type { UsageAttributionView } from './usage-attribution-view';
 export type { VerifyUpstreamAccountRequest } from './verify-upstream-account-request';
+export type { InitializeDefaultUpstreamAccountsRequest } from './initialize-default-upstream-accounts-request';
+export type { DefaultUpstreamAccountInitializationItem } from './default-upstream-account-initialization-item';
+export type { DefaultUpstreamAccountsInitialization } from './default-upstream-accounts-initialization';
+export type { InitializeDefaultUpstreamAccountsResponse } from './initialize-default-upstream-accounts-response';

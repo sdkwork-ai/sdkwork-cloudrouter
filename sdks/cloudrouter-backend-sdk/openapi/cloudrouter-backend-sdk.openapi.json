@@ -21345,6 +21345,204 @@
           }
         },
         "type": "object"
+      },
+      "InitializeDefaultUpstreamAccountsRequest": {
+        "additionalProperties": false,
+        "description": "Initialize default upstream accounts request schema exposed by Cloud Router.",
+        "name": "InitializeDefaultUpstreamAccountsRequest",
+        "properties": {
+          "locale": {
+            "description": "Locale field on initialize default upstream accounts request.",
+            "maxLength": 16,
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DefaultUpstreamAccountInitializationItem": {
+        "additionalProperties": false,
+        "description": "Default upstream account initialization item schema exposed by Cloud Router.",
+        "name": "DefaultUpstreamAccountInitializationItem",
+        "properties": {
+          "accountCode": {
+            "description": "Account code field on default upstream account initialization item.",
+            "maxLength": 128,
+            "type": "string"
+          },
+          "accountName": {
+            "description": "Account name field on default upstream account initialization item.",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "groupCodes": {
+            "description": "Group codes field on default upstream account initialization item.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Status field on default upstream account initialization item.",
+            "enum": [
+              "created",
+              "skipped"
+            ],
+            "type": "string"
+          },
+          "supplierCode": {
+            "description": "Supplier code field on default upstream account initialization item.",
+            "maxLength": 128,
+            "type": "string"
+          },
+          "supplierType": {
+            "description": "Supplier type field on default upstream account initialization item.",
+            "enum": [
+              "official",
+              "relay"
+            ],
+            "type": "string"
+          },
+          "vendorCode": {
+            "description": "Vendor code field on default upstream account initialization item.",
+            "maxLength": 128,
+            "type": "string"
+          },
+          "vendorName": {
+            "description": "Vendor name field on default upstream account initialization item.",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "vendorCode",
+          "vendorName",
+          "supplierCode",
+          "supplierType",
+          "accountCode",
+          "accountName",
+          "groupCodes",
+          "status"
+        ],
+        "type": "object"
+      },
+      "DefaultUpstreamAccountsInitialization": {
+        "additionalProperties": false,
+        "description": "Default upstream accounts initialization schema exposed by Cloud Router.",
+        "name": "DefaultUpstreamAccountsInitialization",
+        "properties": {
+          "accountsCreated": {
+            "description": "Accounts created field on default upstream accounts initialization.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "accountsSkipped": {
+            "description": "Accounts skipped field on default upstream accounts initialization.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "groupsCreated": {
+            "description": "Groups created field on default upstream accounts initialization.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "groupsSkipped": {
+            "description": "Groups skipped field on default upstream accounts initialization.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "items": {
+            "description": "Items field on default upstream accounts initialization.",
+            "items": {
+              "$ref": "#/components/schemas/DefaultUpstreamAccountInitializationItem"
+            },
+            "type": "array"
+          },
+          "locale": {
+            "description": "Locale field on default upstream accounts initialization.",
+            "maxLength": 16,
+            "type": "string"
+          },
+          "suppliersCreated": {
+            "description": "Suppliers created field on default upstream accounts initialization.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "suppliersSkipped": {
+            "description": "Suppliers skipped field on default upstream accounts initialization.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "suppliersTotal": {
+            "description": "Suppliers total field on default upstream accounts initialization.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "suppliersUpdated": {
+            "description": "Suppliers updated field on default upstream accounts initialization.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "locale",
+          "suppliersTotal",
+          "suppliersCreated",
+          "suppliersUpdated",
+          "suppliersSkipped",
+          "groupsCreated",
+          "groupsSkipped",
+          "accountsCreated",
+          "accountsSkipped",
+          "items"
+        ],
+        "type": "object"
+      },
+      "InitializeDefaultUpstreamAccountsResponse": {
+        "additionalProperties": false,
+        "description": "Initialize default upstream accounts response schema exposed by Cloud Router.",
+        "name": "InitializeDefaultUpstreamAccountsResponse",
+        "properties": {
+          "item": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DefaultUpstreamAccountsInitialization"
+              }
+            ],
+            "description": "Item field on initialize default upstream accounts response."
+          }
+        },
+        "required": [
+          "item"
+        ],
+        "type": "object"
+      },
+      "UpstreamAccountsInitializeDefaultsResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SdkWorkApiResponse"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Object schema used by upstream accounts initialize defaults result.",
+            "properties": {
+              "data": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/InitializeDefaultUpstreamAccountsResponse"
+                  }
+                ],
+                "description": "Data field on upstream accounts initialize defaults result."
+              }
+            },
+            "required": [
+              "data"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "Upstream accounts initialize defaults result schema exposed by Cloud Router.",
+        "x-operation-id": "upstreamAccounts.initializeDefaults"
       }
     },
     "securitySchemes": {
@@ -25199,6 +25397,114 @@
         "x-sdkwork-resource": "upstreamAccounts",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
         "x-write-tables": [],
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
+        "x-sdkwork-permission": "cloudrouter.upstreamAccounts.manage",
+        "x-sdkwork-required-surface": "organizationMember"
+      }
+    },
+    "/backend/v3/api/ai/upstream_accounts/initialize_defaults": {
+      "post": {
+        "description": "Initialize default upstream accounts and groups. Reads ai_upstream_supplier, ai_upstream_account, ai_upstream_account_group. Writes ai_upstream_supplier, ai_upstream_account, ai_upstream_account_group, ai_upstream_account_group_member, ops_audit_log, ops_config_snapshot. File targets none.",
+        "operationId": "upstreamAccounts.initializeDefaults",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InitializeDefaultUpstreamAccountsRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for initialize default upstream accounts.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamAccountsInitializeDefaultsResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Server Error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "security": [
+          {
+            "AccessToken": [],
+            "AuthToken": []
+          }
+        ],
+        "summary": "Initialize default upstream accounts",
+        "tags": [
+          "ai"
+        ],
+        "x-contract-kind": "action",
+        "x-file-targets": [],
+        "x-read-sources": [
+          "ai_upstream_supplier",
+          "ai_upstream_account",
+          "ai_upstream_account_group"
+        ],
+        "x-route-scope": "admin",
+        "x-sdk-domain": "intelligence",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.backend",
+        "x-sdkwork-api-surface": "backend-api",
+        "x-sdkwork-auth-mode": "dual-token",
+        "x-sdkwork-domain": "intelligence",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-resource": "upstreamAccounts",
+        "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+        "x-write-tables": [
+          "ai_upstream_supplier",
+          "ai_upstream_account",
+          "ai_upstream_account_group",
+          "ai_upstream_account_group_member",
+          "ops_audit_log",
+          "ops_config_snapshot"
+        ],
         "x-sdkwork-request-context": "WebRequestContext",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
         "x-sdkwork-permission": "cloudrouter.upstreamAccounts.manage",

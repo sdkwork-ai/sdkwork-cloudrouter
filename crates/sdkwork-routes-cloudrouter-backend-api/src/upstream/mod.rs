@@ -1,6 +1,7 @@
 mod account;
 mod account_group;
 mod account_group_billing_schedule;
+mod default_account_initialization;
 mod model_catalog;
 mod official_group_initialization;
 mod recharge;
@@ -14,8 +15,8 @@ use sdkwork_utils_rust::SdkWorkResultCode;
 use serde::{Deserialize, Serialize};
 
 use self::shared::{
-    problem_keyed, required_text, RequestResult, UpstreamResourceStore, UpstreamState,
-    UpstreamModelStore, UpstreamStore, UpstreamVerifier,
+    problem_keyed, required_text, RequestResult, UpstreamModelStore, UpstreamResourceStore,
+    UpstreamState, UpstreamStore, UpstreamVerifier,
 };
 
 pub(crate) fn admin_upstream_router_with_store(

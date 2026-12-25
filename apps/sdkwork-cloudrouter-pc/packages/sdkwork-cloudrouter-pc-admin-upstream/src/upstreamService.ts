@@ -13,6 +13,7 @@ import type {
   CreateUpstreamAccountRequest,
   CreateUpstreamSupplierRequest,
   ExplainUpstreamAccountGroupRouteRequest,
+  InitializeDefaultUpstreamAccountsRequest,
   InitializeOfficialUpstreamAccountGroupsRequest,
   ReplaceUpstreamAccountGroupMembersRequest,
   ReplaceUpstreamAccountGroupResourcePricesRequest,
@@ -420,6 +421,12 @@ export async function initializeUpstreamAccountGroupVendorModels(vendorCode: str
   });
 }
 
+export async function initializeDefaultUpstreamAccounts(
+  input: InitializeDefaultUpstreamAccountsRequest = {},
+) {
+  return getCloudRouterBackendSdkClient().ai.upstreamAccounts.initializeDefaults(input);
+}
+
 export async function initializeOfficialUpstreamAccountGroups(
   input: InitializeOfficialUpstreamAccountGroupsRequest = {},
 ) {
@@ -453,6 +460,7 @@ export const upstreamService = {
     list: listUpstreamAccounts,
     retrieve: getUpstreamAccount,
     create: createUpstreamAccount,
+    initializeDefaults: initializeDefaultUpstreamAccounts,
     update: updateUpstreamAccount,
     delete: deleteUpstreamAccount,
     listCredentials: listUpstreamAccountCredentials,

@@ -209,6 +209,12 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         "upstreamAccounts.discoverModels",
     ),
     HttpRoute::dual_token(
+        HttpMethod::Post,
+        "/backend/v3/api/ai/upstream_accounts/initialize_defaults",
+        "ai",
+        "upstreamAccounts.initializeDefaults",
+    ),
+    HttpRoute::dual_token(
         HttpMethod::Delete,
         "/backend/v3/api/ai/upstream_accounts/{accountId}",
         "ai",

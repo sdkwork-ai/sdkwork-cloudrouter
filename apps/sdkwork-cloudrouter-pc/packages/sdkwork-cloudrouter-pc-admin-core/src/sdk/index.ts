@@ -73,6 +73,7 @@ export type {
   DiscoverUpstreamAccountModelsRequest,
   DiscoverUpstreamAccountModelsResponse,
   ExplainUpstreamAccountGroupRouteRequest,
+  InitializeDefaultUpstreamAccountsRequest,
   InitializeOfficialUpstreamAccountGroupsRequest,
   LlmProtocolConfig,
   PricingPlanCreateRequest,

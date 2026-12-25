@@ -95,9 +95,9 @@ struct OfficialGroupInitializationResponse {
     created_count: i32,
 }
 
-struct PlannedOfficialGroup {
+pub(super) struct PlannedOfficialGroup {
     summary: OfficialGroupPlanItem,
-    command: SaveAdminUpstreamAccountGroupCommand,
+    pub(super) command: SaveAdminUpstreamAccountGroupCommand,
 }
 
 fn normalized_vendor_code(value: &str) -> String {
@@ -166,7 +166,12 @@ fn group_satisfies_official_plan(
     let declares_vendor = group
         .supported_vendors
         .iter()
-        .chain(group.supported_models.iter().map(|entry| &entry.vendor_code))
+        .chain(
+            group
+                .supported_models
+                .iter()
+                .map(|entry| &entry.vendor_code),
+        )
         .chain(group.model_whitelist.iter().map(|entry| &entry.vendor_code))
         .any(|code| code.trim().to_ascii_lowercase() == vendor);
     group.group_type.trim().eq_ignore_ascii_case(group_type)
@@ -174,7 +179,7 @@ fn group_satisfies_official_plan(
         && sale_multiplier_is_one(&group.sale_multiplier)
 }
 
-fn model_store_unavailable() -> Response {
+pub(super) fn model_store_unavailable() -> Response {
     problem(
         SdkWorkResultCode::UnprocessableEntity,
         "the model catalog is not available for group initialization",
@@ -182,7 +187,7 @@ fn model_store_unavailable() -> Response {
     .into_response()
 }
 
-async fn list_existing_groups(
+pub(super) async fn list_existing_groups(
     state: &UpstreamState,
     subject: &sdkwork_cloudrouter_router_service::ports::AdminUpstreamSubject,
 ) -> Result<Vec<AdminUpstreamAccountGroupItem>, Response> {
@@ -215,7 +220,7 @@ async fn list_existing_groups(
     Ok(existing)
 }
 
-fn build_official_group_plan(
+pub(super) fn build_official_group_plan(
     vendors: &[sdkwork_models_contract_service::AdminModelVendorItem],
     models: &[AdminAiModelItem],
     existing_groups: &[AdminUpstreamAccountGroupItem],
@@ -273,9 +278,10 @@ fn build_official_group_plan(
                 continue;
             }
             let group_name = official_group_name(locale, &vendor_name, shape.group_type);
-            if existing_groups.iter().any(|group| {
-                group_satisfies_official_plan(group, &vendor_code, shape.group_type)
-            }) {
+            if existing_groups
+                .iter()
+                .any(|group| group_satisfies_official_plan(group, &vendor_code, shape.group_type))
+            {
                 skipped.push(OfficialGroupPlanItem {
                     group_code: format!("official.{vendor_code}.{}.1x", shape.group_type),
                     group_name,
@@ -398,11 +404,13 @@ pub(super) async fn initialize_official_account_groups(
     );
     let mut created: Vec<OfficialGroupPlanItem> = Vec::new();
     if !dry_run && !planned.is_empty() {
-        let commands: Vec<SaveAdminUpstreamAccountGroupCommand> = planned
-            .iter()
-            .map(|item| item.command.clone())
-            .collect();
-        let created_items = match state.store.initialize_official_account_groups(commands).await {
+        let commands: Vec<SaveAdminUpstreamAccountGroupCommand> =
+            planned.iter().map(|item| item.command.clone()).collect();
+        let created_items = match state
+            .store
+            .initialize_official_account_groups(commands)
+            .await
+        {
             Ok(items) => items,
             Err(error) => return domain_error(error),
         };

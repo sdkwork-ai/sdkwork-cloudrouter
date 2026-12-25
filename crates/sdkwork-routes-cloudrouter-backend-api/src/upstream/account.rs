@@ -20,9 +20,9 @@ use super::shared::{
     bounded_list_response, collection_item_response, decode_json, decode_query, domain_error,
     idempotency_uuid, item_response, list_query, list_response, model_discovery_error,
     no_content_response, not_found, optional_https_base_url, optional_text, parse_id,
-    parse_if_match, parse_protocol_config, positive_decimal, problem, problem_keyed,
-    requested_at, required_text, subject, success_response, verification_error, ListQuery,
-    ProtocolConfigInput, RequestResult, UpstreamState, MAX_CODE_LENGTH, MAX_PROTOCOLS,
+    parse_if_match, parse_protocol_config, positive_decimal, problem, problem_keyed, requested_at,
+    required_text, subject, success_response, verification_error, ListQuery, ProtocolConfigInput,
+    RequestResult, UpstreamState, MAX_CODE_LENGTH, MAX_PROTOCOLS,
 };
 use super::supplier::ResourceResponse;
 use super::{model_list, ModelListEntryInput, ModelListEntryResponse};
@@ -308,6 +308,10 @@ pub(super) fn routes() -> Router<UpstreamState> {
         .route(
             "/backend/v3/api/ai/upstream_accounts/discover_models",
             axum::routing::post(discover_account_models),
+        )
+        .route(
+            "/backend/v3/api/ai/upstream_accounts/initialize_defaults",
+            axum::routing::post(super::default_account_initialization::initialize_default_accounts),
         )
         .route(
             "/backend/v3/api/ai/upstream_accounts/{accountId}/verify",
@@ -1425,7 +1429,10 @@ mod tests {
         assert_eq!("4", payload["supplierId"]);
         assert_eq!("11", payload["accountId"]);
         assert_eq!("25", payload["latencyMs"]);
-        assert_eq!(serde_json::json!(["gpt-4o", "gpt-4o-mini"]), payload["models"]);
+        assert_eq!(
+            serde_json::json!(["gpt-4o", "gpt-4o-mini"]),
+            payload["models"]
+        );
         assert!(!serialized.contains("apiKey"));
         assert!(!serialized.contains("\"secret\""));
     }
