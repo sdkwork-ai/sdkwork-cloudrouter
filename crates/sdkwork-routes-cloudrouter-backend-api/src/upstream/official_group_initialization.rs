@@ -76,7 +76,7 @@ pub(super) struct InitializeOfficialAccountGroupsRequest {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct OfficialGroupPlanItem {
+pub(super) struct OfficialGroupPlanItem {
     group_code: String,
     group_name: String,
     vendor_code: String,
