@@ -941,9 +941,9 @@ mod tests {
             families.len(),
             "OpenApiCapability::ALL must enumerate every variant"
         );
-        for (_, _, family) in families {
+        for (_, _, family) in &families {
             assert!(
-                OpenApiCapability::ALL.contains(&family),
+                OpenApiCapability::ALL.contains(family),
                 "OpenApiCapability::ALL is missing {family:?}"
             );
         }
