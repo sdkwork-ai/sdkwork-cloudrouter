@@ -89,7 +89,7 @@ pub(crate) fn reject_unsupported_provider_route(request: &Request) -> Option<Res
 fn openai_route_methods() -> &'static HashMap<String, u8> {
     OPENAI_ROUTE_METHODS.get_or_init(|| {
         let document: OpenApiDocument = serde_json::from_str(include_str!(
-            "../../../apps/sdkwork-cloudrouter-pc/public/openapi.json"
+            "../../../apis/open-api/cloudrouter/cloudrouter-open-api.openapi.json"
         ))
         .expect("embedded Cloud Router OpenAPI contract must be valid JSON");
         document
@@ -104,7 +104,7 @@ fn openai_route_methods() -> &'static HashMap<String, u8> {
 fn provider_route_methods() -> &'static [ProviderRouteContract] {
     PROVIDER_ROUTE_METHODS.get_or_init(|| {
         let document: OpenApiDocument = serde_json::from_str(include_str!(
-            "../../../apps/sdkwork-cloudrouter-pc/public/openapi.json"
+            "../../../apis/open-api/cloudrouter/cloudrouter-open-api.openapi.json"
         ))
         .expect("embedded Cloud Router OpenAPI contract must be valid JSON");
         let mut contracts = Vec::new();
@@ -414,6 +414,21 @@ mod tests {
         assert_eq!(
             response.headers().get(ALLOW),
             Some(&HeaderValue::from_static("POST"))
+        );
+    }
+
+    #[test]
+    fn openai_method_index_is_built_from_the_authoritative_contract() {
+        let methods = openai_route_methods();
+        let files = methods
+            .get("/v1/files")
+            .copied()
+            .expect("published /v1/files operation");
+        assert_ne!(0, files & METHOD_GET);
+        assert_ne!(0, files & METHOD_POST);
+        assert!(
+            !methods.contains_key("/v1/user/balance"),
+            "retired routes must not be resurrected by the method index"
         );
     }
 }

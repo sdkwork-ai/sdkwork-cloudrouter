@@ -619,7 +619,10 @@ fn resolve_model_route(
         Some(rule) if rule.effective_catalog_key() != model_route.catalog_key => catalog
             .list_model_upstream_routes(rule.effective_catalog_key())
             .into_iter()
-            .find(|candidate| candidate.account_id == model_route.account_id)
+            .find(|candidate| {
+                candidate.account_id == model_route.account_id
+                    && candidate.supplier_code == model_route.supplier_code
+            })
             .map(|candidate| apply_selected_route_account(candidate, &model_route))
             .ok_or_else(|| {
                 upstream_route_selection_error(UpstreamRouteSelectionError::upstream_route_unavailable(

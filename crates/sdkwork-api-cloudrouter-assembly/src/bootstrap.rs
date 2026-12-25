@@ -14,7 +14,8 @@ use axum::{
 };
 use sdkwork_account_repository_sqlx::PostgresCommerceAccountStore;
 use sdkwork_cloudrouter_http::{
-    open_api_capability_for_request, remove_internal_trusted_subject_headers, OpenApiCapability,
+    open_api_capability_for_request_with_headers, remove_internal_trusted_subject_headers,
+    OpenApiCapability,
 };
 use sdkwork_cloudrouter_security::INTERNAL_GATEWAY_ROUTE_PREFIX;
 use sdkwork_web_bootstrap::{
@@ -75,17 +76,38 @@ struct ApplicationRouters {
 
 #[derive(Clone)]
 struct OpenApiRouters {
-    agent: Router,
-    audio: Router,
-    drive: Router,
-    iaas: Router,
-    image: Router,
-    knowledgebase: Router,
-    llm: Router,
-    memory: Router,
-    paas: Router,
-    payment: Router,
-    video: Router,
+    by_capability: BTreeMap<OpenApiCapability, Router>,
+}
+
+impl OpenApiRouters {
+    /// Builds the capability registry and fails closed unless every declared
+    /// capability family has exactly one mounted router.
+    fn try_new(
+        entries: impl IntoIterator<Item = (OpenApiCapability, Router)>,
+    ) -> Result<Self, ApiAssemblyError> {
+        let mut by_capability = BTreeMap::new();
+        for (capability, router) in entries {
+            if by_capability.insert(capability, router).is_some() {
+                anyhow::bail!(
+                    "duplicate OpenAPI capability router registered for {capability:?}"
+                );
+            }
+        }
+        let missing: Vec<OpenApiCapability> = OpenApiCapability::ALL
+            .into_iter()
+            .filter(|capability| !by_capability.contains_key(capability))
+            .collect();
+        if !missing.is_empty() {
+            anyhow::bail!(
+                "OpenAPI capability routers missing for {missing:?}; every family in OpenApiCapability::ALL must be mounted"
+            );
+        }
+        Ok(Self { by_capability })
+    }
+
+    fn for_capability(&self, capability: OpenApiCapability) -> Option<Router> {
+        self.by_capability.get(&capability).cloned()
+    }
 }
 
 #[derive(Clone)]
@@ -345,21 +367,54 @@ fn assemble_api_router_with_in_process_upstreams(
         backend_manifest: backend_manifest.clone(),
         open_manifest: open_manifest.clone(),
         feeds_open: feeds_open.clone(),
-        open: OpenApiRouters {
-            agent: sdkwork_routes_agent_open_api::gateway_mount(open_runtime.clone()),
-            audio: sdkwork_routes_audio_open_api::gateway_mount(open_runtime.clone()),
-            drive: sdkwork_routes_cloudrouter_drive_open_api::gateway_mount(open_runtime.clone()),
-            iaas: sdkwork_routes_iaas_open_api::gateway_mount(open_runtime.clone()),
-            image: sdkwork_routes_image_open_api::gateway_mount(open_runtime.clone()),
-            knowledgebase: sdkwork_routes_cloudrouter_knowledgebase_open_api::gateway_mount(
-                open_runtime.clone(),
+        open: OpenApiRouters::try_new([
+            (
+                OpenApiCapability::Agent,
+                sdkwork_routes_agent_open_api::gateway_mount(open_runtime.clone()),
             ),
-            llm: sdkwork_routes_cloudrouter_llm_open_api::gateway_mount(open_runtime.clone()),
-            memory: sdkwork_routes_cloudrouter_memory_open_api::gateway_mount(open_runtime.clone()),
-            paas: sdkwork_routes_paas_open_api::gateway_mount(open_runtime.clone()),
-            payment: sdkwork_routes_payment_open_api::gateway_mount(open_runtime.clone()),
-            video: sdkwork_routes_video_open_api::gateway_mount(open_runtime),
-        },
+            (
+                OpenApiCapability::Audio,
+                sdkwork_routes_audio_open_api::gateway_mount(open_runtime.clone()),
+            ),
+            (
+                OpenApiCapability::Drive,
+                sdkwork_routes_cloudrouter_drive_open_api::gateway_mount(open_runtime.clone()),
+            ),
+            (
+                OpenApiCapability::Iaas,
+                sdkwork_routes_iaas_open_api::gateway_mount(open_runtime.clone()),
+            ),
+            (
+                OpenApiCapability::Image,
+                sdkwork_routes_image_open_api::gateway_mount(open_runtime.clone()),
+            ),
+            (
+                OpenApiCapability::Knowledgebase,
+                sdkwork_routes_cloudrouter_knowledgebase_open_api::gateway_mount(
+                    open_runtime.clone(),
+                ),
+            ),
+            (
+                OpenApiCapability::Llm,
+                sdkwork_routes_cloudrouter_llm_open_api::gateway_mount(open_runtime.clone()),
+            ),
+            (
+                OpenApiCapability::Memory,
+                sdkwork_routes_cloudrouter_memory_open_api::gateway_mount(open_runtime.clone()),
+            ),
+            (
+                OpenApiCapability::Paas,
+                sdkwork_routes_paas_open_api::gateway_mount(open_runtime.clone()),
+            ),
+            (
+                OpenApiCapability::Payment,
+                sdkwork_routes_payment_open_api::gateway_mount(open_runtime.clone()),
+            ),
+            (
+                OpenApiCapability::Video,
+                sdkwork_routes_video_open_api::gateway_mount(open_runtime),
+            ),
+        ])?,
         account_provisioner,
     };
     let router = Router::new()
@@ -720,8 +775,12 @@ async fn dispatch_application_request(
             path.as_str(),
         )
     {
-        open_api_capability_for_request(&method, path.as_str())
-            .map(|capability| routers.open.for_capability(capability))
+        open_api_capability_for_request_with_headers(
+            &method,
+            path.as_str(),
+            request.headers(),
+        )
+        .and_then(|capability| routers.open.for_capability(capability))
     } else {
         None
     };
@@ -853,24 +912,6 @@ fn registration_user_subject(body: &[u8]) -> Option<(String, String)> {
     Some((tenant_id, user_id))
 }
 
-impl OpenApiRouters {
-    fn for_capability(&self, capability: OpenApiCapability) -> Router {
-        match capability {
-            OpenApiCapability::Agent => self.agent.clone(),
-            OpenApiCapability::Audio => self.audio.clone(),
-            OpenApiCapability::Drive => self.drive.clone(),
-            OpenApiCapability::Iaas => self.iaas.clone(),
-            OpenApiCapability::Image => self.image.clone(),
-            OpenApiCapability::Knowledgebase => self.knowledgebase.clone(),
-            OpenApiCapability::Llm => self.llm.clone(),
-            OpenApiCapability::Memory => self.memory.clone(),
-            OpenApiCapability::Paas => self.paas.clone(),
-            OpenApiCapability::Payment => self.payment.clone(),
-            OpenApiCapability::Video => self.video.clone(),
-        }
-    }
-}
-
 fn is_backend_path(path: &str) -> bool {
     path == "/backend" || path.starts_with("/backend/")
 }
@@ -936,8 +977,51 @@ mod tests {
 
     use super::{
         assemble_api_router_with_in_process_upstreams, registration_user_subject,
-        ApiAssemblyContext, REGISTRATION_APP_PATH,
+        ApiAssemblyContext, OpenApiCapability, OpenApiRouters, REGISTRATION_APP_PATH,
     };
+
+    #[test]
+    fn open_api_capability_registry_requires_every_family() {
+        let upstream = Router::new();
+        let missing = OpenApiCapability::ALL
+            .into_iter()
+            .skip(1)
+            .map(|capability| {
+                (
+                    capability,
+                    sdkwork_cloudrouter_http::open_api_capability_router(
+                        upstream.clone(),
+                        capability,
+                    ),
+                )
+            });
+        let error = match OpenApiRouters::try_new(missing) {
+            Ok(_) => panic!("a registry missing a capability family must fail closed"),
+            Err(error) => error,
+        };
+        assert!(
+            error.to_string().contains("missing"),
+            "registry error must name the missing-capability invariant: {error}"
+        );
+
+        let complete = OpenApiCapability::ALL.into_iter().map(|capability| {
+            (
+                capability,
+                sdkwork_cloudrouter_http::open_api_capability_router(
+                    upstream.clone(),
+                    capability,
+                ),
+            )
+        });
+        let registry = OpenApiRouters::try_new(complete)
+            .expect("registry with every capability family must be constructible");
+        for capability in OpenApiCapability::ALL {
+            assert!(
+                registry.for_capability(capability).is_some(),
+                "registered router missing for {capability:?}"
+            );
+        }
+    }
 
     #[tokio::test]
     async fn standalone_assembly_dispatches_selected_dependency_surfaces() {

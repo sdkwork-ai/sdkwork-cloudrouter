@@ -35,14 +35,26 @@ where
     C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
 {
     let (parts, body) = request.into_parts();
-    let error_protocol =
-        sdkwork_cloudrouter_http::external_protocol_id_for_request(&parts.method, parts.uri.path());
+    let early_protocol = sdkwork_cloudrouter_http::external_protocol_id_for_request_with_headers(
+        &parts.method,
+        parts.uri.path(),
+        &parts.headers,
+    );
     // Every response needs a correlation id, including the ones that never reach
     // the pipeline (authentication rejection, malformed query, unroutable path).
     // Those paths used to return a bare body, so a client reporting a failure had
     // no id to quote and no way to find the matching gateway log line.
     let request_id = generate_server_request_id();
-    let mut response = handle_public_invocation(state, parts, body, request_id.as_str()).await;
+    let mut resolved_protocol = None;
+    let mut response = handle_public_invocation(
+        state,
+        parts,
+        body,
+        request_id.as_str(),
+        &mut resolved_protocol,
+    )
+    .await;
+    let error_protocol = resolved_protocol.or(early_protocol);
     normalize_gateway_error_protocol(
         &mut response,
         error_protocol.as_deref(),
@@ -160,11 +172,28 @@ pub(crate) async fn normalize_gateway_error_protocol_for_request(
     normalize_gateway_error_protocol(response, protocol_id.as_deref(), None).await;
 }
 
+/// Protocol id for the surface the request actually resolved to.
+///
+/// Colliding official roots and the `anthropic-version` Files tie-breaker are
+/// resolved before classification; gateway-generated errors afterwards must be
+/// serialized with the resolved vendor protocol, not the generic raw path.
+fn resolved_external_protocol_id(
+    method: &axum::http::Method,
+    raw_path: &str,
+    resolved_path: Option<&str>,
+) -> Option<String> {
+    sdkwork_cloudrouter_http::external_protocol_id_for_request(
+        method,
+        resolved_path.unwrap_or(raw_path),
+    )
+}
+
 async fn handle_public_invocation<C>(
     state: InvocationRouterState<C>,
     mut parts: axum::http::request::Parts,
     body: Body,
     request_id: &str,
+    resolved_protocol: &mut Option<String>,
 ) -> Response
 where
     C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
@@ -210,7 +239,14 @@ where
             return error.into_response();
         }
     };
-    handle_authenticated_invocation(state, Request::from_parts(parts, body), identity, false).await
+    handle_authenticated_invocation(
+        state,
+        Request::from_parts(parts, body),
+        identity,
+        false,
+        resolved_protocol,
+    )
+    .await
 }
 
 pub(crate) async fn handle_internal_invocation<C>(
@@ -317,11 +353,13 @@ where
     for header in INTERNAL_GATEWAY_AUTH_HEADERS {
         parts.headers.remove(*header);
     }
+    let mut ignored_protocol = None;
     handle_authenticated_invocation(
         state,
         Request::from_parts(parts, Body::from(body)),
         crate::gateway_api_key_auth::GatewayIdentity::ApiKey(auth_context),
         true,
+        &mut ignored_protocol,
     )
     .await
 }
@@ -331,6 +369,7 @@ async fn handle_authenticated_invocation<C>(
     request: Request<Body>,
     identity: crate::gateway_api_key_auth::GatewayIdentity,
     internal: bool,
+    resolved_protocol: &mut Option<String>,
 ) -> Response
 where
     C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
@@ -412,6 +451,16 @@ where
         }
         None => official_sticky_poll_path(&state, &identity, parts.uri.path()).await,
     };
+    // The resolved (namespaced/canonical) path is the protocol authority:
+    // official colliding roots (`/v1/images/generations`, `/v1/videos/...`)
+    // and the `anthropic-version` Files tie-breaker have already selected the
+    // vendor surface, so gateway-generated errors must use that surface's
+    // schema instead of the generic raw-path protocol.
+    *resolved_protocol = resolved_external_protocol_id(
+        &parts.method,
+        parts.uri.path(),
+        official_path.as_deref(),
+    );
     // Classify before resolving the session's account group: an auth-token
     // session resolves to the subject's default group **for the request
     // modality**, so the modality must be known first. Authentication has
@@ -2880,6 +2929,40 @@ mod official_contract_root_tests {
             failures.is_empty(),
             "catalog protocol base prefixes must classify common official operations:\n{}",
             failures.join("\n")
+        );
+    }
+}
+
+#[cfg(test)]
+mod resolved_protocol_tests {
+    use super::resolved_external_protocol_id;
+    use axum::http::Method;
+
+    #[test]
+    fn resolved_protocol_uses_vendor_surface_for_colliding_and_shared_paths() {
+        assert_eq!(
+            Some("kling-v1".to_owned()),
+            resolved_external_protocol_id(
+                &Method::POST,
+                "/v1/images/generations",
+                Some("/kling/v1/images/generations"),
+            )
+        );
+        assert_eq!(
+            Some("anthropic-messages".to_owned()),
+            resolved_external_protocol_id(
+                &Method::POST,
+                "/v1/files",
+                Some("/anthropic/v1/files"),
+            )
+        );
+        assert_eq!(
+            Some("openai-v1".to_owned()),
+            resolved_external_protocol_id(
+                &Method::POST,
+                "/v1/chat/completions",
+                None,
+            )
         );
     }
 }

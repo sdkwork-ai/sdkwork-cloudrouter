@@ -2785,10 +2785,33 @@ fn ambiguous_bare_model_id_is_not_guessed_as_a_fallback_route() {
     );
 }
 
+struct MockDispatchEnvironmentGuard {
+    previous: Option<String>,
+}
+
+impl MockDispatchEnvironmentGuard {
+    fn capture() -> Self {
+        Self {
+            previous: std::env::var("SDKWORK_CLOUDROUTER_ROUTER_ENVIRONMENT").ok(),
+        }
+    }
+
+    fn set(&self, value: &str) {
+        std::env::set_var("SDKWORK_CLOUDROUTER_ROUTER_ENVIRONMENT", value);
+    }
+}
+
+impl Drop for MockDispatchEnvironmentGuard {
+    fn drop(&mut self) {
+        match self.previous.take() {
+            Some(value) => std::env::set_var("SDKWORK_CLOUDROUTER_ROUTER_ENVIRONMENT", value),
+            None => std::env::remove_var("SDKWORK_CLOUDROUTER_ROUTER_ENVIRONMENT"),
+        }
+    }
+}
+
 /// A mock account is answered inside the gateway, so it must be routable
-/// without a vendor credential or base URL. Before the mock-aware predicate the
-/// seeded accounts only worked because they carry placeholder credentials; an
-/// admin-created mock-only account was silently unroutable.
+/// without a vendor credential or base URL, but only in development/test.
 #[test]
 fn a_credentialless_mock_account_is_still_callable() {
     let group_id = 20;
@@ -2809,8 +2832,19 @@ fn a_credentialless_mock_account_is_still_callable() {
     );
 
     catalog.add_mock_account(3001);
+    let environment = MockDispatchEnvironmentGuard::capture();
+    environment.set("production");
+    assert!(
+        UpstreamRouteSelector::new(&catalog)
+            .select_model_route(model_query(group_id))
+            .is_err(),
+        "a mock-marked account must stay non-callable outside development/test"
+    );
+
+    environment.set("test");
     let selected = UpstreamRouteSelector::new(&catalog)
         .select_model_route(model_query(group_id))
-        .expect("a mock account must be callable without vendor transport");
+        .expect("a mock account must be callable without vendor transport in development/test");
     assert_eq!(3001, selected.route.account_id);
+    drop(environment);
 }

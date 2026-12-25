@@ -39,6 +39,7 @@ mod paypal_payment_adapter;
 mod provider_async_usage_executor;
 mod route_selection_diagnostics;
 mod route_strategy;
+mod routing_policy;
 mod runtime_catalog_refresh;
 mod runtime_invocation_reaper;
 mod runtime_stream_bus;

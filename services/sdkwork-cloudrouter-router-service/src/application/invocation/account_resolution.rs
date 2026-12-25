@@ -3,10 +3,11 @@ use std::sync::Arc;
 use sdkwork_utils_rust::is_blank;
 
 use super::{
-    mock_enabled_for_dispatch, routing_filter_context, DispatchMode, FilterRejectionKind,
-    Invocation, InvocationAccount, InvocationError, InvocationErrorKind, InvocationFuture,
-    InvocationInterceptor, InvocationRouteCandidate, InvocationRouteCandidateKind,
-    InvocationSurface, MockVendorDispatch, RoutingFilterChain,
+    apply_pricing_identity, mock_enabled_for_dispatch, resolve_pricing_identity,
+    routing_filter_context, DispatchMode, FilterRejectionKind, Invocation, InvocationAccount,
+    InvocationError, InvocationErrorKind, InvocationFuture, InvocationInterceptor,
+    InvocationRouteCandidate, InvocationRouteCandidateKind, InvocationSurface, MockVendorDispatch,
+    RoutingFilterChain,
 };
 use crate::ports::UpstreamAccountRouteCatalog;
 
@@ -111,6 +112,8 @@ where
                     supplier_code: candidate.supplier_code.clone(),
                     account_id: candidate.account_id,
                 });
+            let previous_catalog_key =
+                invocation.resource.requested_model_catalog_key.clone();
             if invocation.resource.surface == InvocationSurface::ProviderNative {
                 if let Some(model) = invocation
                     .resource
@@ -167,6 +170,15 @@ where
                 candidate.provider_model.as_deref(),
             ) {
                 invocation.resource.provider_native_model = Some(provider_model);
+            }
+            // Account-scoped model mappings and fallback candidates can resolve
+            // a different catalog model than the one the planning framework
+            // stamped before account selection. Rebase pricing identity onto
+            // the resolved catalog key so preflight, settlement, and usage
+            // extraction keep one authority for this dispatch.
+            if invocation.resource.requested_model_catalog_key != previous_catalog_key {
+                let identity = resolve_pricing_identity(self.catalog.as_ref(), invocation);
+                apply_pricing_identity(invocation, &identity);
             }
             Ok(())
         })

@@ -389,31 +389,18 @@ pub fn account_route_is_callable_for_group_with_mock(
 }
 
 /// Mock-aware callability: a mock account only has to be healthy, because the
-/// vendor host and credential are never dialled.
+/// vendor host and credential are never dialled. Mock dispatch is confined to
+/// development/test environments, matching the selector and account-resolution
+/// gates; outside them a mock-marked account is not callable even if transport
+/// fields are present.
 pub fn route_is_callable_with_mock(route: &UpstreamAccountRoute, mock_enabled: bool) -> bool {
-    if mock_enabled {
-        // A mock account is answered locally; the vendor host and credential
-        // are never used. Only account health remains a routing gate.
-        return route.is_account_healthy();
-    }
-    route_is_callable(route)
+    super::routing_policy::account_route_is_callable_for_routing(route, mock_enabled)
 }
 
 /// Shared callability predicate: base URL + credential (or provider default
 /// headers) + healthy account.
 pub fn route_is_callable(route: &UpstreamAccountRoute) -> bool {
-    route
-        .base_url
-        .as_deref()
-        .map(str::trim)
-        .is_some_and(|value| !value.is_empty())
-        && (route
-            .secret_ref
-            .as_deref()
-            .map(str::trim)
-            .is_some_and(|value| !value.is_empty())
-            || !route.auth_profile.default_headers.is_empty())
-        && route.is_account_healthy()
+    super::routing_policy::account_route_is_callable(route)
 }
 
 /// True when at least one of `routes` can serve `model` **for the group**

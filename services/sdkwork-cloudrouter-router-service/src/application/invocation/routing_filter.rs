@@ -108,6 +108,7 @@ impl CandidateFilter for ModelAccessFilter {
         let candidate_count = candidates.len();
         let mut allowed: Vec<InvocationRouteCandidate> = Vec::with_capacity(candidate_count);
         let mut dropped_rejection: Option<FilterRejection> = None;
+        let mut group_rejection: Option<FilterRejection> = None;
         for candidate in candidates {
             // 分组级：分组是本次请求的固定作用域，命中即整单拒绝。
             if let Some(group_id) = candidate.account_group_id {
@@ -121,10 +122,11 @@ impl CandidateFilter for ModelAccessFilter {
                         &spellings,
                         &access,
                     ) {
-                        return FilterDecision::Reject(FilterRejection {
+                        group_rejection.get_or_insert(FilterRejection {
                             kind: FilterRejectionKind::ModelForbidden,
                             message: model_access_forbidden_message(rule, requested_model, &group_code),
                         });
+                        continue;
                     }
                 }
                 // 分组支持范围（供应声明）属于同一固定作用域：声明外的模型
@@ -138,10 +140,11 @@ impl CandidateFilter for ModelAccessFilter {
                         ctx.requested_model_catalog_key,
                     )
                 {
-                    return FilterDecision::Reject(FilterRejection {
+                    group_rejection.get_or_insert(FilterRejection {
                         kind: FilterRejectionKind::ModelForbidden,
                         message,
                     });
+                    continue;
                 }
                 // 分组成员级支持模型声明：分组已通过后，成员配置覆盖分组声明，
                 // 只淘汰该成员账号；成员未配置时分组声明继续兜底。
@@ -152,7 +155,7 @@ impl CandidateFilter for ModelAccessFilter {
                     vendor_code,
                     &spellings,
                 ) {
-                    dropped_rejection.get_or_insert(FilterRejection {
+                    group_rejection.get_or_insert(FilterRejection {
                         kind: FilterRejectionKind::ModelForbidden,
                         message: format!(
                             "model {requested_model} is not allowed by account group member {} in account group {group_code} (supported model list)",
@@ -219,10 +222,14 @@ impl CandidateFilter for ModelAccessFilter {
             allowed.push(candidate);
         }
         if allowed.is_empty() && candidate_count > 0 {
-            return FilterDecision::Reject(dropped_rejection.unwrap_or_else(|| FilterRejection {
-                kind: FilterRejectionKind::RouteUnavailable,
-                message: format!("no upstream account can serve model {requested_model}"),
-            }));
+            return FilterDecision::Reject(
+                group_rejection
+                    .or(dropped_rejection)
+                    .unwrap_or_else(|| FilterRejection {
+                        kind: FilterRejectionKind::RouteUnavailable,
+                        message: format!("no upstream account can serve model {requested_model}"),
+                    }),
+            );
         }
         FilterDecision::Continue(allowed)
     }
@@ -494,8 +501,8 @@ fn candidate_is_callable_for(
     if candidate.supplier_code.trim().is_empty() || candidate.account_id <= 0 {
         return false;
     }
-    if candidate.mock_enabled && allow_mock_dispatch {
-        return true;
+    if candidate.mock_enabled {
+        return allow_mock_dispatch;
     }
     !candidate
         .base_url
@@ -713,6 +720,35 @@ mod tests {
             .expect_err("blacklisted model rejected");
         assert_eq!(rejection.kind, FilterRejectionKind::ModelForbidden);
         assert!(rejection.message.contains("model blacklist"));
+    }
+
+    #[test]
+    fn forbidden_bound_group_does_not_reject_an_allowed_group_candidate() {
+        use crate::ports::{AccountGroupModelAccess, VendorModelListEntry};
+        let mut catalog = test_catalog();
+        catalog.set_account_group_model_access(AccountGroupModelAccess {
+            group_id: 7,
+            blacklist: vec![VendorModelListEntry {
+                vendor_code: "openai".to_owned(),
+                models: vec!["gpt-4".to_owned()],
+            }],
+            whitelist: Vec::new(),
+        });
+        let chain = RoutingFilterChain::new();
+        let mut context = ctx(&catalog);
+        context.requested_model_vendor_code = Some("openai".to_owned());
+        let selected = chain
+            .select_account(
+                &context,
+                vec![
+                    candidate(1, Some(7), InvocationRouteCandidateKind::Model),
+                    candidate(2, Some(8), InvocationRouteCandidateKind::Model),
+                ],
+            )
+            .expect("the allowed bound group must remain selectable");
+        assert_eq!(2, selected.account.account_id);
+        assert_eq!(Some(8), selected.account.account_group_id);
+        assert!(selected.failover_candidates.is_empty());
     }
 
     #[test]

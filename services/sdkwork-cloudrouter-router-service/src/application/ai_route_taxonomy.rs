@@ -2,7 +2,7 @@ use std::cmp::Reverse;
 use std::collections::BTreeMap;
 
 use crate::domain::{
-    has_text, AiRouteFailureStrategy, AiRouteModelRequirement, AiRouteStrategy, BillingMeter,
+    AiRouteFailureStrategy, AiRouteModelRequirement, AiRouteStrategy, BillingMeter,
     RoutingCapability, UpstreamAccountRoute,
 };
 use crate::ports::PricingCatalog;
@@ -1526,64 +1526,15 @@ where
 }
 
 fn binding_matches_api_scope(api_scope: &[String], api_scope_keys: &[&str]) -> bool {
-    if api_scope.is_empty() {
-        return true;
-    }
-    if api_scope_keys.is_empty() {
-        return false;
-    }
-    api_scope.iter().any(|scope| {
-        api_scope_keys
-            .iter()
-            .any(|key| api_scope_value_matches_key(scope, key))
-    })
-}
-
-fn api_scope_value_matches_key(scope: &str, key: &str) -> bool {
-    let scope = normalize_api_scope_value(scope);
-    let key = normalize_api_scope_value(key);
-    if scope.is_empty() || key.is_empty() {
-        return false;
-    }
-    scope == "*" || scope == "all" || scope == key
+    super::routing_policy::binding_api_scope_matches(api_scope, api_scope_keys)
 }
 
 fn binding_matches_capability(capabilities: &[String], capability: RoutingCapability) -> bool {
-    if capabilities.is_empty() {
-        return true;
-    }
-    let expected = capability_binding_codes(capability);
-    capabilities.iter().any(|value| {
-        expected
-            .iter()
-            .any(|expected| value.trim().eq_ignore_ascii_case(expected))
-    })
-}
-
-fn capability_binding_codes(capability: RoutingCapability) -> &'static [&'static str] {
-    match capability {
-        RoutingCapability::Chat => &["llm", "chat", "text"],
-        RoutingCapability::Image => &["image"],
-        RoutingCapability::Audio => &["audio", "sfx", "speech"],
-        RoutingCapability::Music => &["music"],
-        RoutingCapability::Video => &["video"],
-        RoutingCapability::Embedding => &["llm", "embedding", "embeddings"],
-        RoutingCapability::Rerank => &["llm", "rerank", "ranking"],
-        RoutingCapability::Network => &["network", "http"],
-    }
+    super::routing_policy::binding_capabilities_match(capabilities, capability)
 }
 
 fn normalize_api_scope_value(value: &str) -> String {
-    let normalized = value
-        .trim()
-        .trim_matches('/')
-        .to_ascii_lowercase()
-        .replace(['/', ':', '-'], ".");
-    normalized
-        .strip_prefix("api.")
-        .unwrap_or(&normalized)
-        .trim_matches('.')
-        .to_owned()
+    super::routing_policy::normalize_api_scope_value(value)
 }
 
 fn normalize_route_key(value: &str) -> String {
@@ -1595,5 +1546,5 @@ fn normalize_route_key(value: &str) -> String {
 }
 
 fn account_route_is_callable(route: &UpstreamAccountRoute) -> bool {
-    has_text(route.base_url.as_deref()) && has_text(route.secret_ref.as_deref())
+    super::routing_policy::account_route_is_callable(route)
 }

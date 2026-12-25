@@ -1487,14 +1487,10 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
     }
 
     fn route_is_callable(&self, route: &ModelUpstreamRoute) -> bool {
-        if self.catalog.account_mock_enabled(route.account_id) {
-            // A mock account never dials the vendor; the project's callability
-            // gate must not reject it for missing transport configuration.
-            return true;
-        }
-        has_text(route.base_url.as_deref())
-            && (has_text(route.secret_ref.as_deref())
-                || !route.auth_profile.default_headers.is_empty())
+        crate::application::routing_policy::model_route_is_callable(
+            route,
+            self.catalog.account_mock_enabled(route.account_id),
+        )
     }
 
     /// 资源级默认计费 region（`pricing_default_region`，先租户作用域再回退
@@ -1898,17 +1894,10 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
     }
 
     fn account_route_is_callable(&self, route: &UpstreamAccountRoute) -> bool {
-        // A mock account answers inside the gateway, so the vendor host and
-        // credential are never dialled. Requiring either would make an
-        // admin-created mock-only account unroutable while the seeded accounts
-        // (which carry placeholder credentials) worked by accident.
-        if self.catalog.account_mock_enabled(route.account_id) {
-            return route.is_account_healthy();
-        }
-        has_text(route.base_url.as_deref())
-            && (has_text(route.secret_ref.as_deref())
-                || !route.auth_profile.default_headers.is_empty())
-            && route.is_account_healthy()
+        crate::application::routing_policy::account_route_is_callable_for_routing(
+            route,
+            self.catalog.account_mock_enabled(route.account_id),
+        )
     }
 
     fn require_account_group(&self, account_group_id: i64) -> DomainResult<UpstreamAccountGroup> {
@@ -2672,110 +2661,22 @@ fn binding_matches_api_scope(
     binding: &UpstreamAccountGroupBinding,
     api_scope_keys: &[&str],
 ) -> bool {
-    if binding.api_scope.is_empty() {
-        return true;
-    }
-    if api_scope_keys.is_empty() {
-        return false;
-    }
-    binding.api_scope.iter().any(|scope| {
-        api_scope_keys
-            .iter()
-            .any(|key| api_scope_value_matches_key(scope, key))
-    })
+    crate::application::routing_policy::binding_matches_api_scope(binding, api_scope_keys)
 }
 
 fn api_scope_value_matches_key(scope: &str, key: &str) -> bool {
-    let scope = normalize_api_scope_value(scope);
-    let key = normalize_api_scope_value(key);
-    if scope.is_empty() || key.is_empty() {
-        return false;
-    }
-    if scope == "*" || scope == "all" || scope == key {
-        return true;
-    }
-    key.starts_with(&format!("{scope}.")) || scope.starts_with(&format!("{key}."))
+    crate::application::routing_policy::api_scope_value_matches_key(scope, key)
 }
 
-fn normalize_api_scope_value(value: &str) -> String {
-    let normalized = value
-        .trim()
-        .trim_matches('/')
-        .to_ascii_lowercase()
-        .replace(['/', ':', '-'], ".");
-    normalized
-        .strip_prefix("api.")
-        .unwrap_or(&normalized)
-        .trim_matches('.')
-        .to_owned()
-}
-
-/// Resource-scope keys a model-routed request may match.
-///
-/// The wire surface names the protocol (`openai.chat_completions`), while an
-/// account group binding is authorized with the vendor-native resource code
-/// (`deepseek.chat_completions`). Comparing only the wire code filters every
-/// non-OpenAI vendor account out *before* the credential gate, so a fully
-/// configured account is reported as "not bound for api=..." even though its
-/// credential and membership are valid. Keep the wire code first (OpenAI /
-/// relay accounts) and append the vendor-native equivalent derived from the
-/// catalog key's vendor segment.
 fn model_route_api_scope_keys(api_code: &str, catalog_key: &str) -> Vec<String> {
-    let mut keys = vec![api_code.to_owned()];
-    let Some(identity) = parse_model_catalog_identity(catalog_key) else {
-        return keys;
-    };
-    let Some(suffix) = vendor_native_api_scope_suffix(api_code) else {
-        return keys;
-    };
-    let native = format!("{}.{suffix}", identity.vendor_code.to_ascii_lowercase());
-    if !keys.iter().any(|key| key.eq_ignore_ascii_case(&native)) {
-        keys.push(native);
-    }
-    keys
-}
-
-/// Vendor-native suffix for a protocol-surface API code. Codes outside the
-/// standardized chat/responses/embeddings/messages surfaces have no
-/// vendor-native equivalent and must not be broadened (media routes already
-/// use their own vendor-native api codes and selector).
-fn vendor_native_api_scope_suffix(api_code: &str) -> Option<&'static str> {
-    let normalized = api_code.trim().to_ascii_lowercase();
-    match normalized.as_str() {
-        "openai.chat_completions" | "chat_completions" => Some("chat_completions"),
-        "openai.responses" | "responses" => Some("responses"),
-        "openai.embeddings" | "embeddings" => Some("embeddings"),
-        "anthropic.messages" | "messages" => Some("anthropic_messages"),
-        _ => None,
-    }
+    crate::application::routing_policy::model_route_api_scope_keys(api_code, catalog_key)
 }
 
 fn binding_matches_capability(
     binding: &UpstreamAccountGroupBinding,
     capability: RoutingCapability,
 ) -> bool {
-    if binding.capabilities.is_empty() {
-        return true;
-    }
-    let expected = capability_binding_codes(capability);
-    binding.capabilities.iter().any(|value| {
-        expected
-            .iter()
-            .any(|expected| value.trim().eq_ignore_ascii_case(expected))
-    })
-}
-
-fn capability_binding_codes(capability: RoutingCapability) -> &'static [&'static str] {
-    match capability {
-        RoutingCapability::Chat => &["llm", "chat", "text"],
-        RoutingCapability::Image => &["image"],
-        RoutingCapability::Audio => &["audio", "sfx", "speech"],
-        RoutingCapability::Music => &["music"],
-        RoutingCapability::Video => &["video"],
-        RoutingCapability::Embedding => &["llm", "embedding", "embeddings"],
-        RoutingCapability::Rerank => &["llm", "rerank", "ranking"],
-        RoutingCapability::Network => &["network", "http"],
-    }
+    crate::application::routing_policy::binding_matches_capability(binding, capability)
 }
 
 fn synthetic_model_route_from_account_route(
@@ -2885,19 +2786,14 @@ fn account_route_allows_model_request(
     candidate: &RouteCandidate,
     query: &SelectUpstreamModelRouteQuery,
 ) -> bool {
-    let Some(binding) = route
-        .account_group_bindings
-        .iter()
-        .find(|binding| binding.account_group_id == candidate.account_group_id)
-    else {
-        return false;
-    };
-    match binding.resource_entitlements.as_deref() {
-        None => true,
-        Some(resource_entitlements) => resource_entitlements
-            .iter()
-            .any(|entitlement| resource_entitlement_matches_request(entitlement, query)),
-    }
+    crate::application::routing_policy::account_route_allows_model_entitlements(
+        route,
+        candidate.account_group_id,
+        &query.catalog_key,
+        &query.requested_model,
+        &query.api_code,
+        query.capability,
+    )
 }
 
 /// Model-less request path: the account's resource bindings must cover the
@@ -2908,80 +2804,13 @@ fn account_route_allows_api_resource(
     route: &UpstreamAccountRoute,
     query: &SelectUpstreamAccountRouteQuery,
 ) -> bool {
-    let Some(binding) = route
-        .account_group_bindings
-        .iter()
-        .find(|binding| binding.account_group_id == query.context.group_id)
-    else {
-        return false;
-    };
-    match binding.resource_entitlements.as_deref() {
-        None => true,
-        Some(resource_entitlements) => resource_entitlements
-            .iter()
-            .any(|entitlement| resource_entitlement_matches_api_request(entitlement, query)),
-    }
-}
-
-fn resource_entitlement_matches_api_request(
-    entitlement: &crate::domain::UpstreamResourceEntitlement,
-    query: &SelectUpstreamAccountRouteQuery,
-) -> bool {
-    // Model-scoped constraints cannot be verified on a model-less request:
-    // fail closed so an account whose entitlements only name models is never
-    // picked for an api-request-metered call.
-    if non_blank(entitlement.catalog_key.as_deref())
-        || non_blank(entitlement.model.as_deref())
-        || non_blank(entitlement.provider_native_model.as_deref())
-    {
-        return false;
-    }
-    let mut constrained = false;
-    if let Some(vendor_code) = entitlement
-        .vendor_code
-        .as_deref()
-        .filter(|value| !value.trim().is_empty())
-    {
-        constrained = true;
-        let matches = parse_model_catalog_identity(&query.route_key)
-            .map(|identity| {
-                identity
-                    .vendor_code
-                    .eq_ignore_ascii_case(vendor_code.trim())
-            })
-            .unwrap_or(false);
-        if !matches {
-            return false;
-        }
-    }
-    if let Some(api_code) = entitlement
-        .api_code
-        .as_deref()
-        .filter(|value| !value.trim().is_empty())
-    {
-        constrained = true;
-        if normalize_api_scope_value(api_code) != normalize_api_scope_value(&query.api_code) {
-            return false;
-        }
-    }
-    if let Some(modality) = entitlement
-        .modality_code
-        .as_deref()
-        .filter(|value| !value.trim().is_empty())
-    {
-        constrained = true;
-        if !capability_binding_codes(query.capability)
-            .iter()
-            .any(|expected| modality.trim().eq_ignore_ascii_case(expected))
-        {
-            return false;
-        }
-    }
-    constrained
-}
-
-fn non_blank(value: Option<&str>) -> bool {
-    value.map(str::trim).is_some_and(|value| !value.is_empty())
+    crate::application::routing_policy::account_route_allows_api_entitlements(
+        route,
+        query.context.group_id,
+        &query.route_key,
+        &query.api_code,
+        query.capability,
+    )
 }
 
 fn matching_resource_entitlement<'a>(
@@ -3003,100 +2832,13 @@ fn resource_entitlement_matches_request(
     entitlement: &crate::domain::UpstreamResourceEntitlement,
     query: &SelectUpstreamModelRouteQuery,
 ) -> bool {
-    let catalog_key = query.catalog_key.trim();
-    let requested_model = query.requested_model.trim();
-    let native_model = provider_native_model_from_query(query);
-    let mut constrained = false;
-
-    if let Some(value) = entitlement
-        .catalog_key
-        .as_deref()
-        .filter(|value| !value.trim().is_empty())
-    {
-        constrained = true;
-        let value = value.trim();
-        // A resource entitlement may name the model by its canonical catalog
-        // key (`deepseek/deepseek-flash`), by the bare model id operators often
-        // configure for a vendor (`deepseek-flash`), or by the wire spelling
-        // the request used. Matching only the exact catalog key would reject a
-        // correctly configured bare-model entitlement as soon as routing is
-        // addressed by `vendor/model`; a different *qualified* vendor key must
-        // still not match, so the bare-model equivalence is limited to values
-        // without a vendor segment.
-        let bare_value = parse_model_catalog_identity(value).is_none();
-        if !value.eq_ignore_ascii_case(catalog_key)
-            && !value.eq_ignore_ascii_case(requested_model)
-            && !(bare_value && value.eq_ignore_ascii_case(&native_model))
-        {
-            return false;
-        }
-    }
-    if let Some(value) = entitlement
-        .model
-        .as_deref()
-        .filter(|value| !value.trim().is_empty())
-    {
-        constrained = true;
-        let value = value.trim();
-        if !value.eq_ignore_ascii_case(requested_model)
-            && !value.eq_ignore_ascii_case(catalog_key)
-            && !value.eq_ignore_ascii_case(&native_model)
-        {
-            return false;
-        }
-    }
-    if let Some(value) = entitlement
-        .provider_native_model
-        .as_deref()
-        .filter(|value| !value.trim().is_empty())
-    {
-        constrained = true;
-        if !value.trim().eq_ignore_ascii_case(&native_model) {
-            return false;
-        }
-    }
-    if let Some(vendor_code) = entitlement
-        .vendor_code
-        .as_deref()
-        .filter(|value| !value.trim().is_empty())
-    {
-        constrained = true;
-        let matches = parse_model_catalog_identity(catalog_key)
-            .map(|identity| {
-                identity
-                    .vendor_code
-                    .eq_ignore_ascii_case(vendor_code.trim())
-            })
-            .unwrap_or(false);
-        if !matches {
-            return false;
-        }
-    }
-    if let Some(api_code) = entitlement
-        .api_code
-        .as_deref()
-        .filter(|value| !value.trim().is_empty())
-    {
-        constrained = true;
-        if normalize_api_scope_value(api_code) != normalize_api_scope_value(&query.api_code) {
-            return false;
-        }
-    }
-    if let Some(modality) = entitlement
-        .modality_code
-        .as_deref()
-        .filter(|value| !value.trim().is_empty())
-    {
-        constrained = true;
-        if !capability_binding_codes(query.capability)
-            .iter()
-            .any(|expected| modality.trim().eq_ignore_ascii_case(expected))
-        {
-            return false;
-        }
-    }
-
-    constrained
+    crate::application::routing_policy::resource_entitlement_matches_model_request(
+        entitlement,
+        &query.catalog_key,
+        &query.requested_model,
+        &query.api_code,
+        query.capability,
+    )
 }
 
 fn model_route_matches_request_api(route: &ModelUpstreamRoute, requested_api_code: &str) -> bool {

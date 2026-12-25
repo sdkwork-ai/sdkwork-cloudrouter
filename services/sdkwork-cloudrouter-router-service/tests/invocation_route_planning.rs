@@ -7,11 +7,12 @@ use sdkwork_cloudrouter_router_service::application::{
     StickyRouting,
 };
 use sdkwork_cloudrouter_router_service::domain::{
-    AiModel, BillingMeter, DecimalValue, GatewayApiKey, GatewayApiKeyAccountGroupBinding,
-    ModelMappingBindingType, ModelMappingRule, ModelPrice, ModelUpstreamRoute, ModelVendor,
-    ModelVendorDefinition, Money, PriceSide, PricingPlan, RoutingCapability,
-    UpstreamAccountFallbackMode, UpstreamAccountGroup, UpstreamAccountRoute,
-    UpstreamAccountRoutingStrategy,
+    AccountGroupSupportScope, AiModel, BillingMeter, DecimalValue, GatewayApiKey,
+    GatewayApiKeyAccountGroupBinding, ModelMappingBindingType, ModelMappingRule, ModelPrice,
+    ModelUpstreamRoute, ModelVendor, ModelVendorDefinition, Money, PriceSide, PricingPlan,
+    RoutingCapability, SupportedModelEntry, UpstreamAccountFallbackMode, UpstreamAccountGroup,
+    UpstreamAccountGroupBinding, UpstreamAccountRoute, UpstreamAccountRoutingStrategy,
+    UpstreamResourceEntitlement,
 };
 use sdkwork_cloudrouter_router_service::ports::{AccountGroupModelAccess, VendorModelListEntry};
 use sdkwork_cloudrouter_router_service::infrastructure::InMemoryPricingCatalog;
@@ -393,6 +394,13 @@ async fn applies_account_scoped_model_mapping_to_the_invocation_route_plan() {
         AiModel::new("gpt-4o", "GPT-4o", "openai", vec!["chat"])
             .with_catalog_key("openai/gpt-4o"),
     );
+    catalog.add_price(ModelPrice::new_for_catalog_key(
+        "openai/gpt-4o",
+        "gpt-4o",
+        PriceSide::OfficialReference,
+        BillingMeter::ApiRequest,
+        Money::usd("0.020000").unwrap(),
+    ));
     catalog.add_model_upstream_route(
         ModelUpstreamRoute::new_for_catalog_key(
             "openai/gpt-4o",
@@ -443,6 +451,20 @@ async fn applies_account_scoped_model_mapping_to_the_invocation_route_plan() {
         Some("gpt-4o-mapped"),
         plan.candidates[0].provider_model.as_deref()
     );
+    AccountResolutionInterceptor::new(catalog)
+        .before(&mut invocation)
+        .await
+        .expect("account resolution rebases the mapped catalog identity");
+    assert_eq!(
+        Some("openai/gpt-4o"),
+        invocation.resource.requested_model_catalog_key.as_deref()
+    );
+    assert_eq!(
+        Some(BillingMeter::ApiRequest),
+        invocation.billing.meter,
+        "pricing identity must follow the account-mapped catalog model"
+    );
+    assert_eq!(vec![BillingMeter::ApiRequest], invocation.usage.pricing_meters);
 }
 
 #[tokio::test]
@@ -1111,6 +1133,207 @@ async fn sticky_route_with_valid_prices_pins_model_route() {
         Some("gpt-4o-mini-pinned"),
         account.provider_model.as_deref()
     );
+}
+
+#[tokio::test]
+async fn sticky_route_is_invalidated_when_member_supported_models_exclude_the_model() {
+    let mut catalog = base_catalog();
+    add_model_route(
+        &mut catalog,
+        3001,
+        "restricted-provider",
+        "gpt-4o-mini-restricted",
+        "openai.chat_completions",
+        "0.110000",
+    );
+    add_model_route(
+        &mut catalog,
+        3002,
+        "allowed-provider",
+        "gpt-4o-mini-allowed",
+        "openai.chat_completions",
+        "0.120000",
+    );
+    catalog.set_account_group_member_support_scope(
+        10,
+        3001,
+        AccountGroupSupportScope::new(
+            &[],
+            vec![SupportedModelEntry::new("openai", vec!["gpt-4o".to_owned()])],
+        ),
+    );
+    let catalog = Arc::new(catalog);
+    let mut invocation = openai_invocation(
+        Method::POST,
+        "/v1/chat/completions",
+        InvocationBody::json(json!({
+            "model": "gpt-4o-mini",
+            "messages": [{"role": "user", "content": "ping"}]
+        })),
+    );
+    invocation.resource.requested_model = Some("gpt-4o-mini".to_owned());
+    invocation.routing.sticky_route = Some(StickyRouteConstraint {
+        supplier_code: "restricted-provider".to_owned(),
+        account_id: 3001,
+        account_group_id: Some(10),
+        vendor_code: Some("openai".to_owned()),
+        api_code: Some("openai.chat_completions".to_owned()),
+        catalog_key: Some("openai/gpt-4o-mini".to_owned()),
+        provider_model: Some("gpt-4o-mini-restricted".to_owned()),
+        region_code: Some("global".to_owned()),
+        sticky_scope: Some("object".to_owned()),
+    });
+
+    RoutePlanningInterceptor::new(catalog)
+        .before(&mut invocation)
+        .await
+        .expect("invalid sticky falls back to regular planning");
+
+    let plan = invocation.routing.route_plan.expect("route plan");
+    assert_eq!("allowed-provider", plan.candidates[0].supplier_code);
+    assert!(plan.candidates.iter().all(|candidate| candidate.account_id == 3002));
+}
+
+#[tokio::test]
+async fn sticky_route_is_invalidated_when_binding_scope_excludes_the_request() {
+    let mut catalog = base_catalog();
+    catalog.add_model_upstream_route(
+        ModelUpstreamRoute::new_for_catalog_key(
+            "openai/gpt-4o-mini",
+            "gpt-4o-mini",
+            "restricted-provider",
+            3001,
+            "gpt-4o-mini-restricted",
+        )
+        .with_api_code("openai.chat_completions")
+        .with_upstream_endpoint(
+            Some("https://provider.example/restricted-provider".to_owned()),
+            Some("vault://providers/restricted-provider/main".to_owned()),
+        ),
+    );
+    catalog.add_upstream_account_route(
+        UpstreamAccountRoute::new("restricted-provider", 3001)
+            .with_upstream_endpoint(
+                Some("https://provider.example/restricted-provider".to_owned()),
+                Some("vault://providers/restricted-provider/main".to_owned()),
+            )
+            .with_account_group_bindings(vec![
+                UpstreamAccountGroupBinding::new_resource_scoped(
+                    10,
+                    1,
+                    100,
+                    vec!["openai.files"],
+                    vec!["network"],
+                ),
+            ]),
+    );
+    add_model_route(
+        &mut catalog,
+        3002,
+        "allowed-provider",
+        "gpt-4o-mini-allowed",
+        "openai.chat_completions",
+        "0.120000",
+    );
+    let catalog = Arc::new(catalog);
+    let mut invocation = openai_invocation(
+        Method::POST,
+        "/v1/chat/completions",
+        InvocationBody::json(json!({
+            "model": "gpt-4o-mini",
+            "messages": [{"role": "user", "content": "ping"}]
+        })),
+    );
+    invocation.resource.requested_model = Some("gpt-4o-mini".to_owned());
+    invocation.routing.sticky_route = Some(StickyRouteConstraint {
+        supplier_code: "restricted-provider".to_owned(),
+        account_id: 3001,
+        account_group_id: Some(10),
+        vendor_code: Some("openai".to_owned()),
+        api_code: Some("openai.chat_completions".to_owned()),
+        catalog_key: Some("openai/gpt-4o-mini".to_owned()),
+        provider_model: Some("gpt-4o-mini-restricted".to_owned()),
+        region_code: Some("global".to_owned()),
+        sticky_scope: Some("object".to_owned()),
+    });
+
+    RoutePlanningInterceptor::new(catalog)
+        .before(&mut invocation)
+        .await
+        .expect("invalid sticky falls back to regular planning");
+
+    let plan = invocation.routing.route_plan.expect("route plan");
+    assert_eq!("allowed-provider", plan.candidates[0].supplier_code);
+    assert!(plan.candidates.iter().all(|candidate| candidate.account_id == 3002));
+}
+
+#[tokio::test]
+async fn sticky_route_is_invalidated_when_resource_entitlements_exclude_the_model() {
+    let mut catalog = base_catalog();
+    catalog.add_model_upstream_route(
+        ModelUpstreamRoute::new_for_catalog_key(
+            "openai/gpt-4o-mini",
+            "gpt-4o-mini",
+            "restricted-provider",
+            3001,
+            "gpt-4o-mini-restricted",
+        )
+        .with_api_code("openai.chat_completions")
+        .with_upstream_endpoint(
+            Some("https://provider.example/restricted-provider".to_owned()),
+            Some("vault://providers/restricted-provider/main".to_owned()),
+        ),
+    );
+    catalog.add_upstream_account_route(
+        UpstreamAccountRoute::new("restricted-provider", 3001)
+            .with_upstream_endpoint(
+                Some("https://provider.example/restricted-provider".to_owned()),
+                Some("vault://providers/restricted-provider/main".to_owned()),
+            )
+            .with_account_group_bindings(vec![UpstreamAccountGroupBinding::new(10, 1, 100)
+                .with_resource_entitlements(vec![UpstreamResourceEntitlement::new(
+                    "openai.files",
+                    "api_endpoint",
+                )])]),
+    );
+    add_model_route(
+        &mut catalog,
+        3002,
+        "allowed-provider",
+        "gpt-4o-mini-allowed",
+        "openai.chat_completions",
+        "0.120000",
+    );
+    let catalog = Arc::new(catalog);
+    let mut invocation = openai_invocation(
+        Method::POST,
+        "/v1/chat/completions",
+        InvocationBody::json(json!({
+            "model": "gpt-4o-mini",
+            "messages": [{"role": "user", "content": "ping"}]
+        })),
+    );
+    invocation.resource.requested_model = Some("gpt-4o-mini".to_owned());
+    invocation.routing.sticky_route = Some(StickyRouteConstraint {
+        supplier_code: "restricted-provider".to_owned(),
+        account_id: 3001,
+        account_group_id: Some(10),
+        vendor_code: Some("openai".to_owned()),
+        api_code: Some("openai.chat_completions".to_owned()),
+        catalog_key: Some("openai/gpt-4o-mini".to_owned()),
+        provider_model: Some("gpt-4o-mini-restricted".to_owned()),
+        region_code: Some("global".to_owned()),
+        sticky_scope: Some("object".to_owned()),
+    });
+
+    RoutePlanningInterceptor::new(catalog)
+        .before(&mut invocation)
+        .await
+        .expect("invalid sticky falls back to regular planning");
+
+    let plan = invocation.routing.route_plan.expect("route plan");
+    assert_eq!("allowed-provider", plan.candidates[0].supplier_code);
+    assert!(plan.candidates.iter().all(|candidate| candidate.account_id == 3002));
 }
 
 #[tokio::test]

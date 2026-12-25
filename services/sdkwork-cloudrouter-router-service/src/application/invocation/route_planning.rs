@@ -5,7 +5,7 @@ use super::{
     apply_pricing_identity, resolve_pricing_identity, AccountBillingMode, DispatchMode, Invocation,
     InvocationError, InvocationErrorKind, InvocationFuture, InvocationInterceptor,
     InvocationRouteCandidate, InvocationRouteCandidateKind, InvocationRoutePlan, ResourceType,
-    RoutingPipeline, StickyMode, StickyRouteConstraint,
+    RouteKind, RoutingPipeline, StickyMode, StickyRouteConstraint,
 };
 use crate::application::upstream_base_url::{
     protocol_code_from_api_code, resolve_upstream_base_url,
@@ -1090,38 +1090,103 @@ where
     if !account_route.is_account_healthy() {
         return Some("sticky upstream account is not healthy".to_owned());
     }
-    let mock_callable = catalog.account_mock_enabled(account_route.account_id)
-        && super::mock_enabled_for_dispatch(true);
-    if !mock_callable
-        && (!has_text(account_route.base_url.as_deref())
-            || (!has_text(account_route.secret_ref.as_deref())
-                && account_route.auth_profile.default_headers.is_empty()))
-    {
+    if !crate::application::routing_policy::account_route_is_callable_for_routing(
+        &account_route,
+        catalog.account_mock_enabled(account_route.account_id),
+    ) {
         return Some("sticky upstream account is not callable".to_owned());
     }
     if let Some(group_id) = sticky_route
         .account_group_id
         .or(invocation.subject.account_group_id)
     {
-        let bound_to_group = account_route
-            .account_group_bindings
-            .iter()
-            .any(|binding| binding.account_group_id == group_id);
-        if !bound_to_group {
+        let Some(group) = catalog.find_upstream_account_group(group_id) else {
+            return Some("sticky upstream account group not found".to_owned());
+        };
+        if !crate::domain::upstream_account_group_in_subject_scope(
+            &group,
+            invocation.subject.tenant_id,
+            invocation.subject.organization_id,
+        ) {
             return Some(
-                "sticky upstream account is no longer bound to the account group".to_owned(),
+                "sticky upstream account group is outside the resolved tenant/organization scope"
+                    .to_owned(),
             );
         }
-        let group_code = catalog
-            .find_upstream_account_group(group_id)
-            .map(|group| group.code)
-            .unwrap_or_else(|| group_id.to_string());
+        let group_code = group.code;
+        let route_kind = RouteKind::of(&invocation.resource);
+        let requested_model = invocation
+            .resource
+            .requested_model
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty());
+        let catalog_key = sticky_route
+            .catalog_key
+            .clone()
+            .or_else(|| invocation.resource.requested_model_catalog_key.clone())
+            .or_else(|| {
+                requested_model.and_then(|model| {
+                    resolve_mapped_catalog_key(catalog, invocation, model).ok()
+                })
+            });
+        let binding_matches = match route_kind {
+            RouteKind::Model => {
+                crate::application::routing_policy::account_route_binding_matches_model_request(
+                    &account_route,
+                    group_id,
+                    catalog_key.as_deref().unwrap_or_default(),
+                    &invocation.resource.api_code,
+                    invocation.resource.capability,
+                )
+            }
+            RouteKind::Api => {
+                crate::application::routing_policy::account_route_binding_matches_api_request(
+                    &account_route,
+                    group_id,
+                    &invocation.resource.api_code,
+                    invocation.resource.capability,
+                )
+            }
+        };
+        if !binding_matches {
+            return Some(
+                "sticky upstream account binding no longer covers this account group and request"
+                    .to_owned(),
+            );
+        }
+        let entitlement_matches = match route_kind {
+            RouteKind::Model => {
+                crate::application::routing_policy::account_route_allows_model_entitlements(
+                    &account_route,
+                    group_id,
+                    catalog_key.as_deref().unwrap_or_default(),
+                    requested_model.unwrap_or_default(),
+                    &invocation.resource.api_code,
+                    invocation.resource.capability,
+                )
+            }
+            RouteKind::Api => {
+                crate::application::routing_policy::account_route_allows_api_entitlements(
+                    &account_route,
+                    group_id,
+                    &invocation.resource.route_key,
+                    &invocation.resource.api_code,
+                    invocation.resource.capability,
+                )
+            }
+        };
+        if !entitlement_matches {
+            return Some(
+                "sticky upstream account is not entitled for this routing resource".to_owned(),
+            );
+        }
         // The group's model blacklist/whitelist also governs sticky routes:
         // a forbidden model invalidates the sticky route so the request falls
         // back to regular route planning, which rejects it with a
         // model-forbidden error.
-        if let Some(requested_model) = invocation.resource.requested_model.as_deref() {
-            let catalog_key = resolve_catalog_key(catalog, invocation, requested_model).ok();
+        if let Some(requested_model) = requested_model {
+            // 下面 vendor/spellings 只做一次，供分组声明、成员声明与供应商/账号黑名单共用。
             // 厂商与选路筛选同源解析：预置键不在目录时回退请求名/键前缀，
             // 否则厂商为 `None` 时黑名单永远不命中、sticky 会绕过分组门禁。
             let vendor_code =
@@ -1165,6 +1230,18 @@ where
             }
             // 供应商/账号级黑白名单同样约束 sticky：命中即失效，回退后由
             // 过滤链挑一个未被禁止的账号。
+            if !crate::application::upstream_route_selector::account_group_member_allows_model(
+                catalog,
+                group_id,
+                account_route.account_id,
+                vendor_code.as_deref(),
+                &spellings,
+            ) {
+                return Some(format!(
+                    "sticky upstream account {} is not allowed by account group member supported model list",
+                    account_route.account_id
+                ));
+            }
             if let Some(access) = catalog.supplier_model_access(
                 account_route.supplier_code.trim(),
                 invocation.subject.tenant_id,

@@ -3,7 +3,7 @@ use std::sync::LazyLock;
 use axum::{
     body::Body,
     extract::Request,
-    http::{Method, StatusCode},
+    http::{HeaderMap, Method, StatusCode},
     response::IntoResponse,
     Router,
 };
@@ -14,6 +14,10 @@ use crate::official_open_api_paths::{
     canonical_official_open_api_path, representative_official_open_api_path,
 };
 
+/// Header Anthropic's official SDKs send; it disambiguates the shared
+/// `/v1/files` root (OpenAI Files vs Anthropic Files).
+const ANTHROPIC_VERSION_HEADER: &str = "anthropic-version";
+
 const CLOUDROUTER_OPEN_API: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../apis/open-api/cloudrouter/cloudrouter-open-api.openapi.json"
@@ -22,7 +26,7 @@ const PAYMENT_OPEN_API: &str = include_str!("../specs/payment-aggregate-openapi.
 const PAAS_OPEN_API: &str = include_str!("../specs/paas-openapi.json");
 const IAAS_OPEN_API: &str = include_str!("../specs/cloud-services-openapi.json");
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum OpenApiCapability {
     Agent,
     Audio,
@@ -35,6 +39,49 @@ pub enum OpenApiCapability {
     Paas,
     Payment,
     Video,
+}
+
+impl OpenApiCapability {
+    /// Every OpenAPI capability family the runtime can dispatch.
+    /// Assemblies use this as the completeness contract for their router
+    /// registry instead of maintaining parallel match arms.
+    pub const ALL: [Self; 11] = [
+        Self::Agent,
+        Self::Audio,
+        Self::Drive,
+        Self::Iaas,
+        Self::Image,
+        Self::Knowledgebase,
+        Self::Llm,
+        Self::Memory,
+        Self::Paas,
+        Self::Payment,
+        Self::Video,
+    ];
+
+    /// Maps an authored OpenAPI tag family to its capability.
+    ///
+    /// Unknown families are deliberately not defaulted to `Llm`: a typo or a
+    /// new family must be wired explicitly, and the contract coverage test
+    /// fails if an operation uses an unmapped family.
+    fn from_tag_family(family: &str) -> Option<Self> {
+        match family {
+            "Assistants" => Some(Self::Agent),
+            // `Music` is a documentation-facing family split out of `Audio`
+            // (music vendors are listed apart from speech and sound effects);
+            // the capability router has no separate music arm, so music traffic
+            // is claimed by the audio router.
+            "Audio" | "Music" | "Realtime" => Some(Self::Audio),
+            "Containers" | "Files" | "Uploads" => Some(Self::Drive),
+            "Images" => Some(Self::Image),
+            "Vector Stores" => Some(Self::Knowledgebase),
+            "Conversations" => Some(Self::Memory),
+            "Videos" => Some(Self::Video),
+            "Chat" | "Responses" | "Completions" | "Embeddings" | "Models" | "Moderations"
+            | "Tools" | "Batches" | "Recharge" => Some(Self::Llm),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -54,11 +101,38 @@ struct OwnedOperation {
     /// and protocol lookup must match it as well.
     legacy_path_pattern: Option<String>,
     legacy_static_segments: Vec<String>,
+    /// Published official-root path pattern (`x-sdkwork-official-path` or its
+    /// candidate) when the operation exposes one. Used to recover every
+    /// capability that may own an ambiguous official root.
+    official_path_pattern: Option<String>,
+    official_static_segments: Vec<String>,
     capability: OpenApiCapability,
     external_protocol_id: Option<String>,
 }
 
-static OWNED_OPERATIONS: LazyLock<Vec<OwnedOperation>> = LazyLock::new(|| {
+struct OwnedOperationIndex {
+    operations: Vec<OwnedOperation>,
+    /// Operation indexes bucketed by HTTP method so the per-request lookup only
+    /// scans routes declared for the request method.
+    by_method: [Vec<usize>; METHOD_SLOT_COUNT],
+}
+
+const METHOD_SLOT_COUNT: usize = 7;
+
+fn method_slot(method: &Method) -> Option<usize> {
+    match *method {
+        Method::GET => Some(0),
+        Method::POST => Some(1),
+        Method::PUT => Some(2),
+        Method::PATCH => Some(3),
+        Method::DELETE => Some(4),
+        Method::HEAD => Some(5),
+        Method::OPTIONS => Some(6),
+        _ => None,
+    }
+}
+
+static OWNED_OPERATIONS: LazyLock<OwnedOperationIndex> = LazyLock::new(|| {
     let mut operations = Vec::new();
     append_tagged_operations(&mut operations, CLOUDROUTER_OPEN_API);
     append_single_capability_operations(
@@ -68,21 +142,94 @@ static OWNED_OPERATIONS: LazyLock<Vec<OwnedOperation>> = LazyLock::new(|| {
     );
     append_single_capability_operations(&mut operations, PAAS_OPEN_API, OpenApiCapability::Paas);
     append_single_capability_operations(&mut operations, IAAS_OPEN_API, OpenApiCapability::Iaas);
-    operations
+    let mut by_method: [Vec<usize>; METHOD_SLOT_COUNT] = std::array::from_fn(|_| Vec::new());
+    for (index, operation) in operations.iter().enumerate() {
+        if let Some(slot) = method_slot(&operation.method) {
+            by_method[slot].push(index);
+        }
+    }
+    OwnedOperationIndex {
+        operations,
+        by_method,
+    }
 });
 
-pub fn open_api_capability_for_request(method: &Method, path: &str) -> Option<OpenApiCapability> {
-    if let Some(capability) = schema_capability(path) {
-        return Some(capability);
+/// Every capability family that can own the request.
+///
+/// Official roots can collide across capabilities (for example
+/// `GET /v1/tasks/{task_id}` is published by both Jimeng video tasks and Runway
+/// image tasks). Returning the complete set preserves both owners; the
+/// capability router accepts membership and the assembly picks the first
+/// deterministic family, while the runtime later resolves the vendor from the
+/// request model or sticky binding.
+pub fn open_api_capabilities_for_request(
+    method: &Method,
+    path: &str,
+) -> Vec<OpenApiCapability> {
+    let mut capabilities = Vec::new();
+    if let Some(capability) = schema_capability(method, path) {
+        capabilities.push(capability);
     }
-    if let Some(operation) = owned_operation_for(method, path) {
-        return Some(operation.capability);
+    for operation in owned_operations_for(method) {
+        if operation_matches(operation, method, path)
+            && !capabilities.contains(&operation.capability)
+        {
+            capabilities.push(operation.capability);
+        }
     }
     let lookup_path = official_lookup_path(path);
-    let lookup_path = lookup_path.as_str();
-    schema_capability(lookup_path).or_else(|| {
-        owned_operation_for(method, lookup_path).map(|operation| operation.capability)
-    })
+    if let Some(capability) = schema_capability(method, &lookup_path) {
+        if !capabilities.contains(&capability) {
+            capabilities.push(capability);
+        }
+    }
+    for operation in owned_operations_for(method) {
+        if operation_matches(operation, method, &lookup_path)
+            && !capabilities.contains(&operation.capability)
+        {
+            capabilities.push(operation.capability);
+        }
+    }
+    for operation in owned_operations_for(method) {
+        if official_path_matches(operation, path)
+            && !capabilities.contains(&operation.capability)
+        {
+            capabilities.push(operation.capability);
+        }
+    }
+    capabilities
+}
+
+/// Header-aware capability resolution set.
+pub fn open_api_capabilities_for_request_with_headers(
+    method: &Method,
+    path: &str,
+    headers: &HeaderMap,
+) -> Vec<OpenApiCapability> {
+    if is_anthropic_files_request(path, headers) {
+        return open_api_capabilities_for_request(method, &format!("/anthropic{path}"));
+    }
+    open_api_capabilities_for_request(method, path)
+}
+
+pub fn open_api_capability_for_request(method: &Method, path: &str) -> Option<OpenApiCapability> {
+    open_api_capabilities_for_request(method, path)
+        .into_iter()
+        .next()
+}
+
+/// Header-aware primary capability resolution.
+///
+/// Anthropic's SDKs share `/v1/files` with OpenAI; the `anthropic-version`
+/// header is the documented tie-breaker used by the gateway runtime.
+pub fn open_api_capability_for_request_with_headers(
+    method: &Method,
+    path: &str,
+    headers: &HeaderMap,
+) -> Option<OpenApiCapability> {
+    open_api_capabilities_for_request_with_headers(method, path, headers)
+        .into_iter()
+        .next()
 }
 
 /// Returns the operation-scoped external wire protocol id declared by the
@@ -97,10 +244,47 @@ pub fn external_protocol_id_for_request(method: &Method, path: &str) -> Option<S
         .and_then(|operation| operation.external_protocol_id.clone())
 }
 
-fn owned_operation_for(method: &Method, path: &str) -> Option<&'static OwnedOperation> {
-    OWNED_OPERATIONS
+/// Header-aware external protocol resolution for pre-routing errors.
+pub fn external_protocol_id_for_request_with_headers(
+    method: &Method,
+    path: &str,
+    headers: &HeaderMap,
+) -> Option<String> {
+    if is_anthropic_files_request(path, headers) {
+        return external_protocol_id_for_request(method, &format!("/anthropic{path}"));
+    }
+    external_protocol_id_for_request(method, path)
+}
+
+fn is_anthropic_files_request(path: &str, headers: &HeaderMap) -> bool {
+    (path == "/v1/files" || path.starts_with("/v1/files/"))
+        && headers.contains_key(ANTHROPIC_VERSION_HEADER)
+}
+
+fn owned_operations_for(
+    method: &Method,
+) -> impl Iterator<Item = &'static OwnedOperation> {
+    let indexes: &'static [usize] = method_slot(method)
+        .map(|slot| OWNED_OPERATIONS.by_method[slot].as_slice())
+        .unwrap_or(&[]);
+    indexes
         .iter()
+        .filter_map(|index| OWNED_OPERATIONS.operations.get(*index))
+}
+
+fn owned_operation_for(method: &Method, path: &str) -> Option<&'static OwnedOperation> {
+    owned_operations_for(method)
         .find(|operation| operation_matches(operation, method, path))
+}
+
+fn official_path_matches(operation: &OwnedOperation, lookup_path: &str) -> bool {
+    operation
+        .official_path_pattern
+        .as_deref()
+        .is_some_and(|official| {
+            path_carries_static_segments(lookup_path, &operation.official_static_segments)
+                && sdkwork_cloudrouter_contract::matches_path_pattern(official, lookup_path)
+        })
 }
 
 fn operation_matches(
@@ -140,8 +324,12 @@ pub fn open_api_capability_router(upstream: Router, capability: OpenApiCapabilit
     Router::new().fallback(move |request: Request<Body>| {
         let upstream = upstream.clone();
         async move {
-            if open_api_capability_for_request(request.method(), request.uri().path())
-                != Some(capability)
+            if !open_api_capabilities_for_request_with_headers(
+                request.method(),
+                request.uri().path(),
+                request.headers(),
+            )
+            .contains(&capability)
             {
                 return StatusCode::NOT_FOUND.into_response();
             }
@@ -154,7 +342,10 @@ pub fn open_api_capability_router(upstream: Router, capability: OpenApiCapabilit
     })
 }
 
-fn schema_capability(path: &str) -> Option<OpenApiCapability> {
+fn schema_capability(method: &Method, path: &str) -> Option<OpenApiCapability> {
+    if !matches!(*method, Method::GET | Method::HEAD) {
+        return None;
+    }
     match path {
         "/openapi.json" | "/openapi/schema-tabs.json" => Some(OpenApiCapability::Llm),
         "/payments/v3/openapi.json" => Some(OpenApiCapability::Payment),
@@ -245,13 +436,15 @@ mod official_root_alias_tests {
 
 fn append_tagged_operations(operations: &mut Vec<OwnedOperation>, document: &str) {
     append_operations(operations, document, |operation| {
-        operation
+        let family = operation
             .get("tags")
             .and_then(Value::as_array)
             .and_then(|tags| tags.first())
-            .and_then(Value::as_str)
-            .map(capability_from_tag)
-            .unwrap_or(OpenApiCapability::Llm)
+            .and_then(Value::as_str)?
+            .split('/')
+            .next()
+            .unwrap_or_default();
+        OpenApiCapability::from_tag_family(family)
     });
 }
 
@@ -260,13 +453,13 @@ fn append_single_capability_operations(
     document: &str,
     capability: OpenApiCapability,
 ) {
-    append_operations(operations, document, |_| capability);
+    append_operations(operations, document, |_| Some(capability));
 }
 
 fn append_operations(
     operations: &mut Vec<OwnedOperation>,
     document: &str,
-    capability: impl Fn(&Value) -> OpenApiCapability,
+    capability: impl Fn(&Value) -> Option<OpenApiCapability>,
 ) {
     let document: Value =
         serde_json::from_str(document).expect("embedded CloudRouter OpenAPI must be valid JSON");
@@ -296,6 +489,11 @@ fn append_operations(
             ) {
                 continue;
             }
+            let Some(capability) = capability(operation) else {
+                // Fail closed: an operation whose tag family is not explicitly
+                // mapped must not be advertised under a guessed capability.
+                continue;
+            };
             operations.push(OwnedOperation {
                 method,
                 static_segments: static_path_segments(path),
@@ -309,7 +507,18 @@ fn append_operations(
                     .and_then(Value::as_str)
                     .map(static_path_segments)
                     .unwrap_or_default(),
-                capability: capability(operation),
+                official_path_pattern: operation
+                    .get("x-sdkwork-official-path")
+                    .or_else(|| operation.get("x-sdkwork-official-path-candidate"))
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+                official_static_segments: operation
+                    .get("x-sdkwork-official-path")
+                    .or_else(|| operation.get("x-sdkwork-official-path-candidate"))
+                    .and_then(Value::as_str)
+                    .map(static_path_segments)
+                    .unwrap_or_default(),
+                capability,
                 external_protocol_id: operation
                     .get("x-sdkwork-external-protocol-id")
                     .and_then(Value::as_str)
@@ -353,24 +562,6 @@ fn path_carries_static_segments(path: &str, expected: &[String]) -> bool {
         .all(|want| segments.next() == Some(want.as_str()))
 }
 
-fn capability_from_tag(tag: &str) -> OpenApiCapability {
-    let family = tag.split('/').next().unwrap_or(tag);
-    match family {
-        "Assistants" => OpenApiCapability::Agent,
-        // `Music` is a documentation-facing family split out of `Audio` (the
-        // reference lists music vendors separately from speech and sound
-        // effects); the capability router has no separate music arm, so music
-        // traffic is claimed by the audio router exactly as before.
-        "Audio" | "Music" | "Realtime" => OpenApiCapability::Audio,
-        "Containers" | "Files" | "Uploads" => OpenApiCapability::Drive,
-        "Images" => OpenApiCapability::Image,
-        "Vector Stores" => OpenApiCapability::Knowledgebase,
-        "Conversations" => OpenApiCapability::Memory,
-        "Videos" => OpenApiCapability::Video,
-        _ => OpenApiCapability::Llm,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::{open_api_capability_for_request, OpenApiCapability, CLOUDROUTER_OPEN_API};
@@ -412,16 +603,8 @@ mod tests {
                     .and_then(serde_json::Value::as_str)
                     .map(|tag| tag.split('/').next().unwrap_or(tag))
                     .unwrap_or("");
-                let expected = match family {
-                    "Assistants" => OpenApiCapability::Agent,
-                    "Audio" | "Music" | "Realtime" => OpenApiCapability::Audio,
-                    "Containers" | "Files" | "Uploads" => OpenApiCapability::Drive,
-                    "Images" => OpenApiCapability::Image,
-                    "Vector Stores" => OpenApiCapability::Knowledgebase,
-                    "Conversations" => OpenApiCapability::Memory,
-                    "Videos" => OpenApiCapability::Video,
-                    _ => OpenApiCapability::Llm,
-                };
+                let expected = OpenApiCapability::from_tag_family(family)
+                    .unwrap_or_else(|| panic!("unmapped OpenAPI tag family {family:?} at {method} {path}"));
                 assert_eq!(
                     Some(expected),
                     open_api_capability_for_request(&method, path),
@@ -563,6 +746,62 @@ mod tests {
         );
     }
 
+    #[test]
+    fn unknown_tag_families_are_not_defaulted_to_llm() {
+        assert_eq!(None, OpenApiCapability::from_tag_family("NotARealFamily"));
+        assert_eq!(None, OpenApiCapability::from_tag_family(""));
+    }
+
+    #[test]
+    fn ambiguous_official_root_preserves_every_owning_capability() {
+        let capabilities = super::open_api_capabilities_for_request(
+            &Method::GET,
+            "/v1/tasks/task-1",
+        );
+        assert!(
+            capabilities.contains(&OpenApiCapability::Image)
+                && capabilities.contains(&OpenApiCapability::Video),
+            "the shared official task-poll root must retain both owning families: {capabilities:?}"
+        );
+    }
+
+    #[test]
+    fn schema_documents_are_read_only_and_anthropic_files_header_selects_its_protocol() {
+        use axum::http::{header::HeaderName, HeaderMap, HeaderValue};
+
+        assert_eq!(
+            Some(OpenApiCapability::Llm),
+            open_api_capability_for_request(&Method::GET, "/openapi.json")
+        );
+        assert_eq!(
+            None,
+            open_api_capability_for_request(&Method::POST, "/openapi.json"),
+            "schema documents are GET resources, not arbitrary-method routes"
+        );
+
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            HeaderName::from_static("anthropic-version"),
+            HeaderValue::from_static("2023-06-01"),
+        );
+        assert_eq!(
+            Some("anthropic-messages".to_owned()),
+            super::external_protocol_id_for_request_with_headers(
+                &Method::POST,
+                "/v1/files",
+                &headers
+            )
+        );
+        assert_eq!(
+            Some("openai-v1".to_owned()),
+            super::external_protocol_id_for_request_with_headers(
+                &Method::POST,
+                "/v1/files",
+                &HeaderMap::new()
+            )
+        );
+    }
+
     /// The published capability routers are mounted per family, and each one
     /// answers `404` for any request whose capability does not match its own —
     /// that is the whole gate. So a *missing* family router is not a routing
@@ -573,6 +812,87 @@ mod tests {
     /// a new family router that has to be mounted in
     /// `sdkwork-api-cloudrouter-assembly`; adding it here forces that wiring to
     /// be considered instead of leaving its operations silently unreachable.
+    fn concrete_path(path: &str) -> String {
+        let mut output = String::new();
+        let mut characters = path.chars();
+        while let Some(character) = characters.next() {
+            if character == '{' {
+                for inner in characters.by_ref() {
+                    if inner == '}' {
+                        break;
+                    }
+                }
+                output.push_str("sample");
+            } else {
+                output.push(character);
+            }
+        }
+        output
+    }
+
+    #[test]
+    fn every_published_official_root_path_resolves_to_its_tagged_capability() {
+        let document: serde_json::Value =
+            serde_json::from_str(CLOUDROUTER_OPEN_API).expect("OpenAPI document is valid JSON");
+        let paths = document["paths"]
+            .as_object()
+            .expect("OpenAPI document declares paths");
+        let mut checked = 0usize;
+
+        for (path, path_item) in paths {
+            let Some(operations) = path_item.as_object() else {
+                continue;
+            };
+            for (method, operation) in operations {
+                let Ok(method) = Method::from_bytes(method.to_ascii_uppercase().as_bytes()) else {
+                    continue;
+                };
+                if !matches!(
+                    method,
+                    Method::GET
+                        | Method::POST
+                        | Method::PUT
+                        | Method::PATCH
+                        | Method::DELETE
+                        | Method::HEAD
+                        | Method::OPTIONS
+                ) {
+                    continue;
+                }
+                let namespace = operation["x-sdkwork-vendor-namespace"]
+                    .as_str()
+                    .or_else(|| path_item["x-sdkwork-vendor-namespace"].as_str());
+                let Some(_namespace) = namespace else {
+                    continue;
+                };
+                let official_path = operation["x-sdkwork-official-path"]
+                    .as_str()
+                    .or_else(|| operation["x-sdkwork-official-path-candidate"].as_str())
+                    .unwrap_or(path.as_str());
+                let family = operation["tags"]
+                    .as_array()
+                    .and_then(|tags| tags.first())
+                    .and_then(serde_json::Value::as_str)
+                    .map(|tag| tag.split('/').next().unwrap_or(tag))
+                    .expect("vendor operation must declare a tag family");
+                let expected = OpenApiCapability::from_tag_family(family)
+                    .unwrap_or_else(|| panic!("unmapped tag family {family:?} at {method} {path}"));
+                let concrete = concrete_path(official_path);
+                let capabilities = super::open_api_capabilities_for_request(&method, &concrete);
+                assert!(
+                    capabilities.contains(&expected),
+                    "official root {method} {concrete} (contract {path}) must resolve to {family}, got {capabilities:?}"
+                );
+                checked += 1;
+            }
+        }
+
+        assert!(
+            checked >= 90,
+            "expected to cover every namespaced vendor operation's official root, checked {checked}"
+        );
+    }
+
     #[test]
     fn every_open_api_capability_family_is_enumerated() {
         // Arrange by request, not by hand-written variant list: every family is
@@ -616,6 +936,17 @@ mod tests {
             families.len(),
             "OpenApiCapability gained or lost a family; mount its router in sdkwork-api-cloudrouter-assembly"
         );
+        assert_eq!(
+            OpenApiCapability::ALL.len(),
+            families.len(),
+            "OpenApiCapability::ALL must enumerate every variant"
+        );
+        for (_, _, family) in families {
+            assert!(
+                OpenApiCapability::ALL.contains(&family),
+                "OpenApiCapability::ALL is missing {family:?}"
+            );
+        }
 
         // A family nobody can reach would mount a router that never answers, so
         // every variant must be claimed by at least one published operation.

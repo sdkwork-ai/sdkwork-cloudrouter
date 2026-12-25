@@ -83,8 +83,10 @@ pub use metrics::{
     shared_http_metrics_registry,
 };
 pub use open_api_capability::{
-    external_protocol_id_for_request, open_api_capability_for_request, open_api_capability_router,
-    OpenApiCapability,
+    external_protocol_id_for_request, external_protocol_id_for_request_with_headers,
+    open_api_capabilities_for_request, open_api_capabilities_for_request_with_headers,
+    open_api_capability_for_request, open_api_capability_for_request_with_headers,
+    open_api_capability_router, OpenApiCapability,
 };
 pub use outbound_dns::OutboundDnsResolver;
 pub use query_string::{
