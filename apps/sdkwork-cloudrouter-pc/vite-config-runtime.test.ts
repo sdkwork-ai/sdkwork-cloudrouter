@@ -1656,6 +1656,46 @@ test("dev server never lets transformed modules be read from the browser disk ca
   assert.equal(nextCalled, true);
 });
 
+test("Tailwind @source roots resolve relative to the stylesheet that declares them", async () => {
+  // Regression guard: `src/styles/feature.css` is the lazily imported feature
+  // utility layer (playground, admin, console, commerce). Its first revision
+  // copied index.css `@source` paths verbatim even though the file sits one
+  // directory deeper, so every entry resolved outside the workspace and
+  // Tailwind silently generated none of the embedded Agents workbench
+  // utilities (`dark:bg-[#26262A]`, `bg-[#0d0d0e]`, ...). The `/playground/*`
+  // creative pages then rendered with default browser button chrome and
+  // unreadable light/dark labels.
+  for (const cssRelativePath of ["src/index.css", "src/styles/feature.css"]) {
+    const cssPath = new URL(`./${cssRelativePath}`, import.meta.url);
+    const css = readFileSync(cssPath, "utf8");
+    const cssDirectory = path.dirname(fileURLToPath(cssPath));
+    const sources = [...css.matchAll(/@source\s+"([^"]+)"/gu)].map((match) => match[1]);
+    assert.ok(sources.length > 0, `${cssRelativePath} must declare Tailwind @source roots`);
+    for (const source of sources) {
+      const staticRoot = source.split("*")[0].replace(/\/+$/u, "");
+      const resolved = path.resolve(cssDirectory, staticRoot);
+      assert.ok(
+        existsSync(resolved),
+        `${cssRelativePath} @source "${source}" resolves to ${resolved}, which does not exist; `
+          + "paths are relative to the stylesheet's own directory",
+      );
+    }
+  }
+
+  const featureCssPath = new URL("./src/styles/feature.css", import.meta.url);
+  const featureCss = readFileSync(featureCssPath, "utf8");
+  const featureDirectory = path.dirname(fileURLToPath(featureCssPath));
+  const featureSources = tailwindSourceRoots(featureCss, featureDirectory);
+  const agentsPackages = path.resolve(
+    featureDirectory,
+    "../../../../../sdkwork-agents/apps/sdkwork-agents-pc/packages",
+  );
+  assert.ok(
+    isDirectoryScannedBy(featureSources, agentsPackages),
+    "feature.css must scan the embedded Agents workbench packages for the playground creative routes",
+  );
+});
+
 test("Smart Hardware console sibling pages are served in dev and scanned by the CSS build", async () => {
   // Regression guard: a sibling-repo page package embedded through the pnpm
   // workspace resolves to TSX *source* outside this app. Both host integrations
@@ -1670,7 +1710,11 @@ test("Smart Hardware console sibling pages are served in dev and scanned by the 
   const config = await resolvePortalViteConfig();
   const allowList = (config.server?.fs?.allow ?? []).map(normalizeFsPath);
   const cssDirectory = fileURLToPath(new URL("./src/", import.meta.url));
-  const sourceRoots = tailwindSourceRoots(readFileSync(path.join(cssDirectory, "index.css"), "utf8"), cssDirectory);
+  const stylesDirectory = path.join(cssDirectory, "styles");
+  const sourceRoots = [
+    ...tailwindSourceRoots(readFileSync(path.join(cssDirectory, "index.css"), "utf8"), cssDirectory),
+    ...tailwindSourceRoots(readFileSync(path.join(stylesDirectory, "feature.css"), "utf8"), stylesDirectory),
+  ];
   const consoleHardwareManifest = JSON.parse(
     readFileSync(
       new URL("./packages/sdkwork-cloudrouter-pc-console-hardware/package.json", import.meta.url),
