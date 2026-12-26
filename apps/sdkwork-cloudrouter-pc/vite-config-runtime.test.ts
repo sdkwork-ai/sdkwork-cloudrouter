@@ -1694,6 +1694,56 @@ test("Tailwind @source roots resolve relative to the stylesheet that declares th
     isDirectoryScannedBy(featureSources, agentsPackages),
     "feature.css must scan the embedded Agents workbench packages for the playground creative routes",
   );
+
+  // index.css keeps the initial public bundle small by excluding every
+  // feature-route package; each of those exclusions must be compensated by a
+  // positive scan root in the lazily imported feature.css, otherwise that
+  // page renders with missing utilities in the optimized build.
+  const indexCssPath = new URL("./src/index.css", import.meta.url);
+  const indexCss = readFileSync(indexCssPath, "utf8");
+  const indexDirectory = path.dirname(fileURLToPath(indexCssPath));
+  const excluded = [...indexCss.matchAll(/@source\s+not\s+"([^"]+)"/gu)].map((match) => match[1]);
+  assert.ok(excluded.length > 0, "index.css must keep its feature-route exclusions");
+  for (const source of excluded) {
+    const excludedPattern = path.resolve(indexDirectory, source).replaceAll("\\", "/");
+    if (!excludedPattern.includes("*")) {
+      if (existsSync(excludedPattern)) {
+        assert.ok(
+          isDirectoryScannedBy(featureSources, excludedPattern),
+          `index.css excludes ${source} from the initial stylesheet, but feature.css never scans it; `
+            + "the pages that own those classes would lose their utilities",
+        );
+      }
+      continue;
+    }
+    const segments = excludedPattern.split("/");
+    const starIndex = segments.findIndex((segment) => segment.includes("*"));
+    const baseDirectory = segments.slice(0, starIndex).join("/");
+    if (!existsSync(baseDirectory)) {
+      continue;
+    }
+    const segmentPattern = new RegExp(
+      `^${segments[starIndex].replace(/[.+?^${}()|[\]\\]/gu, "\\$&").replace(/\*/gu, ".*")}$`,
+    );
+    for (const entry of fs.readdirSync(baseDirectory)) {
+      if (!segmentPattern.test(entry)) {
+        continue;
+      }
+      const candidateParts = [...segments.slice(0, starIndex), entry, ...segments.slice(starIndex + 1)];
+      while (candidateParts.length > 0 && candidateParts[candidateParts.length - 1].includes("*")) {
+        candidateParts.pop();
+      }
+      const candidate = candidateParts.join("/");
+      if (!existsSync(candidate)) {
+        continue;
+      }
+      assert.ok(
+        isDirectoryScannedBy(featureSources, candidate),
+        `index.css excludes ${source} from the initial stylesheet, but feature.css never scans ${candidate}; `
+          + "the pages that own those classes would lose their utilities",
+      );
+    }
+  }
 });
 
 test("Smart Hardware console sibling pages are served in dev and scanned by the CSS build", async () => {

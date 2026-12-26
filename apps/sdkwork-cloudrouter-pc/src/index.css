@@ -113,7 +113,6 @@
 @source not "../packages/sdkwork-cloudrouter-pc-console-user/src";
 @source not "../packages/sdkwork-cloudrouter-pc-console-vm-instances/src";
 @source not "../packages/sdkwork-cloudrouter-pc-playground/src";
-@source not "../packages/src/src";
 @source not "../src/admin";
 @source not "../src/console-business";
 @source not "../src/token-plan";
