@@ -1,10 +1,13 @@
 import {
+  AppWindow,
+  Container,
   Globe,
   LayoutGrid,
   Monitor,
   Server,
   Shapes,
   Smartphone,
+  Tablet,
   type LucideIcon,
 } from "lucide-react";
 import { Button, Input, Tabs, TabsList, TabsTrigger } from "@sdkwork/ui-pc-react";
@@ -36,28 +39,22 @@ const selectClassName = [
 const fieldLabelClassName = "text-xs font-medium text-[var(--sdk-color-text-muted)]";
 
 /**
- * Rail trigger styling.
+ * Header tab trigger styling.
  *
  * The library default paints the selected tab with `surface-panel`, which is
  * the same fill as the surrounding card — in dark mode the selection becomes
  * invisible. The selected tab is therefore restated here with a brand tint,
- * brand text, a solid leading indicator and a weight change, so the active
- * category reads at a glance in both color modes.
+ * brand text, and a weight change so the active category reads at a glance in
+ * both color modes.
  */
 const categoryTriggerClassName = [
-  "group relative w-full justify-start gap-2.5 px-3 py-2 text-sm font-medium",
+  "group min-w-0 gap-1.5 px-3 py-1.5 text-sm font-medium",
   "text-[var(--sdk-color-text-secondary)] transition-colors",
-  "hover:bg-[var(--sdk-color-surface-panel-muted)] hover:text-[var(--sdk-color-text-primary)]",
+  "hover:bg-[var(--sdk-color-surface-panel)] hover:text-[var(--sdk-color-text-primary)]",
   "data-[state=active]:bg-[var(--sdk-color-brand-primary-soft)]",
   "data-[state=active]:font-semibold",
   "data-[state=active]:text-[var(--sdk-color-brand-primary)]",
   "data-[state=active]:shadow-none",
-].join(" ");
-
-const categoryIndicatorClassName = [
-  "pointer-events-none absolute inset-y-1.5 left-0 w-[3px] rounded-r-full",
-  "bg-[var(--sdk-color-brand-primary)] opacity-0 transition-opacity",
-  "group-data-[state=active]:opacity-100",
 ].join(" ");
 
 const categoryIconClassName = [
@@ -70,21 +67,26 @@ const CATEGORY_ICONS: Record<DeployAppCategoryId, LucideIcon> = {
   all: LayoutGrid,
   api: Server,
   desktop: Monitor,
+  docker: Container,
+  h5: Globe,
   miniProgram: Shapes,
   mobile: Smartphone,
-  web: Globe,
+  pad: Tablet,
+  pc: AppWindow,
 };
 
 /**
- * Deploy application category rail.
+ * Deploy application category header tabs.
  *
  * The deploy catalogue groups applications by the surface they ship on — desktop
- * builds, mobile builds, mini programs, web surfaces and API services — so the
- * left rail is the primary way an operator narrows the list. The selected
- * category is a server-side `app_kind` set, never a client-side filter over the
- * loaded page, and it stays in the URL so a narrowed list is shareable.
+ * builds, mobile builds, mini programs, H5 and PC web pages, and API services —
+ * so the category strip in the list header is the primary way an operator
+ * narrows the list. Placing it in the header instead of a left rail gives the
+ * table the full content width on every viewport. The selected category is a
+ * server-side `app_kind` set, never a client-side filter over the loaded page,
+ * and it stays in the URL so a narrowed list is shareable.
  */
-export function DeployApplicationCategoryRail({
+export function DeployApplicationCategoryTabs({
   filter,
   messages,
   onCategoryChange,
@@ -95,44 +97,37 @@ export function DeployApplicationCategoryRail({
 }) {
   const copy = messages.deployFilters;
   return (
-    <aside
-      className="flex w-full shrink-0 flex-col lg:h-full lg:w-56"
-      data-deploy-category-rail
+    <Tabs
+      onValueChange={(value) => onCategoryChange(value as DeployAppCategoryId)}
+      value={filter.category}
     >
-      {/* The panel fills the list column's height so the two left cards line up
-          with the application list instead of stopping after the last category. */}
-      <div className="flex min-h-0 flex-1 flex-col rounded-[var(--sdk-radius-panel)] border border-[var(--sdk-color-border-default)] bg-[var(--sdk-color-surface-panel)] p-2">
-        <h2 className="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--sdk-color-text-muted)]">
-          {copy.kindLabel}
-        </h2>
-        <Tabs
-          onValueChange={(value) => onCategoryChange(value as DeployAppCategoryId)}
-          orientation="vertical"
-          value={filter.category}
-        >
-          <TabsList
-            aria-label={copy.kindLabel}
-            className="flex h-auto w-full flex-col items-stretch gap-1 bg-transparent p-0"
-          >
-            {DEPLOY_APP_CATEGORIES.map((category) => {
-              const Icon = CATEGORY_ICONS[category.id];
-              return (
-                <TabsTrigger
-                  className={categoryTriggerClassName}
-                  data-deploy-category={category.id}
-                  key={category.id}
-                  value={category.id}
-                >
-                  <span aria-hidden="true" className={categoryIndicatorClassName} />
-                  <Icon aria-hidden="true" className={categoryIconClassName} />
-                  <span className="min-w-0 truncate">{copy.categories[category.id]}</span>
-                </TabsTrigger>
-              );
-            })}
-          </TabsList>
-        </Tabs>
-      </div>
-    </aside>
+      <TabsList
+        aria-label={copy.kindLabel}
+        className="flex h-auto w-full flex-wrap items-center justify-start gap-1"
+        data-deploy-category-tabs
+      >
+        {DEPLOY_APP_CATEGORIES.map((category) => {
+          const Icon = CATEGORY_ICONS[category.id];
+          const selected = filter.category === category.id;
+          return (
+            <TabsTrigger
+              className={categoryTriggerClassName}
+              data-deploy-category={category.id}
+              key={category.id}
+              value={category.id}
+            >
+              <Icon
+                aria-hidden="true"
+                className={categoryIconClassName}
+                data-icon-state={selected ? "filled" : "outline"}
+                fill={selected ? "currentColor" : "none"}
+              />
+              <span className="min-w-0 truncate">{copy.categories[category.id]}</span>
+            </TabsTrigger>
+          );
+        })}
+      </TabsList>
+    </Tabs>
   );
 }
 

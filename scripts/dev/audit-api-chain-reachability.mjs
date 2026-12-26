@@ -392,8 +392,11 @@ if (dsn) {
     // effect next quarter must not be read as "priced today".
     const priceRows = psql(
       dsn,
-      `SELECT DISTINCT rate.meter_code
+      `SELECT DISTINCT rate.meter_code, COALESCE(NULLIF(model.model, ''), '')
          FROM pricing_rate rate
+         LEFT JOIN ai_model model
+           ON model.catalog_key = rate.catalog_key
+          AND model.deleted_at IS NULL
         WHERE rate.deleted_at IS NULL
           AND (rate.effective_from IS NULL OR rate.effective_from <= NOW())
           AND (rate.effective_to IS NULL OR rate.effective_to > NOW())`,
@@ -410,6 +413,12 @@ if (dsn) {
     // `prices[].meterCode` keyed by the same `catalogKey` — so the join is on
     // `catalogKey`, not on a shared file.
     const catalogMetersByCapability = new Map();
+    const catalogMetersByModel = new Map();
+    live = { pricedModelNames: new Map() };
+    for (const row of priceRows) {
+      if (!live.pricedModelNames.has(row[0])) live.pricedModelNames.set(row[0], new Set());
+      live.pricedModelNames.get(row[0]).add((row[1] ?? '').toLowerCase());
+    }
     const catalogMetersForModel = new Map(); // catalogKey -> Set<meter>
     const catalogCapabilityOfModel = new Map(); // catalogKey -> capability (lowercase)
     const catalogRoot = path.resolve(repoRoot, '..', 'sdkwork-models');
@@ -437,6 +446,8 @@ if (dsn) {
           for (const price of doc.prices) {
             if (typeof price?.meterCode !== 'string') continue;
             if (!catalogMetersForModel.has(key)) catalogMetersForModel.set(key, new Set());
+            if (!catalogMetersByModel.has(key)) catalogMetersByModel.set(key, new Set());
+            catalogMetersByModel.get(key).add(price.meterCode);
             catalogMetersForModel.get(key).add(price.meterCode);
           }
         }
@@ -466,8 +477,11 @@ if (dsn) {
       accounts,
       callableAccounts,
       accountsByVendor,
+      ...live,
       pricedMeters,
       catalogMetersByCapability,
+      catalogMetersByModel,
+      catalogCapabilityOfModel,
     };
   } catch (error) {
     liveError = error.message;
@@ -665,21 +679,32 @@ function auditOne(endpoint) {
   if (route) {
     const code = meterCodeOf(route.meter);
     const declaredPriced = live.pricedMeters.has(code);
-    const catalogDefines = live.catalogMetersByCapability.get(route.capability.toLowerCase())
+    const capability = route.capability.toLowerCase();
+    const catalogDefines = live.catalogMetersByCapability.get(capability)
       ?? new Set();
+    const pricedMeters = live.pricedModelNames.get(code) ?? new Set();
+    const cap = route.capability.toLowerCase();
+    const meterFamily = (METER_FAMILY_CAPABILITY[code] ?? cap).toLowerCase();
+    const matchingModels = [...live.catalogCapabilityOfModel]
+      .filter(([, modelCapability]) => modelCapability === cap)
+      .map(([key]) => key.split('/').at(-1));
+    const pricedForCapability = pricedMeters.size > 0 && matchingModels.length > 0
+      && matchingModels.some((id) => pricedMeters.has(id));
     // The catalog may legitimately use a *different* meter for the same
     // capability (that is the documented override). Accept the declared meter
     // when either the price book or the catalog knows it; reject a meter
     // neither side defines, which is precisely the `audio_input_second` /
     // `llm_reasoning_token` class of defect.
-    const known = declaredPriced || catalogDefines.has(code);
+    const known = declaredPriced || (['audio', 'music', 'rerank'].includes(meterFamily)
+      ? pricedForCapability
+      : catalogDefines.has(code) && (meterFamily === 'chat' || pricedForCapability));
     add(
       'priced',
       known,
       declaredPriced
         ? `meter ${code} has a live rate`
-        : catalogDefines.has(code)
-          ? `meter ${code} has no live rate but the catalog defines it for `
+          : pricedForCapability
+            ? `meter ${code} has no live rate but the catalog defines it for `
             + `${route.capability} models`
           : `meter ${code} is defined by neither the price book nor the catalog for `
             + `${route.capability} (catalog uses: ${[...catalogDefines].sort().join(', ') || '<none>'})`,

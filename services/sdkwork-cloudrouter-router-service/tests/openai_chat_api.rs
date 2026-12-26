@@ -1598,6 +1598,106 @@ async fn openai_chat_completions_routes_model_candidates_through_bound_group_cha
 }
 
 #[tokio::test]
+async fn openai_chat_completions_prefers_supplier_protocol_over_default_on_the_selected_account() {
+    let hasher =
+        Arc::new(HmacSha256ApiKeySecretHasher::new("0123456789abcdef0123456789abcdef").unwrap());
+    let key_hash = hasher.hash_secret("sk-standard-secret").unwrap();
+    let mut catalog = catalog_with_hashed_api_key_without_routing(key_hash);
+    for (account_id, supplier, endpoint, credential, model) in [
+        (
+            3003,
+            "protocol-default",
+            "http://provider-proxy.internal/protocol-default",
+            "vault://providers/protocol-default/account/main",
+            "gpt-4o-mini-default",
+        ),
+        (
+            3004,
+            "protocol-chat",
+            "http://provider-proxy.internal/protocol-chat",
+            "vault://providers/protocol-chat/account/main",
+            "gpt-4o-mini-chat",
+        ),
+    ] {
+        catalog.add_model_upstream_route(
+            ModelUpstreamRoute::new_for_catalog_key(
+                "openai/gpt-4o-mini",
+                "gpt-4o-mini",
+                supplier,
+                account_id,
+                model,
+            )
+            .with_upstream_endpoint(Some(endpoint), Some(credential)),
+        );
+        catalog.add_upstream_account_route(
+            UpstreamAccountRoute::new(supplier, account_id).with_upstream_endpoint(
+                Some(endpoint),
+                Some(credential),
+            ),
+        );
+        catalog.add_price(
+            ModelPrice::new_for_catalog_key(
+                "openai/gpt-4o-mini",
+                "gpt-4o-mini",
+                PriceSide::UpstreamCost,
+                BillingMeter::LlmInputToken,
+                Money::usd("0.120000").unwrap(),
+            )
+            .for_upstream_account(supplier, account_id),
+        );
+    }
+    catalog.set_supplier_default_base_url(
+        "protocol-default",
+        "http://provider-proxy.internal/supplier-default",
+    );
+    catalog.set_supplier_protocol_base_url(
+        "protocol-default",
+        "openai_chat_completions",
+        "http://provider-proxy.internal/supplier-chat",
+    );
+    catalog.set_supplier_default_base_url(
+        "protocol-chat",
+        "http://provider-proxy.internal/chat-supplier-default",
+    );
+    catalog.set_supplier_protocol_base_url(
+        "protocol-chat",
+        "openai_chat_completions",
+        "http://provider-proxy.internal/supplier-protocol-chat",
+    );
+    catalog.set_account_default_base_url(3003, "");
+
+    let captured = Arc::new(Mutex::new(Vec::new()));
+    let relay = Arc::new(RecordingRelay::new(Arc::clone(&captured)));
+    let router = sdkwork_cloudrouter_router_service::api::openai_chat_completions_router_with_relay(
+        Arc::new(catalog),
+        hasher,
+        relay,
+    );
+    let response = router
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/v1/chat/completions")
+                .header("authorization", "Bearer sk-standard-secret")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"model":"gpt-4o-mini","messages":[{"role":"user","content":"ping"}]}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(StatusCode::OK, response.status());
+    let captured = captured.lock().unwrap();
+    assert_eq!(1, captured.len());
+    assert_eq!(
+        Some("http://provider-proxy.internal/supplier-chat"),
+        captured[0].provider_base_url.as_deref()
+    );
+}
+
+#[tokio::test]
 async fn openai_chat_completions_routes_vendor_qualified_model_by_bare_model_fallback() {
     let hasher =
         Arc::new(HmacSha256ApiKeySecretHasher::new("0123456789abcdef0123456789abcdef").unwrap());

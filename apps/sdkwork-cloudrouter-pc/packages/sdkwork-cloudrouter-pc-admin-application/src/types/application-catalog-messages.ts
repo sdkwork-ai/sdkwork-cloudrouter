@@ -345,7 +345,7 @@ export interface ApplicationCatalogMessages {
   /** Deploy list filters: endpoint kind tabs, ownership, and their states. */
   deployFilters: {
     allOrganizations: string;
-    /** Left-rail category labels (all / desktop / mobile / mini program / web / API). */
+    /** Header category tab labels (all / desktop / mobile / PAD / mini program / H5 / PC / API / Docker). */
     categories: Record<DeployAppCategoryId, string>;
     clear: string;
     emptyDescription: string;

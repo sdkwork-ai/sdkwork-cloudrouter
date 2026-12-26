@@ -1,22 +1,13 @@
 use crate::domain::RoutingCapability;
 use crate::ports::{AccountBaseUrlConfig, AdminLlmProtocolConfig, LlmProtocolCode};
 
-/// 按请求资源能力与 LLM 协议判定最终调用 Base URL（账号配置 > 供应商配置 > 端点解析结果）。
-///
-/// `route_base_url` 是既有行级解析结果（端点 Base URL，端点缺失时以供应商默认
-/// Base URL 兜底，见 rows.rs `UpstreamAccountRouteRow::try_into_domain`）：
-/// - LLM（协议 P）：account.protocols[P] → account.default → supplier.protocols[P] → supplier.default → route_base_url
-/// - 非 LLM / 无协议：account.default → supplier.default → route_base_url
-///
-/// 账号接入区分为「官方直连」或「中转站」，两者都挂在某个供应商(supplier)下：
-/// 账号未配置专属 base_url 时采用该供应商的 base_url；供应商也未配置时，
-/// 应上报具体的 base_url 错误（见 [`describe_base_url_missing`]），而不是回退成泛化的空快照 503。
-pub(crate) fn resolve_upstream_base_url(
-    capability: RoutingCapability,
+/// Resolve the account/supplier portion of the call URL, without the
+/// route/endpoint fallback. LLM callers must pass the supplier default through
+/// `supplier_default_base_url` so the protocol override is not bypassed.
+pub(crate) fn resolve_upstream_overrides(
     protocol: Option<LlmProtocolCode>,
     account_config: Option<&AccountBaseUrlConfig>,
-    supplier_default_base_url: Option<String>,
-    route_base_url: Option<String>,
+    supplier_default_base_url: Option<&str>,
 ) -> Option<String> {
     if let Some(config) = account_config {
         if let Some(protocol) = protocol {
@@ -38,16 +29,32 @@ pub(crate) fn resolve_upstream_base_url(
             }
         }
     }
-    // 供应商级默认 Base URL 兜底对 官方/中转站 一律生效（不限 chat/非 chat），
-    // 以满足「账号未配置则采用供应商配置」的接入语义。
-    if let Some(default_url) = supplier_default_base_url {
-        let trimmed = default_url.trim();
-        if !trimmed.is_empty() {
-            return Some(trimmed.to_owned());
-        }
-    }
+    supplier_default_base_url
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(ToOwned::to_owned)
+}
+
+/// 按请求资源能力与 LLM 协议判定最终调用 Base URL（账号配置 > 供应商配置 > 端点解析结果）。
+///
+/// `route_base_url` 是既有行级解析结果（端点 Base URL，端点缺失时以供应商默认
+/// Base URL 兜底，见 rows.rs `UpstreamAccountRouteRow::try_into_domain`）：
+/// - LLM（协议 P）：account.protocols[P] → account.default → supplier.protocols[P] → supplier.default → route_base_url
+/// - 非 LLM / 无协议：account.default → supplier.default → route_base_url
+///
+/// 账号接入区分为「官方直连」或「中转站」，两者都挂在某个供应商(supplier)下：
+/// 账号未配置专属 base_url 时采用该供应商的 base_url；供应商也未配置时，
+/// 应上报具体的 base_url 错误（见 [`describe_base_url_missing`]），而不是回退成泛化的空快照 503。
+pub(crate) fn resolve_upstream_base_url(
+    capability: RoutingCapability,
+    protocol: Option<LlmProtocolCode>,
+    account_config: Option<&AccountBaseUrlConfig>,
+    supplier_default_base_url: Option<String>,
+    route_base_url: Option<String>,
+) -> Option<String> {
     let _ = capability;
-    route_base_url
+    resolve_upstream_overrides(protocol, account_config, supplier_default_base_url.as_deref())
+        .or(route_base_url)
 }
 
 /// 描述一次 base URL 解析失败的**具体**原因（按供应商/账号/端点区分），
@@ -276,6 +283,71 @@ mod tests {
                 Some("https://endpoint.example.com".to_owned()),
             )
         );
+    }
+
+    #[test]
+    fn chat_prefers_the_selected_protocol_over_supplier_default_before_endpoint_fallback() {
+        let account = config(
+            None,
+            vec![],
+            vec![
+                ("openai_chat_completions", "https://supplier-chat.example.com/v1"),
+                ("anthropic_messages", "https://supplier-anthropic.example.com"),
+            ],
+        );
+        for (api_code, protocol, expected) in [
+            (
+                "openai.chat_completions",
+                LlmProtocolCode::OpenaiChatCompletions,
+                "https://supplier-chat.example.com/v1",
+            ),
+            (
+                "anthropic.messages",
+                LlmProtocolCode::AnthropicMessages,
+                "https://supplier-anthropic.example.com",
+            ),
+            (
+                "openai.responses",
+                LlmProtocolCode::OpenaiResponses,
+                "https://supplier-default.example.com",
+            ),
+        ] {
+            let actual = resolve_upstream_base_url(
+                RoutingCapability::Chat,
+                protocol_code_from_api_code(Some(api_code)),
+                Some(&account),
+                Some("https://supplier-default.example.com".to_owned()),
+                Some("https://endpoint.example.com".to_owned()),
+            );
+            assert_eq!(Some(expected.to_owned()), actual, "{api_code}");
+        }
+    }
+
+    #[test]
+    fn account_default_precedes_supplier_protocol_for_chat_and_native_routes() {
+        let account = config(
+            Some("https://account-default.example.com"),
+            vec![],
+            vec![(
+                "openai_chat_completions",
+                "https://supplier-chat.example.com",
+            )],
+        );
+        for protocol in [
+            Some(LlmProtocolCode::OpenaiChatCompletions),
+            None,
+        ] {
+            assert_eq!(
+                Some("https://account-default.example.com".to_owned()),
+                resolve_upstream_base_url(
+                    RoutingCapability::Chat,
+                    protocol,
+                    Some(&account),
+                    Some("https://supplier-default.example.com".to_owned()),
+                    Some("https://endpoint.example.com".to_owned()),
+                )
+            );
+        }
     }
 
     #[test]

@@ -1,5 +1,7 @@
 use axum::http::{header, HeaderMap, HeaderName, HeaderValue};
-use sdkwork_cloudrouter_http::{sanitize_sensitive_query, upsert_query_parameter};
+use sdkwork_cloudrouter_http::{
+    sanitize_sensitive_query, upstream_path_without_version_duplication, upsert_query_parameter,
+};
 use sdkwork_cloudrouter_provider_adapter_contract::AdapterInvocationShape;
 use serde_json::{json, Value};
 
@@ -568,21 +570,86 @@ fn provider_url(base_url: Option<&str>, path: &str, query: Option<&str>) -> Opti
 }
 
 /// Joins an account base URL with the inbound API path without duplicating a
-/// trailing `/v1` prefix. Dedicated OpenAI relays already strip `/v1` when the
-/// base URL ends with `/v1`; the invocation pipeline must do the same so
-/// `https://api.example/v1` + `/v1/chat/completions` becomes
-/// `https://api.example/v1/chat/completions`.
+/// version segment. Uses the shared version-prefix rule so vendor-native routes
+/// do not inherit the OpenAI family's `/v1` stripping.
 fn join_provider_path(base_url: &str, path: &str) -> String {
     let path = if path.starts_with('/') {
         path.to_owned()
     } else {
         format!("/{path}")
     };
-    sdkwork_cloudrouter_http::upstream_path_without_version_duplication(
-        url_path(base_url),
-        path.as_str(),
+    match url_path(base_url) {
+        "" | "/" => {
+            let path = path.trim_start_matches('/');
+            match path.strip_prefix("chat/completions") {
+                Some(rest) => format!("/v1/chat/completions{rest}"),
+                None => format!("/{path}"),
+            }
+        }
+        base_path => upstream_path_without_version_duplication(base_path, path.as_str()).to_owned(),
+    }
+}
+
+pub(crate) fn join_provider_path_for_test(base_url: &str, path: &str) -> String {
+    format!(
+        "{}{}",
+        base_url.trim_end_matches('/'),
+        join_provider_path(base_url, path)
     )
-    .to_owned()
+}
+
+#[cfg(test)]
+mod join_provider_path_tests {
+    #[test]
+    fn joins_versioned_operation_paths_and_preserves_surface_prefixes() {
+        let cases = [
+            (
+                "https://api.example/v1/",
+                "/chat/completions",
+                "https://api.example/v1/chat/completions",
+            ),
+            (
+                "https://open.bigmodel.cn/api/paas/v4",
+                "/v1/chat/completions",
+                "https://open.bigmodel.cn/api/paas/v4/chat/completions",
+            ),
+            (
+                "https://generativelanguage.googleapis.com/v1beta/openai",
+                "/v1/responses",
+                "https://generativelanguage.googleapis.com/v1beta/openai/responses",
+            ),
+            (
+                "https://open.bigmodel.cn/api/anthropic",
+                "/v1/messages",
+                "https://open.bigmodel.cn/api/anthropic/v1/messages",
+            ),
+            (
+                "https://dashscope.aliyuncs.com/dashscope-cn",
+                "/v1/chat/completions",
+                "https://dashscope.aliyuncs.com/dashscope-cn/v1/chat/completions",
+            ),
+        ];
+        for (base, inbound, expected) in cases {
+            assert_eq!(expected, super::join_provider_path_for_test(base, inbound));
+        }
+        for (base, inbound, expected) in [
+            (
+                "https://realtime.example/v1",
+                "/v1/realtime?model=gpt-4o",
+                "https://realtime.example/v1/realtime?model=gpt-4o",
+            ),
+            (
+                "https://surface.example/anthropic",
+                "/v1/chat/completions",
+                "https://surface.example/anthropic/v1/chat/completions",
+            ),
+        ] {
+            assert_eq!(
+                Some(expected.to_owned()),
+                super::provider_url(Some(base), inbound, None)
+            );
+        }
+    }
 }
 
 fn url_path(base_url: &str) -> &str {
@@ -1016,4 +1083,5 @@ mod tests {
         let parsed: serde_json::Value = serde_json::from_str(&rewritten).expect("rewritten JSON");
         assert_eq!("provider-model", parsed["model"]);
     }
+
 }

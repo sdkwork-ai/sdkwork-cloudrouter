@@ -95,17 +95,29 @@ describe("application list header row", () => {
     expect(toolbar?.querySelector('select[aria-label="归属"]')).not.toBeNull();
   });
 
-  it("renders the category rail beside the list instead of inside the header", async () => {
+  it("renders the category tabs inside the list header instead of a side rail", async () => {
     const loaders = createLoaders();
     renderPage(loaders, { activeView: "deploy" });
 
     await screen.findByText("Storefront");
     const toolbar = document.querySelector("[data-app-center-toolbar]");
-    const rail = document.querySelector("[data-deploy-category-rail]");
-    expect(rail).not.toBeNull();
-    expect(toolbar?.contains(rail)).toBe(false);
-    // The rail is the left tab list of the application categories.
-    expect(rail?.querySelectorAll('[role="tab"]').length).toBe(6);
+    const tabStrip = document.querySelector("[data-application-center-header-tabs]");
+    const tabs = document.querySelector("[data-deploy-category-tabs]");
+    const header = tabStrip?.closest("header");
+    expect(header).not.toBeNull();
+    expect(document.querySelector("[data-deploy-category-rail]")).toBeNull();
+    expect(tabStrip).not.toBeNull();
+    expect(tabStrip?.contains(tabs as Node)).toBe(true);
+    expect(toolbar?.contains(tabs as Node)).toBe(false);
+    // The header strip is the horizontal tab list of the application categories.
+    expect(tabs?.querySelectorAll('[role="tab"]').length).toBe(9);
+    // Selected navigation icons render the filled variant and the rest outline.
+    const selectedIcon = tabs?.querySelector('[data-deploy-category="all"] svg');
+    const inactiveIcon = tabs?.querySelector('[data-deploy-category="h5"] svg');
+    expect(selectedIcon?.getAttribute("data-icon-state")).toBe("filled");
+    expect(selectedIcon?.getAttribute("fill")).toBe("currentColor");
+    expect(inactiveIcon?.getAttribute("data-icon-state")).toBe("outline");
+    expect(inactiveIcon?.getAttribute("fill")).toBe("none");
   });
 });
 

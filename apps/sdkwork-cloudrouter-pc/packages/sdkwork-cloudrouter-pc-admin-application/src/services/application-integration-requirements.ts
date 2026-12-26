@@ -214,6 +214,10 @@ export function resolveApplicationIntegrationSurface(appKind: string | undefined
       return SURFACES.android;
     case "HARMONYOS_APP":
       return SURFACES.harmonyos;
+    case "PAD_APP":
+      return SURFACES.desktop;
+    case "DOCKER_APP":
+      return SURFACES.api;
     case "DESKTOP_APP":
       return SURFACES.desktop;
     case "API_SERVICE":

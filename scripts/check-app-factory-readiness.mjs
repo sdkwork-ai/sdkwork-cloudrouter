@@ -43,6 +43,9 @@ for (const kind of [
   "IOS_APP",
   "ANDROID_APP",
   "HARMONYOS_APP",
+  "PAD_APP",
+  "API_SERVICE",
+  "DOCKER_APP",
   "FLUTTER_APP",
   "DESKTOP_APP",
 ]) {

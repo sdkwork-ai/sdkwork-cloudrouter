@@ -129,7 +129,7 @@ describe("deploy route: per-application update surfaces", () => {
     expect(screen.queryByRole("tab", { name: copy.updates })).toBeNull();
     expect(document.querySelector("[data-application-updates-view]")).toBeNull();
     expect(document.querySelector("[data-application-update-workspace]")).toBeNull();
-    // The left rail is the category switch; it is the only tab list on the page.
+    // The header category tabs are the only tab list on the page.
     expect(screen.getAllByRole("tab", { name: /应用|全部/ }).length).toBeGreaterThan(0);
     expect(locationSearch()).toBe("");
   });

@@ -8,8 +8,8 @@
  * ---------------------------------------------------------------------------
  * The runtime gate (measured, not assumed)
  * ---------------------------------------------------------------------------
- * `model_catalog_import.rs` binds EVERY model to a vendor-agnostic
- * `api_endpoint` derived solely from the model's `primaryCapability`:
+ * `model_catalog_import.rs` projects a model's protocol/capability to an
+ * `api_endpoint`; the live `ai_model_api_endpoint` row records that binding:
  *
  *   capability   endpoint_code             protocol
  *   ----------   -----------------------   -----------------
@@ -27,14 +27,14 @@
  *   kuaishou/kling-v3         -> openai.video
  *   elevenlabs/music_v2       -> suno.music
  *
- * So per-model reachability is NOT gated by the model's own vendor's native
- * endpoint. It is gated by whether the request's account group is GRANTED the
- * generic endpoint resource (`ai_resource.resource_code` that the endpoint maps
- * to), and whether that group holds a callable ENABLED account.
+ * Per-model reachability follows the bound endpoint rather than an assumed
+ * generic pathway. The default group must grant the resource through its
+ * bindings, and a callable account must exist for that surface. Entries not
+ * listed for routing stay visible as gaps; they do not count as reachable.
  *
  * The audit therefore resolves:
- *   1. model.primaryCapability -> generic endpoint_code
- *   2. endpoint_code -> ai_resource.resource_code
+ *   1. live model endpoint binding (generic fallback when the database is absent)
+ *   2. actual endpoint_code -> API resource (or generic compatibility resource)
  *   3. is that resource granted to the default group? (directly, or via a
  *      resource group the default group holds)
  *   4. does the default group hold an enabled account with base_url+credential
@@ -97,7 +97,8 @@ const isRoutable = (m) =>
 const byCatalogKey = new Map();
 for (const file of collectModelFiles(path.join(modelsRoot, 'models'))) {
   const raw = readJson(file);
-  if (!isRoutable(raw)) continue;
+  // Keep non-routable entries available as evidence, but do not count them as
+  // callable routes. Unknown-only discovery records must still be visible.
   const catalogKey = raw.catalogKey ?? `${raw.vendorCode}/${raw.modelId}`;
   const existing = byCatalogKey.get(catalogKey);
   if (existing) {
@@ -111,6 +112,7 @@ for (const file of collectModelFiles(path.join(modelsRoot, 'models'))) {
     modelId: raw.modelId,
     regions: new Set(raw.regionCode ? [raw.regionCode] : []),
     apiFormat: raw.apiFormat ?? null,
+    routable: isRoutable(raw),
     capabilities: raw.capabilities ?? [],
     primaryCapability: raw.primaryCapability ?? null,
     inputModalities: raw.inputModalities ?? [],
@@ -326,13 +328,13 @@ if (dsn) {
         `SELECT a.account_code, s.supplier_code, a.status FROM ai_upstream_account_group_member m JOIN ai_upstream_account a ON a.id=m.account_id AND a.deleted_at IS NULL JOIN ai_upstream_supplier s ON s.id=a.supplier_id WHERE m.account_group_id=${defaultGroupId} AND m.enabled AND m.deleted_at IS NULL ORDER BY a.account_code`,
       );
       // Resource -> groups it belongs to (for explaining the grant path).
-      const resourceGroups = new Map();
+      const grantedResourceGroupCodes = new Map();
       for (const [rc, gc] of psql(
         dsn,
         `SELECT i.resource_code, g.group_code FROM ai_resource_group_item i JOIN ai_resource_group g ON g.id=i.resource_group_id WHERE i.deleted_at IS NULL`,
       )) {
-        if (!resourceGroups.has(rc)) resourceGroups.set(rc, new Set());
-        resourceGroups.get(rc).add(gc);
+        if (!grantedResourceGroupCodes.has(gc)) grantedResourceGroupCodes.set(gc, new Set());
+        grantedResourceGroupCodes.get(gc).add(rc);
       }
       // Active per-model endpoint binding. The binding is *not* a pure function
       // of `primaryCapability`: an image model is bound to its vendor's native
@@ -354,7 +356,7 @@ if (dsn) {
         accounts: accounts.map(([code, supplier, status]) => ({
           accountCode: code, supplierCode: supplier, status: Number(status),
         })),
-        resourceGroups,
+        grantedResourceGroupCodes,
         modelBindings,
       };
     }
@@ -372,8 +374,8 @@ function seedGrantSet() {
 }
 
 const view = live
-  ? { source: 'live-db', grantedResources: live.grantedResources, grantedGroups: live.grantedGroups }
-  : { source: 'bundled-seed', grantedResources: seedGrantSet(), grantedGroups: new Set(DEFAULT_GROUP_GRANTS) };
+  ? { source: 'live-db', grantedResources: live.grantedResources, grantedGroups: live.grantedGroups, grantedResourceGroupCodes: live.grantedResourceGroupCodes }
+  : { source: 'bundled-seed', grantedResources: seedGrantSet(), grantedGroups: new Set(DEFAULT_GROUP_GRANTS), grantedResourceGroupCodes: seedGroups };
 
 const callableAccounts = live
   ? live.accounts.filter((a) => a.status === 1)
@@ -385,18 +387,52 @@ const callableAccounts = live
 const rows = routable.map((model) => {
   const primary = String(model.primaryCapability ?? '').toLowerCase();
   const family = PRIMARY_TO_FAMILY[primary] ?? null;
-  const [endpointCode, resourceCode, familyName] = family
+  let [endpointCode, resourceCode, familyName] = family
     ? GENERIC_ENDPOINT_RESOURCE[family]
     : [null, null, null];
+  const boundEndpointCode = live?.modelBindings.get(model.catalogKey) ?? null;
+  // The live binding is the actual dispatch surface. The generic fallback is
+  // only a declaration hint; it cannot hide a missing/native primary arm or a
+  // different vendor's native implementation.
+  const bindingAppliesToResource = family
+    && boundEndpointCode
+    ? boundEndpointCode === endpointCode || boundEndpointCode.startsWith(`${family}.`)
+    : true;
+  const bindingSharesIntegration = Boolean(boundEndpointCode)
+    && [
+      'openai', 'openai_compatible', 'birdcoder', 'sdkwork', 'antdigital',
+      'gemini', 'google', 'jimeng', 'volcengine',
+    ].includes(model.vendorCode);
+  const grantingGroups = live
+    ? []
+    : [...(seedGroups.entries())].filter(([, items]) => items.includes(resourceCode)).map(([gc]) => gc);
+  let mustBeGranted = true;
+  if (boundEndpointCode && !bindingAppliesToResource) {
+    resourceCode = `api.${boundEndpointCode}`;
+    endpointCode = boundEndpointCode;
+    mustBeGranted = !bindingSharesIntegration;
+  } else if (boundEndpointCode) {
+    endpointCode = boundEndpointCode;
+  }
 
-  const granted = resourceCode ? view.grantedResources.has(resourceCode) : false;
-  const owningGroups = resourceCode
-    ? [...(live?.resourceGroups.get(resourceCode) ?? new Set())]
-    : [];
+  const granted = resourceCode && (
+    live
+      ? !mustBeGranted
+        || live.grantedGroups.has(resourceCode)
+        || live.grantedResources.has(resourceCode)
+        || [...live.grantedGroups].some((g) => live.grantedResourceGroupCodes.get(g)?.has(resourceCode))
+      : view.grantedResources.has(resourceCode) || view.grantedGroups.has(resourceCode)
+  );
+  const owningGroups = resourceCode ? grantingGroups : [];
 
   let reason = null;
-  if (!family) reason = 'NO_GENERIC_ENDPOINT_FOR_PRIMARY_CAPABILITY';
-  else if (!granted) reason = 'DEFAULT_GROUP_NOT_GRANTED_GENERIC_ENDPOINT';
+  if (!model.routable) reason = 'NOT_ROUTABLE_IN_CATALOG';
+  else if (!family && !boundEndpointCode) reason = 'NO_GENERIC_ENDPOINT_FOR_PRIMARY_CAPABILITY';
+  else if (mustBeGranted && !granted) {
+    reason = bindingAppliesToResource
+      ? 'DEFAULT_GROUP_NOT_GRANTED_GENERIC_ENDPOINT'
+      : 'DEFAULT_GROUP_NOT_GRANTED_MODEL_ENDPOINT';
+  }
 
   return {
     ...model,
@@ -406,10 +442,8 @@ const rows = routable.map((model) => {
     resourceCode,
     owningResourceGroups: owningGroups,
     grantedToDefaultGroup: granted,
-    // The endpoint the model is *actually* bound to (live only). When this
-    // differs from the capability fallback above, the vendor published a native
-    // surface and the binding took it.
-    boundEndpointCode: live?.modelBindings.get(model.catalogKey) ?? null,
+    // The endpoint the model is *actually* bound to (live only).
+    boundEndpointCode,
     reachable: reason === null,
     reason,
   };
@@ -419,6 +453,7 @@ const rows = routable.map((model) => {
 // 5. Report
 // ---------------------------------------------------------------------------
 const reachableCount = rows.filter((r) => r.reachable).length;
+const routableCount = rows.filter((r) => r.routable).length;
 const reasonCounts = new Map();
 for (const r of rows) {
   if (r.reachable) continue;
@@ -432,8 +467,10 @@ console.log(`grant view             : ${view.source}`);
 console.log(`default group grants   : ${view.grantedResources.size} resource codes`);
 console.log(`callable accounts      : ${callableAccounts.length}${live ? '' : ' (seed view: accounts checked in live mode)'}`);
 console.log(`routable models        : ${rows.length}`);
+console.log(`catalog routable       : ${routableCount}`);
 console.log(`reachable              : ${reachableCount}`);
-console.log(`not reachable          : ${rows.length - reachableCount}`);
+console.log(`not reachable (listed) : ${routableCount - reachableCount}`);
+console.log(`known gaps (not routed): ${rows.length - routableCount}`);
 console.log();
 
 if (reasonCounts.size) {
@@ -448,9 +485,13 @@ console.log('--- endpoint binding (live rows when available, else capability fal
 for (const [family, [ep, rc]] of Object.entries(GENERIC_ENDPOINT_RESOURCE)) {
   const inFamily = rows.filter((r) => r.primaryFamily === family);
   if (!inFamily.length) continue;
-  const granted = view.grantedResources.has(rc);
+  const granted = live
+    ? live.grantedResources.has(rc) || live.grantedGroups.has(rc)
+    : view.grantedResources.has(rc);
   const owners = live
-    ? [...(live.resourceGroups.get(rc) ?? new Set())]
+    ? [...(live.grantedResourceGroupCodes.get(live.defaultGroupId) ?? [])].filter((g) =>
+      live.grantedGroups.has(g) || seedGroups.get(g)?.includes(rc))
+      .concat(live.grantedGroups.has(rc) ? [rc] : [])
     : [...seedGroups.entries()].filter(([, v]) => v.includes(rc)).map(([k]) => k);
   console.log(
     `  ${String(inFamily.length).padStart(4)} models  primary=${family.padEnd(9)} fallback=${ep.padEnd(22)} resource=${rc.padEnd(26)} grant=${granted ? 'YES' : 'NO '} groups=[${owners.join(', ') || 'NONE'}]`,
@@ -481,7 +522,9 @@ if (flag('--by-capability')) {
     if (!keyed.has(k)) keyed.set(k, []);
     keyed.get(k).push(r);
   }
-  for (const [k, list] of [...keyed].sort()) {
+  for (const [k, rawList] of [...keyed].sort()) {
+    const list = rawList.filter((r) => r.routable);
+    if (!list.length) continue;
     const ok = list.filter((r) => r.reachable).length;
     console.log(
       `  ${k.padEnd(40)} n=${String(list.length).padStart(3)} ok=${String(ok).padStart(3)}${ok === list.length ? '' : '   <== GAP  ' + list[0].reason}`,
@@ -492,7 +535,7 @@ if (flag('--by-capability')) {
 
 if (flag('--list-gaps')) {
   console.log('--- gaps ---');
-  for (const r of rows.filter((x) => !x.reachable)) {
+  for (const r of rows.filter((x) => x.routable && !x.reachable)) {
     console.log(
       `  ${String(r.reason).padEnd(42)} ${r.vendorCode.padEnd(20)} ${r.catalogKey.padEnd(46)} primary=${r.primaryCapability} -> ${r.resourceCode}`,
     );
@@ -512,9 +555,10 @@ if (jsonOut) {
         grantedResourceCount: view.grantedResources.size,
         callableAccounts,
         totals: {
-          routable: rows.length,
+          routable: routableCount,
           reachable: reachableCount,
-          notReachable: rows.length - reachableCount,
+          notReachable: routableCount - reachableCount,
+          knownGaps: rows.length - routableCount,
         },
         reasons: Object.fromEntries(reasonCounts),
         rows: rows.map((r) => ({ ...r, regions: [...r.regions] })),
@@ -526,4 +570,4 @@ if (jsonOut) {
   console.log(`wrote ${jsonOut}`);
 }
 
-process.exitCode = reachableCount === rows.length ? 0 : 1;
+process.exitCode = reachableCount === routableCount ? 0 : 1;

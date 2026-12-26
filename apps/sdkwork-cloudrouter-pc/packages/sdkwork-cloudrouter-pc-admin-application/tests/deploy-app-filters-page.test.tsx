@@ -105,16 +105,71 @@ function locationSearch(): string {
 }
 
 describe("deploy application filters", () => {
-  it("queries the deploy group with the all category and shows the left category rail", async () => {
+  it("queries the deploy group with the all category and shows the header category tabs", async () => {
     const loaders = createLoaders();
     renderPage({ loaders });
 
     await screen.findByText("WeChat Storefront");
     expect(lastDeployFilter(loaders)).toEqual({ category: "all", ownership: "all" });
     expect(locationSearch()).toBe("");
-    for (const label of ["全部", "桌面应用", "移动端应用", "小程序", "Web 应用", "API 服务"]) {
+    for (const label of [
+      "全部",
+      "桌面应用",
+      "移动端应用",
+      "PAD 应用",
+      "小程序",
+      "H5 网页",
+      "PC 网页",
+      "API 服务",
+      "Docker 应用",
+    ]) {
       expect(screen.getAllByRole("tab", { name: label }).length).toBeGreaterThan(0);
     }
+  });
+
+  it("maps PAD and Docker tabs to their canonical app_kind sets", async () => {
+    const loaders = createLoaders();
+    renderPage({ loaders });
+
+    await screen.findByText("WeChat Storefront");
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "PAD 应用" }));
+
+    await waitFor(() => expect(lastDeployFilter(loaders)).toMatchObject({ category: "pad" }));
+    expect(screen.getByRole("tab", { name: "PAD 应用" }).getAttribute("aria-selected")).toBe("true");
+    expect(locationSearch()).toContain("kind=pad");
+
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Docker 应用" }));
+
+    await waitFor(() => expect(lastDeployFilter(loaders)).toMatchObject({ category: "docker" }));
+    expect(screen.getByRole("tab", { name: "Docker 应用" }).getAttribute("aria-selected")).toBe("true");
+    expect(locationSearch()).toContain("kind=docker");
+  });
+
+  it("splits web into canonical H5 and PC tabs with their app_kind sets", async () => {
+    const loaders = createLoaders();
+    renderPage({ loaders });
+
+    await screen.findByText("WeChat Storefront");
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "H5 网页" }));
+
+    await waitFor(() => expect(lastDeployFilter(loaders)).toMatchObject({ category: "h5" }));
+    expect(screen.getByRole("tab", { name: "H5 网页" }).getAttribute("aria-selected")).toBe("true");
+    expect(locationSearch()).toContain("kind=h5");
+
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "PC 网页" }));
+
+    await waitFor(() => expect(lastDeployFilter(loaders)).toMatchObject({ category: "pc" }));
+    expect(screen.getByRole("tab", { name: "PC 网页" }).getAttribute("aria-selected")).toBe("true");
+    expect(locationSearch()).toContain("kind=pc");
+  });
+
+  it("restores a shared H5 link on the H5 tab", async () => {
+    const loaders = createLoaders();
+    renderPage({ initialEntries: ["/admin/applications/deploy?kind=h5"], loaders });
+
+    await screen.findByText("WeChat Storefront");
+    expect(lastDeployFilter(loaders)).toEqual({ category: "h5", ownership: "all" });
+    expect(screen.getByRole("tab", { name: "H5 网页" }).getAttribute("aria-selected")).toBe("true");
   });
 
   it("maps the mini program tab to both provider kinds and writes kind to the URL", async () => {

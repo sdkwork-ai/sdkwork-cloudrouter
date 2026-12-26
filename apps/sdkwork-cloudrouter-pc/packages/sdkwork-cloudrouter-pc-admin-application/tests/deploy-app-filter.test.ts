@@ -21,7 +21,7 @@ import {
 import { DEPLOY_APP_KINDS } from "../src/types/application-catalog";
 
 /**
- * Deploy list filter contract: the left rail's category must map to exactly one
+ * Deploy list filter contract: the header category tab must map to exactly one
  * wire `app_kind` set, and the URL must round-trip the same choice (including
  * the retired single-kind values older links still carry).
  */
@@ -32,14 +32,17 @@ describe("deploy application categories", () => {
     expect(new Set(covered).size).toBe(covered.length);
   });
 
-  it("groups the shipped surfaces the left rail offers", () => {
+  it("groups the shipped surfaces the header tabs offer", () => {
     expect(DEPLOY_APP_CATEGORIES.map((category) => category.id)).toEqual([
       "all",
       "desktop",
       "mobile",
+      "pad",
       "miniProgram",
-      "web",
+      "h5",
+      "pc",
       "api",
+      "docker",
     ]);
     expect(DEPLOY_APP_CATEGORIES.find((category) => category.id === "desktop")?.appKinds)
       .toEqual(["DESKTOP_APP"]);
@@ -47,10 +50,18 @@ describe("deploy application categories", () => {
       .toEqual(["IOS_APP", "ANDROID_APP", "HARMONYOS_APP", "FLUTTER_APP"]);
     expect(DEPLOY_APP_CATEGORIES.find((category) => category.id === "miniProgram")?.appKinds)
       .toEqual(["WECHAT_MINIPROGRAM", "DOUYIN_MINIPROGRAM"]);
-    expect(DEPLOY_APP_CATEGORIES.find((category) => category.id === "web")?.appKinds)
-      .toEqual(["H5_WEB", "PC_WEB", "STATIC_WEB", "SPA_WEB"]);
+    expect(DEPLOY_APP_CATEGORIES.find((category) => category.id === "pad")?.appKinds)
+      .toEqual(["PAD_APP"]);
+    expect(DEPLOY_APP_CATEGORIES.find((category) => category.id === "h5")?.appKinds)
+      .toEqual(["H5_WEB"]);
+    // PC web keeps the canonical PC_WEB kind plus the legacy static/SPA rows
+    // the spec maps to the PC web surface.
+    expect(DEPLOY_APP_CATEGORIES.find((category) => category.id === "pc")?.appKinds)
+      .toEqual(["PC_WEB", "STATIC_WEB", "SPA_WEB"]);
     expect(DEPLOY_APP_CATEGORIES.find((category) => category.id === "api")?.appKinds)
       .toEqual(["API_SERVICE"]);
+    expect(DEPLOY_APP_CATEGORIES.find((category) => category.id === "docker")?.appKinds)
+      .toEqual(["DOCKER_APP"]);
   });
 
   it("maps every category to its app_kind values and omits app_kind for all", () => {
@@ -65,8 +76,14 @@ describe("deploy application categories", () => {
     }
     expect(toDeployAppListQuery({ category: "mobile", ownership: "all" }))
       .toEqual({ appKind: ["IOS_APP", "ANDROID_APP", "HARMONYOS_APP", "FLUTTER_APP"] });
-    expect(toDeployAppListQuery({ category: "web", ownership: "all" }))
-      .toEqual({ appKind: ["H5_WEB", "PC_WEB", "STATIC_WEB", "SPA_WEB"] });
+    expect(toDeployAppListQuery({ category: "h5", ownership: "all" }))
+      .toEqual({ appKind: ["H5_WEB"] });
+    expect(toDeployAppListQuery({ category: "pc", ownership: "all" }))
+      .toEqual({ appKind: ["PC_WEB", "STATIC_WEB", "SPA_WEB"] });
+    expect(toDeployAppListQuery({ category: "pad", ownership: "all" }))
+      .toEqual({ appKind: ["PAD_APP"] });
+    expect(toDeployAppListQuery({ category: "docker", ownership: "all" }))
+      .toEqual({ appKind: ["DOCKER_APP"] });
   });
 
   it("resolves the category of a row kind while keeping the per-kind badge label", () => {
@@ -78,7 +95,12 @@ describe("deploy application categories", () => {
     }
     expect(deployAppKindCategory("IOS_APP")).toBe("mobile");
     expect(deployAppKindCategory("ANDROID_APP")).toBe("mobile");
-    expect(deployAppKindCategory("H5_WEB")).toBe("web");
+    expect(deployAppKindCategory("H5_WEB")).toBe("h5");
+    expect(deployAppKindCategory("PC_WEB")).toBe("pc");
+    expect(deployAppKindCategory("STATIC_WEB")).toBe("pc");
+    expect(deployAppKindCategory("SPA_WEB")).toBe("pc");
+    expect(deployAppKindCategory("PAD_APP")).toBe("pad");
+    expect(deployAppKindCategory("DOCKER_APP")).toBe("docker");
     expect(deployAppKindCategory("DESKTOP_APP")).toBe("desktop");
     expect(deployAppKindCategory("UNKNOWN_KIND")).toBe("all");
     // The row badge still names the concrete kind, not the category.
@@ -92,9 +114,13 @@ describe("deploy application categories", () => {
     expect(resolveDeployAppCategory("android")).toBe("mobile");
     expect(resolveDeployAppCategory("harmonyos")).toBe("mobile");
     expect(resolveDeployAppCategory("flutter")).toBe("mobile");
-    expect(resolveDeployAppCategory("h5")).toBe("web");
-    expect(resolveDeployAppCategory("pc")).toBe("web");
-    expect(resolveDeployAppCategory("legacyWeb")).toBe("web");
+    expect(resolveDeployAppCategory("h5")).toBe("h5");
+    expect(resolveDeployAppCategory("pc")).toBe("pc");
+    expect(resolveDeployAppCategory("pad")).toBe("pad");
+    expect(resolveDeployAppCategory("docker")).toBe("docker");
+    expect(resolveDeployAppCategory("legacyWeb")).toBe("pc");
+    // The retired combined web category no longer names one tab.
+    expect(resolveDeployAppCategory("web")).toBe("all");
     expect(resolveDeployAppCategory("mobile")).toBe("mobile");
     expect(resolveDeployAppCategory("retired")).toBe("all");
     expect(resolveDeployAppCategory(undefined)).toBe("all");
@@ -179,9 +205,11 @@ describe("deploy filter URL codec", () => {
 
   it("opens a retired single-kind link on its category", () => {
     expect(parseDeployAppListFilter("kind=ios")).toEqual({ category: "mobile", ownership: "all" });
-    expect(parseDeployAppListFilter("kind=h5")).toEqual({ category: "web", ownership: "all" });
+    expect(parseDeployAppListFilter("kind=h5")).toEqual({ category: "h5", ownership: "all" });
     expect(parseDeployAppListFilter("kind=pc&scope=USER"))
-      .toEqual({ category: "web", ownership: "USER" });
+      .toEqual({ category: "pc", ownership: "USER" });
+    expect(parseDeployAppListFilter("kind=legacyWeb"))
+      .toEqual({ category: "pc", ownership: "all" });
     expect(parseDeployAppListFilter("kind=mobile&scope=ORGANIZATION&org=7"))
       .toEqual({ category: "mobile", ownership: "ORGANIZATION", organizationId: "7" });
   });
@@ -213,7 +241,10 @@ describe("deploy filter URL codec", () => {
 
   it("reports whether a filter narrows the server query", () => {
     expect(hasActiveDeployAppListFilter(DEFAULT_DEPLOY_APP_LIST_FILTER)).toBe(false);
-    expect(hasActiveDeployAppListFilter({ category: "web", ownership: "all" })).toBe(true);
+    expect(hasActiveDeployAppListFilter({ category: "h5", ownership: "all" })).toBe(true);
+    expect(hasActiveDeployAppListFilter({ category: "pc", ownership: "all" })).toBe(true);
+    expect(hasActiveDeployAppListFilter({ category: "pad", ownership: "all" })).toBe(true);
+    expect(hasActiveDeployAppListFilter({ category: "docker", ownership: "all" })).toBe(true);
     expect(hasActiveDeployAppListFilter({ category: "all", ownership: "USER" })).toBe(true);
     expect(hasActiveDeployAppListFilter({
       category: "all",

@@ -22,8 +22,9 @@ export interface ApplicationCategoryReference {
  *
  * One application is one endpoint: H5/PC/desktop web surfaces, the two mini
  * program providers, the native mobile kinds, HarmonyOS, desktop, and API
- * services are separate applications rather than variants of one. `STATIC_WEB`
- * and `SPA_WEB` are the legacy rendering-model kinds kept for existing rows.
+ * services, PAD tablets, Docker/OCI container services, and API services are
+ * separate applications rather than variants of one. `STATIC_WEB` and `SPA_WEB`
+ * are the legacy rendering-model kinds kept for existing rows.
  */
 export const DEPLOY_APP_KINDS = [
   "H5_WEB",
@@ -34,7 +35,9 @@ export const DEPLOY_APP_KINDS = [
   "IOS_APP",
   "ANDROID_APP",
   "HARMONYOS_APP",
+  "PAD_APP",
   "API_SERVICE",
+  "DOCKER_APP",
   "DESKTOP_APP",
   "STATIC_WEB",
   "SPA_WEB",
@@ -51,20 +54,27 @@ export type DeployOwnershipScope = (typeof DEPLOY_OWNERSHIP_SCOPES)[number];
 export type DeployOwnershipFilterId = "all" | DeployOwnershipScope;
 
 /**
- * Left-rail application category.
+ * Header application category tab.
  *
  * A category is one server-side `app_kind` set (desktop builds, mobile builds,
- * mini programs, web surfaces, API services). The id doubles as the `kind` URL
- * query value and as the i18n label key, so a shared link stays stable while the
- * labels remain localized.
+ * mini programs, H5 web pages, PC web pages, API services). The id doubles as
+ * the `kind` URL query value and as the i18n label key, so a shared link stays
+ * stable while the labels remain localized. The H5/PC split mirrors the
+ * canonical deploy `app_kind` taxonomy in `APPLICATION_FACTORY_DEPLOYMENT_SPEC`
+ * section 5: `H5_WEB` is H5 web, `PC_WEB` and the legacy `STATIC_WEB` /
+ * `SPA_WEB` rows group under PC web, `PAD_APP` is the tablet-first pad surface,
+ * and `DOCKER_APP` is the container-only Docker/OCI service surface.
  */
 export type DeployAppCategoryId =
   | "all"
   | "desktop"
   | "mobile"
+  | "pad"
   | "miniProgram"
-  | "web"
-  | "api";
+  | "h5"
+  | "pc"
+  | "api"
+  | "docker";
 
 /** Label keys of a single deploy application kind (the row badge). */
 export type DeployKindMessageKey =
@@ -75,6 +85,8 @@ export type DeployKindMessageKey =
   | "ios"
   | "android"
   | "harmonyos"
+  | "pad"
+  | "docker"
   | "desktop"
   | "api"
   | "legacyWeb";

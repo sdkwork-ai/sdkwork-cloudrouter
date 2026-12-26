@@ -25,6 +25,7 @@ mod pricing_identity;
 mod provider_adapter_dispatch;
 mod provider_native_classifier;
 mod provider_request;
+pub(crate) use provider_request::join_provider_path_for_test;
 mod reasoning_history;
 mod request_transform;
 mod resource;

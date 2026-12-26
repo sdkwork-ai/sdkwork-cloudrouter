@@ -655,6 +655,7 @@ pub(crate) struct CatalogModelApiEndpointProjection {
     pub model: String,
     pub vendor_code: String,
     pub endpoint_code: String,
+    pub supported: bool,
     pub provider_native_model: String,
     pub default_parameters: String,
     pub supports_streaming: bool,
@@ -868,6 +869,7 @@ pub(crate) fn catalog_model_api_endpoint_projections(
                 model: model.model_id.clone(),
                 vendor_code: model.vendor_code.clone(),
                 endpoint_code: endpoint.endpoint_code.to_owned(),
+                supported: model_endpoint_supports_declared_protocol(model, &endpoint),
                 provider_native_model: model.model_id.clone(),
                 default_parameters: "{}".to_owned(),
                 supports_streaming: model.supports_streaming,
@@ -1899,8 +1901,42 @@ fn vendor_native_chat_descriptor(vendor_code: &str) -> Option<EndpointDescriptor
     Some(descriptor)
 }
 
+fn model_endpoint_supports_declared_protocol(
+    model: &ModelInfo,
+    endpoint: &EndpointDescriptor,
+) -> bool {
+    // Keep discovery separate from adapter availability. A generic fallback
+    // still describes the catalog entry, but cannot be published as callable
+    // when it does not implement the model's declared protocol.
+    endpoint.protocol_code == model.api_format
+        && (endpoint.protocol_code != "vendor_native"
+            || primary_native_endpoint_registered(model, endpoint))
+}
+
+fn primary_native_endpoint_registered(model: &ModelInfo, endpoint: &EndpointDescriptor) -> bool {
+    vendor_native_chat_descriptor(model.vendor_code.trim())
+        .is_some_and(|native| {
+            native.endpoint_code == endpoint.endpoint_code
+                && matches!(
+                    (model.primary_capability.trim(), model.vendor_code.trim()),
+                    ("decision", "typesafe") | ("chat", "baidu" | "typesafe")
+                )
+        })
+}
+
 fn model_endpoint_descriptor(model: &ModelInfo) -> EndpointDescriptor {
     match model.primary_capability.as_str() {
+        "decision" if model.api_format == "vendor_native" => {
+            vendor_native_chat_descriptor(model.vendor_code.trim()).unwrap_or(EndpointDescriptor {
+                endpoint_code: "openai.chat_completions",
+                protocol_code: "openai_compatible",
+                display_name: "OpenAI Chat Completions",
+                method: "POST",
+                path_template: "/v1/chat/completions",
+                streaming_supported: model.supports_streaming,
+                sort_order: 10,
+            })
+        }
         "image" => model_image_endpoint_descriptor(model),
         "audio" => model_audio_endpoint_descriptor(model),
         "music" => model_music_endpoint_descriptor(model),
@@ -3962,6 +3998,7 @@ mod tests {
         // `generic_seen` assertion below still guarantees.
         const NATIVE_CAPABILITIES: &[(&str, &[&str], &[&str])] = &[
             ("chat", &["text"], &["text"]),
+            ("decision", &["text"], &["text"]),
             ("image", &["text"], &["image"]),
             ("video", &["text"], &["video"]),
             ("audio", &["text"], &["audio"]),
@@ -4392,5 +4429,54 @@ mod tests {
             (batch_price - standard_price * 0.5).abs() < 1e-9,
             "official batch rate must be 50% of standard: {batch_price} vs {standard_price}"
         );
+    }
+
+    #[test]
+    fn decision_models_use_only_native_endpoints_with_the_declared_protocol() {
+        // Built through serde to use the catalog's model contract rather than a
+        // duplicate model definition.
+        let model_of = |vendor: &str, format: &str| -> ModelInfo {
+            serde_json::from_value(serde_json::json!({
+                "catalogKey": format!("{vendor}/decision"),
+                "modelId": "decision",
+                "displayName": "Decision",
+                "vendorCode": vendor,
+                "regionCode": "global",
+                "familyCode": "decision",
+                "primaryCapability": "decision",
+                "apiFormat": format,
+                "lifecycle": "active",
+                "releaseStage": "active",
+                "shelfState": "listed",
+                "routingState": "enabled",
+                "source": { "sourceUrl": "https://example.test/models", "observedAt": "2026-01-01T00:00:00Z" },
+            }))
+            .expect("decision model fixture must deserialize")
+        };
+        let typesafe = model_of("typesafe", "vendor_native");
+        let descriptor = model_endpoint_descriptor(&typesafe);
+        assert_eq!(descriptor.endpoint_code, "typesafe.systemone");
+        assert_eq!(descriptor.protocol_code, "vendor_native");
+        assert_eq!(descriptor.path_template, "/v1/systemone");
+        assert!(model_endpoint_supports_declared_protocol(&typesafe, &descriptor));
+        for (vendor, format) in [
+            ("google", "google_gemini"),
+            ("google", "openai_compatible"),
+            ("google", "vendor_native"),
+            ("unimplemented", "vendor_native"),
+            ("unimplemented", "google_gemini"),
+        ] {
+            let model = model_of(vendor, format);
+            let fallback = model_endpoint_descriptor(&model);
+            assert_eq!(fallback.endpoint_code, "openai.chat_completions");
+            assert!(!model_endpoint_supports_declared_protocol(&model, &fallback));
+        }
+        assert!(!model_endpoint_supports_declared_protocol(
+            &model_of("google", "vendor_native"),
+            &descriptor,
+        ));
+        let native_image = model_of("typesafe", "vendor_native");
+        let cross_capability = model_image_endpoint_descriptor(&native_image);
+        assert!(!model_endpoint_supports_declared_protocol(&native_image, &cross_capability));
     }
 }

@@ -453,7 +453,7 @@ export {
 } from "./services/deploy-application-filter";
 export type { DeployAppPagination } from "./services/deploy-application-filter";
 export {
-  DeployApplicationCategoryRail,
+  DeployApplicationCategoryTabs,
   DeployApplicationHeaderFilters,
 } from "./components/DeployApplicationCategoryRail";
 export type { DeployOrganizationLookup } from "./components/DeployApplicationCategoryRail";

@@ -33,6 +33,8 @@ Cross-repository blockers and their required contracts are tracked in
 | `PC_WEB` | `pc` | PC web |
 | `STATIC_WEB` / legacy `SPA_WEB` | `pc` | Static / legacy web |
 | `API_SERVICE` | `api` | API service |
+| `DOCKER_APP` | `api` | Docker container service |
+| `PAD_APP` | `desktop` | PAD tablet app |
 | `WECHAT_MINIPROGRAM` | `miniprogram` | WeChat mini program |
 | `DOUYIN_MINIPROGRAM` | `miniprogram` | Douyin mini program |
 | `IOS_APP` | `ios` | iOS |

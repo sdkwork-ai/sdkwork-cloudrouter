@@ -54,6 +54,22 @@ describe("app center list header", () => {
     renderWithI18n(<AppCenterListHeader title="只有标题" />);
     expect(document.querySelector("[data-app-center-toolbar]")).toBeNull();
   });
+
+  it("renders an optional tab strip as a second row inside the header", () => {
+    renderWithI18n(
+      <AppCenterListHeader
+        tabs={<div role="tablist" aria-label="应用类型" />}
+        title="部署应用"
+        toolbar={<input aria-label="搜索" />}
+      />,
+    );
+
+    const header = screen.getByRole("heading", { level: 2, name: "部署应用" }).closest("header");
+    const tabStrip = document.querySelector("[data-application-center-header-tabs]");
+    expect(header).not.toBeNull();
+    expect(tabStrip?.contains(screen.getByRole("tablist", { name: "应用类型" }))).toBe(true);
+    expect(header?.contains(tabStrip as Node)).toBe(true);
+  });
 });
 
 describe("app center list footers", () => {

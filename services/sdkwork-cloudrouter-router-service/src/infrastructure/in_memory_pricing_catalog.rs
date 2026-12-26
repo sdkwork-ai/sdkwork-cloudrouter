@@ -53,6 +53,7 @@ pub struct InMemoryPricingCatalog {
     /// Supplier per-protocol Base URLs, mirroring `ai_upstream_supplier.protocols`.
     /// Tests drive the same per-protocol precedence the SQL snapshot serves.
     supplier_protocol_base_urls: HashMap<String, Vec<AdminLlmProtocolConfig>>,
+    account_default_base_urls: HashMap<i64, String>,
     default_regions_by_key: HashMap<(i64, i64, String), String>,
     upstream_route_gate_diagnosis: Option<UpstreamRouteGateDiagnosis>,
     /// Accounts that answer with the vendor-aligned mock profile. Kept beside
@@ -248,6 +249,14 @@ impl InMemoryPricingCatalog {
             protocol_code,
             base_url: base_url.to_owned(),
         });
+    }
+
+    pub fn set_account_default_base_url(&mut self, account_id: i64, base_url: &str) {
+        if let Some(url) = (!base_url.trim().is_empty()).then(|| base_url.to_owned()) {
+            self.account_default_base_urls.insert(account_id, url);
+        } else {
+            self.account_default_base_urls.remove(&account_id);
+        }
     }
 
     /// Records the default billing region for a model within a
@@ -669,10 +678,12 @@ impl UpstreamAccountRouteCatalog for InMemoryPricingCatalog {
             .get(supplier_code)
             .cloned()
             .unwrap_or_default();
-        if supplier_protocol_base_urls.is_empty() {
+        let account_default_base_url = self.account_default_base_urls.get(&account_id).cloned();
+        if supplier_protocol_base_urls.is_empty() && account_default_base_url.is_none() {
             return None;
         }
         Some(AccountBaseUrlConfig {
+            account_default_base_url,
             supplier_protocol_base_urls,
             ..Default::default()
         })

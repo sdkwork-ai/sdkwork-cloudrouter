@@ -24,7 +24,7 @@ import {
  * surface and the mapping is unit-testable without React.
  */
 
-/** One left-rail category and the app kinds it selects. */
+/** One header category tab and the app kinds it selects. */
 export interface DeployAppCategoryDefinition {
   id: DeployAppCategoryId;
   /** Empty for the "all" tab, which sends no `app_kind` at all. */
@@ -32,36 +32,44 @@ export interface DeployAppCategoryDefinition {
 }
 
 /**
- * Application categories in rail order.
+ * Application categories in header tab order.
  *
  * Every `AppKind` value belongs to exactly one category, so the server query is
- * always one unambiguous `app_kind` set. A Flutter build ships both desktop and
- * mobile targets; it is grouped with mobile because that is where an operator
- * looks for a packaged app, and the desktop list covers native desktop kinds.
+ * always one unambiguous `app_kind` set. The categories follow the canonical
+ * deploy surface taxonomy (`APPLICATION_FACTORY_DEPLOYMENT_SPEC` section 5):
+ * `PAD_APP` is its own PAD tablet category, `DOCKER_APP` is its own
+ * container-only Docker category, `H5_WEB` is its own H5 web page category, and
+ * `PC_WEB` plus the legacy `STATIC_WEB` / `SPA_WEB` rendering kinds (IAM `pc`
+ * web default) belong to PC web. A Flutter build ships both desktop and mobile
+ * targets; it is grouped with mobile because that is where an operator looks
+ * for a packaged app, and the desktop list covers native desktop kinds.
  */
 export const DEPLOY_APP_CATEGORIES: readonly DeployAppCategoryDefinition[] = [
   { appKinds: [], id: "all" },
   { appKinds: ["DESKTOP_APP"], id: "desktop" },
   { appKinds: ["IOS_APP", "ANDROID_APP", "HARMONYOS_APP", "FLUTTER_APP"], id: "mobile" },
+  { appKinds: ["PAD_APP"], id: "pad" },
   { appKinds: ["WECHAT_MINIPROGRAM", "DOUYIN_MINIPROGRAM"], id: "miniProgram" },
-  { appKinds: ["H5_WEB", "PC_WEB", "STATIC_WEB", "SPA_WEB"], id: "web" },
+  { appKinds: ["H5_WEB"], id: "h5" },
+  { appKinds: ["PC_WEB", "STATIC_WEB", "SPA_WEB"], id: "pc" },
   { appKinds: ["API_SERVICE"], id: "api" },
+  { appKinds: ["DOCKER_APP"], id: "docker" },
 ];
 
 /**
  * Retired single-kind `kind` values and the category they now belong to.
  *
- * Older shared links keep working: a saved `kind=ios` opens the mobile category
- * instead of falling back to the unfiltered list.
+ * Older shared links keep working: a saved `kind=ios` opens the mobile category,
+ * and the legacy web kind opens PC web. `h5` and `pc` are live category ids
+ * above; the retired combined `web` value falls back to `all` because it no
+ * longer names one tab.
  */
 const LEGACY_DEPLOY_CATEGORY_IDS: Readonly<Record<string, DeployAppCategoryId>> = {
   android: "mobile",
   flutter: "mobile",
   harmonyos: "mobile",
-  h5: "web",
   ios: "mobile",
-  legacyWeb: "web",
-  pc: "web",
+  legacyWeb: "pc",
 };
 
 /** One ownership filter choice; `all` omits `ownership_scope`. */
@@ -114,11 +122,13 @@ export const DEPLOY_APP_KIND_MESSAGE_KEYS: Record<DeployAppKind, DeployKindMessa
   ANDROID_APP: "android",
   API_SERVICE: "api",
   DESKTOP_APP: "desktop",
+  DOCKER_APP: "docker",
   DOUYIN_MINIPROGRAM: "miniProgram",
   FLUTTER_APP: "flutter",
   HARMONYOS_APP: "harmonyos",
   H5_WEB: "h5",
   IOS_APP: "ios",
+  PAD_APP: "pad",
   PC_WEB: "pc",
   SPA_WEB: "legacyWeb",
   STATIC_WEB: "legacyWeb",

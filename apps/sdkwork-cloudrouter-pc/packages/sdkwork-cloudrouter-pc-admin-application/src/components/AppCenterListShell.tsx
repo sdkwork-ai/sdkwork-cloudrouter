@@ -34,6 +34,7 @@ import { templateMessage } from "../services/message-template";
 export function AppCenterListHeader({
   actions,
   description,
+  tabs,
   title,
   toolbar,
 }: {
@@ -43,19 +44,24 @@ export function AppCenterListHeader({
   toolbar?: ReactNode;
   /** Refresh and similar page-level commands for this list. */
   actions?: ReactNode;
+  /** Tab strip for the list, rendered as a second row inside the header. */
+  tabs?: ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3">
-      <div className="min-w-0">
-        <h2 className="text-base font-semibold text-[var(--sdk-color-text-primary)]">{title}</h2>
-        {description ? <p className="text-sm text-[var(--sdk-color-text-muted)]">{description}</p> : null}
-      </div>
-      {toolbar || actions ? (
-        <div className="flex flex-wrap items-center justify-end gap-2" data-app-center-toolbar>
-          {toolbar}
-          {actions}
+    <header className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold text-[var(--sdk-color-text-primary)]">{title}</h2>
+          {description ? <p className="text-sm text-[var(--sdk-color-text-muted)]">{description}</p> : null}
         </div>
-      ) : null}
+        {toolbar || actions ? (
+          <div className="flex flex-wrap items-center justify-end gap-2" data-app-center-toolbar>
+            {toolbar}
+            {actions}
+          </div>
+        ) : null}
+      </div>
+      {tabs ? <div data-application-center-header-tabs>{tabs}</div> : null}
     </header>
   );
 }

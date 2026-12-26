@@ -33,6 +33,7 @@
  *
  * Usage:
  *   node scripts/dev/audit-upstream-dial-url-shape.mjs
+ *   node scripts/dev/audit-upstream-dial-url-shape.mjs --require-live
  *   node scripts/dev/audit-upstream-dial-url-shape.mjs --json out.json
  *   node scripts/dev/audit-upstream-dial-url-shape.mjs --destructive-only
  *   node scripts/dev/audit-upstream-dial-url-shape.mjs --self-test
@@ -337,6 +338,10 @@ function psql(dsn, sql) {
 }
 
 const dsn = readDevDsn();
+if (flag('--require-live') && !dsn) {
+  console.error('upstream dial URL audit requires a configured database; --require-live cannot run seed-only.');
+  process.exit(2);
+}
 let liveEndpoints = [];   // { supplierCode, endpointCode, baseUrl, protocols, defaultBaseUrl }
 let liveAccounts = [];    // { supplierCode, accountCode, baseUrl, protocols, defaultBaseUrl }
 if (dsn) {

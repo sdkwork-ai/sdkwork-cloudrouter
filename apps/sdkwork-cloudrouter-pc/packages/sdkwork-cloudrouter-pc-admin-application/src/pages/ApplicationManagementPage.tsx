@@ -42,7 +42,7 @@ import {
 import { BottomPagination } from "@sdkwork/cloudroutes-pc-commons";
 
 import {
-  DeployApplicationCategoryRail,
+  DeployApplicationCategoryTabs,
   DeployApplicationHeaderFilters,
   type DeployOrganizationLookup,
 } from "../components/DeployApplicationCategoryRail";
@@ -181,8 +181,10 @@ const KIND_CORRECTION_OPTIONS: readonly KindCorrectionKind[] = [
   "IOS_APP",
   "ANDROID_APP",
   "HARMONYOS_APP",
+  "PAD_APP",
   "DESKTOP_APP",
   "API_SERVICE",
+  "DOCKER_APP",
   "STATIC_WEB",
 ];
 
@@ -1487,6 +1489,20 @@ export function ApplicationManagementPage({
   );
 
   /**
+   * Deploy application category tabs.
+   *
+   * One node, so the shell-sidebar header and the drill-down header render the
+   * same category strip instead of keeping a separate left rail.
+   */
+  const deployCategoryTabs = deployGroupActive ? (
+    <DeployApplicationCategoryTabs
+      filter={deployFilter}
+      messages={messages}
+      onCategoryChange={handleCategoryChange}
+    />
+  ) : undefined;
+
+  /**
    * The active list's filter controls.
    *
    * One node, so the single-row App Center header and the drill-down header
@@ -1606,14 +1622,6 @@ export function ApplicationManagementPage({
         </nav>
         ) : null}
 
-        {deployGroupActive ? (
-          <DeployApplicationCategoryRail
-            filter={deployFilter}
-            messages={messages}
-            onCategoryChange={handleCategoryChange}
-          />
-        ) : null}
-
         {activeView === "categories" ? (
           <AppStoreCategoryPanel
             key={reloadToken}
@@ -1634,18 +1642,24 @@ export function ApplicationManagementPage({
           {showViewNav ? (
             <AppCenterListHeader
               description={activeCopy?.description}
+              tabs={deployCategoryTabs}
               title={activeCopy?.label}
               toolbar={listFilterControls}
             />
           ) : (
             <header
-              className="flex flex-wrap items-center justify-between gap-3"
+              className="flex flex-col gap-3"
               data-application-center-list-header
             >
-              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                {listFilterControls}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                  {listFilterControls}
+                </div>
+                {listCommandCluster}
               </div>
-              {listCommandCluster}
+              {deployCategoryTabs ? (
+                <div data-application-center-header-tabs>{deployCategoryTabs}</div>
+              ) : null}
             </header>
           )}
 
