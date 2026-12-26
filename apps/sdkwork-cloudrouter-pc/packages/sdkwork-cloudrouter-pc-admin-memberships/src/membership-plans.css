@@ -15,12 +15,18 @@
 .membership-plans-workbench > div > header > div:first-child > div > span { height: 6px; width: 6px; border-radius: 50%; background: #6366f1; }
 .membership-plans-workbench > div > header > div:first-child > p { max-width: 750px; font-size: 13px; line-height: 23px; color: #6b7a91; margin-top: 7px; }
 .membership-plans-workbench > div > header > div:last-child { display: flex; align-items: center; gap: 8px; }
-.membership-plans-workbench > div > section[aria-label]:first-of-type { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 13px; }
-.membership-plans-workbench .mp-audience > span { width: 100%; }
-.membership-plans-workbench .mp-audience > span:first-child { display: flex; gap: 10px; align-items: center; }
-.membership-plans-workbench .mp-audience > span:first-child > span:nth-child(2) { min-width: 0; flex: 1; text-align: left; }
-.membership-plans-workbench .mp-audience > span:first-child > span:last-child { margin-left: auto; align-self: flex-start; font-size: 24px; line-height: 28px; font-weight: 500; letter-spacing: -.02em; }
-.membership-plans-workbench .mp-audience > span:last-child { display: flex; align-items: center; justify-content: space-between; }
+.membership-plans-workbench .mp-tablist { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; border-bottom: 1px solid #dfe6f0; }
+.dark .membership-plans-workbench .mp-tablist { border-bottom-color: #26344c; }
+.membership-plans-workbench .mp-tab { display: inline-flex; align-items: center; gap: 7px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 9px 14px; background: transparent; color: #64748b; font-size: 13px; font-weight: 500; white-space: nowrap; transition: color .15s, border-color .15s, background-color .15s; }
+.membership-plans-workbench .mp-tab:hover { color: #334155; background: #f8fafc; }
+.membership-plans-workbench .mp-tab:focus-visible { outline: 2px solid #6366f1; outline-offset: -2px; border-radius: 6px 6px 0 0; }
+.membership-plans-workbench .mp-tab-selected, .membership-plans-workbench .mp-tab[aria-selected="true"] { color: #4f46e5; border-bottom-color: #4f46e5; font-weight: 600; }
+.membership-plans-workbench .mp-tab-icon { width: 16px; height: 16px; flex: none; }
+.membership-plans-workbench .mp-tab-count { display: inline-flex; min-width: 20px; align-items: center; justify-content: center; border-radius: 999px; background: #eef2ff; color: #4f46e5; padding: 1px 6px; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dark .membership-plans-workbench .mp-tab { color: #9fb0c9; }
+.dark .membership-plans-workbench .mp-tab:hover { color: #e2e8f0; background: rgba(99,102,241,.08); }
+.dark .membership-plans-workbench .mp-tab-selected, .dark .membership-plans-workbench .mp-tab[aria-selected="true"] { color: #a5b4fc; border-bottom-color: #818cf8; }
+.dark .membership-plans-workbench .mp-tab-count { background: rgba(129,140,248,.15); color: #c7d2fe; }
 .membership-plans-workbench .mp-insight { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; }
 .membership-plans-workbench .mp-insight > div { display: flex; align-items: center; gap: 12px; }
 .membership-plans-workbench .mp-insight > div:first-child { display: flex; align-items: flex-start; gap: 12px; }
@@ -58,8 +64,8 @@
 .membership-plans-workbench .mp-search button { display: inline-flex; background: transparent; border: 0; padding: 3px; color: #64748b; }
 .membership-plans-workbench .mp-select select { font: inherit; }
 .membership-plans-workbench .dark .mp-table-head, .membership-plans-workbench .dark .mp-catalog tbody tr { border-color: #26344c; }
-@media (max-width: 1060px) { .membership-plans-workbench > div { padding: 20px 18px; } .membership-plans-workbench > div > section[aria-label]:first-of-type { grid-template-columns: repeat(2, minmax(0,1fr)); } }
-@media (max-width: 570px) { .membership-plans-workbench > div > section[aria-label]:first-of-type { grid-template-columns: 1fr; } .membership-plans-workbench .mp-search { width: 100%; } }
+@media (max-width: 1060px) { .membership-plans-workbench > div { padding: 20px 18px; } }
+@media (max-width: 570px) { .membership-plans-workbench .mp-tablist { flex-wrap: nowrap; overflow-x: auto; } .membership-plans-workbench .mp-search { width: 100%; } }
 
 .membership-plans-workbench * { box-sizing: border-box; }
 .membership-plans-workbench .button { cursor: pointer; font: inherit; line-height: inherit; }
@@ -73,10 +79,6 @@
 .membership-plans-workbench .header > div:first-child > div { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .085em; color: #4f46e5; }
 .membership-plans-workbench .header p { max-width: 750px; font-size: 13px; line-height: 23px; color: #6b7a91; margin-top: 7px; }
 .membership-plans-workbench .header > div:last-child { display: flex; align-items: center; gap: 8px; }
-.membership-plans-workbench > div > section:first-of-type { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 13px; }
-.membership-plans-workbench .mp-audience > span:first-child { display: flex; gap: 10px; align-items: center; width: 100%; }
-.membership-plans-workbench .mp-audience > span:first-child > span:last-child { margin-left: auto; align-self: flex-start; font-size: 24px; line-height: 28px; font-weight: 500; }
-.membership-plans-workbench .mp-audience > span { font-family: 'Segoe UI', 'Microsoft YaHei UI', sans-serif; }
 .membership-plans-workbench .mp-insight { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: center; justify-content: space-between; }
 .membership-plans-workbench .mp-insight > div { display: flex; align-items: center; gap: 12px; }
 .membership-plans-workbench .mp-insight > div:first-child { display: flex; align-items: flex-start; gap: 12px; }
@@ -114,11 +116,6 @@
 .dark .membership-plans-workbench .mp-button:hover { background: #1c2d48; border-color: #425475; }
 .dark .membership-plans-workbench .mp-primary { background: #6366f1; border-color: #6366f1; color: #fff; }
 .dark .membership-plans-workbench .mp-primary:hover { background: #4f46e5; }
-.membership-plans-workbench .mp-audience { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; text-align: left; padding: 14px 16px 0; border: 1px solid rgba(218,225,238,.95); border-radius: 12px; background: rgba(255,255,255,.93); color: #18243a; box-shadow: 0 1px 2px rgba(30,41,59,.035); transition: border-color .16s, box-shadow .16s, transform .16s; }
-.membership-plans-workbench .mp-audience:hover { border-color: #a5b4fc; box-shadow: 0 5px 14px -9px rgba(67,56,202,.32); transform: translateY(-1px); }
-.membership-plans-workbench .mp-audience-selected { border-color: #6366f1; background: linear-gradient(120deg, rgba(238,242,255,.97), #fff 80%); box-shadow: 0 0 0 1px rgba(99,102,241,.24), 0 8px 20px -13px rgba(67,56,202,.36); }
-.dark .membership-plans-workbench .mp-audience { background: #101a2c; border-color: #243249; color: #eef3ff; }
-.dark .membership-plans-workbench .mp-audience-selected { background: linear-gradient(120deg, rgba(49,46,129,.48), #101a2c); border-color: #818cf8; }
 .membership-plans-workbench .mp-icon-tile { display: inline-flex; height: 34px; width: 34px; flex: none; align-items: center; justify-content: center; border-radius: 9px; background: #eef2ff; color: #4f46e5; }
 .dark .membership-plans-workbench .mp-icon-tile { background: rgba(129,140,248,.15); color: #a5b4fc; }
 .membership-plans-workbench .mp-insight { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; padding: 15px 18px; border: 1px solid #dce5f2; border-radius: 12px; background: linear-gradient(100deg, #fff 20%, #f6f8ff 100%); }
@@ -178,14 +175,10 @@
 
 .membership-plans-workbench .mp-catalog td>.mp-action-icon { display: block; width: 15px; height: 15px; } 
 .membership-plans-workbench .mp-visibility-switch { display: inline-flex; height: 24px; width: 40px; flex-shrink: 0; align-items: center; border-radius: 999px; padding: 2px; }
-.membership-plans-workbench .mp-audience { border-radius: 12px; border: 1px solid #dce5f0; background: #fff; padding: 15px; text-align: left; }
-.membership-plans-workbench .mp-audience-selected { border-color: #818cf8; box-shadow: 0 0 0 2px #e0e7ff; }
 .membership-plans-workbench .mp-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 37px; padding: 8px 12px; border: 1px solid #dbe3ed; border-radius: 8px; background: #fff; color: #334155; font-size: 12px; font-weight: 550; white-space: nowrap; }
 .membership-plans-workbench .mp-primary { border-color: #4f46e5; background: #4f46e5; color: #fff; }
 
 .membership-plans-workbench { font-family: 'Segoe UI', 'Microsoft YaHei UI', sans-serif; -webkit-font-smoothing: antialiased; }
-.membership-plans-workbench .mp-audience>span:last-child { line-height: 18px; }
-.membership-plans-workbench .mp-audience>span:last-child svg { width: 13px; height: 13px; }
 .membership-plans-workbench .mp-insight { align-items: center; }
 .membership-plans-workbench .mp-insight>div:last-child { line-height: 20px; }
 .membership-plans-workbench .mp-catalog td>svg { display: inline-block; margin-right: 6px; width: 15px; height: 15px; vertical-align: -2px; }

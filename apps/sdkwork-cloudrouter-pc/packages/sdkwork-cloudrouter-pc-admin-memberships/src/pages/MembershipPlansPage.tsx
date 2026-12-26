@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  ArrowUpRight, BriefcaseBusiness, Check, Crown, Eye, EyeOff, Globe2, Layers3,
+  BriefcaseBusiness, Check, Crown, Eye, EyeOff, Globe2, Layers3,
   Loader2, Pencil, Plus, RefreshCw, Search, ShieldCheck, ShoppingBag, SlidersHorizontal,
   Sparkles, UserRound, X, type LucideIcon,
 } from 'lucide-react';
 import { BottomPagination, BusinessStatePanel, resolveProblemMessage } from '@sdkwork/cloudroutes-pc-commons';
+import { MembershipAudienceTabs } from '../components/MembershipAudienceTabs';
 import { MembershipCategoryBadge } from '../components/MembershipCategoryBadge';
 import { MembershipDrawer } from '../components/MembershipDrawer';
 import { MembershipEmptyState } from '../components/MembershipEmptyState';
@@ -150,7 +151,13 @@ export function MembershipPlansPage() {
   const shown = market.filter(p => p.visibleOnStorefront).length;
   const activeFilters = audience !== 'all' || family !== 'all' || status !== 'all' || searchText.length > 0;
   const audienceCounts = (a: MembershipsAdminAudience) => reads.current.get(a)?.length ?? (audience === a ? plans.length : 0);
-  const hasVisible = (a: MembershipsAdminAudience) => (reads.current.get(a) ?? (audience === a ? plans : [])).some(p => p.visibleOnStorefront);
+  const audienceTabCounts: Partial<Record<MembershipsAdminAudienceFilter, number>> = {
+    all: reads.current.get('all')?.length ?? (audience === 'all' ? plans.length : 0),
+    personal: audienceCounts('personal'),
+    team: audienceCounts('team'),
+    angel: audienceCounts('angel'),
+    board: audienceCounts('board'),
+  };
   const openCreate = (defaultAudience?: MembershipsAdminAudience) => { setEditingPlan(null); if (defaultAudience) setAudience(defaultAudience); setDrawerOpen(true); };
   const savePlan = async (input: MembershipsAdminPlanMutationInput) => {
     setSaving(true);
@@ -184,12 +191,13 @@ export function MembershipPlansPage() {
           <button type="button" onClick={() => openCreate()} className="mp-button mp-primary"><Plus className="h-4 w-4" />{label('admin.commerce.memberships.plans.add', '新建方案')}</button>
         </div>
       </header>
-      <section aria-label={label('admin.commerce.memberships.plans.audienceDirectory', '会员类型')} className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {AUDIENCES.map(type => { const Icon = AUDIENCE_ICON[type]; const selected = audience === type; const open = hasVisible(type); return <button key={type} type="button" aria-pressed={selected} onClick={() => selectAudience(selected ? 'all' : type)} className={`mp-audience group ${selected ? 'mp-audience-selected' : ''}`}>
-          <span className="flex w-full items-center gap-3"><span className="mp-icon-tile"><Icon className="h-[18px] w-[18px]" /></span><span className="min-w-0 flex-1 text-left"><span className="block text-sm font-semibold">{label(`admin.commerce.memberships.audience.${type}`, type)}</span><span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{label(`admin.commerce.memberships.plans.audienceCaption.${type}`, type)}</span></span><span className="self-start text-2xl font-medium tabular-nums tracking-tight">{audienceCounts(type)}<span className="ml-0.5 text-xs font-normal text-slate-400">{label('admin.commerce.memberships.plans.unit', '项')}</span></span></span>
-          <span className="mt-3 flex w-full items-center justify-between border-t border-slate-100 pt-2.5 text-xs dark:border-white/10">{open ? <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />{label('admin.commerce.memberships.plans.audienceHint.open', '已有方案开启前台展示')}</span> : <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400"><EyeOff className="h-3 w-3" />{label('admin.commerce.memberships.plans.audienceHint.hidden', '当前不对前台展示')}</span>}{selected ? <ArrowUpRight className="h-3.5 w-3.5 text-indigo-500" /> : null}</span>
-        </button>; })}
-      </section>
+      <MembershipAudienceTabs value={audience} counts={audienceTabCounts} onChange={selectAudience} />
+      <div
+        role="tabpanel"
+        id="membership-plans-panel"
+        aria-labelledby={`membership-audience-tab-${audience}`}
+        className="flex min-w-0 flex-col gap-5"
+      >
       <section aria-label={label('admin.commerce.memberships.plans.overview', '当前范围概览')} className="mp-insight">
         <div className="flex items-start gap-3"><span className="mp-insight-icon"><Globe2 className="h-5 w-5" /></span><div><p className="text-sm font-semibold">{label('admin.commerce.memberships.plans.overview.title', '对前台开放')}</p><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{label('admin.commerce.memberships.plans.overview.hint', '当前范围的独立展示策略，变化即时生效。')}</p></div></div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-600 dark:text-slate-300"><span>{label('admin.commerce.memberships.plans.overview.market', '在售方案')} <strong className="ml-1 text-lg font-semibold tabular-nums text-slate-900 dark:text-white">{market.length}</strong></span><span className="mp-divider" /><span className="inline-flex items-center gap-1.5"><Eye className="h-3.5 w-3.5 text-indigo-500" />{label('admin.commerce.memberships.plans.overview.visible', '发布至前台')} <strong className="text-lg font-semibold tabular-nums text-indigo-600 dark:text-indigo-300">{shown}</strong></span><span className="mp-divider" /><span className="inline-flex items-center gap-1.5"><EyeOff className="h-3.5 w-3.5 text-slate-400" />{label('admin.commerce.memberships.plans.overview.withheld', '暂不展示')} <strong className="text-lg font-semibold tabular-nums text-slate-700 dark:text-slate-200">{market.length - shown}</strong></span></div>
@@ -235,6 +243,7 @@ export function MembershipPlansPage() {
         </section>;
       })}
       <div className="flex flex-wrap items-center justify-between gap-3"><span className="text-xs text-slate-400">{label('admin.commerce.memberships.plans.footer', '等级与权益一次配置，前台展示灵活可控。')}</span>{pageInfo?.totalItems && Number(pageInfo.totalItems) > pageSize ? <BottomPagination disabled={loading || refreshing} hasNextPage={hasNextMembershipPage(pageInfo, page, plans.length, pageSize)} itemCount={visibleCount(plans, query.trim().toLocaleLowerCase())} nextLabel={label('common.pagination.next', '下一页')} onNextPage={() => setPage(p => Math.max(1, Math.min(Number(pageInfo.totalPages ?? p + 1), p + 1)))} onPageSizeChange={next => { setPageSize(next); setPage(1); }} onPreviousPage={() => setPage(p => Math.max(1, p - 1))} page={page} pageLabel={membershipPageLabel(t, page, pageInfo)} pageSize={pageSize} pageSizeLabel={label('common.pagination.rows', '每页')} pageSizeOptions={PAGE_SIZES} previousLabel={label('common.pagination.previous', '上一页')} showingLabel={label('common.pagination.showing', '显示')} /> : null}</div>
+      </div>
     </div>
     <MembershipDrawer title={editingPlan ? label('admin.commerce.memberships.plans.editTitle', '编辑会员方案') : label('admin.commerce.memberships.plans.addTitle', '新建会员方案')} description={label('admin.commerce.memberships.plans.formDescription', '受众决定谁能购买，套餐决定如何计费。')} isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} footer={<MembershipFormActions submitLabel={editingPlan ? label('admin.commerce.memberships.plans.form.updateSubmit', '保存方案') : label('admin.commerce.memberships.plans.form.submit', '创建方案')} isSaving={saving} submitFormId="membership-plan-form" onCancel={() => setDrawerOpen(false)} />}>
       <MembershipPlanDrawerForm mode={editingPlan ? 'edit' : 'create'} initialValue={editingPlan} defaultAudience={audience === 'all' ? 'personal' : audience} onSubmit={savePlan} />
