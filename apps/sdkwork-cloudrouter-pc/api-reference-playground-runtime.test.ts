@@ -7,6 +7,7 @@ import { initReactI18next } from "react-i18next";
 import {
   buildApiCategorySidebarTree,
   buildApiReferenceSystemsFromTabs,
+  createApiReferenceEndpointKey,
   createApiReferenceSystemSummaries,
   formatApiOperationDisplayName,
   getApiSystemDisplayName,
@@ -1265,6 +1266,97 @@ test("api reference sidebar builds nested modality vendor tree", async () => {
   assert.equal(videos.children[0].fullName, "Videos/vidu");
   assert.equal(videos.children[0].endpoints[0].path, "/vidu/ent/v2/text2video");
   assert.equal(videos.totalEndpoints, 2);
+});
+
+test("api reference gives duplicate operation ids and case-colliding tags unique identities", async () => {
+  const duplicateOperationSpec = {
+    openapi: "3.1.2",
+    info: { title: "Duplicate Operation API", version: "1.0.0" },
+    paths: {
+      "/app/v3/api/ai/agents": {
+        get: {
+          operationId: "agents.list",
+          summary: "List app agents",
+          tags: ["ai"],
+          responses: { "200": { description: "ok" } },
+        },
+      },
+      "/backend/v3/api/ai/agents": {
+        get: {
+          operationId: "agents.list",
+          summary: "List backend agents",
+          tags: ["ai"],
+          responses: { "200": { description: "ok" } },
+        },
+      },
+      "/v1/chat/completions": {
+        post: {
+          operationId: "createChatCompletion",
+          summary: "Create chat completion",
+          tags: ["Chat"],
+          responses: { "200": { description: "ok" } },
+        },
+      },
+      "/app/v3/api/chat/sessions": {
+        post: {
+          operationId: "createChatSession",
+          summary: "Create chat session",
+          tags: ["chat"],
+          responses: { "200": { description: "ok" } },
+        },
+      },
+      "/v1/realtime/calls": {
+        post: {
+          operationId: "createRealtimeCall",
+          summary: "Create realtime call",
+          tags: ["Realtime"],
+          responses: { "200": { description: "ok" } },
+        },
+      },
+      "/app/v3/api/ai/realtime/ws": {
+        get: {
+          operationId: "agents.realtime.ws",
+          summary: "Realtime websocket",
+          tags: ["realtime"],
+          responses: { "200": { description: "ok" } },
+        },
+      },
+    },
+  };
+  const manifest: ApiSchemaTabsDocument = {
+    cacheTtlSeconds: 30,
+    tabs: [
+      { id: "gateway", name: "Cloud Router Open API", order: 10, schemaUrls: ["/openapi.json"], defaultSchemaUrl: "/openapi.json" },
+    ],
+  };
+
+  const systems = await buildApiReferenceSystemsFromTabs(manifest, async (url) => {
+    if (url === "/openapi.json") return duplicateOperationSpec;
+    throw new Error(`unexpected url ${url}`);
+  });
+  const categories = systems[0].categories;
+  const categoryIds = categories.map((category) => category.id);
+  assert.equal(new Set(categoryIds).size, categoryIds.length);
+
+  const tree = buildApiCategorySidebarTree(categories);
+  const nodeIds: string[] = [];
+  const visit = (nodes: typeof tree) => {
+    for (const node of nodes) {
+      nodeIds.push(node.id);
+      visit(node.children);
+    }
+  };
+  visit(tree);
+  assert.equal(new Set(nodeIds).size, nodeIds.length);
+
+  const agentsNode = tree.find((node) => node.fullName === "ai");
+  assert.ok(agentsNode);
+  const endpointKeys = agentsNode.endpoints.map((endpoint) => createApiReferenceEndpointKey(endpoint));
+  assert.deepEqual(agentsNode.endpoints.map((endpoint) => endpoint.path), [
+    "/app/v3/api/ai/agents",
+    "/backend/v3/api/ai/agents",
+  ]);
+  assert.equal(new Set(endpointKeys).size, endpointKeys.length);
 });
 
 test("api reference expands referenced request and response schemas into detailed fields", async () => {

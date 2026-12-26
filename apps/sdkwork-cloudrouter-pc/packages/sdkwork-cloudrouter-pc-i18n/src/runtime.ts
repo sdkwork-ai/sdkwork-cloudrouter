@@ -49,6 +49,7 @@ export let cloudRouterI18nCatalog = createRuntimeCatalog(currentResources);
 const loadedFeatures = new Set<CloudRouterI18nFeature>();
 const pendingFeatures = new Map<CloudRouterI18nFeature, Promise<void>>();
 const changeListeners = new Set<() => void>();
+let changeVersion = 0;
 
 export function subscribeCloudRouterI18nChange(listener: () => void): () => void {
   changeListeners.add(listener);
@@ -61,7 +62,21 @@ export function getCloudRouterI18nSnapshot() {
   return cloudRouterI18nCatalog;
 }
 
+/**
+ * Monotonic change marker for `useSyncExternalStore`.
+ *
+ * Module catalogs (Agents workbench, IAM admin) arrive through live bindings
+ * that are not part of `cloudRouterI18nCatalog`; notifying only after the route
+ * catalog changed would leave a render that ran between the two loads with the
+ * old module catalogs. Subscribing to this version makes every notification
+ * re-render the provider so it re-reads all catalog bindings.
+ */
+export function getCloudRouterI18nChangeVersion(): number {
+  return changeVersion;
+}
+
 export function notifyCloudRouterI18nChange(): void {
+  changeVersion += 1;
   for (const listener of changeListeners) {
     listener();
   }

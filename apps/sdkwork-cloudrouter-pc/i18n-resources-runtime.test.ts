@@ -109,7 +109,27 @@ test('portal bootstrap composes Cloud Router and Agents catalogs through the SDK
   // that the array has exactly two entries.
   assert.match(
     mainSource,
+    /useSyncExternalStore\(\s*subscribeCloudRouterI18nChange,\s*getCloudRouterI18nChangeVersion,/,
+  );
+  assert.match(
+    mainSource,
     /catalogs=\{\[\s*cloudRouterI18nCatalog,\s*\.\.\.agentsWorkbenchI18nCatalogs,?/,
   );
   assert.doesNotMatch(agentsI18nSource, /initReactI18next|createInstance|I18nextProvider/);
+});
+
+test('i18n change notifications advance the subscription version even without a catalog swap', async () => {
+  const runtime = await import('./packages/sdkwork-cloudrouter-pc-i18n/src/runtime.ts');
+  const before = runtime.getCloudRouterI18nChangeVersion();
+  const observed: number[] = [];
+  const unsubscribe = runtime.subscribeCloudRouterI18nChange(() => {
+    observed.push(runtime.getCloudRouterI18nChangeVersion());
+  });
+  try {
+    runtime.notifyCloudRouterI18nChange();
+  } finally {
+    unsubscribe();
+  }
+  assert.deepEqual(observed, [before + 1]);
+  assert.equal(runtime.getCloudRouterI18nChangeVersion(), before + 1);
 });

@@ -6,7 +6,7 @@ import { CLOUD_ROUTER_IAM_ADMIN_I18N_CATALOGS } from '@sdkwork/cloudrouter-pc-ad
 import {
   cloudRouterI18nCatalog,
   cloudRouterI18nRuntimeConfig,
-  getCloudRouterI18nSnapshot,
+  getCloudRouterI18nChangeVersion,
   resolveCloudRouterInitialLocale,
   subscribeCloudRouterI18nChange,
 } from '@sdkwork/cloudrouter-pc-i18n/runtime';
@@ -32,13 +32,15 @@ if (typeof document !== 'undefined') {
 }
 
 function CloudRouterBootstrap() {
-  // Route feature loaders replace the i18n catalog live binding and notify
-  // this subscription, so the provider rebuilds its i18next instance with the
-  // extra messages on the render that mounts the route.
+  // Feature and module-catalog loaders update live bindings and notify this
+  // subscription. The monotonic version re-renders on every notification,
+  // including module catalogs (Agents workbench, IAM admin) that arrive without
+  // replacing `cloudRouterI18nCatalog`, so the provider rebuilds with all of
+  // them instead of freezing an earlier render that raced the second load.
   useSyncExternalStore(
     subscribeCloudRouterI18nChange,
-    getCloudRouterI18nSnapshot,
-    getCloudRouterI18nSnapshot,
+    getCloudRouterI18nChangeVersion,
+    getCloudRouterI18nChangeVersion,
   );
 
   return (
