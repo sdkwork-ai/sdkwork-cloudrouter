@@ -89,14 +89,11 @@ export function MembershipPlansPage() {
       reads.current = new Map(reads.current);
       if (empty) {
         reads.current.set('all', allPlans);
-        setPlans(allPlans); setPageInfo(first?.pageInfo ?? null);
+        setPlans(allPlans); setPageInfo(base?.pageInfo ?? null);
       } else {
-        const filtered = base?.items ?? [];
-        const source = filtered;
-        const pages = Math.max(1, Math.ceil(source.length / pageSize));
-        if (page > pages) { setPage(pages); return; }
-        const paged = source.slice((page - 1) * pageSize, page * pageSize);
-        setPlans(paged); setPageInfo({ mode: 'offset', page, pageSize, totalItems: String(source.length), totalPages: pages, hasMore: page < pages });
+        // The server already paginated the audience slice; keep its paging
+        // metadata so the footer and total stay truthful on every tab.
+        setPlans(allPlans); setPageInfo(first?.pageInfo ?? null);
       }
       AUDIENCES.forEach(a => {
         const current = reads.current.get(a) ?? [];

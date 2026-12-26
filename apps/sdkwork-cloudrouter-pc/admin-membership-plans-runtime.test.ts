@@ -537,9 +537,12 @@ test('the membership centre keeps one catalog per concept and retires the duplic
   assert.doesNotMatch(membershipsSource, /MembershipVipPackagesPage/);
 });
 
-test('the plans page is organised by audience x purchase model and offers stop-selling', () => {
+test('the plans page switches audiences through tabs and offers stop-selling', () => {
   const pageSource = readPortalFile(
     './packages/sdkwork-cloudrouter-pc-admin-memberships/src/pages/MembershipPlansPage.tsx',
+  );
+  const tabsSource = readPortalFile(
+    './packages/sdkwork-cloudrouter-pc-admin-memberships/src/components/MembershipAudienceTabs.tsx',
   );
   const formSource = readPortalFile(
     './packages/sdkwork-cloudrouter-pc-admin-memberships/src/forms/MembershipPlanDrawerForm.tsx',
@@ -548,20 +551,19 @@ test('the plans page is organised by audience x purchase model and offers stop-s
     './packages/sdkwork-cloudrouter-pc-admin-memberships/src/membershipsService.ts',
   );
 
-  assert.match(pageSource, /MembershipPlanQuadrantNav/);
-  assert.match(pageSource, /MembershipPlanSummaryStrip/);
-  assert.match(pageSource, /MembershipAudienceBadge/);
+  assert.match(pageSource, /MembershipAudienceTabs/);
   assert.match(pageSource, /MembershipPurchaseModelBadge/);
-  assert.match(pageSource, /MembershipBillingCycleChips/);
   assert.match(pageSource, /disableMembershipAdminPlan/);
   assert.match(pageSource, /groupPlansByAudience/);
-  // Both classification axes are requested from the API; the purchase model is
-  // derived there from package coverage.
-  assert.match(pageSource, /audience: requestedAudience === 'all' \? undefined : requestedAudience/);
-  assert.match(
-    pageSource,
-    /purchaseModel: requestedPurchaseModel === 'all' \? undefined : requestedPurchaseModel/,
-  );
+  // The audience tab is requested from the API as a server-side slice.
+  assert.match(pageSource, /fetchMembershipAdminPlans\(\{ page, pageSize, audience \}\)/);
+
+  assert.match(tabsSource, /role="tablist"/);
+  assert.match(tabsSource, /role="tab"/);
+  assert.match(tabsSource, /aria-selected=\{selected\}/);
+  for (const audience of ['personal', 'team', 'angel', 'board']) {
+    assert.match(tabsSource, new RegExp(`value: '${audience}'`));
+  }
 
   assert.match(formSource, /audience/);
   assert.match(formSource, /MembershipAudienceBadge|membershipAudienceLabel/);

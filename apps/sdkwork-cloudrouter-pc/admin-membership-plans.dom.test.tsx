@@ -1,10 +1,9 @@
 /**
- * DOM regression for the redesigned admin plans console.
+ * DOM regression for the admin plans console.
  *
- * The catalog now has two classification axes that must stay visible together:
- * audience (who buys) crossed with purchase model (how it is billed). This test
- * renders the real page against a mocked membership backend and asserts the
- * quadrant navigation, the coverage summary, and the classified table rows.
+ * The catalog switches membership audiences through a tablist (personal,
+ * enterprise, angel, private board) and keeps the classified plan table in the
+ * active tab panel.
  *
  * @vitest-environment jsdom
  */
@@ -14,15 +13,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('react-i18next', () => {
   const dictionary: Record<string, string> = {
-    'admin.commerce.memberships.quadrant.personalSubscription': 'Personal · Subscription',
-    'admin.commerce.memberships.quadrant.personalOneTime': 'Personal · One-time',
-    'admin.commerce.memberships.quadrant.teamSubscription': 'Enterprise · Subscription',
-    'admin.commerce.memberships.quadrant.teamOneTime': 'Enterprise · One-time',
-    'admin.commerce.memberships.quadrant.angelSubscription': 'Angel · Subscription',
-    'admin.commerce.memberships.quadrant.angelOneTime': 'Angel · One-time',
+    'admin.commerce.memberships.audience.all': 'All audiences',
     'admin.commerce.memberships.audience.personal': 'Personal',
     'admin.commerce.memberships.audience.team': 'Enterprise',
     'admin.commerce.memberships.audience.angel': 'Angel',
+    'admin.commerce.memberships.audience.board': 'Private board membership',
     'admin.commerce.memberships.purchaseModel.subscription': 'Subscription',
     'admin.commerce.memberships.purchaseModel.oneTime': 'One-time',
     'admin.commerce.memberships.purchaseModel.mixed': 'Subscription + One-time',
@@ -32,6 +27,7 @@ vi.mock('react-i18next', () => {
     'admin.commerce.memberships.category.investment': 'Investment',
     'admin.commerce.memberships.status.active': 'Active',
     'admin.commerce.memberships.status.disabled': 'Disabled',
+    'admin.commerce.memberships.plans.visibility.edit': 'Edit plan · {{name}}',
     'admin.commerce.memberships.plans.form.giftQuota': 'Gift quota',
     'admin.commerce.memberships.plans.form.giftQuotaHint': '0 means no gift.',
     'admin.commerce.memberships.plans.form.qualifications': 'Qualifications',
@@ -51,8 +47,9 @@ vi.mock('react-i18next', () => {
   return {
     useTranslation: () => ({
       t: (key: string, second?: unknown, third?: Record<string, unknown>) => {
-        const template = typeof second === 'string' ? second : (dictionary[key] ?? key)
         const options = (typeof second === 'object' ? second : third) as Record<string, unknown> | undefined
+        const fallback = typeof options?.defaultValue === 'string' ? options.defaultValue : key
+        const template = typeof second === 'string' ? second : (dictionary[key] ?? fallback)
         if (!options) {
           return template
         }
@@ -85,7 +82,11 @@ const planRows = [
     status: 'active',
     category: 'token',
     audience: 'personal',
+    visibleOnStorefront: true,
     benefits: [],
+    qualifications: [],
+    giftQuota: '0',
+    benefitCount: '2',
     packageCount: '3',
     billingCycles: ['month', 'year'],
     updatedAt: '2026-11-01T00:00:00Z',
@@ -98,7 +99,11 @@ const planRows = [
     status: 'active',
     category: 'token',
     audience: 'team',
+    visibleOnStorefront: true,
     benefits: [],
+    qualifications: [],
+    giftQuota: '0',
+    benefitCount: '2',
     packageCount: '2',
     billingCycles: ['once'],
     updatedAt: '2026-11-02T00:00:00Z',
@@ -111,6 +116,7 @@ const planRows = [
     status: 'active',
     category: 'investment',
     audience: 'angel',
+    visibleOnStorefront: true,
     benefits: [],
     qualifications: [{
       code: 'angel_investor_qualification',
@@ -119,6 +125,7 @@ const planRows = [
       status: 'active',
     }],
     giftQuota: '0',
+    benefitCount: '0',
     packageCount: '2',
     billingCycles: ['once', 'year'],
     updatedAt: '2026-11-03T00:00:00Z',
@@ -170,63 +177,29 @@ describe('admin membership plans console', () => {
     globalThis.fetch = originalFetch
   })
 
-  it('renders the audience x purchase-model quadrants and the classified plan table', async () => {
+  it('renders the membership audience tabs and the grouped plan tables', async () => {
     render(<MembershipPlansPage />)
 
     await waitFor(() => {
       expect(screen.getByText('Basic')).toBeTruthy()
     })
 
-    // The four sellable quadrants are the primary navigation.
-    for (const label of [
-      'Personal · Subscription',
-      'Personal · One-time',
-      'Enterprise · Subscription',
-      'Enterprise · One-time',
-      'Angel · Subscription',
-      'Angel · One-time',
-    ]) {
-      expect(screen.getByText(label)).toBeTruthy()
+    expect(screen.getByRole('tab', { name: 'All audiences' }).getAttribute('aria-selected')).toBe('true')
+    for (const label of ['Personal', 'Enterprise', 'Angel', 'Private board membership']) {
+      expect(screen.getByRole('tab', { name: label }).getAttribute('aria-selected')).toBe('false')
     }
+    expect(screen.getByRole('tabpanel')).toBeTruthy()
 
-    // Classification columns exist and are populated per row. Assertions are
-    // scoped to the table because the same words also label the filter controls.
-    const table = screen.getByRole('table')
-    expect(within(table).getByText('Audience')).toBeTruthy()
-    expect(within(table).getByText('Purchase model')).toBeTruthy()
-    expect(within(table).getByText('Billing cycles')).toBeTruthy()
-
-    // Two rows: a personal subscription plan and an enterprise one-time plan.
-    expect(within(table).getByText('Basic')).toBeTruthy()
-    expect(within(table).getByText('Team Starter')).toBeTruthy()
-    expect(within(table).getByText('Angel Observer')).toBeTruthy()
-    expect(within(table).getByText('Subscription')).toBeTruthy()
-    expect(within(table).getByText('One-time')).toBeTruthy()
-    // Audience appears in the group header and again in each row's audience cell.
-    expect(within(table).getAllByText('Personal').length).toBeGreaterThanOrEqual(2)
-    expect(within(table).getAllByText('Enterprise').length).toBeGreaterThanOrEqual(2)
-
-    // Audience grouping keeps "who buys" visible when the whole catalog is shown.
-    expect(screen.getAllByText(/plans · .* with a subscription package/).length).toBeGreaterThan(0)
-  })
-
-  it('filters by purchase model without dropping the audience grouping', async () => {
-    render(<MembershipPlansPage />)
-    await waitFor(() => {
-      expect(screen.getByText('Basic')).toBeTruthy()
-    })
-
-    // The one-time segmented filter is the second radio group option.
-    const oneTimeRadio = screen.getAllByRole('radio', { name: 'One-time' })
-    fireEvent.click(oneTimeRadio[0]!)
-
-    await waitFor(() => {
-      expect(screen.queryByText('Basic')).toBeNull()
-    })
+    // Three audience groups, each with its own table and rows.
+    expect(screen.getAllByRole('table')).toHaveLength(3)
+    expect(screen.getByText('Basic')).toBeTruthy()
     expect(screen.getByText('Team Starter')).toBeTruthy()
+    expect(screen.getByText('Angel Observer')).toBeTruthy()
+    expect(screen.getAllByText('Personal').length).toBeGreaterThanOrEqual(2)
+    expect(screen.getAllByText('Enterprise').length).toBeGreaterThanOrEqual(2)
   })
 
-  it('sends the audience slice to the API and hides quadrant counts once filtered', async () => {
+  it('switches audience tabs with a server slice request and supports arrow keys', async () => {
     const requestedUrls: string[] = []
     const mockFetch = globalThis.fetch
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -240,21 +213,27 @@ describe('admin membership plans console', () => {
       expect(screen.getByText('Basic')).toBeTruthy()
     })
 
-    // Full catalog view: every quadrant carries a count (personal/team/angel
-    // subscription+one-time plus the private board one-time quadrant).
-    expect(document.querySelectorAll('[data-quadrant-count]').length).toBe(7)
-
-    // Switching audience must be a server-side slice, not a client filter.
-    const enterpriseRadio = screen.getAllByRole('radio', { name: 'Enterprise' })
-    fireEvent.click(enterpriseRadio[0]!)
+    fireEvent.click(screen.getByRole('tab', { name: 'Enterprise' }))
 
     await waitFor(() => {
       expect(requestedUrls.some((url) => url.includes('audience=team'))).toBe(true)
     })
-    // Other quadrants have no truthful count in a filtered view, so the cards
-    // stop printing numbers instead of showing a false zero.
     await waitFor(() => {
-      expect(document.querySelectorAll('[data-quadrant-count]').length).toBe(0)
+      expect(screen.queryByText('Basic')).toBeNull()
+    })
+    expect(screen.getByText('Team Starter')).toBeTruthy()
+    expect(screen.getByRole('tab', { name: 'Enterprise' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('tab', { name: 'All audiences' }).getAttribute('aria-selected')).toBe('false')
+    expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe('membership-audience-tab-team')
+
+    const enterpriseTab = screen.getByRole('tab', { name: 'Enterprise' })
+    enterpriseTab.focus()
+    fireEvent.keyDown(enterpriseTab, { key: 'ArrowLeft' })
+    await waitFor(() => {
+      expect(screen.getByRole('tab', { name: 'Personal' }).getAttribute('aria-selected')).toBe('true')
+    })
+    await waitFor(() => {
+      expect(requestedUrls.some((url) => url.includes('audience=personal'))).toBe(true)
     })
   })
 
@@ -264,8 +243,7 @@ describe('admin membership plans console', () => {
       expect(screen.getByText('Basic')).toBeTruthy()
     })
 
-    // Open the edit drawer for the plan with packageCount = 3.
-    fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[0]!)
+    fireEvent.click(screen.getByRole('button', { name: 'Edit plan · Basic' }))
 
     await waitFor(() => {
       expect(screen.getByRole('dialog')).toBeTruthy()
@@ -282,8 +260,7 @@ describe('admin membership plans console', () => {
       expect(screen.getByText('Angel Observer')).toBeTruthy()
     })
 
-    // Angel is the third audience group, so its row is the third Edit button.
-    fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[2]!)
+    fireEvent.click(screen.getByRole('button', { name: 'Edit plan · Angel Observer' }))
     await waitFor(() => {
       expect(screen.getByRole('dialog')).toBeTruthy()
     })
