@@ -16,7 +16,7 @@ import { ChevronRight, Loader2 } from "lucide-react";
  * categories, each subsequent column lists the children of the node selected in
  * the previous column. The component owns layout, selection, and the cascade
  * state only; copy and CRUD actions are injected through slots so any catalog
- * (App Store categories, Deploy template categories, future taxonomies) can
+ * (App Store categories, Deploy scaffold categories, future taxonomies) can
  * reuse it without domain coupling.
  */
 export interface CascadeCategoryNode {

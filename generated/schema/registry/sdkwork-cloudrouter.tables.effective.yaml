@@ -307,11 +307,12 @@ modules:
     description: AI usage facts, request traces, and the async usage reconciliation
       queue.
     compliance_level: L3
-    tables_count: 3
+    tables_count: 4
     tables:
     - ai_metering_usage
     - ai_metering_request_trace
     - ai_metering_async_task
+    - ai_metering_usage_ledger_link
     ddl_location: database/ddl/baseline/{engine}/0001_cloudrouter_baseline.sql
   iam-gateway:
     owner: cloud-router-platform
@@ -371,13 +372,30 @@ modules:
       are owned by the sibling `sdkwork-payment` repository and are intentionally
       not declared here.
     compliance_level: L2
-    tables_count: 4
+    tables_count: 5
     tables:
     - commerce_payment_route_decision
     - commerce_payment_operation_attempt
     - commerce_refund_attempt
     - commerce_refund_item
+    - commerce_payment_reconciliation_run
     ddl_location: database/modules/payment-control-plane/ddl/baseline/{engine}/0001_payment_control_plane_baseline.sql
+  payment-reconciliation:
+    owner: cloud-router-platform
+    description: Cloud Router-owned payment reconciliation records written by the
+      reconciliation worker and `PostgresPaymentReconciliationStore` — provider statement
+      headers, statement rows, and reconciliation result items. The statement/item
+      tables are declared by the sibling module contract under `database/modules/payment-reconciliation/`,
+      and the run header `commerce_payment_reconciliation_run` is owned by the payment-control-plane
+      module. Both are registered here so the root baseline materializes the complete
+      end state on a fresh install.
+    compliance_level: L3
+    tables_count: 3
+    tables:
+    - commerce_payment_statement
+    - commerce_payment_statement_item
+    - commerce_payment_reconciliation_item
+    ddl_location: database/modules/payment-reconciliation/ddl/baseline/{engine}/0001_payment_reconciliation_baseline.sql
   data-center:
     owner: cloud-router-platform
     description: Admin data-center governance plane (数据中心) behind `/backend/v3/api/datacenter/*`
@@ -460,6 +478,54 @@ compliance:
       online_retention: 12mo
       archive_retention: 5y
 tables:
+- table: ai_account_group_tag
+  domain: ai
+  profile: tenant_entity
+  soft_delete_policy: active_unique
+  compliance_level: L2
+  system_of_record: true
+  write_owner: ai-routing-service
+  common_columns: tenant_entity
+  api_surfaces:
+  - backend
+  frontend_routes:
+  - /admin/upstream
+  columns:
+    tag_code:
+      type: string(64)
+      constraints: NOT NULL
+    label_i18n:
+      type: json
+      constraints: NOT NULL DEFAULT '{}'::jsonb
+    color_token:
+      type: string(32)
+      constraints: NOT NULL DEFAULT 'slate'
+    sort_order:
+      type: int32
+      constraints: NOT NULL DEFAULT 100
+    system:
+      type: bool
+      constraints: NOT NULL DEFAULT FALSE
+  unique_constraints:
+  - name: uk_ai_account_group_tag_code
+    columns:
+    - tenant_id
+    - organization_id
+    - tag_code
+    where: deleted_at IS NULL
+  check_constraints:
+  - name: ck_ai_account_group_tag_code
+    expression: tag_code ~ '^[a-z][a-z0-9_]{0,63}$' AND sort_order >= 0
+  indexes:
+  - name: idx_ai_account_group_tag_status
+    columns:
+    - tenant_id
+    - organization_id
+    - status
+    - sort_order
+    - id
+    where: deleted_at IS NULL
+  imported: false
 - table: ai_api_endpoint
   domain: ai
   profile: dictionary_entity
@@ -1328,6 +1394,12 @@ tables:
     icon_ref:
       type: string(512)
       constraints: NOT NULL DEFAULT ''
+    cover_ref:
+      type: string(512)
+      constraints: NOT NULL DEFAULT ''
+    screenshot_refs:
+      type: json
+      constraints: NOT NULL DEFAULT '[]'::jsonb
     collection_kind:
       type: string(32)
       constraints: NOT NULL
@@ -1393,6 +1465,8 @@ tables:
       IS NOT NULL)
   - name: ck_ai_collection_tags_array
     expression: jsonb_typeof(tags) = 'array'
+  - name: ck_ai_collection_screenshot_refs_array
+    expression: jsonb_typeof(screenshot_refs) = 'array'
   indexes:
   - name: idx_ai_collection_scope_kind_status
     columns:
@@ -1916,6 +1990,29 @@ tables:
   - /console/gateway
   - /console/usage
   columns:
+    authorization_organization_id: int64
+    billing_organization_id: int64
+    application_id: string(128)
+    enterprise_order_id: string(64)
+    enterprise_order_no: string(64)
+    seat_id: string(64)
+    seat_name_snapshot: string(128)
+    seat_assigned_at_epoch_millis: int64
+    seat_allocation_method: string(32)
+    seat_policy_id: string(64)
+    user_name_snapshot: string(200)
+    authorization_organization_name_snapshot: string(200)
+    billing_organization_name_snapshot: string(200)
+    usage_attribution_status: string(32)
+    seat_attribution_status: string(32)
+    attribution_reason_code: string(96)
+    attribution_resolved_at_epoch_millis: int64
+    commerce_order_id: string(64)
+    commerce_subscription_id: string(64)
+    commerce_payment_id: string(64)
+    billing_wallet_id: string(64)
+    usage_attribution_schema_version: string(16)
+    usage_attribution_snapshot: json
     attempt_no: int32
     decision_log_id: int64
     api_key_id: int64
@@ -1966,6 +2063,9 @@ tables:
   - request_id
   - attempt_no
   - started_at
+  - usage_attribution_status
+  - seat_attribution_status
+  - usage_attribution_schema_version
   unique_constraints:
   - name: uk_ai_metering_request_trace_request_attempt
     columns:
@@ -1974,6 +2074,28 @@ tables:
     - request_id
     - attempt_no
   check_constraints:
+  - name: ck_ai_metering_request_trace_attribution
+    expression: usage_attribution_status IN ('resolved', 'unresolved', 'not_applicable',
+      'legacy_unresolved') AND seat_attribution_status IN ('resolved', 'unresolved',
+      'not_applicable', 'legacy_unresolved') AND length(trim(usage_attribution_schema_version))
+      BETWEEN 1 AND 16 AND (authorization_organization_id IS NULL OR authorization_organization_id
+      >= 0) AND (billing_organization_id IS NULL OR billing_organization_id >= 0)
+      AND (seat_assigned_at_epoch_millis IS NULL OR seat_assigned_at_epoch_millis
+      >= 0) AND (attribution_resolved_at_epoch_millis IS NULL OR attribution_resolved_at_epoch_millis
+      >= 0) AND (usage_attribution_status <> 'resolved' OR (attribution_resolved_at_epoch_millis
+      IS NOT NULL AND authorization_organization_id IS NOT NULL AND billing_organization_id
+      IS NOT NULL)) AND (usage_attribution_status = 'legacy_unresolved' OR usage_attribution_snapshot
+      IS NOT NULL) AND (usage_attribution_snapshot IS NULL OR (jsonb_typeof(usage_attribution_snapshot)
+      = 'object' AND usage_attribution_snapshot->>'schemaVersion' = usage_attribution_schema_version
+      AND usage_attribution_snapshot->>'status' = usage_attribution_status AND usage_attribution_snapshot->>'seatStatus'
+      = seat_attribution_status)) AND (seat_attribution_status <> 'resolved' OR usage_attribution_status
+      = 'resolved') AND (seat_attribution_status <> 'resolved' OR (application_id
+      IS NOT NULL AND enterprise_order_id IS NOT NULL AND seat_id IS NOT NULL AND
+      seat_assigned_at_epoch_millis IS NOT NULL AND seat_allocation_method IS NOT
+      NULL)) AND (seat_attribution_status = 'resolved' OR seat_id IS NULL) AND (seat_allocation_method
+      IS NULL OR seat_allocation_method IN ('manual', 'department_auto', 'department_login'))
+      AND (seat_allocation_method <> 'manual' OR seat_policy_id IS NULL) AND (seat_allocation_method
+      NOT IN ('department_auto', 'department_login') OR seat_policy_id IS NOT NULL)
   - name: ck_ai_metering_request_trace_attempt
     expression: attempt_no >= 1
   - name: ck_ai_metering_request_trace_http_status
@@ -1984,6 +2106,49 @@ tables:
       IS NULL OR completion_tokens >= 0) AND (cached_tokens IS NULL OR cached_tokens
       >= 0) AND (total_tokens IS NULL OR total_tokens >= 0)
   indexes:
+  - name: idx_ai_metering_request_trace_attribution_user
+    columns:
+    - tenant_id
+    - authorization_organization_id
+    - user_id
+    - started_at
+    - id
+  - name: idx_ai_metering_request_trace_attribution_seat
+    columns:
+    - tenant_id
+    - seat_id
+    - started_at
+    - id
+  - name: idx_ai_metering_request_trace_attribution_order
+    columns:
+    - tenant_id
+    - enterprise_order_id
+    - started_at
+    - id
+  - name: idx_ai_metering_request_trace_commerce_order
+    columns:
+    - tenant_id
+    - commerce_order_id
+    - started_at
+    - id
+  - name: idx_ai_metering_request_trace_subscription
+    columns:
+    - tenant_id
+    - commerce_subscription_id
+    - started_at
+    - id
+  - name: idx_ai_metering_request_trace_payment
+    columns:
+    - tenant_id
+    - commerce_payment_id
+    - started_at
+    - id
+  - name: idx_ai_metering_request_trace_wallet
+    columns:
+    - tenant_id
+    - billing_wallet_id
+    - started_at
+    - id
   - name: idx_ai_metering_request_trace_tenant_trace
     columns:
     - tenant_id
@@ -2089,6 +2254,29 @@ tables:
   - /console/usage
   - /playground
   columns:
+    authorization_organization_id: int64
+    billing_organization_id: int64
+    application_id: string(128)
+    enterprise_order_id: string(64)
+    enterprise_order_no: string(64)
+    seat_id: string(64)
+    seat_name_snapshot: string(128)
+    seat_assigned_at_epoch_millis: int64
+    seat_allocation_method: string(32)
+    seat_policy_id: string(64)
+    user_name_snapshot: string(200)
+    authorization_organization_name_snapshot: string(200)
+    billing_organization_name_snapshot: string(200)
+    usage_attribution_status: string(32)
+    seat_attribution_status: string(32)
+    attribution_reason_code: string(96)
+    attribution_resolved_at_epoch_millis: int64
+    commerce_order_id: string(64)
+    commerce_subscription_id: string(64)
+    commerce_payment_id: string(64)
+    billing_wallet_id: string(64)
+    usage_attribution_schema_version: string(16)
+    usage_attribution_snapshot: json
     decision_log_id: int64
     api_key_id: int64
     api_key_name_snapshot: string(128)
@@ -2162,6 +2350,9 @@ tables:
   - currency
   - occurred_at
   - settlement_status
+  - usage_attribution_status
+  - seat_attribution_status
+  - usage_attribution_schema_version
   unique_constraints:
   - name: uk_ai_metering_usage_scope_id
     columns:
@@ -2193,9 +2384,74 @@ tables:
       IS NULL OR storage_byte_hours >= 0) AND (official_reference_amount IS NULL OR
       official_reference_amount >= 0) AND (upstream_cost_amount IS NULL OR upstream_cost_amount
       >= 0) AND (customer_charge_amount IS NULL OR customer_charge_amount >= 0)
+  - name: ck_ai_metering_usage_attribution
+    expression: usage_attribution_status IN ('resolved', 'unresolved', 'not_applicable',
+      'legacy_unresolved') AND seat_attribution_status IN ('resolved', 'unresolved',
+      'not_applicable', 'legacy_unresolved') AND length(trim(usage_attribution_schema_version))
+      BETWEEN 1 AND 16 AND (authorization_organization_id IS NULL OR authorization_organization_id
+      >= 0) AND (billing_organization_id IS NULL OR billing_organization_id >= 0)
+      AND (seat_assigned_at_epoch_millis IS NULL OR seat_assigned_at_epoch_millis
+      >= 0) AND (attribution_resolved_at_epoch_millis IS NULL OR attribution_resolved_at_epoch_millis
+      >= 0) AND (usage_attribution_status <> 'resolved' OR (attribution_resolved_at_epoch_millis
+      IS NOT NULL AND authorization_organization_id IS NOT NULL AND billing_organization_id
+      IS NOT NULL)) AND (usage_attribution_status = 'legacy_unresolved' OR usage_attribution_snapshot
+      IS NOT NULL) AND (usage_attribution_snapshot IS NULL OR (jsonb_typeof(usage_attribution_snapshot)
+      = 'object' AND usage_attribution_snapshot->>'schemaVersion' = usage_attribution_schema_version
+      AND usage_attribution_snapshot->>'status' = usage_attribution_status AND usage_attribution_snapshot->>'seatStatus'
+      = seat_attribution_status)) AND (seat_attribution_status <> 'resolved' OR usage_attribution_status
+      = 'resolved') AND (seat_attribution_status <> 'resolved' OR (application_id
+      IS NOT NULL AND enterprise_order_id IS NOT NULL AND seat_id IS NOT NULL AND
+      seat_assigned_at_epoch_millis IS NOT NULL AND seat_allocation_method IS NOT
+      NULL)) AND (seat_attribution_status = 'resolved' OR seat_id IS NULL) AND (seat_allocation_method
+      IS NULL OR seat_allocation_method IN ('manual', 'department_auto', 'department_login'))
+      AND (seat_allocation_method <> 'manual' OR seat_policy_id IS NULL) AND (seat_allocation_method
+      NOT IN ('department_auto', 'department_login') OR seat_policy_id IS NOT NULL)
   - name: ck_ai_metering_usage_currency
     expression: length(trim(currency)) BETWEEN 3 AND 10
   indexes:
+  - name: idx_ai_metering_usage_attribution_user
+    columns:
+    - tenant_id
+    - authorization_organization_id
+    - user_id
+    - occurred_at
+    - id
+  - name: idx_ai_metering_usage_attribution_seat
+    columns:
+    - tenant_id
+    - seat_id
+    - occurred_at
+    - id
+  - name: idx_ai_metering_usage_attribution_order
+    columns:
+    - tenant_id
+    - enterprise_order_id
+    - occurred_at
+    - id
+  - name: idx_ai_metering_usage_commerce_order
+    columns:
+    - tenant_id
+    - commerce_order_id
+    - occurred_at
+    - id
+  - name: idx_ai_metering_usage_commerce_subscription
+    columns:
+    - tenant_id
+    - commerce_subscription_id
+    - occurred_at
+    - id
+  - name: idx_ai_metering_usage_payment
+    columns:
+    - tenant_id
+    - commerce_payment_id
+    - occurred_at
+    - id
+  - name: idx_ai_metering_usage_wallet
+    columns:
+    - tenant_id
+    - billing_wallet_id
+    - occurred_at
+    - id
   - name: idx_ai_metering_usage_settlement_claim
     columns:
     - settlement_status
@@ -2306,6 +2562,89 @@ tables:
       - tenant_id
       - organization_id
       - catalog_key
+  imported: false
+- table: ai_metering_usage_ledger_link
+  domain: ai
+  profile: relation_entity
+  soft_delete_policy: full_lifecycle_unique
+  compliance_level: L3
+  system_of_record: true
+  write_owner: router-service
+  common_columns: relation_entity
+  description: Direct many-to-many links between settled usage facts and account ledger
+    entries, covering aggregate adjustments and crash recovery. Written by `usage_settlement_store`
+    inside the settling transaction, so a missing table breaks every usage settlement
+    at its link step.
+  api_surfaces:
+  - worker
+  columns:
+    usage_id:
+      type: int64
+      constraints: NOT NULL
+    settlement_id:
+      type: int64
+      constraints: NOT NULL
+    request_id:
+      type: string(128)
+      constraints: NOT NULL
+    ledger_entry_id:
+      type: string(64)
+      constraints: NOT NULL
+    ledger_account_id:
+      type: string(64)
+      constraints: NOT NULL
+    transaction_no:
+      type: string(128)
+      constraints: NOT NULL
+    relation_type:
+      type: string(16)
+      constraints: NOT NULL
+  required_columns:
+  - usage_id
+  - settlement_id
+  - request_id
+  - ledger_entry_id
+  - ledger_account_id
+  - transaction_no
+  - relation_type
+  unique_constraints:
+  - name: uk_ai_metering_usage_ledger_link_uuid
+    columns:
+    - uuid
+  - name: uk_ai_metering_usage_ledger_link_scope
+    columns:
+    - tenant_id
+    - organization_id
+    - usage_id
+    - ledger_entry_id
+    - relation_type
+  check_constraints:
+  - name: ck_ai_metering_usage_ledger_link_relation
+    expression: relation_type IN ('charge', 'adjustment', 'recovery')
+  indexes:
+  - name: idx_ai_metering_usage_ledger_link_entry
+    columns:
+    - tenant_id
+    - ledger_entry_id
+    - usage_id
+  - name: idx_ai_metering_usage_ledger_link_usage
+    columns:
+    - tenant_id
+    - organization_id
+    - usage_id
+    - relation_type
+  - name: idx_ai_metering_usage_ledger_link_request
+    columns:
+    - tenant_id
+    - organization_id
+    - request_id
+    - relation_type
+  - name: idx_ai_metering_usage_ledger_link_settlement
+    columns:
+    - tenant_id
+    - organization_id
+    - settlement_id
+    - usage_id
   imported: false
 - table: ai_modality
   domain: ai
@@ -2578,7 +2917,7 @@ tables:
 - table: ai_model_access_policy
   domain: ai
   profile: tenant_entity
-  soft_delete_policy: full_lifecycle_unique
+  soft_delete_policy: active_unique
   compliance_level: L2
   system_of_record: true
   write_owner: ai-routing-service
@@ -4624,6 +4963,9 @@ tables:
     billing_mode:
       type: string(32)
       constraints: NOT NULL DEFAULT 'prepay'
+    mock_enabled:
+      type: bool
+      constraints: NOT NULL DEFAULT FALSE
     last_balance_checked_at: instant
     last_rotated_at: instant
     next_rotate_at: instant
@@ -4719,6 +5061,11 @@ tables:
     - preferred_endpoint_id
     - status
     - id
+  - name: idx_ai_upstream_account_mock_enabled
+    columns:
+    - tenant_id
+    - organization_id
+    where: mock_enabled AND deleted_at IS NULL
   imported: false
 - table: ai_upstream_account_credential
   domain: ai
@@ -4849,17 +5196,19 @@ tables:
     environment: int32
     pricing_plan_id: int64
     pricing_plan_code: string(64)
-    cost_multiplier:
-      type: decimal
-      constraints: NOT NULL DEFAULT 1
     sale_multiplier:
       type: decimal
       constraints: NOT NULL DEFAULT 1
     billing_type: int32
     capacity_limit: int64
     allowed_origin: json
-    vendor_code:
-      type: string(64)
+    vendor_code: string(64)
+    supported_vendors:
+      type: json
+      constraints: NOT NULL DEFAULT '[]'::jsonb
+    supported_models:
+      type: json
+      constraints: NOT NULL DEFAULT '[]'::jsonb
     modalities:
       type: json
       constraints: NOT NULL DEFAULT '[]'::jsonb
@@ -4869,6 +5218,15 @@ tables:
     is_default:
       type: bool
       constraints: NOT NULL DEFAULT FALSE
+    billing_time_zone:
+      type: string(64)
+      constraints: NOT NULL DEFAULT ''
+    billing_peak_windows:
+      type: json
+      constraints: NOT NULL DEFAULT '[]'::jsonb
+    billing_holiday_dates:
+      type: json
+      constraints: NOT NULL DEFAULT '[]'::jsonb
   unique_constraints:
   - name: uk_ai_upstream_account_group_uuid
     columns:
@@ -4888,8 +5246,14 @@ tables:
   - name: ck_ai_upstream_account_group_fallback_mode
     expression: fallback_mode IN ('none', 'sequential', 'same_supplier', 'cross_supplier')
   - name: ck_ai_upstream_account_group_financial_values
-    expression: cost_multiplier > 0 AND sale_multiplier > 0 AND priority >= 0 AND
-      (capacity_limit IS NULL OR capacity_limit >= 0)
+    expression: sale_multiplier > 0 AND priority >= 0 AND (capacity_limit IS NULL
+      OR capacity_limit >= 0)
+  - name: ck_ai_upstream_account_group_billing_time_zone
+    expression: billing_time_zone = '' OR (billing_time_zone ~ '^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$'
+      AND CHAR_LENGTH(billing_time_zone) <= 64)
+  - name: ck_ai_upstream_account_group_billing_schedule_shape
+    expression: JSONB_TYPEOF(billing_peak_windows) = 'array' AND JSONB_TYPEOF(billing_holiday_dates)
+      = 'array'
   indexes:
   - name: idx_ai_upstream_account_group_tags
     columns:
@@ -4922,6 +5286,10 @@ tables:
     - status
     - updated_at
     - id
+  - name: idx_ai_upstream_account_group_supported_vendors
+    columns:
+    - supported_vendors
+    using: gin
   - name: idx_ai_upstream_account_group_vendor
     columns:
     - tenant_id
@@ -4959,10 +5327,12 @@ tables:
     routing_weight:
       type: int32
       constraints: NOT NULL DEFAULT 100
-    cost_multiplier_override: decimal
     enabled:
       type: bool
       constraints: NOT NULL DEFAULT TRUE
+    supported_models:
+      type: json
+      constraints: NOT NULL DEFAULT '[]'::jsonb
     effective_from: instant
     effective_to: instant
   unique_constraints:
@@ -5000,8 +5370,9 @@ tables:
     on_delete: RESTRICT
   check_constraints:
   - name: ck_ai_upstream_account_group_member_non_negative_weighting
-    expression: priority >= 0 AND routing_weight >= 0 AND (cost_multiplier_override
-      IS NULL OR cost_multiplier_override > 0)
+    expression: priority >= 0 AND routing_weight >= 0
+  - name: ck_ai_upstream_account_group_member_supported_models
+    expression: jsonb_typeof(supported_models) = 'array'
   - name: ck_ai_upstream_account_group_member_effective_interval
     expression: effective_to IS NULL OR effective_from IS NULL OR effective_to > effective_from
   indexes:
@@ -5029,6 +5400,22 @@ tables:
     - account_id
     - status
     - id
+  - name: idx_ai_upstream_account_group_member_active_group
+    columns:
+    - tenant_id
+    - organization_id
+    - account_group_id
+    - priority
+    - routing_weight
+    - id
+    where: deleted_at IS NULL AND status = 1 AND enabled
+  - name: idx_ai_upstream_account_group_member_active_account
+    columns:
+    - tenant_id
+    - organization_id
+    - account_id
+    - account_group_id
+    where: deleted_at IS NULL
   imported: false
 - table: ai_upstream_account_group_metric_snapshot
   domain: ai
@@ -5295,6 +5682,9 @@ tables:
     docs_url: string(512)
     website_url: string(512)
     default_vendor_code: string(64)
+    supported_vendor_codes:
+      type: json
+      constraints: NOT NULL DEFAULT '[]'::jsonb
     supplier_type:
       type: string(32)
       constraints: NOT NULL DEFAULT 'official'
@@ -5331,6 +5721,8 @@ tables:
   check_constraints:
   - name: ck_ai_upstream_supplier_type
     expression: supplier_type IN ('official', 'relay')
+  - name: ck_ai_upstream_supplier_supported_vendor_codes
+    expression: jsonb_typeof(supported_vendor_codes) = 'array'
   indexes:
   - name: uk_ai_upstream_supplier_scope_id
     unique: true
@@ -5797,54 +6189,6 @@ tables:
   imported: true
   imported_from_module: appstore
 - table: appstore_app_dependency
-  domain: appstore
-  profile: appstore_entity
-  compliance_level: L2
-  system_of_record: true
-  generated_by_this_project: false
-  write_owner: appstore-platform
-  common_columns: tenant_entity
-  api_surfaces:
-  - app
-  - backend
-  - worker
-  columns:
-    id: int64
-  imported: true
-  imported_from_module: appstore
-- table: appstore_app_template
-  domain: appstore
-  profile: appstore_entity
-  compliance_level: L2
-  system_of_record: true
-  generated_by_this_project: false
-  write_owner: appstore-platform
-  common_columns: tenant_entity
-  api_surfaces:
-  - app
-  - backend
-  - worker
-  columns:
-    id: int64
-  imported: true
-  imported_from_module: appstore
-- table: appstore_app_template_usage
-  domain: appstore
-  profile: appstore_entity
-  compliance_level: L2
-  system_of_record: true
-  generated_by_this_project: false
-  write_owner: appstore-platform
-  common_columns: tenant_entity
-  api_surfaces:
-  - app
-  - backend
-  - worker
-  columns:
-    id: int64
-  imported: true
-  imported_from_module: appstore
-- table: appstore_app_template_version
   domain: appstore
   profile: appstore_entity
   compliance_level: L2
@@ -6838,6 +7182,15 @@ tables:
       type: instant
       constraints: NOT NULL
     effective_to: instant
+    billing_time_zone:
+      type: string(64)
+      constraints: NOT NULL DEFAULT ''
+    billing_peak_windows:
+      type: json
+      constraints: NOT NULL DEFAULT '[]'::jsonb
+    billing_holiday_dates:
+      type: json
+      constraints: NOT NULL DEFAULT '[]'::jsonb
   unique_constraints:
   - name: uk_cloudrouter_group_resource_price_uuid
     columns:
@@ -6888,6 +7241,12 @@ tables:
     expression: BTRIM(catalog_key) <> '' AND BTRIM(operation_code) <> '' AND BTRIM(meter_code)
       <> '' AND BTRIM(region_code) <> '' AND BTRIM(account_group_code_snapshot) <>
       ''
+  - name: ck_cloudrouter_group_resource_price_time_zone
+    expression: billing_time_zone = '' OR (billing_time_zone ~ '^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$'
+      AND CHAR_LENGTH(billing_time_zone) <= 64)
+  - name: ck_cloudrouter_group_resource_price_schedule_shape
+    expression: JSONB_TYPEOF(billing_peak_windows) = 'array' AND JSONB_TYPEOF(billing_holiday_dates)
+      = 'array'
   indexes:
   - name: idx_cloudrouter_group_resource_price_resolve
     columns:
@@ -7592,6 +7951,184 @@ tables:
     - sdkwork_resource_type
     - sdkwork_resource_id
   imported: false
+- table: commerce_payment_reconciliation_item
+  domain: payment
+  profile: reconciliation_difference
+  compliance_level: L3
+  system_of_record: true
+  write_owner: router-service
+  description: One reconciliation difference between a provider statement row and
+    the Cloud Router payment/refund records, with its resolution state.
+  api_surfaces:
+  - backend
+  - worker
+  columns:
+    id:
+      type: string(64)
+      constraints: NOT NULL PRIMARY KEY
+    account_group_id: int64
+    tenant_id:
+      type: string(64)
+      constraints: NOT NULL
+    organization_id:
+      type: string(64)
+      constraints: NOT NULL DEFAULT '0'
+    reconciliation_run_id:
+      type: string(64)
+      constraints: NOT NULL
+    statement_id:
+      type: string(64)
+      constraints: NOT NULL
+    statement_item_id: string(64)
+    payment_attempt_id: string(64)
+    refund_id: string(64)
+    refund_attempt_id: string(64)
+    supplier_code:
+      type: string(64)
+      constraints: NOT NULL
+    difference_type:
+      type: string(64)
+      constraints: NOT NULL
+    match_status:
+      type: string(32)
+      constraints: NOT NULL DEFAULT 'mismatch'
+    internal_amount: string(64)
+    provider_amount: string(64)
+    difference_amount: string(64)
+    currency_code: string(10)
+    internal_status: string(64)
+    provider_status: string(64)
+    resolution_status:
+      type: string(32)
+      constraints: NOT NULL DEFAULT 'unresolved'
+    resolution_note: string(512)
+    resolved_by: string(64)
+    resolved_at: instant
+    created_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    deleted_at: instant
+    version:
+      type: int64
+      constraints: NOT NULL DEFAULT 0
+  check_constraints:
+  - name: ck_commerce_payment_reconciliation_item_match_status
+    expression: match_status IN ('matched', 'mismatch', 'missing_internal', 'missing_provider')
+  - name: ck_commerce_payment_reconciliation_item_resolution_status
+    expression: resolution_status IN ('unresolved', 'resolved', 'ignored')
+  indexes:
+  - name: idx_commerce_payment_reconciliation_item_run
+    columns:
+    - tenant_id
+    - reconciliation_run_id
+    - resolution_status
+  - name: idx_commerce_payment_reconciliation_item_statement
+    columns:
+    - tenant_id
+    - statement_id
+    - statement_item_id
+  imported: false
+- table: commerce_payment_reconciliation_run
+  domain: payment
+  profile: reconciliation_run
+  compliance_level: L3
+  system_of_record: true
+  write_owner: router-service
+  description: One reconciliation run header (owned by the payment-control-plane module)
+    recording the compared period, counters, and outcome.
+  api_surfaces:
+  - backend
+  - worker
+  columns:
+    id:
+      type: string(64)
+      constraints: NOT NULL PRIMARY KEY
+    account_group_id: int64
+    tenant_id:
+      type: string(64)
+      constraints: NOT NULL
+    organization_id:
+      type: string(64)
+      constraints: NOT NULL DEFAULT '0'
+    run_no:
+      type: string(128)
+      constraints: NOT NULL
+    provider_code: string(64)
+    provider_account_id: string(128)
+    reconciliation_type:
+      type: string(32)
+      constraints: NOT NULL DEFAULT 'daily'
+    period_start:
+      type: instant
+      constraints: NOT NULL
+    period_end:
+      type: instant
+      constraints: NOT NULL
+    status:
+      type: string(32)
+      constraints: NOT NULL DEFAULT 'pending'
+    matched_count:
+      type: int32
+      constraints: NOT NULL DEFAULT 0
+    mismatched_count:
+      type: int32
+      constraints: NOT NULL DEFAULT 0
+    unmatched_count:
+      type: int32
+      constraints: NOT NULL DEFAULT 0
+    total_difference_amount:
+      type: int64
+      constraints: NOT NULL DEFAULT 0
+    currency_code:
+      type: string(10)
+      constraints: NOT NULL DEFAULT 'CNY'
+    request_no: string(64)
+    idempotency_key:
+      type: string(128)
+      constraints: NOT NULL
+    version:
+      type: int64
+      constraints: NOT NULL DEFAULT 0
+    created_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    deleted_at: instant
+  check_constraints:
+  - name: ck_commerce_payment_reconciliation_run_type
+    expression: reconciliation_type IN ('daily', 'weekly', 'monthly', 'manual', 'settlement')
+  - name: ck_commerce_payment_reconciliation_run_status
+    expression: status IN ('pending', 'queued', 'running', 'succeeded', 'failed',
+      'canceled')
+  - name: ck_commerce_payment_reconciliation_run_counts
+    expression: matched_count >= 0 AND mismatched_count >= 0 AND unmatched_count >=
+      0
+  indexes:
+  - name: ux_commerce_payment_reconciliation_run_no
+    unique: true
+    columns:
+    - tenant_id
+    - organization_id
+    - run_no
+    where: deleted_at IS NULL
+  - name: ux_commerce_payment_reconciliation_run_idempotency
+    unique: true
+    columns:
+    - tenant_id
+    - idempotency_key
+    where: deleted_at IS NULL
+  - name: idx_commerce_payment_reconciliation_run_period
+    columns:
+    - tenant_id
+    - provider_code
+    - period_start
+    - period_end
+  imported: false
 - table: commerce_payment_route_decision
   domain: payment
   profile: payment_control_plane_entity
@@ -7655,6 +8192,214 @@ tables:
     columns:
     - tenant_id
     - payment_intent_id
+  imported: false
+- table: commerce_payment_statement
+  domain: payment
+  profile: provider_statement_header
+  compliance_level: L3
+  system_of_record: true
+  write_owner: router-service
+  description: Provider settlement statement header downloaded and parsed by the Cloud
+    Router payment reconciliation runtime.
+  api_surfaces:
+  - backend
+  - worker
+  columns:
+    id:
+      type: string(64)
+      constraints: NOT NULL PRIMARY KEY
+    account_group_id: int64
+    tenant_id:
+      type: string(64)
+      constraints: NOT NULL
+    organization_id:
+      type: string(64)
+      constraints: NOT NULL DEFAULT '0'
+    statement_no:
+      type: string(128)
+      constraints: NOT NULL
+    supplier_code:
+      type: string(64)
+      constraints: NOT NULL
+    provider_account_id: string(128)
+    statement_type:
+      type: string(64)
+      constraints: NOT NULL
+    settlement_currency:
+      type: string(10)
+      constraints: NOT NULL
+    period_start:
+      type: instant
+      constraints: NOT NULL
+    period_end:
+      type: instant
+      constraints: NOT NULL
+    provider_statement_id: string(128)
+    file_ref: string(512)
+    file_digest:
+      type: string(128)
+      constraints: NOT NULL DEFAULT ''
+    download_status:
+      type: string(32)
+      constraints: NOT NULL DEFAULT 'pending'
+    parse_status:
+      type: string(32)
+      constraints: NOT NULL DEFAULT 'pending'
+    row_count:
+      type: int64
+      constraints: NOT NULL DEFAULT 0
+    total_amount:
+      type: string(64)
+      constraints: NOT NULL DEFAULT '0.00'
+    fee_amount:
+      type: string(64)
+      constraints: NOT NULL DEFAULT '0.00'
+    net_amount:
+      type: string(64)
+      constraints: NOT NULL DEFAULT '0.00'
+    downloaded_at: instant
+    parsed_at: instant
+    request_no:
+      type: string(64)
+      constraints: NOT NULL
+    idempotency_key:
+      type: string(128)
+      constraints: NOT NULL
+    created_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    deleted_at: instant
+    version:
+      type: int64
+      constraints: NOT NULL DEFAULT 0
+  check_constraints:
+  - name: ck_commerce_payment_statement_row_count
+    expression: row_count >= 0
+  indexes:
+  - name: ux_commerce_payment_statement_idempotency
+    unique: true
+    columns:
+    - tenant_id
+    - idempotency_key
+    where: deleted_at IS NULL
+  - name: ux_commerce_payment_statement_no
+    unique: true
+    columns:
+    - tenant_id
+    - organization_id
+    - statement_no
+    where: deleted_at IS NULL
+  - name: idx_commerce_payment_statement_period
+    columns:
+    - tenant_id
+    - supplier_code
+    - period_start
+    - period_end
+    where: deleted_at IS NULL
+  - name: idx_commerce_payment_statement_run_match
+    columns:
+    - tenant_id
+    - supplier_code
+    - period_start
+    - period_end
+    where: deleted_at IS NULL
+  imported: false
+- table: commerce_payment_statement_item
+  domain: payment
+  profile: provider_statement_row
+  compliance_level: L3
+  system_of_record: true
+  write_owner: router-service
+  description: One parsed provider statement row, matched against Cloud Router payment
+    attempts and refunds during reconciliation.
+  api_surfaces:
+  - backend
+  - worker
+  columns:
+    id:
+      type: string(64)
+      constraints: NOT NULL PRIMARY KEY
+    account_group_id: int64
+    tenant_id:
+      type: string(64)
+      constraints: NOT NULL
+    organization_id:
+      type: string(64)
+      constraints: NOT NULL DEFAULT '0'
+    statement_id:
+      type: string(64)
+      constraints: NOT NULL
+    supplier_code:
+      type: string(64)
+      constraints: NOT NULL
+    provider_account_id: string(128)
+    row_no:
+      type: string(64)
+      constraints: NOT NULL
+    native_trade_id: string(128)
+    native_refund_id: string(128)
+    native_order_no: string(128)
+    sdkwork_out_trade_no: string(128)
+    sdkwork_out_refund_no: string(128)
+    transaction_type:
+      type: string(64)
+      constraints: NOT NULL
+    occurred_at:
+      type: instant
+      constraints: NOT NULL
+    settled_at: instant
+    gross_amount:
+      type: string(64)
+      constraints: NOT NULL
+    fee_amount:
+      type: string(64)
+      constraints: NOT NULL
+    net_amount:
+      type: string(64)
+      constraints: NOT NULL
+    currency_code:
+      type: string(10)
+      constraints: NOT NULL
+    provider_status:
+      type: string(64)
+      constraints: NOT NULL
+    raw_row_digest:
+      type: string(128)
+      constraints: NOT NULL
+    metadata_json:
+      type: json
+      constraints: NOT NULL DEFAULT '{}'::jsonb
+    created_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    deleted_at: instant
+    version:
+      type: int64
+      constraints: NOT NULL DEFAULT 0
+  indexes:
+  - name: ux_commerce_payment_statement_item_row
+    unique: true
+    columns:
+    - tenant_id
+    - statement_id
+    - row_no
+    where: deleted_at IS NULL
+  - name: idx_commerce_payment_statement_item_statement
+    columns:
+    - tenant_id
+    - statement_id
+    - transaction_type
+  - name: idx_commerce_payment_statement_item_trade
+    columns:
+    - tenant_id
+    - native_trade_id
+    - native_refund_id
   imported: false
 - table: commerce_refund_attempt
   domain: payment
@@ -10276,33 +11021,26 @@ tables:
   - name: ck_pricing_default_region_resource_key_blank
     expression: BTRIM(resource_key) <> ''
   indexes:
-  - name: uq_pricing_rate_scope_reference
+  - name: uq_pricing_default_region_scope_reference
     columns:
     - tenant_id
     - organization_id
     - id
     unique: true
-  - name: uq_pricing_rate_scope_book_reference
+  - name: idx_pricing_default_region_catalog_key
     columns:
     - tenant_id
     - organization_id
-    - id
-    - price_book_id
-    unique: true
-  - name: idx_pricing_rate_resolve
-    columns:
-    - tenant_id
-    - organization_id
+    - vendor_code
     - catalog_key
-    - product_code
-    - operation_code
-    - meter_code
-    - provider_code
-    - region_code
-    - billability
-    - status
-    - priority
-    - effective_from
+    - default_region_code
+    - id
+  - name: idx_pricing_default_region_resource_key
+    columns:
+    - tenant_id
+    - organization_id
+    - resource_key
+    - default_region_code
     - id
   imported: false
 - table: pricing_import_run

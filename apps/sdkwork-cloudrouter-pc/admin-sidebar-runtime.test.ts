@@ -20,7 +20,6 @@ test("application center is an app-factory header module with grouped views", ()
   assert.deepEqual(appCenter.pathPrefixes, ["/admin/applications"]);
   assert.equal(getActiveModuleFromPath("/admin/applications"), "appCenter");
   assert.equal(getActiveModuleFromPath("/admin/applications/scaffolds"), "appCenter");
-  assert.equal(getActiveModuleFromPath("/admin/applications/templates"), "appCenter");
   assert.equal(getActiveModuleFromPath("/admin/applications/categories"), "appCenter");
 
   const appCenterMenu = getAdminModuleMenu("appCenter");
@@ -57,7 +56,7 @@ test("application center is an app-factory header module with grouped views", ()
   assert.deepEqual(
     groups.get("admin.menu.appCenter.scaffoldsGroup")?.items.map((item) => item.path),
     [
-      "/admin/applications/templates",
+      "/admin/applications/scaffolds",
       "/admin/applications/scaffold-reviews",
       "/admin/applications/scaffold-categories",
     ],

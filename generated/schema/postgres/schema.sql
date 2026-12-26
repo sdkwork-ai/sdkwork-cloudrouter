@@ -1,6 +1,6 @@
 -- Generated from docs/schema-registry/sdkwork-cloudrouter.tables.yaml.
 -- Registry version: 0.5.0.
--- Registry SHA-256: 7443e2d8de0688fcd8d53fcd5f9517c753ba98934d68419a7677e629eaec054e.
+-- Registry SHA-256: 507f4cc2aa41d62b594388c59e35bbe6cac10e792522d1797735c843e474777f.
 -- Dialect: postgres.
 -- Materialize: python -B -m tools.schema_compiler --dialect postgres --materialize.
 -- Do not edit by hand; update Schema Registry and regenerate.
@@ -1450,12 +1450,14 @@ CREATE TABLE IF NOT EXISTS ai_upstream_account_group_member (
     priority INTEGER NOT NULL DEFAULT 100,
     routing_weight INTEGER NOT NULL DEFAULT 100,
     enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    supported_models JSONB NOT NULL DEFAULT '[]'::jsonb,
     effective_from TIMESTAMPTZ,
     effective_to TIMESTAMPTZ,
     CONSTRAINT ck_ai_upstream_account_group_member_tenant_scope CHECK (tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)),
     CONSTRAINT fk_ai_upstream_account_group_member_group FOREIGN KEY (tenant_id, organization_id, account_group_id) REFERENCES ai_upstream_account_group (tenant_id, organization_id, id) ON DELETE RESTRICT,
     CONSTRAINT fk_ai_upstream_account_group_member_account FOREIGN KEY (tenant_id, organization_id, account_id) REFERENCES ai_upstream_account (tenant_id, organization_id, id) ON DELETE RESTRICT,
     CONSTRAINT ck_ai_upstream_account_group_member_non_negative_weighting CHECK (priority >= 0 AND routing_weight >= 0),
+    CONSTRAINT ck_ai_upstream_account_group_member_supported_models CHECK (jsonb_typeof(supported_models) = 'array'),
     CONSTRAINT ck_ai_upstream_account_group_member_effective_interval CHECK (effective_to IS NULL OR effective_from IS NULL OR effective_to > effective_from)
 );
 
@@ -1464,6 +1466,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_upstream_account_group_member ON ai_upst
 CREATE INDEX IF NOT EXISTS idx_ai_upstream_account_group_member_status ON ai_upstream_account_group_member (tenant_id, organization_id, status, account_group_id, priority, id);
 CREATE INDEX IF NOT EXISTS idx_ai_upstream_account_group_member_group ON ai_upstream_account_group_member (tenant_id, organization_id, account_group_id, status, priority, routing_weight, id);
 CREATE INDEX IF NOT EXISTS idx_ai_upstream_account_group_member_account ON ai_upstream_account_group_member (tenant_id, organization_id, account_id, status, id);
+CREATE INDEX IF NOT EXISTS idx_ai_upstream_account_group_member_active_group ON ai_upstream_account_group_member (tenant_id, organization_id, account_group_id, priority, routing_weight, id) WHERE deleted_at IS NULL AND status = 1 AND enabled;
+CREATE INDEX IF NOT EXISTS idx_ai_upstream_account_group_member_active_account ON ai_upstream_account_group_member (tenant_id, organization_id, account_id, account_group_id) WHERE deleted_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS ai_upstream_account_group_metric_snapshot (
     id BIGINT NOT NULL PRIMARY KEY,

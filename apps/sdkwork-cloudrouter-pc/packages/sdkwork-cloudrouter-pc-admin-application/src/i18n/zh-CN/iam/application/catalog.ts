@@ -2412,7 +2412,7 @@ export const zh: ApplicationCatalogMessages = {
       noteHint: "选择“已驳回”时必须填写驳回原因。",
       noteRequired: "驳回脚手架时必须填写审核说明。",
       featured: "设为精选脚手架",
-      featuredHint: "精选脚手架会出现在应用模板库的推荐位置。",
+      featuredHint: "精选脚手架会出现在应用脚手架库的推荐位置。",
       submit: "提交审核",
       submitting: "提交中…",
       cancel: "取消",

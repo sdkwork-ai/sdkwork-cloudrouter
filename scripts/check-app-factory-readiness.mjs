@@ -52,17 +52,20 @@ for (const kind of [
   assert.ok(publishing.includes(`"${kind}"`), `create-app surface misses ${kind}`);
 }
 
-// 2. Template install: paid order verification + idempotent order key.
+// 2. Scaffold install: paid order verification + idempotent order key.
 contains(
-  "crates/sdkwork-intelligence-deploy-service/src/template_install.rs",
-  "verify_paid_app_template_order",
+  "crates/sdkwork-intelligence-deploy-service/src/scaffold_install.rs",
+  "verify_paid_application_scaffold_order",
 );
 contains(
-  "crates/sdkwork-intelligence-deploy-service/src/template_install.rs",
+  "crates/sdkwork-intelligence-deploy-service/src/scaffold_install.rs",
   "paid_order_id.as_deref().unwrap_or(idempotency_key)",
 );
-contains("crates/sdkwork-intelligence-deploy-service/src/template_install.rs", "clone_marketplace_artifact_for_app");
-contains("crates/sdkwork-intelligence-deploy-service/src/template_install.rs", "retrieve_app_template_version_source_snapshot");
+contains("crates/sdkwork-intelligence-deploy-service/src/scaffold_install.rs", "clone_marketplace_artifact_for_app");
+contains(
+  "crates/sdkwork-intelligence-deploy-service/src/scaffold_install.rs",
+  "retrieve_application_scaffold_version_source_snapshot",
+);
 
 // 3. Order center reads the current marketplace catalog first, with legacy fallback.
 contains(

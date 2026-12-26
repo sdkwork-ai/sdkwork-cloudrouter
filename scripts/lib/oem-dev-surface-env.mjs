@@ -23,6 +23,8 @@ import { loadEnvFile } from './merge-env-file.mjs';
 export const OEM_DEV_SURFACE_CONFIG_DIR_ENV = 'SDKWORK_CLOUDROUTER_OEM_DEV_SURFACE_CONFIG_DIR';
 export const OEM_DEV_PROFILE_ID_ENV = 'SDKWORK_CLOUDROUTER_OEM_DEV_PROFILE_ID';
 export const OEM_DEV_DOMAIN_ENV = 'SDKWORK_OEM_DOMAIN';
+/** Explicit cross-origin OEM online-dev switch: the browser calls this domain-only HTTPS edge directly. */
+export const OEM_DEV_BROWSER_API_ORIGIN_ENV = 'SDKWORK_BROWSER_API_ORIGIN';
 
 function trimmed(value) {
   return String(value ?? '').trim();
@@ -77,4 +79,24 @@ export function readOemDevSurfaceEnv({ configDir, env = process.env } = {}) {
     return {};
   }
   return loadEnvFile(filePath);
+}
+
+
+/**
+ * Resolve the explicit cross-origin browser API origin for an OEM online-dev
+ * session. The value is only honored for the cloud.production OEM surface; it
+ * must be a domain-only HTTPS origin equal to the selected OEM edge.
+ *
+ * @param {{ env?: NodeJS.ProcessEnv }} [options]
+ * @returns {string} '' when same-origin fan-out is active
+ */
+export function resolveOemDevBrowserApiOrigin({ env = process.env } = {}) {
+  const value = trimmed(env?.[OEM_DEV_BROWSER_API_ORIGIN_ENV]);
+  if (!value) return '';
+  if (trimmed(env?.[OEM_DEV_PROFILE_ID_ENV]) !== 'cloud.production') {
+    throw new Error(
+      `${OEM_DEV_BROWSER_API_ORIGIN_ENV} is only valid for the cloud.production OEM dev surface (pnpm prod -- --oem-domain <domain>).`,
+    );
+  }
+  return value;
 }

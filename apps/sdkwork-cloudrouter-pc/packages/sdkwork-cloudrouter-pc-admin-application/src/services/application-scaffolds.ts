@@ -381,12 +381,12 @@ export function mapScaffold(value: unknown): ApplicationScaffold | undefined {
     id,
     // `templateKey`/`templateType` are the database-aligned wire names on
     // `deploy_application_scaffold`; the console exposes scaffold vocabulary.
-    scaffoldKey: readString(record, "templateKey", "scaffoldKey") || id,
+    scaffoldKey: readString(record, "templateKey") || id,
     displayName: readString(record, "displayName") || id,
     summary: readString(record, "summary"),
     description: readString(record, "description"),
     appUuid: readString(record, "appUuid"),
-    scaffoldType: normalizeScaffoldType(readString(record, "templateType", "scaffoldType")),
+    scaffoldType: normalizeScaffoldType(readString(record, "templateType")),
     categoryUuid: readString(record, "categoryUuid"),
     authorUserId: readString(record, "authorUserId"),
     visibility: readString(record, "visibility").toUpperCase() === "PRIVATE" ? "PRIVATE" : "PUBLIC",
@@ -440,7 +440,7 @@ export function mapScaffoldVersion(value: unknown): ApplicationScaffoldVersion |
   }
   return {
     id,
-    scaffoldUuid: readString(record, "scaffoldUuid", "templateUuid"),
+    scaffoldUuid: readString(record, "scaffoldUuid"),
     // `templateVersion` is the database-aligned semantic version the drawer
     // renders; the wire `version` field is the record's optimistic-lock
     // revision, so it is only a fallback when the semantic field is absent.

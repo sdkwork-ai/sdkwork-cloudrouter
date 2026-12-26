@@ -73,30 +73,30 @@ Electron, Tauri, Qt, Rust, Node, Go, Python.
   version snapshot and falls back to the source app's current declaration for
   older versions. Archive sources use the published version artifact, cloned
   under the installed app (same Drive node/checksum) so the source belongs to
-  that app. The App Center template panel exposes it as **Create from
-  template** for `APP` + `FREE` + `PUBLISHED` listings; the marketplace
+  that app. The App Center scaffold panel exposes it as **Create from
+  scaffold** for `APP` + `FREE` + `PUBLISHED` listings; the marketplace
   storefront (Deploy console) calls it after a free acquire order is paid.
 - The scaffold marketplace schema/repository (`deploy_application_scaffold*`)
   and browse/authoring routes exist. `install_count` increments once per
   installed application (the `app.template.install` audit entry keys the
   idempotent replay), and the installed app records its scaffold provenance in
   `metadata.template`. PostgreSQL integration tests cover artifact-clone
-  replay and paid-order verification (buyer, payment state, template, refunded).
+  replay and paid-order verification (buyer, payment state, scaffold, refunded).
 - A **paid** scaffold install requires the settled `orderId`; Deploy verifies the
   order read-only against `commerce_order` (buyer, paid state, `app_template`
-  subject, template UUID) and uses the order id as the app-create idempotency
+  subject, scaffold UUID) and uses the order id as the app-create idempotency
   key, so one purchase creates one app. The order center reads the scaffold
   marketplace first and falls back to the legacy catalog, so a
   storefront listing can actually be purchased. The order fulfillment remains
   the only writer of the paid install count.
 ### 4.1 Scaffold surface (2026-11-21)
 
-The App Center template library is now the **scaffold library**. The operator
-menu entry keeps the URL named by the refactor request,
-`/admin/applications/templates`, and renders the scaffold library directly; the
-scaffold-vocabulary URLs `/admin/applications/scaffolds`,
+The App Center scaffold library is the canonical surface. The App Center routes
+use the scaffold vocabulary only: `/admin/applications/scaffolds`,
 `/admin/applications/scaffold-reviews`, and
-`/admin/applications/scaffold-categories` are aliases over the same pages. The deploy API authority
+`/admin/applications/scaffold-categories`. The legacy `/templates` route aliases
+were removed so the console URL matches the Deploy scaffold API and the
+`deploy_application_scaffold*` database identity. The deploy API authority
 was renamed in the same change: `/app/v3/api/scaffolds`,
 `/app/v3/api/scaffold_categories`, `/app/v3/api/marketplace/scaffolds`, and the
 backend-admin equivalents. Operation IDs are `scaffolds.*`,

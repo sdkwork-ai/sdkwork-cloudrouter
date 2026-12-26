@@ -26,7 +26,7 @@ import { WORKSPACE_SOURCE_RESOLVE_EXTENSIONS } from '../../scripts/lib/workspace
 import { createOemBrandAssetPlugin, resolveOemBrandingKey } from '../../scripts/lib/oem-brand-assets.mjs';
 import { loadEnvFile } from '../../scripts/lib/merge-env-file.mjs';
 import { resolveCloudRouterBrowserDeployApplicationId } from '../../scripts/dev/cloud-router-application-env.mjs';
-import { readOemDevSurfaceEnv } from '../../scripts/lib/oem-dev-surface-env.mjs';
+import { readOemDevSurfaceEnv, resolveOemDevBrowserApiOrigin } from '../../scripts/lib/oem-dev-surface-env.mjs';
 import { PORTAL_DEV_WATCH_IGNORED } from '../../scripts/lib/portal-dev-watch-ignored.mjs';
 import {
   PORTAL_DEV_NO_STORE_HEADERS,
@@ -1422,6 +1422,21 @@ function resolvePortalRuntimeEnv(env: NodeJS.ProcessEnv = process.env): Record<s
  * artifacts stay domain-bound per ENVIRONMENT_SPEC §5.1.4.
  */
 function resolvePortalDevBrowserRuntimeEnv(env: NodeJS.ProcessEnv = process.env): Record<string, string> {
+  const browserApiOrigin = resolveOemDevBrowserApiOrigin({ env });
+  if (browserApiOrigin) {
+    // Explicit OEM cross-origin online-dev mode: the browser calls the selected
+    // verified OEM edge directly instead of the local server-side fan-out.
+    return {
+      ...resolvePortalRuntimeEnv(env),
+      VITE_API_BASE_URL: browserApiOrigin,
+      VITE_CLOUDROUTER_APP_API_BASE_URL: browserApiOrigin,
+      VITE_CLOUDROUTER_BACKEND_API_BASE_URL: browserApiOrigin,
+      VITE_CLOUDROUTER_OPEN_API_BASE_URL: browserApiOrigin,
+      VITE_SDKWORK_API_BASE_URL: browserApiOrigin,
+      VITE_SDKWORK_BACKEND_API_BASE_URL: browserApiOrigin,
+      VITE_SDKWORK_APPBASE_BACKEND_API_BASE_URL: browserApiOrigin,
+    };
+  }
   return alignStandaloneSameOriginBrowserSdkRuntimeEnv(
     authorBrowserDevelopmentSdkBaseUrls(resolvePortalRuntimeEnv(env)),
   );

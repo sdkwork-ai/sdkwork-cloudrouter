@@ -449,7 +449,7 @@ export const CLOUDROUTER_ADMIN_ROUTE_CONTRIBUTIONS: readonly CloudRouterAdminRou
   route('data/audits', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-data', ['cloudrouter-backend-sdk'], 'cloudrouter.admin.access', <DataCenterAuditsAdmin />),
   // Application Center: one tenant-wide application factory. The overview is
   // the module landing page; the per-source catalog views, App Store category
-  // governance, and the template library are separate routes so the admin shell
+  // governance, and the scaffold library are separate routes so the admin shell
   // sidebar is the single left menu. The wildcard keeps one catalog instance
   // mounted while its view changes.
   route('applications', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-application', ['sdkwork-iam-backend-sdk', 'sdkwork-deployments-app-sdk', 'sdkwork-appstore-app-sdk', 'sdkwork-appstore-backend-sdk'], 'cloudrouter.admin.access', <AppCenterOverviewAdmin />),
@@ -469,12 +469,9 @@ export const CLOUDROUTER_ADMIN_ROUTE_CONTRIBUTIONS: readonly CloudRouterAdminRou
   // the wildcard because it is a first-class App Center view.
   route('applications/downloads', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-application', ['sdkwork-deployments-backend-sdk', 'sdkwork-deployments-app-sdk'], 'cloudrouter.admin.access', <DownloadManagementAdmin />),
   route('applications/downloads/:catalogKey', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-application', ['sdkwork-deployments-backend-sdk', 'sdkwork-deployments-app-sdk'], 'cloudrouter.admin.access', <DownloadManagementAdmin />),
-  // The operator URL named in the refactor request renders the scaffold
-  // library directly, and the scaffold-vocabulary URLs remain canonical for
-  // links and the shell menu. Both paths resolve to the same surface.
-  route('applications/templates', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-application', ['sdkwork-deployments-app-sdk'], 'cloudrouter.admin.access', <ApplicationScaffoldManagementAdmin />),
-  route('applications/template-reviews', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-application', ['sdkwork-deployments-app-sdk', 'sdkwork-deployments-backend-sdk'], 'cloudrouter.admin.access', <ScaffoldReviewQueueAdmin />),
-  route('applications/template-categories', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-application', ['sdkwork-deployments-app-sdk'], 'cloudrouter.admin.access', <ApplicationScaffoldCategoryAdmin />),
+  // Scaffold library, review queue, and taxonomy. These routes are the single
+  // canonical address for each scaffold surface and match the Deploy
+  // scaffold-vocabulary API authority.
   route('applications/scaffolds', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-application', ['sdkwork-deployments-app-sdk'], 'cloudrouter.admin.access', <ApplicationScaffoldManagementAdmin />),
   route('applications/scaffold-reviews', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-application', ['sdkwork-deployments-app-sdk', 'sdkwork-deployments-backend-sdk'], 'cloudrouter.admin.access', <ScaffoldReviewQueueAdmin />),
   route('applications/scaffold-categories', 'sdkwork-cloudrouter', '@sdkwork/cloudrouter-pc-admin-application', ['sdkwork-deployments-app-sdk'], 'cloudrouter.admin.access', <ApplicationScaffoldCategoryAdmin />),

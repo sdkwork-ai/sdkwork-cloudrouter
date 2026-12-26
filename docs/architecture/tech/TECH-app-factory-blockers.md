@@ -5,16 +5,16 @@ alone, the contract each item needs, and the verification that will close it.
 It is the hand-off surface for the remaining commercial gaps; the readiness
 matrix is [TECH-app-factory-readiness.md](./TECH-app-factory-readiness.md).
 
-## 1. Paid template installation (read-only order verification)
+## 1. Paid scaffold installation (read-only order verification)
 
-**Implemented.** `apps.marketplaceTemplates.install` requires the settled
+**Implemented.** `marketplace.scaffolds.install` requires the settled
 `orderId` for a `PAID` listing and verifies it read-only against
 `commerce_order` / `commerce_order_item`:
 
 - same tenant and buyer (`owner_user_id`);
 - `payment_status` paid/success/succeeded;
 - `subject = app_template`;
-- order item's template UUID equals the listing.
+- order item's scaffold UUID equals the listing.
 
 The order id is also the app-create idempotency key, so one purchase creates one
 application. The order fulfillment remains the only writer of the paid install
@@ -27,7 +27,7 @@ refunded/reversed). `cloudrouterctl revoke-refunded-apps` archives manually, and
 interval. The worker is wired into the compose stack and the Kubernetes
 manifest; only a real deployment execution remains unverified.
 
-## 2. Version-pinned Git template source
+## 2. Version-pinned Git scaffold source
 
 **State.** Version creation now captures the source app's Git declaration
 (provider, url, effective ref, sub path, clone mode, credential reference) into
@@ -37,7 +37,7 @@ the current source for versions created before the capture.
 **Remaining contract.** Backfill `metadata.git` for versions created before
 the capture if any of them must be reproducible.
 
-**Verification:** publish a template, change the source app's Git ref, install
+**Verification:** publish a scaffold, change the source app's Git ref, install
 the published version, and assert the installed app uses the published ref.
 
 ## 3. IAM runtime consumption of Deploy resource links

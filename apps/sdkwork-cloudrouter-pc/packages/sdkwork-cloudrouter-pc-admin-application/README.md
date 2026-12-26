@@ -1,16 +1,16 @@
 # CloudRouter Admin — Application Center
 
 The App Center is the operator workspace for the platform's "app factory": it
-unifies the IAM, Deploy, and App Store application systems, app templates, and
-the App Store's governance surfaces behind one information architecture, plus
-the product download and auto-update catalog.
+unifies the IAM, Deploy, and App Store application systems, application
+scaffolds, and the App Store's governance surfaces behind one information
+architecture, plus the product download and auto-update catalog.
 
 ## Navigation
 
 | Group | Route | Purpose |
 | --- | --- | --- |
-| Overview | `/admin/applications` | KPI snapshot, pending reviews, quick links, recent templates |
-| Applications | `/admin/applications/iam` · `/deploy` · `/app-store` | Unified application catalog, integration bindings (official account, mini program, payment) |
+| Overview | `/admin/applications` | KPI snapshot, pending reviews, quick links, recent scaffolds |
+| Applications | `/admin/applications/deploy` · `/admin/applications/app-store` | Unified application catalog, integration bindings (official account, mini program, payment) |
 | App Store · Categories | `/admin/applications/categories` | Store taxonomy as a five-column cascade with per-level CRUD |
 | App Store · Visibility | `/admin/applications/listings` | Listing storefront visibility with audit reason |
 | App Store · Collections | `/admin/applications/collections` | Editorial collections and ordered listing sets |
@@ -18,9 +18,9 @@ the product download and auto-update catalog.
 | App Store · Featured | `/admin/applications/featured` | Featured-slot placement windows |
 | App Store · Moderation | `/admin/applications/moderation` | Review queue, review detail/assignment, approve/reject/request-changes decisions |
 | App Store · Appeals | `/admin/applications/appeals` | Moderation appeals with decision notes |
-| Templates · Library | `/admin/applications/templates` | Template list, create/edit/delete, versions, submit review |
-| Templates · Reviews | `/admin/applications/template-reviews` | Pending-review queue with backend-admin decisions |
-| Templates · Categories | `/admin/applications/template-categories` | Template taxonomy as a five-column cascade with per-level CRUD |
+| Scaffolds · Library | `/admin/applications/scaffolds` | Scaffold list, create/edit/delete, versions, submit review |
+| Scaffolds · Reviews | `/admin/applications/scaffold-reviews` | Pending-review queue with backend-admin decisions |
+| Scaffolds · Categories | `/admin/applications/scaffold-categories` | Scaffold taxonomy as a five-column cascade with per-level CRUD |
 | Operations · Analytics | `/admin/applications/analytics` | Exact totals: pending reviews, publishers, listings, collections, categories |
 | Update & downloads | `/admin/applications/downloads` | Product download catalog, surfaces, platform/CPU installers, per-installer update feeds, version history |
 
@@ -43,23 +43,24 @@ Both taxonomies render through the shared
 - category forms start with zh-CN/en-US slots and can add optional storefront
   locales (for example ja-JP, ko-KR, fr-FR); saved locales are preserved and
   cannot be removed because the backend only upserts localizations;
-- template categories are maintained on the Deploy backend API
-  (`/backend/v3/api/template_categories`); the app-plane
-  `/app/v3/api/template_categories` list is a read-only fallback used when the
+- scaffold categories are maintained on the Deploy backend API
+  (`/backend/v3/api/scaffold_categories`); the app-plane
+  `/app/v3/api/scaffold_categories` list is a read-only fallback used when the
   Deploy backend URL is unavailable, and the panel disables every write action
   in that state.
 
 ## Data planes
 
-- **Deploy app SDK** — author-side templates, versions, categories and submission.
+- **Deploy app SDK** — author-side scaffolds, versions, categories and submission.
   Confirmed surface (route manifest
   `sdks/_route-manifests/app-api/sdkwork-routes-deploy-app-api.route-manifest.json`):
-  `template.appTemplates.list|create|retrieve|update|delete|submit` on
-  `/app/v3/api/app_templates`, `template.appTemplateVersions.list|create` on
-  `/app/v3/api/app_templates/{templateUuid}/versions`, and
-  `template.templateCategories.list` on `/app/v3/api/template_categories`.
-  `/app/v3/api/marketplace/templates` is browse-only (`marketplaceTemplates.list|retrieve`)
-  and is not used for authoring.
+  `scaffolds.list|create|retrieve|update|delete|submit` on
+  `/app/v3/api/scaffolds`, `scaffolds.versions.list|create` on
+  `/app/v3/api/scaffolds/{scaffoldUuid}/versions`, and
+  `scaffolds.categories.list` on `/app/v3/api/scaffold_categories`.
+  `/app/v3/api/marketplace/scaffolds` is the browse/install surface
+  (`marketplace.scaffolds.list|retrieve|install`) and creates a deploy
+  application from a published scaffold.
 - **Deploy account bindings** — `apps.resourceLinks.list|update|delete` on
   `/app/v3/api/apps/{appId}/resource_links` is the authority for the official
   account, mini program and payment accounts an environment acts as
@@ -94,13 +95,13 @@ Both taxonomies render through the shared
   warnings (missing required account) and contradictions into errors (a WeChat
   account on a Douyin app, payment on an API service, a non-WeChat pay provider
   on a WeChat mini program, a non-lifecycle environment).
-- **Deploy backend SDK** — template approval/rejection/disable/feature and
-  template-category CRUD. Confirmed surface (route manifest
+- **Deploy backend SDK** — scaffold approval/rejection/disable/feature and
+  scaffold-category CRUD. Confirmed surface (route manifest
   `sdks/_route-manifests/backend-api/sdkwork-routes-deploy-backend-api.route-manifest.json`):
-  `template.appTemplates.list|retrieve|update|delete` on
-  `/backend/v3/api/app_templates` and
-  `template.templateCategories.list|create|retrieve|update|delete` on
-  `/backend/v3/api/template_categories`. Base URL:
+  `scaffolds.list|retrieve|update|delete` on
+  `/backend/v3/api/scaffolds` and
+  `scaffolds.categories.list|create|retrieve|update|delete` on
+  `/backend/v3/api/scaffold_categories`. Base URL:
   `VITE_SDKWORK_DEPLOYMENTS_BACKEND_API_BASE_URL` (falls back to the shared
   backend base URL rules; configure it explicitly in deployments).
 - **App Store backend SDK** — categories, listings visibility, collections,
@@ -141,17 +142,17 @@ empty/error/permission state.
 - Module gate: `cloudrouter.admin.access` on every route.
 - Action seam: `src/permissions/application-center-actions.ts` maps each action
   to a permission code.
-  - Template actions require the Deploy codes the Deploy route manifests
-    enforce: template authoring and review → `deploy.appTemplates.write`,
-    template taxonomy maintenance → `deploy.templateCategories.write`
-    (reads → `deploy.appTemplates.read` / `deploy.templateCategories.read`).
+  - Scaffold actions require the Deploy codes the Deploy route manifests
+    enforce: scaffold authoring and review → `deploy.scaffolds.write`,
+    scaffold taxonomy maintenance → `deploy.scaffoldCategories.write`
+    (reads → `deploy.scaffolds.read` / `deploy.scaffoldCategories.read`).
   - App Store actions (moderation decide, publisher verify, collection/featured/
     visibility writes, store-category writes, integration writes) still fall
     back to the module gate because the IAM catalog defines no finer code.
 - `isApplicationCenterActionAllowed` accepts the action's own code **or** the
   module gate. The application's declared `backend.accessTokenPermissionScope`
   carries only `cloudrouter.*` / `iam.*` / `community.*`, so a deploy-only gate
-  would hide template controls from operators the Deploy backend still
+  would hide scaffold controls from operators the Deploy backend still
   authorizes. Wildcard grants (`*`, `deploy.*`) resolve through the shared IAM
   matcher.
 - UI gating is defense in depth; the backend remains the authority.
@@ -167,8 +168,8 @@ empty/error/permission state.
   resource account, so two applications binding one account can differ.
 - The list-row readiness chips sample the first configured environment; the
   drawer evaluates the environment currently selected.
-- `VITE_SDKWORK_DEPLOYMENTS_BACKEND_API_BASE_URL` is required for template
-  review and template-category writes. Missing configuration surfaces an
+- `VITE_SDKWORK_DEPLOYMENTS_BACKEND_API_BASE_URL` is required for scaffold
+  review and scaffold-category writes. Missing configuration surfaces an
   explicit "service unavailable — verify the Deploy backend URL" message.
 - Collections can be created and their item set replaced, but the backend has no
   collection-item read endpoint, so the editor starts empty and warns that saving

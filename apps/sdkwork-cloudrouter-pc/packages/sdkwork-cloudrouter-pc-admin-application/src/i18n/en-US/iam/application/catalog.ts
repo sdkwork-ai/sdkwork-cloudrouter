@@ -2433,7 +2433,7 @@ export const en: ApplicationCatalogMessages = {
       noteHint: "A rejection must explain why.",
       noteRequired: "Rejecting a scaffold requires a review note.",
       featured: "Feature this scaffold",
-      featuredHint: "Featured scaffolds surface in the template library recommendations.",
+      featuredHint: "Featured scaffolds surface in the application scaffold library recommendations.",
       submit: "Submit review",
       submitting: "Submitting…",
       cancel: "Cancel",

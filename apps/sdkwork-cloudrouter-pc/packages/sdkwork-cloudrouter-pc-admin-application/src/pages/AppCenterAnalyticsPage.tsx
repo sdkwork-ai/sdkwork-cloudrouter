@@ -202,7 +202,7 @@ export function AppCenterAnalyticsPage() {
               />
               <Kpi
                 label={copy.kpi.scaffoldsTotal}
-                to="/admin/applications/templates"
+                to="/admin/applications/scaffolds"
                 value={snapshot.scaffoldsTotal}
                 unknown={unknown}
               />

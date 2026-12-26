@@ -1,6 +1,7 @@
 {
   "external_legacy_tables": [],
   "generated_tables": [
+    "ai_account_group_tag",
     "ai_chat_context_snapshot",
     "ai_chat_conversation",
     "ai_chat_item",
@@ -16,6 +17,7 @@
     "ai_metering_async_task",
     "ai_metering_request_trace",
     "ai_metering_usage",
+    "ai_metering_usage_ledger_link",
     "ai_model_access_policy",
     "ai_model_mapping_rule",
     "ai_model_mapping_rule_binding",
@@ -48,7 +50,11 @@
     "cloudrouter_rating_decision",
     "cloudrouter_usage_measurement",
     "commerce_payment_operation_attempt",
+    "commerce_payment_reconciliation_item",
+    "commerce_payment_reconciliation_run",
     "commerce_payment_route_decision",
+    "commerce_payment_statement",
+    "commerce_payment_statement_item",
     "commerce_refund_attempt",
     "commerce_refund_item",
     "dc_audit_log",
@@ -878,6 +884,7 @@
       "required_api_surface": "backend",
       "route_scope": "admin",
       "tables": [
+        "ai_account_group_tag",
         "ai_model_access_policy",
         "ai_resource_binding",
         "ai_upstream_account",
@@ -1173,19 +1180,239 @@
   },
   "summary": {
     "api_surface_counts": {
-      "app": 108,
-      "backend": 126,
+      "app": 105,
+      "backend": 128,
       "open": 1,
       "openai_v1": 3,
-      "worker": 111
+      "worker": 113
     },
     "external_legacy_table_count": 0,
     "frontend_route_count": 77,
-    "generated_table_count": 96,
+    "generated_table_count": 102,
     "legacy_table_count": 0,
-    "table_count": 157
+    "table_count": 160
   },
   "tables": [
+    {
+      "api_surfaces": [
+        "backend"
+      ],
+      "column_types": {},
+      "columns": [
+        {
+          "group": "tenant_entity",
+          "name": "id",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "uuid",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "tenant_id",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "organization_id",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "data_scope",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "status",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "created_at",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "updated_at",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "version",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "deleted_at",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "deleted_by",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "metadata",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "name": "tag_code",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "label_i18n",
+          "source": "explicit",
+          "type": "json"
+        },
+        {
+          "name": "color_token",
+          "source": "explicit",
+          "type": "string(32)"
+        },
+        {
+          "name": "sort_order",
+          "source": "explicit",
+          "type": "int32"
+        },
+        {
+          "name": "system",
+          "source": "explicit",
+          "type": "bool"
+        }
+      ],
+      "common_columns": [
+        {
+          "group": "tenant_entity",
+          "name": "id",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "uuid",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "tenant_id",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "organization_id",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "data_scope",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "status",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "created_at",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "updated_at",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "version",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "deleted_at",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "deleted_by",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "metadata",
+          "source": "common",
+          "type": "common"
+        }
+      ],
+      "compliance_level": "L2",
+      "domain": "ai",
+      "foreign_keys": [],
+      "frontend_routes": [
+        "/admin/upstream"
+      ],
+      "generated_by_this_project": true,
+      "indexes": [
+        {
+          "columns": [
+            "tenant_id",
+            "organization_id",
+            "status",
+            "sort_order",
+            "id"
+          ],
+          "name": "idx_ai_account_group_tag_status",
+          "unique": false
+        }
+      ],
+      "lifecycle": null,
+      "not_null_columns": [],
+      "physical_columns": null,
+      "profile": "tenant_entity",
+      "projection_policy": null,
+      "security": null,
+      "source_refs": [],
+      "source_tables": [],
+      "system_of_record": true,
+      "table": "ai_account_group_tag",
+      "unique_constraints": [
+        {
+          "columns": [
+            "tenant_id",
+            "organization_id",
+            "tag_code"
+          ],
+          "name": "uk_ai_account_group_tag_code"
+        }
+      ],
+      "write_owner": "ai-routing-service"
+    },
     {
       "api_surfaces": [
         "backend",
@@ -3534,6 +3761,16 @@
           "type": "string(512)"
         },
         {
+          "name": "cover_ref",
+          "source": "explicit",
+          "type": "string(512)"
+        },
+        {
+          "name": "screenshot_refs",
+          "source": "explicit",
+          "type": "json"
+        },
+        {
           "name": "collection_kind",
           "source": "explicit",
           "type": "string(32)"
@@ -5467,6 +5704,121 @@
           "type": "common"
         },
         {
+          "name": "authorization_organization_id",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "billing_organization_id",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "application_id",
+          "source": "explicit",
+          "type": "string(128)"
+        },
+        {
+          "name": "enterprise_order_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "enterprise_order_no",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "seat_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "seat_name_snapshot",
+          "source": "explicit",
+          "type": "string(128)"
+        },
+        {
+          "name": "seat_assigned_at_epoch_millis",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "seat_allocation_method",
+          "source": "explicit",
+          "type": "string(32)"
+        },
+        {
+          "name": "seat_policy_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "user_name_snapshot",
+          "source": "explicit",
+          "type": "string(200)"
+        },
+        {
+          "name": "authorization_organization_name_snapshot",
+          "source": "explicit",
+          "type": "string(200)"
+        },
+        {
+          "name": "billing_organization_name_snapshot",
+          "source": "explicit",
+          "type": "string(200)"
+        },
+        {
+          "name": "usage_attribution_status",
+          "source": "explicit",
+          "type": "string(32)"
+        },
+        {
+          "name": "seat_attribution_status",
+          "source": "explicit",
+          "type": "string(32)"
+        },
+        {
+          "name": "attribution_reason_code",
+          "source": "explicit",
+          "type": "string(96)"
+        },
+        {
+          "name": "attribution_resolved_at_epoch_millis",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "commerce_order_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "commerce_subscription_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "commerce_payment_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "billing_wallet_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "usage_attribution_schema_version",
+          "source": "explicit",
+          "type": "string(16)"
+        },
+        {
+          "name": "usage_attribution_snapshot",
+          "source": "explicit",
+          "type": "json"
+        },
+        {
           "name": "attempt_no",
           "source": "explicit",
           "type": "int32"
@@ -5793,6 +6145,77 @@
         {
           "columns": [
             "tenant_id",
+            "authorization_organization_id",
+            "user_id",
+            "started_at",
+            "id"
+          ],
+          "name": "idx_ai_metering_request_trace_attribution_user",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "seat_id",
+            "started_at",
+            "id"
+          ],
+          "name": "idx_ai_metering_request_trace_attribution_seat",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "enterprise_order_id",
+            "started_at",
+            "id"
+          ],
+          "name": "idx_ai_metering_request_trace_attribution_order",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "commerce_order_id",
+            "started_at",
+            "id"
+          ],
+          "name": "idx_ai_metering_request_trace_commerce_order",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "commerce_subscription_id",
+            "started_at",
+            "id"
+          ],
+          "name": "idx_ai_metering_request_trace_subscription",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "commerce_payment_id",
+            "started_at",
+            "id"
+          ],
+          "name": "idx_ai_metering_request_trace_payment",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "billing_wallet_id",
+            "started_at",
+            "id"
+          ],
+          "name": "idx_ai_metering_request_trace_wallet",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
             "organization_id",
             "trace_id"
           ],
@@ -6023,6 +6446,121 @@
           "name": "metadata",
           "source": "common",
           "type": "common"
+        },
+        {
+          "name": "authorization_organization_id",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "billing_organization_id",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "application_id",
+          "source": "explicit",
+          "type": "string(128)"
+        },
+        {
+          "name": "enterprise_order_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "enterprise_order_no",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "seat_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "seat_name_snapshot",
+          "source": "explicit",
+          "type": "string(128)"
+        },
+        {
+          "name": "seat_assigned_at_epoch_millis",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "seat_allocation_method",
+          "source": "explicit",
+          "type": "string(32)"
+        },
+        {
+          "name": "seat_policy_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "user_name_snapshot",
+          "source": "explicit",
+          "type": "string(200)"
+        },
+        {
+          "name": "authorization_organization_name_snapshot",
+          "source": "explicit",
+          "type": "string(200)"
+        },
+        {
+          "name": "billing_organization_name_snapshot",
+          "source": "explicit",
+          "type": "string(200)"
+        },
+        {
+          "name": "usage_attribution_status",
+          "source": "explicit",
+          "type": "string(32)"
+        },
+        {
+          "name": "seat_attribution_status",
+          "source": "explicit",
+          "type": "string(32)"
+        },
+        {
+          "name": "attribution_reason_code",
+          "source": "explicit",
+          "type": "string(96)"
+        },
+        {
+          "name": "attribution_resolved_at_epoch_millis",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "commerce_order_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "commerce_subscription_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "commerce_payment_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "billing_wallet_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "usage_attribution_schema_version",
+          "source": "explicit",
+          "type": "string(16)"
+        },
+        {
+          "name": "usage_attribution_snapshot",
+          "source": "explicit",
+          "type": "json"
         },
         {
           "name": "decision_log_id",
@@ -6438,6 +6976,77 @@
       "indexes": [
         {
           "columns": [
+            "tenant_id",
+            "authorization_organization_id",
+            "user_id",
+            "occurred_at",
+            "id"
+          ],
+          "name": "idx_ai_metering_usage_attribution_user",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "seat_id",
+            "occurred_at",
+            "id"
+          ],
+          "name": "idx_ai_metering_usage_attribution_seat",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "enterprise_order_id",
+            "occurred_at",
+            "id"
+          ],
+          "name": "idx_ai_metering_usage_attribution_order",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "commerce_order_id",
+            "occurred_at",
+            "id"
+          ],
+          "name": "idx_ai_metering_usage_commerce_order",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "commerce_subscription_id",
+            "occurred_at",
+            "id"
+          ],
+          "name": "idx_ai_metering_usage_commerce_subscription",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "commerce_payment_id",
+            "occurred_at",
+            "id"
+          ],
+          "name": "idx_ai_metering_usage_payment",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "billing_wallet_id",
+            "occurred_at",
+            "id"
+          ],
+          "name": "idx_ai_metering_usage_wallet",
+          "unique": false
+        },
+        {
+          "columns": [
             "settlement_status",
             "occurred_at",
             "id"
@@ -6632,6 +7241,270 @@
             "usage_type"
           ],
           "name": "uk_ai_metering_usage_request"
+        }
+      ],
+      "write_owner": "router-service"
+    },
+    {
+      "api_surfaces": [
+        "worker"
+      ],
+      "column_types": {},
+      "columns": [
+        {
+          "group": "relation_entity",
+          "name": "id",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "relation_entity",
+          "name": "uuid",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "relation_entity",
+          "name": "tenant_id",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "relation_entity",
+          "name": "organization_id",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "relation_entity",
+          "name": "data_scope",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "relation_entity",
+          "name": "status",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "relation_entity",
+          "name": "created_at",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "relation_entity",
+          "name": "updated_at",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "relation_entity",
+          "name": "version",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "relation_entity",
+          "name": "deleted_at",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "relation_entity",
+          "name": "deleted_by",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "relation_entity",
+          "name": "metadata",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "name": "usage_id",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "settlement_id",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "request_id",
+          "source": "explicit",
+          "type": "string(128)"
+        },
+        {
+          "name": "ledger_entry_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "ledger_account_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "transaction_no",
+          "source": "explicit",
+          "type": "string(128)"
+        },
+        {
+          "name": "relation_type",
+          "source": "explicit",
+          "type": "string(16)"
+        }
+      ],
+      "common_columns": [
+        {
+          "group": "relation_entity",
+          "name": "id",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "relation_entity",
+          "name": "uuid",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "relation_entity",
+          "name": "tenant_id",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "relation_entity",
+          "name": "organization_id",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "relation_entity",
+          "name": "data_scope",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "relation_entity",
+          "name": "status",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "relation_entity",
+          "name": "created_at",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "relation_entity",
+          "name": "updated_at",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "relation_entity",
+          "name": "version",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "relation_entity",
+          "name": "deleted_at",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "relation_entity",
+          "name": "deleted_by",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "relation_entity",
+          "name": "metadata",
+          "source": "common",
+          "type": "common"
+        }
+      ],
+      "compliance_level": "L3",
+      "domain": "ai",
+      "foreign_keys": [],
+      "frontend_routes": [],
+      "generated_by_this_project": true,
+      "indexes": [
+        {
+          "columns": [
+            "tenant_id",
+            "ledger_entry_id",
+            "usage_id"
+          ],
+          "name": "idx_ai_metering_usage_ledger_link_entry",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "organization_id",
+            "usage_id",
+            "relation_type"
+          ],
+          "name": "idx_ai_metering_usage_ledger_link_usage",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "organization_id",
+            "request_id",
+            "relation_type"
+          ],
+          "name": "idx_ai_metering_usage_ledger_link_request",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "organization_id",
+            "settlement_id",
+            "usage_id"
+          ],
+          "name": "idx_ai_metering_usage_ledger_link_settlement",
+          "unique": false
+        }
+      ],
+      "lifecycle": null,
+      "not_null_columns": [],
+      "physical_columns": null,
+      "profile": "relation_entity",
+      "projection_policy": null,
+      "security": null,
+      "source_refs": [],
+      "source_tables": [],
+      "system_of_record": true,
+      "table": "ai_metering_usage_ledger_link",
+      "unique_constraints": [
+        {
+          "columns": [
+            "uuid"
+          ],
+          "name": "uk_ai_metering_usage_ledger_link_uuid"
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "organization_id",
+            "usage_id",
+            "ledger_entry_id",
+            "relation_type"
+          ],
+          "name": "uk_ai_metering_usage_ledger_link_scope"
         }
       ],
       "write_owner": "router-service"
@@ -15077,6 +15950,11 @@
           "type": "string(32)"
         },
         {
+          "name": "mock_enabled",
+          "source": "explicit",
+          "type": "bool"
+        },
+        {
           "name": "last_balance_checked_at",
           "source": "explicit",
           "type": "instant"
@@ -15295,6 +16173,14 @@
             "id"
           ],
           "name": "idx_ai_upstream_account_preferred_endpoint",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "organization_id"
+          ],
+          "name": "idx_ai_upstream_account_mock_enabled",
           "unique": false
         }
       ],
@@ -15765,11 +16651,6 @@
           "type": "string(64)"
         },
         {
-          "name": "cost_multiplier",
-          "source": "explicit",
-          "type": "decimal"
-        },
-        {
           "name": "sale_multiplier",
           "source": "explicit",
           "type": "decimal"
@@ -15795,6 +16676,16 @@
           "type": "string(64)"
         },
         {
+          "name": "supported_vendors",
+          "source": "explicit",
+          "type": "json"
+        },
+        {
+          "name": "supported_models",
+          "source": "explicit",
+          "type": "json"
+        },
+        {
           "name": "modalities",
           "source": "explicit",
           "type": "json"
@@ -15808,6 +16699,21 @@
           "name": "is_default",
           "source": "explicit",
           "type": "bool"
+        },
+        {
+          "name": "billing_time_zone",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "billing_peak_windows",
+          "source": "explicit",
+          "type": "json"
+        },
+        {
+          "name": "billing_holiday_dates",
+          "source": "explicit",
+          "type": "json"
         }
       ],
       "common_columns": [
@@ -15941,6 +16847,13 @@
             "id"
           ],
           "name": "idx_ai_upstream_account_group_pricing",
+          "unique": false
+        },
+        {
+          "columns": [
+            "supported_vendors"
+          ],
+          "name": "idx_ai_upstream_account_group_supported_vendors",
           "unique": false
         },
         {
@@ -16084,14 +16997,14 @@
           "type": "int32"
         },
         {
-          "name": "cost_multiplier_override",
-          "source": "explicit",
-          "type": "decimal"
-        },
-        {
           "name": "enabled",
           "source": "explicit",
           "type": "bool"
+        },
+        {
+          "name": "supported_models",
+          "source": "explicit",
+          "type": "json"
         },
         {
           "name": "effective_from",
@@ -16251,6 +17164,28 @@
             "id"
           ],
           "name": "idx_ai_upstream_account_group_member_account",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "organization_id",
+            "account_group_id",
+            "priority",
+            "routing_weight",
+            "id"
+          ],
+          "name": "idx_ai_upstream_account_group_member_active_group",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "organization_id",
+            "account_id",
+            "account_group_id"
+          ],
+          "name": "idx_ai_upstream_account_group_member_active_account",
           "unique": false
         }
       ],
@@ -17210,6 +18145,11 @@
           "name": "default_vendor_code",
           "source": "explicit",
           "type": "string(64)"
+        },
+        {
+          "name": "supported_vendor_codes",
+          "source": "explicit",
+          "type": "json"
         },
         {
           "name": "supplier_type",
@@ -19246,543 +20186,6 @@
       "source_tables": [],
       "system_of_record": true,
       "table": "appstore_app_dependency",
-      "unique_constraints": [],
-      "write_owner": "appstore-platform"
-    },
-    {
-      "api_surfaces": [
-        "app",
-        "backend",
-        "worker"
-      ],
-      "column_types": {},
-      "columns": [
-        {
-          "group": "tenant_entity",
-          "name": "id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "uuid",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "tenant_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "organization_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "data_scope",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "status",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "created_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "updated_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "version",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_by",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "metadata",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "name": "id",
-          "source": "explicit",
-          "type": "int64"
-        }
-      ],
-      "common_columns": [
-        {
-          "group": "tenant_entity",
-          "name": "id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "uuid",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "tenant_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "organization_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "data_scope",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "status",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "created_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "updated_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "version",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_by",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "metadata",
-          "source": "common",
-          "type": "common"
-        }
-      ],
-      "compliance_level": "L2",
-      "domain": "appstore",
-      "foreign_keys": [],
-      "frontend_routes": [],
-      "generated_by_this_project": false,
-      "indexes": [],
-      "lifecycle": null,
-      "not_null_columns": [],
-      "physical_columns": null,
-      "profile": "appstore_entity",
-      "projection_policy": null,
-      "security": null,
-      "source_refs": [],
-      "source_tables": [],
-      "system_of_record": true,
-      "table": "appstore_app_template",
-      "unique_constraints": [],
-      "write_owner": "appstore-platform"
-    },
-    {
-      "api_surfaces": [
-        "app",
-        "backend",
-        "worker"
-      ],
-      "column_types": {},
-      "columns": [
-        {
-          "group": "tenant_entity",
-          "name": "id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "uuid",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "tenant_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "organization_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "data_scope",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "status",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "created_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "updated_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "version",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_by",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "metadata",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "name": "id",
-          "source": "explicit",
-          "type": "int64"
-        }
-      ],
-      "common_columns": [
-        {
-          "group": "tenant_entity",
-          "name": "id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "uuid",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "tenant_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "organization_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "data_scope",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "status",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "created_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "updated_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "version",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_by",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "metadata",
-          "source": "common",
-          "type": "common"
-        }
-      ],
-      "compliance_level": "L2",
-      "domain": "appstore",
-      "foreign_keys": [],
-      "frontend_routes": [],
-      "generated_by_this_project": false,
-      "indexes": [],
-      "lifecycle": null,
-      "not_null_columns": [],
-      "physical_columns": null,
-      "profile": "appstore_entity",
-      "projection_policy": null,
-      "security": null,
-      "source_refs": [],
-      "source_tables": [],
-      "system_of_record": true,
-      "table": "appstore_app_template_usage",
-      "unique_constraints": [],
-      "write_owner": "appstore-platform"
-    },
-    {
-      "api_surfaces": [
-        "app",
-        "backend",
-        "worker"
-      ],
-      "column_types": {},
-      "columns": [
-        {
-          "group": "tenant_entity",
-          "name": "id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "uuid",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "tenant_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "organization_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "data_scope",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "status",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "created_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "updated_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "version",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_by",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "metadata",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "name": "id",
-          "source": "explicit",
-          "type": "int64"
-        }
-      ],
-      "common_columns": [
-        {
-          "group": "tenant_entity",
-          "name": "id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "uuid",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "tenant_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "organization_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "data_scope",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "status",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "created_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "updated_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "version",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_by",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "metadata",
-          "source": "common",
-          "type": "common"
-        }
-      ],
-      "compliance_level": "L2",
-      "domain": "appstore",
-      "foreign_keys": [],
-      "frontend_routes": [],
-      "generated_by_this_project": false,
-      "indexes": [],
-      "lifecycle": null,
-      "not_null_columns": [],
-      "physical_columns": null,
-      "profile": "appstore_entity",
-      "projection_policy": null,
-      "security": null,
-      "source_refs": [],
-      "source_tables": [],
-      "system_of_record": true,
-      "table": "appstore_app_template_version",
       "unique_constraints": [],
       "write_owner": "appstore-platform"
     },
@@ -27542,6 +27945,21 @@
           "name": "effective_to",
           "source": "explicit",
           "type": "instant"
+        },
+        {
+          "name": "billing_time_zone",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "billing_peak_windows",
+          "source": "explicit",
+          "type": "json"
+        },
+        {
+          "name": "billing_holiday_dates",
+          "source": "explicit",
+          "type": "json"
         }
       ],
       "common_columns": [
@@ -29452,6 +29870,354 @@
     },
     {
       "api_surfaces": [
+        "backend",
+        "worker"
+      ],
+      "column_types": {},
+      "columns": [
+        {
+          "name": "id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "account_group_id",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "tenant_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "organization_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "reconciliation_run_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "statement_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "statement_item_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "payment_attempt_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "refund_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "refund_attempt_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "supplier_code",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "difference_type",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "match_status",
+          "source": "explicit",
+          "type": "string(32)"
+        },
+        {
+          "name": "internal_amount",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "provider_amount",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "difference_amount",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "currency_code",
+          "source": "explicit",
+          "type": "string(10)"
+        },
+        {
+          "name": "internal_status",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "provider_status",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "resolution_status",
+          "source": "explicit",
+          "type": "string(32)"
+        },
+        {
+          "name": "resolution_note",
+          "source": "explicit",
+          "type": "string(512)"
+        },
+        {
+          "name": "resolved_by",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "resolved_at",
+          "source": "explicit",
+          "type": "instant"
+        },
+        {
+          "name": "created_at",
+          "source": "explicit",
+          "type": "instant"
+        },
+        {
+          "name": "updated_at",
+          "source": "explicit",
+          "type": "instant"
+        },
+        {
+          "name": "deleted_at",
+          "source": "explicit",
+          "type": "instant"
+        },
+        {
+          "name": "version",
+          "source": "explicit",
+          "type": "int64"
+        }
+      ],
+      "common_columns": [],
+      "compliance_level": "L3",
+      "domain": "payment",
+      "foreign_keys": [],
+      "frontend_routes": [],
+      "generated_by_this_project": true,
+      "indexes": [
+        {
+          "columns": [
+            "tenant_id",
+            "reconciliation_run_id",
+            "resolution_status"
+          ],
+          "name": "idx_commerce_payment_reconciliation_item_run",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "statement_id",
+            "statement_item_id"
+          ],
+          "name": "idx_commerce_payment_reconciliation_item_statement",
+          "unique": false
+        }
+      ],
+      "lifecycle": null,
+      "not_null_columns": [],
+      "physical_columns": null,
+      "profile": "reconciliation_difference",
+      "projection_policy": null,
+      "security": null,
+      "source_refs": [],
+      "source_tables": [],
+      "system_of_record": true,
+      "table": "commerce_payment_reconciliation_item",
+      "unique_constraints": [],
+      "write_owner": "router-service"
+    },
+    {
+      "api_surfaces": [
+        "backend",
+        "worker"
+      ],
+      "column_types": {},
+      "columns": [
+        {
+          "name": "id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "account_group_id",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "tenant_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "organization_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "run_no",
+          "source": "explicit",
+          "type": "string(128)"
+        },
+        {
+          "name": "provider_code",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "provider_account_id",
+          "source": "explicit",
+          "type": "string(128)"
+        },
+        {
+          "name": "reconciliation_type",
+          "source": "explicit",
+          "type": "string(32)"
+        },
+        {
+          "name": "period_start",
+          "source": "explicit",
+          "type": "instant"
+        },
+        {
+          "name": "period_end",
+          "source": "explicit",
+          "type": "instant"
+        },
+        {
+          "name": "status",
+          "source": "explicit",
+          "type": "string(32)"
+        },
+        {
+          "name": "matched_count",
+          "source": "explicit",
+          "type": "int32"
+        },
+        {
+          "name": "mismatched_count",
+          "source": "explicit",
+          "type": "int32"
+        },
+        {
+          "name": "unmatched_count",
+          "source": "explicit",
+          "type": "int32"
+        },
+        {
+          "name": "total_difference_amount",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "currency_code",
+          "source": "explicit",
+          "type": "string(10)"
+        },
+        {
+          "name": "request_no",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "idempotency_key",
+          "source": "explicit",
+          "type": "string(128)"
+        },
+        {
+          "name": "version",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "created_at",
+          "source": "explicit",
+          "type": "instant"
+        },
+        {
+          "name": "updated_at",
+          "source": "explicit",
+          "type": "instant"
+        },
+        {
+          "name": "deleted_at",
+          "source": "explicit",
+          "type": "instant"
+        }
+      ],
+      "common_columns": [],
+      "compliance_level": "L3",
+      "domain": "payment",
+      "foreign_keys": [],
+      "frontend_routes": [],
+      "generated_by_this_project": true,
+      "indexes": [
+        {
+          "columns": [
+            "tenant_id",
+            "organization_id",
+            "run_no"
+          ],
+          "name": "ux_commerce_payment_reconciliation_run_no",
+          "unique": true
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "idempotency_key"
+          ],
+          "name": "ux_commerce_payment_reconciliation_run_idempotency",
+          "unique": true
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "provider_code",
+            "period_start",
+            "period_end"
+          ],
+          "name": "idx_commerce_payment_reconciliation_run_period",
+          "unique": false
+        }
+      ],
+      "lifecycle": null,
+      "not_null_columns": [],
+      "physical_columns": null,
+      "profile": "reconciliation_run",
+      "projection_policy": null,
+      "security": null,
+      "source_refs": [],
+      "source_tables": [],
+      "system_of_record": true,
+      "table": "commerce_payment_reconciliation_run",
+      "unique_constraints": [],
+      "write_owner": "router-service"
+    },
+    {
+      "api_surfaces": [
         "app"
       ],
       "column_types": {},
@@ -29573,6 +30339,403 @@
       "source_tables": [],
       "system_of_record": true,
       "table": "commerce_payment_route_decision",
+      "unique_constraints": [],
+      "write_owner": "router-service"
+    },
+    {
+      "api_surfaces": [
+        "backend",
+        "worker"
+      ],
+      "column_types": {},
+      "columns": [
+        {
+          "name": "id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "account_group_id",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "tenant_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "organization_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "statement_no",
+          "source": "explicit",
+          "type": "string(128)"
+        },
+        {
+          "name": "supplier_code",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "provider_account_id",
+          "source": "explicit",
+          "type": "string(128)"
+        },
+        {
+          "name": "statement_type",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "settlement_currency",
+          "source": "explicit",
+          "type": "string(10)"
+        },
+        {
+          "name": "period_start",
+          "source": "explicit",
+          "type": "instant"
+        },
+        {
+          "name": "period_end",
+          "source": "explicit",
+          "type": "instant"
+        },
+        {
+          "name": "provider_statement_id",
+          "source": "explicit",
+          "type": "string(128)"
+        },
+        {
+          "name": "file_ref",
+          "source": "explicit",
+          "type": "string(512)"
+        },
+        {
+          "name": "file_digest",
+          "source": "explicit",
+          "type": "string(128)"
+        },
+        {
+          "name": "download_status",
+          "source": "explicit",
+          "type": "string(32)"
+        },
+        {
+          "name": "parse_status",
+          "source": "explicit",
+          "type": "string(32)"
+        },
+        {
+          "name": "row_count",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "total_amount",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "fee_amount",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "net_amount",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "downloaded_at",
+          "source": "explicit",
+          "type": "instant"
+        },
+        {
+          "name": "parsed_at",
+          "source": "explicit",
+          "type": "instant"
+        },
+        {
+          "name": "request_no",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "idempotency_key",
+          "source": "explicit",
+          "type": "string(128)"
+        },
+        {
+          "name": "created_at",
+          "source": "explicit",
+          "type": "instant"
+        },
+        {
+          "name": "updated_at",
+          "source": "explicit",
+          "type": "instant"
+        },
+        {
+          "name": "deleted_at",
+          "source": "explicit",
+          "type": "instant"
+        },
+        {
+          "name": "version",
+          "source": "explicit",
+          "type": "int64"
+        }
+      ],
+      "common_columns": [],
+      "compliance_level": "L3",
+      "domain": "payment",
+      "foreign_keys": [],
+      "frontend_routes": [],
+      "generated_by_this_project": true,
+      "indexes": [
+        {
+          "columns": [
+            "tenant_id",
+            "idempotency_key"
+          ],
+          "name": "ux_commerce_payment_statement_idempotency",
+          "unique": true
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "organization_id",
+            "statement_no"
+          ],
+          "name": "ux_commerce_payment_statement_no",
+          "unique": true
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "supplier_code",
+            "period_start",
+            "period_end"
+          ],
+          "name": "idx_commerce_payment_statement_period",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "supplier_code",
+            "period_start",
+            "period_end"
+          ],
+          "name": "idx_commerce_payment_statement_run_match",
+          "unique": false
+        }
+      ],
+      "lifecycle": null,
+      "not_null_columns": [],
+      "physical_columns": null,
+      "profile": "provider_statement_header",
+      "projection_policy": null,
+      "security": null,
+      "source_refs": [],
+      "source_tables": [],
+      "system_of_record": true,
+      "table": "commerce_payment_statement",
+      "unique_constraints": [],
+      "write_owner": "router-service"
+    },
+    {
+      "api_surfaces": [
+        "backend",
+        "worker"
+      ],
+      "column_types": {},
+      "columns": [
+        {
+          "name": "id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "account_group_id",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "tenant_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "organization_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "statement_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "supplier_code",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "provider_account_id",
+          "source": "explicit",
+          "type": "string(128)"
+        },
+        {
+          "name": "row_no",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "native_trade_id",
+          "source": "explicit",
+          "type": "string(128)"
+        },
+        {
+          "name": "native_refund_id",
+          "source": "explicit",
+          "type": "string(128)"
+        },
+        {
+          "name": "native_order_no",
+          "source": "explicit",
+          "type": "string(128)"
+        },
+        {
+          "name": "sdkwork_out_trade_no",
+          "source": "explicit",
+          "type": "string(128)"
+        },
+        {
+          "name": "sdkwork_out_refund_no",
+          "source": "explicit",
+          "type": "string(128)"
+        },
+        {
+          "name": "transaction_type",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "occurred_at",
+          "source": "explicit",
+          "type": "instant"
+        },
+        {
+          "name": "settled_at",
+          "source": "explicit",
+          "type": "instant"
+        },
+        {
+          "name": "gross_amount",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "fee_amount",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "net_amount",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "currency_code",
+          "source": "explicit",
+          "type": "string(10)"
+        },
+        {
+          "name": "provider_status",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "raw_row_digest",
+          "source": "explicit",
+          "type": "string(128)"
+        },
+        {
+          "name": "metadata_json",
+          "source": "explicit",
+          "type": "json"
+        },
+        {
+          "name": "created_at",
+          "source": "explicit",
+          "type": "instant"
+        },
+        {
+          "name": "updated_at",
+          "source": "explicit",
+          "type": "instant"
+        },
+        {
+          "name": "deleted_at",
+          "source": "explicit",
+          "type": "instant"
+        },
+        {
+          "name": "version",
+          "source": "explicit",
+          "type": "int64"
+        }
+      ],
+      "common_columns": [],
+      "compliance_level": "L3",
+      "domain": "payment",
+      "foreign_keys": [],
+      "frontend_routes": [],
+      "generated_by_this_project": true,
+      "indexes": [
+        {
+          "columns": [
+            "tenant_id",
+            "statement_id",
+            "row_no"
+          ],
+          "name": "ux_commerce_payment_statement_item_row",
+          "unique": true
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "statement_id",
+            "transaction_type"
+          ],
+          "name": "idx_commerce_payment_statement_item_statement",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "native_trade_id",
+            "native_refund_id"
+          ],
+          "name": "idx_commerce_payment_statement_item_trade",
+          "unique": false
+        }
+      ],
+      "lifecycle": null,
+      "not_null_columns": [],
+      "physical_columns": null,
+      "profile": "provider_statement_row",
+      "projection_policy": null,
+      "security": null,
+      "source_refs": [],
+      "source_tables": [],
+      "system_of_record": true,
+      "table": "commerce_payment_statement_item",
       "unique_constraints": [],
       "write_owner": "router-service"
     },
@@ -38174,36 +39337,30 @@
             "organization_id",
             "id"
           ],
-          "name": "uq_pricing_rate_scope_reference",
+          "name": "uq_pricing_default_region_scope_reference",
           "unique": true
         },
         {
           "columns": [
             "tenant_id",
             "organization_id",
-            "id",
-            "price_book_id"
-          ],
-          "name": "uq_pricing_rate_scope_book_reference",
-          "unique": true
-        },
-        {
-          "columns": [
-            "tenant_id",
-            "organization_id",
+            "vendor_code",
             "catalog_key",
-            "product_code",
-            "operation_code",
-            "meter_code",
-            "provider_code",
-            "region_code",
-            "billability",
-            "status",
-            "priority",
-            "effective_from",
+            "default_region_code",
             "id"
           ],
-          "name": "idx_pricing_rate_resolve",
+          "name": "idx_pricing_default_region_catalog_key",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "organization_id",
+            "resource_key",
+            "default_region_code",
+            "id"
+          ],
+          "name": "idx_pricing_default_region_resource_key",
           "unique": false
         }
       ],

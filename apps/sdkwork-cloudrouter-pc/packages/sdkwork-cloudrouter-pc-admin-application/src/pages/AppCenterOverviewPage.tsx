@@ -222,7 +222,7 @@ export function AppCenterOverviewPage() {
           <QuickLink icon={<Boxes className="h-4 w-4" />} label={copy.quick.applications} to="/admin/applications/deploy" />
           <QuickLink icon={<ShieldCheck className="h-4 w-4" />} label={copy.quick.moderation} to="/admin/applications/moderation" />
           <QuickLink icon={<Store className="h-4 w-4" />} label={copy.quick.storeCategories} to="/admin/applications/categories" />
-          <QuickLink icon={<Shapes className="h-4 w-4" />} label={copy.quick.scaffolds} to="/admin/applications/templates" />
+          <QuickLink icon={<Shapes className="h-4 w-4" />} label={copy.quick.scaffolds} to="/admin/applications/scaffolds" />
           <QuickLink icon={<FolderTree className="h-4 w-4" />} label={copy.quick.scaffoldCategories} to="/admin/applications/scaffold-categories" />
         </div>
       </section>
@@ -235,7 +235,7 @@ export function AppCenterOverviewPage() {
           </h2>
           <Link
             className="inline-flex items-center gap-1 text-sm font-medium text-[var(--sdk-color-brand-primary)]"
-            to="/admin/applications/templates"
+            to="/admin/applications/scaffolds"
           >
             {copy.viewAll}
             <ArrowRight className="h-3.5 w-3.5" />

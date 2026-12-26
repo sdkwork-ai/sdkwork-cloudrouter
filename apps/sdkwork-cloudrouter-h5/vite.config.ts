@@ -7,7 +7,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { createSdkworkCredentialEntryBootstrapVitePlugin, createSdkworkPublicApplicationAccessTokenVitePlugin } from '../../../sdkwork-iam/apps/sdkwork-iam-common/packages/sdkwork-iam-credential-entry/src/vite.ts';
 import { loadEnvFile } from '../../scripts/lib/merge-env-file.mjs';
-import { readOemDevSurfaceEnv } from '../../scripts/lib/oem-dev-surface-env.mjs';
+import { readOemDevSurfaceEnv, resolveOemDevBrowserApiOrigin } from '../../scripts/lib/oem-dev-surface-env.mjs';
 import { PORTAL_DEV_WATCH_IGNORED } from '../../scripts/lib/portal-dev-watch-ignored.mjs';
 import {
   PORTAL_DEV_NO_STORE_HEADERS,
@@ -54,11 +54,28 @@ const RUNTIME_ENV_DOCUMENT_PATH = '/runtime-env.json';
  * (APP_RUNTIME_ENV_SPEC.md §6, sdkwork-specs/tools/browser-runtime-env-vite.mjs);
  * this app only authors its document VALUES.
  */
-function cloudrouterRuntimeEnvDocumentPlugin(mode: string): Plugin {
+function cloudrouterRuntimeEnvDocumentPlugin(mode: string, oemDevEnv: NodeJS.ProcessEnv = {}): Plugin {
   return createBrowserRuntimeEnvVitePlugin({
     name: 'cloudrouter-runtime-env-document',
     path: RUNTIME_ENV_DOCUMENT_PATH,
-    resolveServeDocument: () => JSON.stringify(buildBrowserDevRuntimeEnvDocument({ profileId: mode })),
+    resolveServeDocument: () => {
+      const browserApiOrigin = resolveOemDevBrowserApiOrigin({ env: oemDevEnv });
+      if (browserApiOrigin) {
+        // Explicit OEM cross-origin online-dev mode: H5 calls the selected OEM
+        // edge directly, so the document publishes the same cross-origin shape
+        // the deployed cloud client uses.
+        return JSON.stringify({
+          environment: 'production',
+          deploymentProfile: 'cloud',
+          profileId: 'cloud.production',
+          browserOriginMode: 'cross-origin',
+          appApiBaseUrl: browserApiOrigin,
+          backendApiBaseUrl: browserApiOrigin,
+          openApiBaseUrl: browserApiOrigin,
+        });
+      }
+      return JSON.stringify(buildBrowserDevRuntimeEnvDocument({ profileId: mode }));
+    },
   });
 }
 
@@ -280,7 +297,7 @@ export default defineConfig(({ mode, command }) => {
     ...createCredentialEntryPlugins(__dirname, mode, resolveViteEnvironment(mode, process.env), command, oemDevEnv),
     react(),
     tailwindcss(),
-    cloudrouterRuntimeEnvDocumentPlugin(mode),
+    cloudrouterRuntimeEnvDocumentPlugin(mode, oemDevEnv),
     cloudrouterH5PerformanceHtmlPlugin(),
     cloudrouterH5PrecompressPlugin(),
     createOemBrandAssetPlugin({

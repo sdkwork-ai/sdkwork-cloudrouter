@@ -426,7 +426,7 @@ export const ADMIN_MODULE_MENUS: AdminModuleMenu[] = [
         itemBlock({ path: '/admin/applications/appeals', labelKey: 'admin.menu.appCenter.appeals', icon: FileClock }),
       ]),
       groupBlock('admin.menu.appCenter.scaffoldsGroup', [
-        itemBlock({ path: '/admin/applications/templates', labelKey: 'admin.menu.appCenter.scaffolds', icon: Shapes }),
+        itemBlock({ path: '/admin/applications/scaffolds', labelKey: 'admin.menu.appCenter.scaffolds', icon: Shapes }),
         itemBlock({ path: '/admin/applications/scaffold-reviews', labelKey: 'admin.menu.appCenter.scaffoldReviews', icon: ShieldCheck }),
         itemBlock({ path: '/admin/applications/scaffold-categories', labelKey: 'admin.menu.appCenter.scaffoldCategories', icon: FolderTree }),
       ]),

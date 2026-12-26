@@ -44,6 +44,7 @@ import { assertOemSurfaceConfigFile } from '../../sdkwork-specs/tools/oem-surfac
 
 import { loadEnvFile } from './lib/merge-env-file.mjs';
 import {
+  OEM_DEV_BROWSER_API_ORIGIN_ENV,
   OEM_DEV_DOMAIN_ENV,
   OEM_DEV_PROFILE_ID_ENV,
   OEM_DEV_SURFACE_CONFIG_DIR_ENV,
@@ -347,6 +348,11 @@ export function resolveOemOnlineDevContext({ rootDir = ROOT, domain, env = proce
   effectiveEnv[OEM_DEV_SURFACE_CONFIG_DIR_ENV] = path.dirname(surfaceFiles[PC_SURFACE_ID]);
   effectiveEnv[OEM_DEV_PROFILE_ID_ENV] = PROFILE_ID;
   effectiveEnv[OEM_DEV_DOMAIN_ENV] = domainName;
+  // OEM online dev uses the selected edge directly from the browser (cloud
+  // style, aligned with sdkwork-enterprise-admin). The adaptive ingress stays
+  // as the local entry that selects PC vs H5 by device class; API traffic goes
+  // straight to the OEM production gateway.
+  effectiveEnv[OEM_DEV_BROWSER_API_ORIGIN_ENV] = edge;
 
   const plan = runtime.resolvePlan(PROFILE_ID, 'browser', undefined, { profileEnv: effectiveEnv });
   const delivery = (plan.browserDeliveries ?? []).find(
@@ -411,7 +417,7 @@ function formatOemPlan(context) {
     'OEM online dev plan (dry run; no process, credential, or network access)',
     `  OEM: ${context.key} (${context.domain})`,
     `  profile: ${context.profileId}`,
-    `  edge: ${context.edge}`,
+    `  edge: ${context.edge} (browser API base: direct cross-origin)`,
     `  application origin: ${context.applicationOrigin}`,
     `  surface config (verified): ${relativeToRoot(context.surfaceFiles[PC_SURFACE_ID])}`,
     `  surface config (verified): ${relativeToRoot(context.surfaceFiles[H5_SURFACE_ID])}`,
@@ -585,8 +591,8 @@ async function startOemOnlineDev(context) {
   );
   report.stdout(`application origin: ${context.applicationOrigin}`);
   report.stdout(
-    `browser API mode: same-origin document, server-side fan-out to ${context.edge} `
-    + '(the deployed production CORS allow-list is not widened)',
+    `browser API mode: cross-origin direct bases on ${context.edge} (PC/H5 call the OEM edge `
+    + 'directly; the deployed production CORS allow-list is not widened)',
   );
 
   try {
