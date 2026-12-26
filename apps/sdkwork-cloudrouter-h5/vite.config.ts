@@ -9,6 +9,10 @@ import { createSdkworkCredentialEntryBootstrapVitePlugin, createSdkworkPublicApp
 import { loadEnvFile } from '../../scripts/lib/merge-env-file.mjs';
 import { readOemDevSurfaceEnv } from '../../scripts/lib/oem-dev-surface-env.mjs';
 import { PORTAL_DEV_WATCH_IGNORED } from '../../scripts/lib/portal-dev-watch-ignored.mjs';
+import {
+  PORTAL_DEV_NO_STORE_HEADERS,
+  createPortalDevNoStorePlugin,
+} from '../../scripts/lib/portal-dev-no-store.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -258,6 +262,7 @@ export default defineConfig(({ mode, command }) => {
     exclude: ['@sdkwork/utils'],
   },
   server: {
+    headers: PORTAL_DEV_NO_STORE_HEADERS,
     watch: {
       // Screenshot/trace output is local test artifact, not app source.
       // Watching it can throw EBUSY on Windows and kill the H5 renderer.
@@ -265,6 +270,7 @@ export default defineConfig(({ mode, command }) => {
     },
   },
   plugins: [
+    createPortalDevNoStorePlugin(),
     // The OAuth surface consumes IAM SDK routes, so the credential-entry
     // token must reach the module graph through the canonical credential-entry
     // plugins (IAM_CREDENTIAL_ENTRY_SPEC.md sections 4 and 6) — never through a

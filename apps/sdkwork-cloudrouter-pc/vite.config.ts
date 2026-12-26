@@ -28,6 +28,10 @@ import { loadEnvFile } from '../../scripts/lib/merge-env-file.mjs';
 import { resolveCloudRouterBrowserDeployApplicationId } from '../../scripts/dev/cloud-router-application-env.mjs';
 import { readOemDevSurfaceEnv } from '../../scripts/lib/oem-dev-surface-env.mjs';
 import { PORTAL_DEV_WATCH_IGNORED } from '../../scripts/lib/portal-dev-watch-ignored.mjs';
+import {
+  PORTAL_DEV_NO_STORE_HEADERS,
+  createPortalDevNoStorePlugin,
+} from '../../scripts/lib/portal-dev-no-store.mjs';
 
 const TYPESCRIPT_SOURCE_PATTERN = /\.(?:ts|tsx|mts|cts)$/;
 const SOURCE_MAP_PATTERN = /\n?\/\/# sourceMappingURL=.*$/;
@@ -912,6 +916,7 @@ export default defineConfig(({mode, command}) => {
   return {
     cacheDir: path.resolve(configDir, 'node_modules/.vite-portal'),
     plugins: [
+      createPortalDevNoStorePlugin(),
       cloudrouterEntryCommonsResolver(configDir),
       cloudrouterVitePreloadHelperResolver(configDir),
       ...createPortalCredentialEntryPlugins(configDir, mode, lifecycleEnvironment, command, oemDevEnv),
@@ -978,6 +983,7 @@ export default defineConfig(({mode, command}) => {
     ...(command === 'serve'
       ? {
           server: {
+            headers: PORTAL_DEV_NO_STORE_HEADERS,
             host: resolvePortalDevHost(process.env),
             port: resolvePortalDevPort(process.env),
             strictPort: true,

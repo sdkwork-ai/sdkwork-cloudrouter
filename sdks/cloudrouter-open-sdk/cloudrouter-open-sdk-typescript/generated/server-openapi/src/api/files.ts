@@ -64,7 +64,7 @@ export class FilesApi {
   }
 
 /** Retrieve file */
-  async retrieve(fileId: string, requestOptions?: ApiRequestOptions): Promise<OpenAiFile> {
+  async retrieveFile(fileId: string, requestOptions?: ApiRequestOptions): Promise<OpenAiFile> {
     return this.client.request<OpenAiFile>(aiApiPath(`/files/${serializePathParameter(fileId, { name: 'file_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
   }
 

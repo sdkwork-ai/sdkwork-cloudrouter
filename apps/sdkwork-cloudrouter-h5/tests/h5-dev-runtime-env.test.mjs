@@ -88,6 +88,45 @@ test('the dependency cache carries the adaptive renderer label', async () => {
   );
 });
 
+test('dev server never lets transformed modules be read from the browser disk cache', async () => {
+  // Regression guard: a stale/corrupt Chromium disk-cache entry on a Vite
+  // module (`Cache-Control: no-cache` + ETag -> 304 -> disk read) fails with
+  // `net::ERR_CACHE_READ_FAILURE` and black-screens the renderer. The dev
+  // server must answer with `Cache-Control: no-store` and ignore conditional
+  // headers so a poisoned cache entry is healed with a fresh 200 response.
+  const config = await defineViteConfig({ mode: 'cloud.development', command: 'serve' });
+  assert.equal(config.server?.headers?.['Cache-Control'], 'no-store');
+  const plugins = (config.plugins ?? []).flat();
+  const plugin = plugins.find((candidate) => candidate?.name === 'sdkwork-portal-dev-no-store');
+  assert.ok(plugin, 'H5 Vite config must register the dev no-store plugin');
+
+  const server = createFakeDevServer();
+  plugin.configureServer(server);
+  assert.equal(server.handlers.length, 1);
+
+  const request = {
+    method: 'GET',
+    headers: {
+      'if-none-match': 'W/"stale"',
+      'if-modified-since': 'Sat, 26 Dec 2026 00:00:00 GMT',
+    },
+  };
+  const responseHeaders = {};
+  const response = {
+    setHeader(name, value) {
+      responseHeaders[name] = value;
+    },
+  };
+  let nextCalled = false;
+  server.handlers[0](request, response, () => {
+    nextCalled = true;
+  });
+  assert.equal(request.headers['if-none-match'], undefined);
+  assert.equal(request.headers['if-modified-since'], undefined);
+  assert.equal(responseHeaders['Cache-Control'], 'no-store');
+  assert.equal(nextCalled, true);
+});
+
 test('the source tree never carries a deploy-time runtime-env.json that would poison dev', () => {
   // public/runtime-env.json is a build artifact materialized per profile by the
   // canonical browser build runner (gitignored). A leftover of a previous

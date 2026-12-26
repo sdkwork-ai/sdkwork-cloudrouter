@@ -1603,6 +1603,59 @@ function isDirectoryScannedBy(roots: Array<{ pattern: RegExp }>, directory: stri
   return candidates.some((candidate) => roots.some((root) => root.pattern.test(candidate)));
 }
 
+test("dev server never lets transformed modules be read from the browser disk cache", async () => {
+  // Regression guard: Vite's default `Cache-Control: no-cache` + ETag makes a
+  // reload revalidate to 304 and read the module body from Chromium's disk
+  // cache. A stale or corrupt entry then fails with
+  // `net::ERR_CACHE_READ_FAILURE`, which knocks out the lazy route graph and
+  // leaves `pnpm dev` / `pnpm prod` on a black page while the server is healthy.
+  const config = await resolvePortalViteConfig();
+  assert.equal(config.server?.headers?.["Cache-Control"], "no-store");
+  const plugin = (config.plugins ?? []).flat().find(
+    (candidate): candidate is {
+      name: string;
+      configureServer: (server: {
+        middlewares: { use: (handler: (request: unknown, response: unknown, next: () => void) => void) => void };
+      }) => void;
+    } =>
+      typeof candidate === "object"
+      && candidate !== null
+      && !Array.isArray(candidate)
+      && "name" in candidate
+      && candidate.name === "sdkwork-portal-dev-no-store"
+      && "configureServer" in candidate
+      && typeof candidate.configureServer === "function",
+  );
+  assert.ok(plugin, "portal Vite config must register the dev no-store plugin");
+
+  const handlers: Array<(request: unknown, response: unknown, next: () => void) => void> = [];
+  plugin.configureServer({ middlewares: { use: (handler) => handlers.push(handler) } });
+  assert.equal(handlers.length, 1);
+
+  const request = {
+    method: "GET",
+    headers: {
+      "if-none-match": 'W/"stale"',
+      "if-modified-since": "Sat, 26 Dec 2026 00:00:00 GMT",
+    } as Record<string, string | undefined>,
+  };
+  const responseHeaders: Record<string, string> = {};
+  const response = {
+    setHeader(name: string, value: string) {
+      responseHeaders[name] = value;
+    },
+  };
+  let nextCalled = false;
+  handlers[0](request, response, () => {
+    nextCalled = true;
+  });
+
+  assert.equal(request.headers["if-none-match"], undefined);
+  assert.equal(request.headers["if-modified-since"], undefined);
+  assert.equal(responseHeaders["Cache-Control"], "no-store");
+  assert.equal(nextCalled, true);
+});
+
 test("Smart Hardware console sibling pages are served in dev and scanned by the CSS build", async () => {
   // Regression guard: a sibling-repo page package embedded through the pnpm
   // workspace resolves to TSX *source* outside this app. Both host integrations
