@@ -1222,6 +1222,36 @@ test("dev browser document folds every router-owned SDK base to same-origin", ()
   }
 });
 
+test("OEM cloud.production dev browser document targets the OEM edge cross-origin", () => {
+  const runtimeEnv = resolvePortalDevBrowserRuntimeEnv({
+    SDKWORK_BROWSER_API_ORIGIN: "https://api.birdcoder.com",
+    SDKWORK_CLOUDROUTER_OEM_DEV_PROFILE_ID: "cloud.production",
+    SDKWORK_OEM_DOMAIN: "birdcoder.com",
+    PORTAL_PUBLIC_SDK_BASE_URL: "https://tenant.example.com/router",
+  });
+  // Explicit OEM cross-origin online-dev mode: every router-owned SDK base
+  // points straight at the selected OEM production edge (cloud style), not a
+  // same-origin relative prefix served by the local ingress proxy.
+  for (const key of [
+    "VITE_API_BASE_URL",
+    "VITE_CLOUDROUTER_APP_API_BASE_URL",
+    "VITE_CLOUDROUTER_BACKEND_API_BASE_URL",
+    "VITE_CLOUDROUTER_OPEN_API_BASE_URL",
+    "VITE_SDKWORK_API_BASE_URL",
+    "VITE_SDKWORK_BACKEND_API_BASE_URL",
+    "VITE_SDKWORK_APPBASE_BACKEND_API_BASE_URL",
+  ]) {
+    assert.equal(runtimeEnv[key], "https://api.birdcoder.com", key);
+  }
+  assert.throws(
+    () => resolvePortalDevBrowserRuntimeEnv({
+      SDKWORK_BROWSER_API_ORIGIN: "https://api.birdcoder.com",
+      SDKWORK_CLOUDROUTER_OEM_DEV_PROFILE_ID: "cloud.development",
+    }),
+    /only valid for the cloud\.production OEM dev surface/u,
+  );
+});
+
 test("production start env lets one public SDK base URL drive portal surfaces unless explicitly overridden", async () => {
   const { resolveStartProductionEnv } = await import("../../scripts/start-cloud-router-production.mjs");
   const runtimeEnv = resolveStartProductionEnv({

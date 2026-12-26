@@ -59,7 +59,7 @@ function cloudrouterRuntimeEnvDocumentPlugin(mode: string, oemDevEnv: NodeJS.Pro
     name: 'cloudrouter-runtime-env-document',
     path: RUNTIME_ENV_DOCUMENT_PATH,
     resolveServeDocument: () => {
-      const browserApiOrigin = resolveOemDevBrowserApiOrigin({ env: oemDevEnv });
+      const browserApiOrigin = resolveOemDevBrowserApiOrigin();
       if (browserApiOrigin) {
         // Explicit OEM cross-origin online-dev mode: H5 calls the selected OEM
         // edge directly, so the document publishes the same cross-origin shape

@@ -77,6 +77,7 @@ test('birdcoder OEM online dev uses the brand edge, surface env, and per-surface
   assert.equal(context.effectiveEnv.VITE_SDKWORK_PRIMARY_DOMAIN, 'birdcoder.com');
   assert.equal(context.effectiveEnv.VITE_CLOUDROUTER_APP_API_BASE_URL, 'https://api.birdcoder.com');
   assert.equal(context.effectiveEnv.VITE_SDKWORK_BRAND_NAME, 'BirdCoder');
+  assert.equal(context.effectiveEnv.SDKWORK_BROWSER_API_ORIGIN, context.edge);
   assert.equal(context.effectiveEnv[OEM_DEV_SURFACE_CONFIG_DIR_ENV], path.dirname(context.surfaceFiles['sdkwork-cloudrouter-pc']));
   assert.equal(context.effectiveEnv[OEM_DEV_PROFILE_ID_ENV], 'cloud.production');
   assert.equal(context.effectiveEnv[OEM_DEV_DOMAIN_ENV], 'birdcoder.com');

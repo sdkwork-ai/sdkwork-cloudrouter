@@ -66,6 +66,32 @@ test('dev server answers /runtime-env.json with a same-origin document', async (
   }
 });
 
+test('OEM cross-origin mode answers /runtime-env.json with the selected OEM edge', async () => {
+  const previous = { ...process.env };
+  process.env.SDKWORK_BROWSER_API_ORIGIN = 'https://api.birdcoder.com';
+  process.env.SDKWORK_CLOUDROUTER_OEM_DEV_PROFILE_ID = 'cloud.production';
+  try {
+    const plugin = await resolveRuntimeEnvPlugin('cloud.production');
+    const server = createFakeDevServer();
+    plugin.configureServer(server);
+    const response = await runMiddleware(server.handlers[0], '/runtime-env.json');
+    assert.equal(response.statusCode, 200);
+    const document = JSON.parse(response.body);
+    assert.equal(document.browserOriginMode, 'cross-origin');
+    assert.equal(document.profileId, 'cloud.production');
+    assert.equal(document.deploymentProfile, 'cloud');
+    assert.equal(document.environment, 'production');
+    assert.equal(document.appApiBaseUrl, 'https://api.birdcoder.com');
+    assert.equal(document.backendApiBaseUrl, 'https://api.birdcoder.com');
+    assert.equal(document.openApiBaseUrl, 'https://api.birdcoder.com');
+  } finally {
+    for (const key of Object.keys(process.env)) {
+      if (!(key in previous)) delete process.env[key];
+    }
+    Object.assign(process.env, previous);
+  }
+});
+
 test('non-runtime-env requests pass through to the vite static stack', async () => {
   const plugin = await resolveRuntimeEnvPlugin('standalone.development');
   const server = createFakeDevServer();
