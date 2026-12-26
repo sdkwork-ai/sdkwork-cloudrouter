@@ -2,11 +2,13 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react';
+import { useLocation } from 'react-router-dom';
 
 import {
   createConsoleTranslator,
@@ -31,7 +33,12 @@ import {
   type ResolvedThemePreference,
   type ThemePreference,
 } from '../themePreference.js';
-import { createCloudRouterIamAuth } from '../bootstrap/iamAuth.js';
+import type { CloudRouterIamAuth } from '../bootstrap/iamAuth.js';
+
+/** Paths whose UI depends on the shared IAM auth controller/runtime. */
+function routeNeedsIamAuth(pathname: string): boolean {
+  return /^\/(?:sign-in|auth(?:\/|$)|oauth(?:\/|$)|iam(?:\/|$)|me(?:\/|$)|community(?:\/|$)|chat(?:\/|$)|settings(?:\/|$))/u.test(pathname);
+}
 
 export interface ConsoleRuntimeConfiguration {
   readonly platform: 'h5' | 'mini-program' | 'flutter' | 'harmony';
@@ -57,9 +64,9 @@ export interface ConsoleRuntimeValue extends ConsoleRuntimeConfiguration {
   /** Explicit theme preference used by the shared settings page. */
   readonly setTheme: (theme: ThemePreference) => void;
   /** IAM-owned sign-in/sign-up/recovery controller rendered by the auth routes. */
-  readonly iamAuthController: ReturnType<typeof createCloudRouterIamAuth>['controller'];
+  readonly iamAuthController?: CloudRouterIamAuth['controller'];
   /** IAM runtime service used to read the server-resolved login entry policy. */
-  readonly iamRuntime: ReturnType<typeof createCloudRouterIamAuth>['runtime'];
+  readonly iamRuntime?: CloudRouterIamAuth['runtime'];
   readonly signOut: () => void;
 }
 
@@ -109,14 +116,36 @@ export function ConsoleRuntimeProvider({ configuration: runtimeConfiguration, ch
   // title. Operators configure the name/logo in `/admin/site`, the same
   // `system.app.runtime` authority the PC portal uses.
   const branding = useH5SiteBranding();
+  const location = useLocation();
+  // Signed-in surfaces (community/order/chat) may need the logged-in cashier
+  // OAuth channel or sign-out controller; load it after paint for them too.
+  const needsIamAuth = routeNeedsIamAuth(location.pathname) || authenticated;
   // The IAM H5 auth screens own the credential UI and the session commit. The
-  // host only mirrors a committed session into the CloudRouter stores/TokenManager.
-  const [iamAuth] = useState(() => createCloudRouterIamAuth({
-    onSessionCommitted: () => {
-      setAuthenticated(true);
-      setAccountId(readCloudRouterSession().subject);
-    },
-  }));
+  // IAM bundle is large (auth surface + IAM app SDK), so it is loaded only
+  // when an auth/OAuth route is open instead of on every console first paint.
+  const [iamAuth, setIamAuth] = useState<CloudRouterIamAuth | null>(null);
+  useEffect(() => {
+    if (!needsIamAuth || iamAuth) {
+      return undefined;
+    }
+    let cancelled = false;
+    void import('../bootstrap/iamAuth.js').then(({ createCloudRouterIamAuth }) => {
+      if (cancelled) {
+        return;
+      }
+      setIamAuth(createCloudRouterIamAuth({
+        onSessionCommitted: () => {
+          setAuthenticated(true);
+          setAccountId(readCloudRouterSession().subject);
+        },
+      }));
+    }).catch(() => {
+      // Auth routes report their own failure state; keep the shell usable.
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [iamAuth, needsIamAuth]);
 
   useLayoutEffect(() => {
     const syncTheme = () => {
@@ -170,12 +199,18 @@ export function ConsoleRuntimeProvider({ configuration: runtimeConfiguration, ch
       translate,
       toggleTheme,
       setTheme: (nextTheme) => setTheme(nextTheme),
-      iamAuthController: iamAuth.controller,
-      iamRuntime: iamAuth.runtime,
+      ...(iamAuth
+        ? {
+            iamAuthController: iamAuth.controller,
+            iamRuntime: iamAuth.runtime,
+          }
+        : {}),
       signOut: () => {
         // IAM owns the server-side session revocation; local state is cleared
         // regardless so a failed network call cannot leave the UI signed in.
-        void iamAuth.controller.logout().catch(() => {});
+        if (iamAuth) {
+          void iamAuth.controller.logout().catch(() => {});
+        }
         runtimeConfiguration.ports.session.clearSession();
         getCloudRouterTokenManager().clearTokens();
         setAuthenticated(false);

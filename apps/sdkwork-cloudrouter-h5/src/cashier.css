@@ -1,0 +1,119 @@
+/*
+ * Standalone cashier stylesheet.
+ *
+ * The cashier entry must not drag the full console stylesheet (which scans the
+ * community editor, membership, messages, and IAM surfaces). Auto content
+ * detection is disabled so only the anonymous cashier sources contribute
+ * utilities; the semantic palette matches the H5 console tokens in index.css.
+ */
+@import "tailwindcss" source(none);
+@source "../packages/sdkwork-cloudrouter-h5-orders/src/AnonymousCashierPage.tsx";
+@source "../packages/sdkwork-cloudrouter-h5-orders/src/CashierEntryErrorPage.tsx";
+@source "../packages/sdkwork-cloudrouter-h5-orders/src/anonymousPaymentLaunch.ts";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial,
+    sans-serif;
+  --color-canvas: var(--cr-canvas);
+  --color-surface: var(--cr-surface);
+  --color-surface-elevated: var(--cr-surface-elevated);
+  --color-line: var(--cr-line);
+  --color-line-strong: var(--cr-line-strong);
+  --color-ink: var(--cr-ink);
+  --color-ink-muted: var(--cr-ink-muted);
+  --color-ink-subtle: var(--cr-ink-subtle);
+  --color-brand: var(--cr-brand);
+  --color-brand-strong: var(--cr-brand-strong);
+  --color-brand-soft: var(--cr-brand-soft);
+  --color-brand-fill: var(--cr-brand-fill);
+  --color-brand-fill-strong: var(--cr-brand-fill-strong);
+  --color-on-brand: var(--cr-on-brand);
+  --color-danger: var(--cr-danger);
+  --color-danger-soft: var(--cr-danger-soft);
+  --color-bg-color: var(--cr-canvas);
+  --color-text-main: var(--cr-ink);
+  --color-text-sub: var(--cr-ink-muted);
+  --color-border-color: var(--cr-line);
+  --color-primary-blue: var(--cr-brand);
+}
+
+:root {
+  color-scheme: light;
+  --cr-canvas: #f8fafc;
+  --cr-surface: #ffffff;
+  --cr-surface-elevated: #f1f5f9;
+  --cr-line: #e2e8f0;
+  --cr-line-strong: #cbd5e1;
+  --cr-ink: #0f172a;
+  --cr-ink-muted: #475569;
+  --cr-ink-subtle: #64748b;
+  --cr-brand: #2563eb;
+  --cr-brand-strong: #1d4ed8;
+  --cr-brand-soft: #eff6ff;
+  --cr-brand-fill: #2563eb;
+  --cr-brand-fill-strong: #1d4ed8;
+  --cr-on-brand: #ffffff;
+  --cr-danger: #dc2626;
+  --cr-danger-soft: #fef2f2;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    color-scheme: dark;
+    --cr-canvas: #121212;
+    --cr-surface: #1e1e1e;
+    --cr-surface-elevated: #252525;
+    --cr-line: rgb(255 255 255 / 0.08);
+    --cr-line-strong: rgb(255 255 255 / 0.16);
+    --cr-ink: #f8fafc;
+    --cr-ink-muted: #cbd5e1;
+    --cr-ink-subtle: #94a3b8;
+    --cr-brand: #60a5fa;
+    --cr-brand-strong: #93c5fd;
+    --cr-brand-soft: rgb(37 99 235 / 0.18);
+    --cr-brand-fill: #2563eb;
+    --cr-brand-fill-strong: #1d4ed8;
+    --cr-on-brand: #ffffff;
+    --cr-danger: #f87171;
+    --cr-danger-soft: rgb(239 68 68 / 0.12);
+  }
+}
+
+:root.dark {
+  color-scheme: dark;
+  --cr-canvas: #121212;
+  --cr-surface: #1e1e1e;
+  --cr-surface-elevated: #252525;
+  --cr-line: rgb(255 255 255 / 0.08);
+  --cr-line-strong: rgb(255 255 255 / 0.16);
+  --cr-ink: #f8fafc;
+  --cr-ink-muted: #cbd5e1;
+  --cr-ink-subtle: #94a3b8;
+  --cr-brand: #60a5fa;
+  --cr-brand-strong: #93c5fd;
+  --cr-brand-soft: rgb(37 99 235 / 0.18);
+  --cr-brand-fill: #2563eb;
+  --cr-brand-fill-strong: #1d4ed8;
+  --cr-on-brand: #ffffff;
+  --cr-danger: #f87171;
+  --cr-danger-soft: rgb(239 68 68 / 0.12);
+}
+
+html,
+body {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--cr-canvas);
+  color: var(--cr-ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
+}

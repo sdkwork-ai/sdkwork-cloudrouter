@@ -1,4 +1,4 @@
-import { getCloudRouterAppSdkClient } from './sdk-clients.ts';
+import { getCloudRouterAppSdkClient } from './entry-sdk-clients.ts';
 import type {
   SdkworkNotificationGeneratedClient,
   SdkworkNotificationItem,

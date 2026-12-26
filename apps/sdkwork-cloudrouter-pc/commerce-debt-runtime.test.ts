@@ -39,7 +39,7 @@ test('cloudrouter console surface no longer depends on retired commerce PC packa
   const appSource = readPortalFile('./src/App.tsx');
   const mountSource = readPortalFile('./src/console-business/consoleBusinessHostMount.tsx');
   const tailwindSource = readPortalFile('./src/portal-external-tailwind-sources.ts');
-  const indexCssSource = readPortalFile('./src/index.css');
+  const indexCssSource = readPortalFile('./src/index.css') + readPortalFile('./src/styles/feature.css');
 
   for (const pkg of FORBIDDEN_CONSOLE_COMMERCE_PACKAGES) {
     assert.equal(packageJson.dependencies[pkg], undefined, `package.json must not depend on ${pkg}`);

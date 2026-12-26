@@ -194,6 +194,10 @@ import {
 
 export { normalizeGeneratedSdkBaseUrl } from './sdk-base-url.ts';
 import {
+  registerCloudRouterEntrySdkResetListener,
+  resetCloudRouterSdkClients as resetCloudRouterEntrySdkClients,
+} from './entry-sdk-clients.ts';
+import {
   attachSdkworkSdkSessionAuthBoundary,
   type SdkworkSdkClientWithHttp,
 } from '@sdkwork/auth-runtime-pc-react/attachSdkworkSdkSessionAuthBoundary';
@@ -2264,6 +2268,7 @@ export function getSdkworkDriveOpenSdkClient(
 }
 
 export function resetCloudRouterSdkClients(): void {
+  resetCloudRouterEntrySdkClients();
   resetCloudRouterSdkClientCaches();
   syncCloudRouterGlobalTokenManagerFromStoredSession();
 }
@@ -3195,6 +3200,8 @@ function readInjectedAiSdkClient(): CloudRouterAiSdkClient | undefined {
 function readInjectedDriveOpenSdkClient(): CloudRouterDriveOpenSdkClient | undefined {
   return (globalThis as CloudRouterSdkRuntimeHost).__SDKWORK_CLOUDROUTER_ROUTER_DRIVE_OPEN_SDK_CLIENT__ ?? undefined;
 }
+
+registerCloudRouterEntrySdkResetListener(resetCloudRouterSdkClientCaches);
 
 subscribeStoredAppSessionChange(() => {
   syncCloudRouterGlobalTokenManagerFromStoredSession();

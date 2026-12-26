@@ -1,11 +1,11 @@
 import { readApiRecord } from './api-result.ts';
 import { clearStoredAppSessionToken, loadStoredAppSessionToken, shouldRefreshStoredAppSession, storeAppSessionFromResult } from './app-session-token.ts';
-import { resetCloudRouterIamRuntime } from './iam-runtime.ts';
+import { resetCloudRouterIamRuntime } from './iam-runtime-reset.ts';
 import {
   getSdkworkAppbaseAppSdkClient,
   isCloudRouterSdkSessionAuthError,
   resetCloudRouterSdkClients,
-} from './sdk-clients.ts';
+} from './entry-sdk-clients.ts';
 import { hasPortalAdminSurfaceAccess, readPortalPermissionScope } from './portal-permission-scope.ts';
 
 export type PortalAdminAccessState = 'anonymous' | 'checking' | 'allowed' | 'forbidden' | 'error';

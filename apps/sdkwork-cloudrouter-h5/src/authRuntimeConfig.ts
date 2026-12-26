@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 import type { SdkworkIamH5AuthRuntimeConfig } from '@sdkwork/iam-h5-auth';
 import type { IamH5RuntimeService } from '@sdkwork/iam-h5-core';
-import { getCloudRouterH5AppSdkClient } from '@sdkwork/cloudrouter-h5-core/sdk';
+import { getCloudRouterH5AppSdkClient } from '@sdkwork/cloudrouter-h5-core/console';
 
 /**
  * Load the operator-published Cloud Router auth policy for the H5 surfaces.

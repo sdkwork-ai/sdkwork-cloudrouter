@@ -19,7 +19,7 @@ const MODALITY_PANELS = [
   '../../../sdkwork-audio/apps/sdkwork-audio-pc/packages/sdkwork-audio-pc-generation/src/components/SfxGenerationPanel.tsx',
 ];
 
-const indexCss = read(INDEX_CSS);
+const indexCss = read(INDEX_CSS) + read('./src/styles/feature.css');
 assert.match(indexCss, /--sdkwork-studio-bg:/);
 assert.match(indexCss, /--sdkwork-image-generation-bg: var\(--sdkwork-studio-bg\)/);
 assert.match(indexCss, /\.sdkwork-playground-chat-page/);

@@ -4,7 +4,6 @@ import type { DomainCenterAdminProps, DomainCenterSectionId } from '@sdkwork/clo
 import { ACCOUNTS_ADMIN_ROUTE_RECORDS } from '@sdkwork/account-pc-admin-accounts/contribution';
 import { IAM_ADMIN_ROUTE_RECORDS } from '@sdkwork/cloudrouter-pc-admin-iam/contribution';
 import { RTC_ADMIN_ROUTE_RECORDS } from '@sdkwork/cloudrouter-pc-admin-rtc/contribution';
-import { RTC_ADMIN_ROUTE_ELEMENTS } from '@sdkwork/cloudrouter-pc-admin-rtc';
 import { TRADE_ADMIN_ROUTE_RECORDS } from '@sdkwork/order-pc-admin-trade/contribution';
 import { MESSAGING_ADMIN_ROUTE_RECORDS } from '@sdkwork/messaging-pc-admin-notify/contribution';
 import { HARDWARE_ADMIN_ROUTE_RECORDS } from '@sdkwork/cloudrouter-pc-admin-hardware/contribution';
@@ -19,8 +18,6 @@ import { AGENT_VISIBILITY_ROUTE_SEGMENT } from '@sdkwork/cloudrouter-pc-admin-ag
 import { ACCOUNT_ADMIN_ROUTE_ELEMENTS } from './accountAdminHostElement.tsx';
 import { TradeCenterHostElement } from './tradeCenterHostElement.tsx';
 import { EnterpriseCenterHostElement } from './enterpriseCenterHostElement.tsx';
-import { DocumentsAdminRuntimeProvider } from '@sdkwork/documents-pc-admin-documents';
-import { createCloudRouterDocumentsAdminClient } from '@sdkwork/cloudroutes-pc-commons';
 
 export type CloudRouterAdminRouteContribution = {
   path: string;
@@ -36,7 +33,12 @@ function lazyAdminRoute(
   exportName: string,
 ): LazyExoticComponent<ComponentType> {
   return lazy(async () => {
-    const module = await loader();
+    const [module] = await Promise.all([
+      loader(),
+      import('../styles/feature.css'),
+      import('./adminSdkRuntime.ts').then((runtime) => runtime.ensureCloudRouterAdminSdkRuntime()),
+      import('../i18n/featureLoader.ts').then((loader) => loader.ensureCloudRouterI18nFeature('admin')),
+    ]);
     return { default: module[exportName] as ComponentType };
   });
 }
@@ -178,10 +180,65 @@ const MessagingNotifyEmailRecords = lazyAdminRoute(() => import('@sdkwork/messag
 const MessagingNotifySmsRecords = lazyAdminRoute(() => import('@sdkwork/messaging-pc-admin-notify'), 'SmsSendRecordsPage');
 const MessagingNotifyEmailTemplates = lazyAdminRoute(() => import('@sdkwork/messaging-pc-admin-notify'), 'EmailTemplatesPage');
 const MessagingNotifySmsTemplates = lazyAdminRoute(() => import('@sdkwork/messaging-pc-admin-notify'), 'SmsTemplatesPage');
-const DocumentsAdminList = lazyAdminRoute(() => import('@sdkwork/documents-pc-admin-documents'), 'DocumentCenterPage');const DocumentsAdminEditor = lazyAdminRoute(
-  () => import('@sdkwork/documents-pc-admin-documents'),
-  'DocumentEditorPage',
-) as LazyExoticComponent<ComponentType<{ documentId?: string }>>;
+async function loadDocumentsAdminHostModules() {
+  const [documents, commons, documentsSdk] = await Promise.all([
+    import('@sdkwork/documents-pc-admin-documents'),
+    import('@sdkwork/cloudroutes-pc-commons/documents-admin-client'),
+    import('@sdkwork/cloudroutes-pc-commons/documents-reference-runtime-adapter'),
+  ]);
+  await documentsSdk.ensureCloudRouterDocumentsAppSdkClient();
+  return {
+    DocumentsAdminRuntimeProvider: documents.DocumentsAdminRuntimeProvider,
+    DocumentCenterPage: documents.DocumentCenterPage,
+    DocumentEditorPage: documents.DocumentEditorPage,
+    createCloudRouterDocumentsAdminClient: commons.createCloudRouterDocumentsAdminClient,
+  };
+}
+
+const DocumentsAdminRouteContent = lazy(async () => {
+  const modules = await loadDocumentsAdminHostModules();
+  return {
+    default: function DocumentsAdminRouteContent({
+      documentId,
+      mode,
+    }: {
+      documentId?: string;
+      mode: 'list' | 'editor';
+    }) {
+      const {
+        DocumentsAdminRuntimeProvider,
+        DocumentCenterPage,
+        DocumentEditorPage,
+        createCloudRouterDocumentsAdminClient,
+      } = modules;
+      const runtime = useMemo(
+        () => ({
+          client: createCloudRouterDocumentsAdminClient(),
+          basePath: '/admin/documents',
+        }),
+        [createCloudRouterDocumentsAdminClient],
+      );
+      return (
+        <DocumentsAdminRuntimeProvider value={runtime}>
+          {mode === 'editor' ? <DocumentEditorPage documentId={documentId} /> : <DocumentCenterPage />}
+        </DocumentsAdminRuntimeProvider>
+      );
+    },
+  };
+});
+
+const RtcAdminRouteContent = lazy(async () => {
+  const module = await import('@sdkwork/cloudrouter-pc-admin-rtc');
+  return {
+    default: function RtcAdminRouteContent({ routePath }: { routePath: string }) {
+      return module.RTC_ADMIN_ROUTE_ELEMENTS[routePath] ?? null;
+    },
+  };
+});
+
+function RtcAdminRouteHost({ routePath }: { routePath: string }) {
+  return <RtcAdminRouteContent routePath={routePath} />;
+}
 
 /**
  * Smart Hardware Center screens. The AIoT management backend answers every one
@@ -536,7 +593,7 @@ export const CLOUDROUTER_ADMIN_ROUTE_CONTRIBUTIONS: readonly CloudRouterAdminRou
       record.requiredPermission,
       record.redirectTo
         ? <Navigate to={record.redirectTo} replace />
-        : RTC_ADMIN_ROUTE_ELEMENTS[record.path]!,
+        : <RtcAdminRouteHost routePath={record.path} />,
     ),
   ),
   ...TRADE_ADMIN_ROUTE_RECORDS.map((record) =>
@@ -666,33 +723,13 @@ function DomainCenterRoute({ sectionId }: { sectionId: DomainCenterSectionId }) 
   );
 }
 
-function useDocumentsAdminRuntimeValue() {
-  return useMemo(
-    () => ({
-      client: createCloudRouterDocumentsAdminClient(),
-      basePath: '/admin/documents',
-    }),
-    [],
-  );
-}
-
 function DocumentsAdminHostRoute() {
-  const runtime = useDocumentsAdminRuntimeValue();
-  return (
-    <DocumentsAdminRuntimeProvider value={runtime}>
-      <DocumentsAdminList />
-    </DocumentsAdminRuntimeProvider>
-  );
+  return <DocumentsAdminRouteContent mode="list" />;
 }
 
 function DocumentsAdminEditorHostRoute() {
-  const runtime = useDocumentsAdminRuntimeValue();
   const { documentId } = useParams<{ documentId?: string }>();
-  return (
-    <DocumentsAdminRuntimeProvider value={runtime}>
-      <DocumentsAdminEditor documentId={documentId} />
-    </DocumentsAdminRuntimeProvider>
-  );
+  return <DocumentsAdminRouteContent documentId={documentId} mode="editor" />;
 }
 
 function AdminMarketingRoute({ component: Component }: { component: ComponentType<{ sectionId?: string; batchId?: string }> }) {

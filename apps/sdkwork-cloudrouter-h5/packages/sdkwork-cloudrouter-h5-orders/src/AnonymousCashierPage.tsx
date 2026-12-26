@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import QRCode from 'qrcode';
 
 import { formatMinorUnits } from './minorUnits.js';
 
@@ -27,6 +26,7 @@ import {
   resolveAnonymousMethodOptions,
   resolveCashierLaunch,
   resolveCashierPhaseFromView,
+  type AnonymousCashierView,
   type AnonymousWireMethod,
 } from './anonymousCashier.js';
 import { resolveAutoLaunchMethod } from './cashierAutoLaunch.js';
@@ -93,6 +93,44 @@ export interface AnonymousCashierPageProps {
    * the raw API JSON response instead of handing off to WeChat).
    */
   readonly requestWechatAuthorizeUrl?: () => Promise<string>;
+  /**
+   * Server-rendered cashier view embedded in the HTML by the edge renderer.
+   *
+   * When present the page paints the amount/subject/method state immediately
+   * and skips the initial client-side view request; the ready poll and all
+   * payment actions still run against the live API.
+   */
+  readonly initialView?: AnonymousCashierView | null;
+}
+
+interface InitialCashierState {
+  readonly phase: CashierPhase;
+  readonly subject: string;
+  readonly amount: string;
+  readonly currencyCode: string;
+  readonly allowedMethods: readonly string[];
+  readonly remainingSeconds: number;
+}
+
+function resolveInitialCashierState(view: AnonymousCashierView): InitialCashierState {
+  const expiry = view.capabilityExpiresAt
+    ? Date.parse(view.capabilityExpiresAt)
+    : view.expireTime
+      ? Date.parse(view.expireTime)
+      : Number.NaN;
+  const deadline = Number.isFinite(expiry)
+    ? expiry
+    : Date.now() + CASHIER_TTL_SECONDS * 1000;
+  const remainingSeconds = Math.max(Math.floor((deadline - Date.now()) / 1000), 0);
+  const resolvedPhase = resolveCashierPhaseFromView(view);
+  return {
+    phase: resolvedPhase === 'ready' && remainingSeconds <= 0 ? 'expired' : resolvedPhase,
+    subject: view.subject ?? '',
+    amount: view.amount ?? '',
+    currencyCode: view.currencyCode ?? 'CNY',
+    allowedMethods: view.allowedMethods ?? [],
+    remainingSeconds,
+  };
 }
 
 /**
@@ -111,6 +149,7 @@ export function AnonymousCashierPage({
   orderCenterPath = '/me/orders',
   signInPath = '/sign-in',
   requestWechatAuthorizeUrl,
+  initialView,
 }: AnonymousCashierPageProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -132,12 +171,17 @@ export function AnonymousCashierPage({
     openidBinding: searchParams.get('openidBinding'),
   }));
 
-  const [phase, setPhase] = useState<CashierPhase>('loading');
-  const [subject, setSubject] = useState('');
-  const [amount, setAmount] = useState('');
-  const [currencyCode, setCurrencyCode] = useState('CNY');
-  const [allowedMethods, setAllowedMethods] = useState<readonly string[]>([]);
-  const [remainingSeconds, setRemainingSeconds] = useState(0);
+  const [initialState] = useState<InitialCashierState | null>(() => (
+    initialView ? resolveInitialCashierState(initialView) : null
+  ));
+  const [phase, setPhase] = useState<CashierPhase>(initialState?.phase ?? 'loading');
+  const [subject, setSubject] = useState(initialState?.subject ?? '');
+  const [amount, setAmount] = useState(initialState?.amount ?? '');
+  const [currencyCode, setCurrencyCode] = useState(initialState?.currencyCode ?? 'CNY');
+  const [allowedMethods, setAllowedMethods] = useState<readonly string[]>(
+    initialState?.allowedMethods ?? [],
+  );
+  const [remainingSeconds, setRemainingSeconds] = useState(initialState?.remainingSeconds ?? 0);
   const [notice, setNotice] = useState<string | null>(null);
   const [errorText, setErrorText] = useState<string | null>(null);
   /** True after repeated status-poll failures, so the payer knows the page is retrying. */
@@ -240,34 +284,29 @@ export function AnonymousCashierPage({
   }, [clearTimers, pollStatus, startCountdown]);
 
   useEffect(() => {
+    if (initialState) {
+      // The edge renderer already embedded the first view in the HTML; the
+      // page is immediately interactive and the ready poll keeps it live.
+      return () => {
+        clearTimers();
+      };
+    }
     let cancelled = false;
     void (async () => {
       try {
         const view = await loadAnonymousCashier(token);
         if (cancelled) return;
-        setSubject(view.subject ?? '');
-        setAmount(view.amount ?? '');
-        setCurrencyCode(view.currencyCode ?? 'CNY');
-        setAllowedMethods(view.allowedMethods ?? []);
-        // The capability token, its short link and the provider trade all expire
-        // before the order does; count down the deadline the server published
-        // for this session, not the order's own window.
-        const expiry = view.capabilityExpiresAt
-          ? Date.parse(view.capabilityExpiresAt)
-          : view.expireTime
-            ? Date.parse(view.expireTime)
-            : Number.NaN;
-        const deadline = Number.isFinite(expiry)
-          ? expiry
-          : Date.now() + CASHIER_TTL_SECONDS * 1000;
-        const remaining = Math.max(Math.floor((deadline - Date.now()) / 1000), 0);
-        setRemainingSeconds(remaining);
+        const viewState = resolveInitialCashierState(view);
+        setSubject(viewState.subject);
+        setAmount(viewState.amount);
+        setCurrencyCode(viewState.currencyCode);
+        setAllowedMethods(viewState.allowedMethods);
+        setRemainingSeconds(viewState.remainingSeconds);
         // A pay-capable order whose capability deadline already passed is an
         // expired cashier, not a payable one. A settled/closed view keeps its
         // own terminal state even after the token deadline (re-opening a paid
         // QR must still say 支付成功, not 支付超时).
-        const resolvedPhase = resolveCashierPhaseFromView(view);
-        setPhase(resolvedPhase === 'ready' && remaining <= 0 ? 'expired' : resolvedPhase);
+        setPhase(viewState.phase);
       } catch (error) {
         if (cancelled) return;
         setErrorText(errorMessage(error));
@@ -278,7 +317,7 @@ export function AnonymousCashierPage({
       cancelled = true;
       clearTimers();
     };
-  }, [clearTimers, token]);
+  }, [clearTimers, initialState, token]);
 
   useEffect(() => () => clearTimers(), [clearTimers]);
 
@@ -378,6 +417,7 @@ export function AnonymousCashierPage({
       if (target.kind === 'qr') {
         // Desktop native trade: the provider payload is what the phone scans.
         try {
+          const { default: QRCode } = await import('qrcode');
           setQrDataUrl(await QRCode.toDataURL(target.payload, { width: 220, margin: 1 }));
         } catch {
           setNotice(t('orders.cashier_qr_failed', '二维码生成失败，请重试'));

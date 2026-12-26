@@ -1,5 +1,3 @@
-import { hasPermissionInScope } from '@sdkwork/iam-contracts';
-
 import { loadStoredAppSessionToken } from './app-session-token.ts';
 
 const LEGACY_PERMISSION_CODE_REPLACEMENTS: Readonly<Record<string, string>> = {
@@ -35,6 +33,31 @@ export function readPortalRoleCodes(): readonly string[] {
   return roleCodes
     .map((code) => code.trim())
     .filter((code) => code.length > 0);
+}
+
+function portalPermissionMatches(granted: string, required: string): boolean {
+  const normalizedGranted = granted.trim().toLowerCase();
+  const normalizedRequired = required.trim().toLowerCase();
+  if (!normalizedGranted || !normalizedRequired) {
+    return false;
+  }
+  if (normalizedGranted === '*' || normalizedGranted === normalizedRequired) {
+    return true;
+  }
+  if (normalizedGranted.endsWith('.*')) {
+    const prefix = normalizedGranted.slice(0, -2).replace(/\.$/, '');
+    return normalizedRequired === prefix || normalizedRequired.startsWith(`${prefix}.`);
+  }
+  if (normalizedGranted.startsWith('*.')) {
+    const action = normalizedGranted.slice(2).replace(/^\./, '');
+    return normalizedRequired.endsWith(action)
+      && normalizedRequired.split('.').at(-1) === action;
+  }
+  return false;
+}
+
+function hasPermissionInScope(grantedCodes: readonly string[], required: string): boolean {
+  return grantedCodes.some((granted) => portalPermissionMatches(granted, required));
 }
 
 export function hasPortalPermission(

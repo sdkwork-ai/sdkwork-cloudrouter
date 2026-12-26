@@ -200,6 +200,20 @@ export function AppSignInPage() {
   // IAM owns the hosted sign-in UI (password/code/register/recovery/scan/
   // third-party), exactly as it does for the console route. The host only
   // completes the pending app authorization once IAM commits the session.
+  if (!runtime.iamAuthController) {
+    return (
+      <AuthCard
+        description={translate('cloudrouter.console.shared.loading')}
+        testId="cloudrouter-h5-app-sign-in"
+        title={translate('cloudrouter.auth.app.invalidTitle')}
+      >
+        <p role="status" className="text-xs text-ink-muted">
+          {translate('cloudrouter.console.shared.loading')}
+        </p>
+      </AuthCard>
+    );
+  }
+
   return (
     <SdkworkIamH5AuthLoginSurface
       controller={runtime.iamAuthController}

@@ -439,7 +439,7 @@ test('a temporary credential keeps its session token in the write body', () => {
  * can be undone by a later refactor of the field wrapper or the grid.
  */
 test('two-column field grids keep controls on one line', () => {
-  const css = readFileSync(new URL('./src/index.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('./src/index.css', import.meta.url), 'utf8') + readFileSync(new URL('./src/styles/feature.css', import.meta.url), 'utf8');
   const fieldRule = css.match(/\.admin-field \{\s*display: grid[^}]*\}/u)?.[0] ?? '';
   assert.match(
     fieldRule,

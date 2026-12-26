@@ -479,7 +479,7 @@ test("portal exposes appbase auth routes as standalone React routes", () => {
   const authRouteSource = readPortalFile("./src/auth/CloudRouterAuthRoutes.tsx");
   const authShellSource = readPortalFile("./src/auth/CloudRouterAuthShell.tsx");
   const authAppearanceSource = readPortalFile("./src/auth/cloudRouterAuthAppearance.ts");
-  const indexCssSource = readPortalFile("./src/index.css");
+  const indexCssSource = readPortalFile("./src/index.css") + readPortalFile("./src/styles/feature.css");
 
   assert.match(appSource, /lazyRoute\(\(\) => import\('\.\/auth\/CloudRouterAuthRoutes'\), 'CloudRouterAuthRoutes'\)/);
   assert.match(appSource, /<Route path="\/auth\/\*" element=\{<PortalAuthenticatedAuthRouteGuard><CloudRouterAuthRoutes \/><\/PortalAuthenticatedAuthRouteGuard>\} \/>/);

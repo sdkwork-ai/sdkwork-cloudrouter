@@ -12,6 +12,16 @@
       "types": "./src/index.ts",
       "import": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./locale": {
+      "types": "./src/locale.ts",
+      "import": "./src/locale.ts",
+      "default": "./src/locale.ts"
+    },
+    "./orders": {
+      "types": "./src/orders.ts",
+      "import": "./src/orders.ts",
+      "default": "./src/orders.ts"
     }
   },
   "scripts": {

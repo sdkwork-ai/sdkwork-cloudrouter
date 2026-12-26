@@ -6,7 +6,6 @@ export type { DriveUploaderBlobLike };
 import type { CloudRouterMediaKind, CloudRouterMediaResource } from './media-resource.ts';
 import { readMediaResourceUrl, toExternalUrlMediaResource } from './media-resource.ts';
 import { readApiRecord } from './api-result.ts';
-import { getSdkworkDriveAppSdkClient, getSdkworkDriveOpenSdkClient } from './sdk-clients.ts';
 
 const DRIVE_MEDIA_URL_TTL_SECONDS = 3600;
 const DRIVE_MEDIA_URL_REFRESH_MS = 25 * 60 * 1000;
@@ -253,7 +252,8 @@ async function ensureDriveShareToken(media: CloudRouterMediaResource): Promise<s
   if (cached) {
     return cached;
   }
-  const client = getSdkworkDriveAppSdkClient();
+  const { getEntryDriveAppSdkClient } = await import('./entry-drive-clients.ts');
+  const client = getEntryDriveAppSdkClient();
   const shareLink = await client.drive.shareLinks.create(ref.nodeId, {
     id: uuid(),
     role: 'reader',
@@ -288,7 +288,8 @@ async function resolveDriveDownloadUrl(
   if (cached && cached.expiresAtEpochMs > Date.now() + DRIVE_MEDIA_URL_REFRESH_MS) {
     return cached.url;
   }
-  const result = await getSdkworkDriveAppSdkClient().drive.nodes.downloadUrls.retrieve(ref.nodeId, {
+  const { getEntryDriveAppSdkClient } = await import('./entry-drive-clients.ts');
+  const result = await getEntryDriveAppSdkClient().drive.nodes.downloadUrls.retrieve(ref.nodeId, {
     requestedTtlSeconds: 300,
   }, { ...(signal ? { signal } : {}) });
   const record = readApiRecord(result);
@@ -332,7 +333,8 @@ export async function resolveDriveMediaUrl(
   if (cached && cached.expiresAtEpochMs > Date.now() + DRIVE_MEDIA_URL_REFRESH_MS) {
     return cached.url;
   }
-  const client = getSdkworkDriveOpenSdkClient();
+  const { getEntryDriveOpenSdkClient } = await import('./entry-drive-clients.ts');
+  const client = getEntryDriveOpenSdkClient();
   const result = await client.drive.openShareLinksDownloadUrlsCreate(token, {
     requestedTtlSeconds: DRIVE_MEDIA_URL_TTL_SECONDS,
   });

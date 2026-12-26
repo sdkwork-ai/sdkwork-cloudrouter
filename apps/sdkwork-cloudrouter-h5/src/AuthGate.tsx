@@ -26,6 +26,10 @@ export function ConsoleSignInRoute() {
     return <Navigate to={CLOUDROUTER_CONSOLE_ROUTES.dashboard.path} replace />;
   }
 
+  if (!runtime.iamAuthController) {
+    return <AuthSurfaceLoading label={runtime.translate('cloudrouter.console.shared.loading')} />;
+  }
+
   const handleAuthenticated = () => {
     const requestedTarget = (location.state as { from?: unknown } | null)?.from;
     const target =
@@ -70,6 +74,14 @@ export function ConsoleSignInRoute() {
   );
 }
 
+function AuthSurfaceLoading({ label }: { readonly label: string }) {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-canvas text-sm text-ink-muted">
+      {label}
+    </div>
+  );
+}
+
 export interface AppAuthGateProps {
   readonly children: ReactNode;
 }
@@ -88,6 +100,10 @@ export function AppAuthGate({ children }: AppAuthGateProps) {
 
   if (runtime.authenticated) {
     return <>{children}</>;
+  }
+
+  if (!runtime.iamAuthController) {
+    return <AuthSurfaceLoading label={runtime.translate('cloudrouter.console.shared.loading')} />;
   }
 
   return (

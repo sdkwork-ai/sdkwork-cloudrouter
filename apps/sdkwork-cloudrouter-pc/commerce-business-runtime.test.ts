@@ -662,7 +662,7 @@ test("console payment host avoids duplicate bootstrap and waits for controller r
 test("console coupons page passes resolved locale", () => {
   const mountSource = readPortalFile("./src/console-business/consoleBusinessHostMount.tsx");
   const localeSource = readPortalFile("./src/console-business/consoleCommerceLocale.ts");
-  const styleSource = readPortalFile("./src/index.css");
+  const styleSource = readPortalFile("./src/index.css") + readPortalFile("./src/styles/feature.css");
 
   assert.match(mountSource, /resolveConsoleCouponLocale/);
   assert.match(mountSource, /createSdkworkCouponController/);

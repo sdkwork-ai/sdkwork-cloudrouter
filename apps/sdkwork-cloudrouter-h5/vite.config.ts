@@ -9,8 +9,10 @@ import { createSdkworkCredentialEntryBootstrapVitePlugin, createSdkworkPublicApp
 import { loadEnvFile } from '../../scripts/lib/merge-env-file.mjs';
 import { readOemDevSurfaceEnv } from '../../scripts/lib/oem-dev-surface-env.mjs';
 import { PORTAL_DEV_WATCH_IGNORED } from '../../scripts/lib/portal-dev-watch-ignored.mjs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { brotliCompressSync, gzipSync } from 'node:zlib';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { resolveBrowserDistOutDir } from '../../../sdkwork-specs/tools/browser-dist-layout.mjs';
 
@@ -120,6 +122,91 @@ function createCredentialEntryPlugins(
   ];
 }
 
+/**
+ * Performance-only HTML shaping for the H5 surface.
+ *
+ * - Adds `defer` to the credential-entry token scripts so they stop blocking
+ *   HTML parsing and subresource discovery (they still execute before module
+ *   scripts and remain same-origin / CSP-safe).
+ * - Preloads `/runtime-env.json` in parallel with the entry JS so bootstrap
+ *   does not wait for an extra serialized round trip.
+ * - Requests high fetch priority for the entry module script.
+ * - Serves the dedicated cashier shell for `/cashier/{token}` in dev so the
+ *   local renderer exercises the same entry as production.
+ */
+function cloudrouterH5PerformanceHtmlPlugin(): Plugin {
+  return {
+    name: 'cloudrouter-h5-performance-html',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        let output = html.replace(
+          /<script\s+src="(\/credential-entry-bootstrap-[^"]+\.js)"><\/script>/gu,
+          '<script defer src="$1"></script>',
+        );
+        output = output.replace(
+          /<script\s+type="module"\s+crossorigin\s+src="([^"]+)"><\/script>/gu,
+          '<script type="module" crossorigin fetchpriority="high" src="$1"></script>',
+        );
+        if (!/rel="preload"[^>]+runtime-env\.json/u.test(output)) {
+          output = output.replace(
+            '</head>',
+            '    <link rel="preload" as="fetch" href="/runtime-env.json" crossorigin="use-credentials" />\n  </head>',
+          );
+        }
+        return output;
+      },
+    },
+    configureServer(server) {
+      server.middlewares.use((request, _response, next) => {
+        const url = request.url ?? '';
+        const pathname = url.split('?')[0];
+        if (
+          (request.method === 'GET' || request.method === 'HEAD')
+          && /^\/cashier\/[^/]+\/?$/u.test(pathname)
+        ) {
+          const query = url.includes('?') ? url.slice(url.indexOf('?')) : '';
+          request.url = `/cashier.html${query}`;
+        }
+        next();
+      });
+    },
+  };
+}
+
+/**
+ * Writes `.gz` and `.br` sidecars for emitted JS/CSS/HTML payloads so the edge
+ * can serve precompressed immutable assets (`gzip_static`) instead of
+ * compressing every request on the CPU.
+ */
+function cloudrouterH5PrecompressPlugin(): Plugin {
+  return {
+    name: 'cloudrouter-h5-precompress',
+    apply: 'build',
+    writeBundle(options, bundle) {
+      const outDir = options.dir ? path.resolve(options.dir) : '';
+      if (!outDir) {
+        return;
+      }
+      for (const [fileName, output] of Object.entries(bundle)) {
+        if (!/\.(?:js|mjs|css|html|json|svg)$/u.test(fileName)) {
+          continue;
+        }
+        if (output.type !== 'chunk' && output.type !== 'asset') {
+          continue;
+        }
+        const filePath = path.join(outDir, fileName);
+        const bytes = readFileSync(filePath);
+        if (bytes.length < 1024) {
+          continue;
+        }
+        writeFileSync(`${filePath}.gz`, gzipSync(bytes, { level: 9 }));
+        writeFileSync(`${filePath}.br`, brotliCompressSync(bytes));
+      }
+    },
+  };
+}
+
 // Canonical Adaptive Web H5 production layout:
 //   dist/<deploymentProfile>/<envAlias> — e.g. dist/cloud/dev, dist/cloud/prod
 // (browser-dist-layout.mjs is the authority; FRONTEND_CODE_SPEC.md §7.)
@@ -188,6 +275,8 @@ export default defineConfig(({ mode, command }) => {
     react(),
     tailwindcss(),
     cloudrouterRuntimeEnvDocumentPlugin(mode),
+    cloudrouterH5PerformanceHtmlPlugin(),
+    cloudrouterH5PrecompressPlugin(),
     createOemBrandAssetPlugin({
       rootDir: path.resolve(__dirname, '../..'),
       oemKey: resolveOemBrandingKey({ ...effectiveEnv, ...process.env }),
@@ -196,6 +285,13 @@ export default defineConfig(({ mode, command }) => {
   build: {
     outDir: resolveBrowserDistOutDir(resolveViteEnvironment(mode), process.env.SDKWORK_DEPLOYMENT_PROFILE),
     emptyOutDir: true,
+    target: 'esnext',
+    rollupOptions: {
+      input: {
+        main: path.resolve(__dirname, 'index.html'),
+        cashier: path.resolve(__dirname, 'cashier.html'),
+      },
+    },
   },
   };
 });

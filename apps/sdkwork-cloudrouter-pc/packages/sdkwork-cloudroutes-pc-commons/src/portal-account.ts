@@ -3,7 +3,7 @@ import { loadStoredAppSessionToken } from './app-session-token.ts';
 import { readMediaResourceUrl } from './media-resource.ts';
 import { hasStoredPortalSession, subscribePortalSessionChange } from './portal-auth.ts';
 import { parseJwtPayload } from './session-jwt-claims.ts';
-import { getSdkworkAppbaseAppSdkClient } from './sdk-clients.ts';
+import { getSdkworkAppbaseAppSdkClient } from './entry-sdk-clients.ts';
 import { revokeAppSession } from './sessionService.ts';
 
 const ACCOUNT_PROFILE_ERROR = 'The signed-in account profile could not be read.';

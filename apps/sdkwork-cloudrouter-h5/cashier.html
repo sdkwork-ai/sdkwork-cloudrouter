@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#f8fafc" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="CloudRouter 安全收银台" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="preload" as="fetch" href="/runtime-env.json" crossorigin="use-credentials" />
+    <title>收银台 · CloudRouter</title>
+    <style>
+      html, body { min-height: 100%; margin: 0; }
+      body {
+        background: #f8fafc;
+        color: #0f172a;
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Helvetica, Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      @media (prefers-color-scheme: dark) {
+        body { background: #121212; color: #f8fafc; }
+      }
+      .cr-cashier-fallback {
+        min-height: 100vh;
+        padding: 24px 20px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        text-align: center;
+      }
+      .cr-cashier-fallback h1 { margin: 0; font-size: 18px; font-weight: 600; }
+      .cr-cashier-fallback p { margin: 0; font-size: 14px; color: #64748b; }
+      @media (prefers-color-scheme: dark) {
+        .cr-cashier-fallback p { color: #94a3b8; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"><!--SDKWORK_CASHIER_SSR_START--><div class="cr-cashier-fallback"><h1>收银台</h1><p>正在加载支付信息…</p></div><!--SDKWORK_CASHIER_SSR_END--></div>
+    <script type="module" src="/src/cashier-main.ts"></script>
+  </body>
+</html>

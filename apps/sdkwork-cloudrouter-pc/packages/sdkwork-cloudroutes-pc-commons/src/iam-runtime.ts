@@ -44,6 +44,7 @@ import { clearDriveMediaCaches } from './drive-media.ts';
 import { normalizeGeneratedSdkBaseUrl, resolveSharedDependencySurfaceBaseUrl } from './sdk-base-url.ts';
 import { readCloudRouterRuntimeEnv } from './utils/env.ts';
 import { resolveCloudRouterDeployApplicationId } from './deploy-application-id.ts';
+import { registerCloudRouterIamRuntimeResetListener } from './iam-runtime-reset.ts';
 
 let runtimeComposition: SdkworkAppbasePcAuthRuntimeComposition | null = null;
 
@@ -121,6 +122,12 @@ export function resetCloudRouterIamRuntime(): void {
   clearDriveMediaCaches();
   resetCloudRouterMessagingVerificationService();
 }
+
+registerCloudRouterIamRuntimeResetListener(() => {
+  runtimeComposition = null;
+  clearDriveMediaCaches();
+  resetCloudRouterMessagingVerificationService();
+});
 
 function clearCloudRouterIamRuntimeSession(): void {
   clearStoredAppSessionToken();

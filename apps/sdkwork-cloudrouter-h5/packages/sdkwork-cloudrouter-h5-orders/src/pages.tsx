@@ -73,6 +73,8 @@ export interface CloudRouterAnonymousCashierPageProps {
    * returned WeChat URL, never to the API start endpoint itself.
    */
   readonly requestWechatAuthorizeUrl?: () => Promise<string>;
+  /** Server-rendered cashier view embedded by the edge renderer. */
+  readonly initialView?: import('./anonymousCashier.js').AnonymousCashierView | null;
 }
 
 /**
@@ -86,6 +88,7 @@ export function CloudRouterAnonymousCashierPage({
   locale,
   token,
   requestWechatAuthorizeUrl,
+  initialView,
 }: CloudRouterAnonymousCashierPageProps) {
   return (
     <CloudRouterOrdersI18nProvider locale={locale}>
@@ -94,6 +97,7 @@ export function CloudRouterAnonymousCashierPage({
         orderCenterPath={CLOUDROUTER_H5_ORDER_ROUTES.orderCenter.path}
         signInPath="/sign-in"
         {...(requestWechatAuthorizeUrl ? { requestWechatAuthorizeUrl } : {})}
+        {...(initialView !== undefined ? { initialView } : {})}
       />
     </CloudRouterOrdersI18nProvider>
   );

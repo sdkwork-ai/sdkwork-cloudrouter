@@ -2469,7 +2469,7 @@ test("admin model vendor avatars and sticky table headers render in light and da
     resolve(PORTAL_ROOT, "../../../sdkwork-models/apps/sdkwork-models-pc/packages/sdkwork-models-pc-admin-catalog/src/index.tsx"),
     "utf8",
   );
-  const hostStyles = readFileSync(resolve(PORTAL_ROOT, "src/index.css"), "utf8");
+  const hostStyles = readFileSync(resolve(PORTAL_ROOT, "src/index.css"), "utf8") + readFileSync(resolve(PORTAL_ROOT, "src/styles/feature.css"), "utf8");
 
   for (const expected of [
     "resolveVendorAvatarAppearance(v.color)",

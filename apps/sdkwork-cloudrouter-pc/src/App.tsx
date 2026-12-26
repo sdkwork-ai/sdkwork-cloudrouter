@@ -1,9 +1,15 @@
-import React, { useState, useLayoutEffect, useMemo, Suspense, lazy } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, Outlet, useParams } from 'react-router-dom';
+import React, { useEffect, useState, useLayoutEffect, useMemo, Suspense, lazy } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AppShellLayout, RouteFallback, ScrollToTop } from '@sdkwork/cloudrouter-pc-shell';
-import { ConsoleLayout } from '@sdkwork/cloudrouter-pc-console-shell';
-import { AdminLayout } from '@sdkwork/cloudrouter-pc-admin-shell';
+import { ConsoleLayout } from './route-shells/ConsoleLayoutRoute';
+import { AdminLayout } from './route-shells/AdminLayoutRoute';
+import { ensureCloudRouterDomainServiceProviders } from './bootstrap/domainServiceProviders.ts';
+import {
+  ensureCloudRouterAgentsWorkbenchI18n,
+  ensureCloudRouterI18nFeature,
+} from './i18n/featureLoader.ts';
+import { ensureCloudRouterDocumentsAppSdkClient } from '@sdkwork/cloudroutes-pc-commons/documents-reference-runtime-adapter';
 import {
   applyThemeColorPreference,
   applyThemePreference,
@@ -17,19 +23,44 @@ import {
   type ThemePreference,
 } from './themePreference';
 import { RequireAdminSession, RequirePortalSession, PortalAuthenticatedAuthRouteGuard } from './auth/protectedPortalRoutes';
-import { SdkworkSessionAuthBrowserRoot } from '@sdkwork/auth-pc-react';
+import { SdkworkSessionAuthBrowserRoot } from './auth/CloudRouterSessionAuthRoot.tsx';
 import { PortalErrorBoundary } from '@sdkwork/cloudroutes-pc-commons';
 import { createCloudRouterPublicDocumentsClient } from '@sdkwork/cloudroutes-pc-commons';
 import { PublicDocumentsRuntimeProvider } from '@sdkwork/documents-pc-public-documents/runtime';
-import { CloudRouterConsoleBusinessHostRoutes } from './console-business/consoleBusinessHostMount';
-import { CloudRouterConsoleIamOauthMenuRoute } from './console-business/consoleIamOauthMenuHost';
-import { CloudRouterConsoleIamOfficialAccountsRoute } from './console-business/consoleIamOfficialAccountsHost';
 import { createCloudRouterConsoleBusinessAccountMenuSlot } from './console-business/consoleBusinessNavbar';
 import { applySdkCommerceThemeVariables } from './console-business/consoleCommerceTheme';
-import { CloudRouterAdminHostRoutes, CloudRouterAdminFullscreenHostRoutes } from './admin/cloudRouterAdminHostMount';
 import { CommunityPortalRoutes } from '@sdkwork/cloudrouter-pc-community';
 import { LEGAL_DOCUMENT_PATHS } from '@sdkwork/documents-pc-legal/paths';
 import { PROMOTION_CAMPAIGN_ROUTE_PATH } from '@sdkwork/promotion-pc-coupon/campaign-path';
+
+async function ensureConsoleServiceClients(): Promise<void> {
+  const [
+    { getCloudRouterAppSdkClient, getModelsAppSdkClient },
+    { configureApiKeyServiceClients },
+  ] = await Promise.all([
+    import('@sdkwork/cloudrouter-pc-console-core/sdk'),
+    import('@sdkwork/cloudrouter-pc-console-api-keys'),
+  ]);
+  configureApiKeyServiceClients({
+    appClient: () => getCloudRouterAppSdkClient(),
+    modelsClient: () => getModelsAppSdkClient(),
+  });
+}
+
+const CloudRouterConsoleIamOauthMenuRoute = lazyRoute(
+  async () => {
+    await ensureCloudRouterI18nFeature('console');
+    return import('./console-business/consoleIamOauthMenuHost');
+  },
+  'CloudRouterConsoleIamOauthMenuRoute',
+);
+const CloudRouterConsoleIamOfficialAccountsRoute = lazyRoute(
+  async () => {
+    await ensureCloudRouterI18nFeature('console');
+    return import('./console-business/consoleIamOfficialAccountsHost');
+  },
+  'CloudRouterConsoleIamOfficialAccountsRoute',
+);
 
 const Home = lazyRoute(() => import('@sdkwork/cloudrouter-pc-home'), 'Home');
 // Smart Hardware Market: the public storefront of the Product Center. It reads
@@ -37,45 +68,176 @@ const Home = lazyRoute(() => import('@sdkwork/cloudrouter-pc-home'), 'Home');
 // the shared order cashier, so the package stays a lazy route like every other
 // portal page.
 const HardwareMarketPage = lazyRoute(
-  () => import('@sdkwork/cloudrouter-pc-hardware-market'),
+  async () => {
+    await Promise.all([
+      ensureCloudRouterI18nFeature('public'),
+      ensureCloudRouterDomainServiceProviders(),
+    ]);
+    return import('@sdkwork/cloudrouter-pc-hardware-market');
+  },
   'HardwareMarketPage',
 );
 const HardwareMarketProductPage = lazyRoute(
-  () => import('@sdkwork/cloudrouter-pc-hardware-market'),
+  async () => {
+    await Promise.all([
+      ensureCloudRouterI18nFeature('public'),
+      ensureCloudRouterDomainServiceProviders(),
+    ]);
+    return import('@sdkwork/cloudrouter-pc-hardware-market');
+  },
   'HardwareMarketProductPage',
 );
-const Models = lazyRoute(() => import('@sdkwork/cloudrouter-pc-models/models'), 'Models');
-const ModelDetails = lazyRoute(() => import('@sdkwork/cloudrouter-pc-models/details'), 'ModelDetails');
-const Rankings = lazyRoute(() => import('@sdkwork/cloudrouter-pc-rankings'), 'Rankings');
-const Pricing = lazyRoute(() => import('@sdkwork/cloudrouter-pc-pricing'), 'PricingPage');
-const Docs = lazyRoute(() => import('@sdkwork/documents-pc-api-reference'), 'Docs');
-const ApiReference = lazyRoute(() => import('@sdkwork/documents-pc-api-reference'), 'ApiReference');
-const ProductDocs = lazyRoute(() => import('@sdkwork/documents-pc-api-reference'), 'ProductDocs');
-const SdkReference = lazyRoute(() => import('@sdkwork/documents-pc-sdk-reference'), 'SdkReference');
+const Models = lazyRoute(
+  async () => {
+    await ensureCloudRouterI18nFeature('public');
+    return import('@sdkwork/cloudrouter-pc-models/models');
+  },
+  'Models',
+);
+const ModelDetails = lazyRoute(
+  async () => {
+    await ensureCloudRouterI18nFeature('public');
+    return import('@sdkwork/cloudrouter-pc-models/details');
+  },
+  'ModelDetails',
+);
+const Rankings = lazyRoute(
+  async () => {
+    await ensureCloudRouterI18nFeature('public');
+    return import('@sdkwork/cloudrouter-pc-rankings');
+  },
+  'Rankings',
+);
+const Pricing = lazyRoute(
+  async () => {
+    await ensureCloudRouterI18nFeature('public');
+    return import('@sdkwork/cloudrouter-pc-pricing');
+  },
+  'PricingPage',
+);
+const Docs = lazyRoute(
+  async () => {
+    await Promise.all([
+      ensureCloudRouterI18nFeature('public'),
+      ensureCloudRouterDocumentsAppSdkClient(),
+    ]);
+    return import('@sdkwork/documents-pc-api-reference');
+  },
+  'Docs',
+);
+const ApiReference = lazyRoute(
+  async () => {
+    await Promise.all([
+      ensureCloudRouterI18nFeature('public'),
+      ensureCloudRouterDocumentsAppSdkClient(),
+    ]);
+    return import('@sdkwork/documents-pc-api-reference');
+  },
+  'ApiReference',
+);
+const ProductDocs = lazyRoute(
+  async () => {
+    await Promise.all([
+      ensureCloudRouterI18nFeature('public'),
+      ensureCloudRouterDocumentsAppSdkClient(),
+    ]);
+    return import('@sdkwork/documents-pc-api-reference');
+  },
+  'ProductDocs',
+);
+const SdkReference = lazyRoute(
+  async () => {
+    await Promise.all([
+      ensureCloudRouterI18nFeature('public'),
+      ensureCloudRouterDocumentsAppSdkClient(),
+    ]);
+    return import('@sdkwork/documents-pc-sdk-reference');
+  },
+  'SdkReference',
+);
 // Public document center: /docs resolves published documents by slug or id and
 // is served by the shared sdkwork-documents reader.
 const PublicDocumentIndex = lazyRoute(
-  () => import('@sdkwork/documents-pc-public-documents'),
+  async () => {
+    await Promise.all([
+      ensureCloudRouterI18nFeature('public'),
+      ensureCloudRouterI18nFeature('publicDocuments'),
+      ensureCloudRouterDocumentsAppSdkClient(),
+    ]);
+    return import('@sdkwork/documents-pc-public-documents');
+  },
   'PublicDocumentIndexPage',
 );
 const PublicDocumentReader = lazyRoute(
-  () => import('@sdkwork/documents-pc-public-documents'),
+  async () => {
+    await Promise.all([
+      ensureCloudRouterI18nFeature('public'),
+      ensureCloudRouterI18nFeature('publicDocuments'),
+      ensureCloudRouterDocumentsAppSdkClient(),
+    ]);
+    return import('@sdkwork/documents-pc-public-documents');
+  },
   'PublicDocumentPage',
 );
 // Legal policy pages are owned by sdkwork-documents: the document bodies and
 // their renderer ship in `@sdkwork/documents-pc-legal`, so the portal mounts
 // the shared pages instead of duplicating legal copy per application.
-const PrivacyPolicy = lazyRoute(() => import('@sdkwork/documents-pc-legal'), 'PrivacyPolicyPage');
-const TermsOfService = lazyRoute(() => import('@sdkwork/documents-pc-legal'), 'TermsOfServicePage');
-const CookiePolicy = lazyRoute(() => import('@sdkwork/documents-pc-legal'), 'CookiePolicyPage');
-const Playground = lazyRoute(() => import('@sdkwork/cloudrouter-pc-playground'), 'Playground');
-const CloudRouterTokenPlanPage = lazyRoute(() => import('./token-plan/CloudRouterTokenPlanPage'), 'CloudRouterTokenPlanPage');
+const PrivacyPolicy = lazyRoute(
+  async () => {
+    await ensureCloudRouterI18nFeature('public');
+    return import('@sdkwork/documents-pc-legal');
+  },
+  'PrivacyPolicyPage',
+);
+const TermsOfService = lazyRoute(
+  async () => {
+    await ensureCloudRouterI18nFeature('public');
+    return import('@sdkwork/documents-pc-legal');
+  },
+  'TermsOfServicePage',
+);
+const CookiePolicy = lazyRoute(
+  async () => {
+    await ensureCloudRouterI18nFeature('public');
+    return import('@sdkwork/documents-pc-legal');
+  },
+  'CookiePolicyPage',
+);
+const Playground = lazyRoute(
+  async () => {
+    await Promise.all([
+      import('./styles/feature.css'),
+      ensureCloudRouterI18nFeature('playground'),
+      ensureCloudRouterDomainServiceProviders(),
+    ]);
+    return import('@sdkwork/cloudrouter-pc-playground');
+  },
+  'Playground',
+);
+const CloudRouterTokenPlanPage = lazyRoute(
+  async () => {
+    await Promise.all([
+      import('./styles/feature.css'),
+      ensureCloudRouterI18nFeature('console'),
+      ensureCloudRouterDomainServiceProviders(),
+    ]);
+    return import('./token-plan/CloudRouterTokenPlanPage');
+  },
+  'CloudRouterTokenPlanPage',
+);
 // Order cashier: the payment backend emits `/cashier/{orderId}` and the order
 // flow reaches `/me/orders/{orderId}/cashier` (same paths as sdkwork-im). The
 // order-owned checkout dialog renders the cashier; this package only loads the
 // order and drives the payment command.
 const CloudRouterCashierPage = lazyRoute(
-  () => import('@sdkwork/cloudrouter-pc-cashier'),
+  async () => {
+    await Promise.all([
+      import('./styles/feature.css'),
+      ensureCloudRouterI18nFeature('console'),
+      ensureCloudRouterDomainServiceProviders(),
+    ]);
+    return import('@sdkwork/cloudrouter-pc-cashier');
+  },
   'CloudRouterCashierPage',
 );
 const CloudRouterAuthRoutes = lazyRoute(() => import('./auth/CloudRouterAuthRoutes'), 'CloudRouterAuthRoutes');
@@ -90,9 +252,27 @@ const CloudRouterAppAuthorizeEntry = lazyRoute(
   () => import('./oauth/CloudRouterAppAuthorizeEntry'),
   'CloudRouterAppAuthorizeEntry',
 );
-const PartnerJoinLanding = lazyRoute(() => import('@sdkwork/cloudrouter-pc-partner-join'), 'PartnerJoinLanding');
-const PartnerJoinApply = lazyRoute(() => import('@sdkwork/cloudrouter-pc-partner-join'), 'PartnerJoinApply');
-const PartnerJoinStatus = lazyRoute(() => import('@sdkwork/cloudrouter-pc-partner-join'), 'PartnerJoinStatus');
+const PartnerJoinLanding = lazyRoute(
+  async () => {
+    await ensureCloudRouterI18nFeature('public');
+    return import('@sdkwork/cloudrouter-pc-partner-join');
+  },
+  'PartnerJoinLanding',
+);
+const PartnerJoinApply = lazyRoute(
+  async () => {
+    await ensureCloudRouterI18nFeature('public');
+    return import('@sdkwork/cloudrouter-pc-partner-join');
+  },
+  'PartnerJoinApply',
+);
+const PartnerJoinStatus = lazyRoute(
+  async () => {
+    await ensureCloudRouterI18nFeature('public');
+    return import('@sdkwork/cloudrouter-pc-partner-join');
+  },
+  'PartnerJoinStatus',
+);
 // Campaign landing page: a printed marketing QR code opens
 // `/campaigns/{campaignId}`. The promotion domain owns the campaign copy, the
 // coupon terms, and the claim command, so the portal mounts the shared promotion
@@ -111,12 +291,24 @@ const ApiKeysView = lazyRoute(() => import('@sdkwork/cloudrouter-pc-console-api-
 // sdkwork-agents console block (agent catalog, creation/edit flow). Route
 // packages must stay lazy-loaded (portal lazy-route rule), so the Agents console
 // chunk loads with the route.
-const AgentsView = lazyRoute(() => import('@sdkwork/cloudrouter-pc-console-agents'), 'AgentsView');
+const AgentsView = lazyRoute(
+  async () => {
+    await ensureCloudRouterAgentsWorkbenchI18n();
+    return import('@sdkwork/cloudrouter-pc-console-agents');
+  },
+  'AgentsView',
+);
 // Same chunk as AgentsView (one dynamic import); the create/edit flow is a
 // *flow* route rather than a section, so it is mounted outside the console branch
 // below — no navbar, no sidebar, no content gutters, because the form owns its
 // own header. See the route declaration for the ranking that keeps it there.
-const AgentsEditorPage = lazyRoute(() => import('@sdkwork/cloudrouter-pc-console-agents'), 'AgentsEditorPage');
+const AgentsEditorPage = lazyRoute(
+  async () => {
+    await ensureCloudRouterAgentsWorkbenchI18n();
+    return import('@sdkwork/cloudrouter-pc-console-agents');
+  },
+  'AgentsEditorPage',
+);
 // Memory capability: the console entry is a thin adapter that embeds the
 // sdkwork-memory console block. Route packages must stay lazy-loaded (portal
 // lazy-route rule), so the Memory console chunk loads with the route.
@@ -136,25 +328,6 @@ const VmInstancesConsoleView = lazyRoute(
   'VmInstancesConsoleView',
 );
 
-// The api-keys service layer resolves clients through the injectable seam
-// (embeddable hosts construct their own); the console binds the shared
-// factories here with lazy-singleton semantics preserved. Route packages
-// must stay lazy-loaded (portal lazy-route rule), so the binding runs as a
-// side effect of the dynamic import that also prewarms the console chunk.
-void Promise.all([
-  import('@sdkwork/cloudrouter-pc-console-core/sdk'),
-  import('@sdkwork/cloudrouter-pc-console-api-keys'),
-]).then(
-  ([
-    { getCloudRouterAppSdkClient, getModelsAppSdkClient },
-    { configureApiKeyServiceClients },
-  ]) => {
-    configureApiKeyServiceClients({
-      appClient: () => getCloudRouterAppSdkClient(),
-      modelsClient: () => getModelsAppSdkClient(),
-    });
-  },
-);
 const MessagesView = lazyRoute(() => import('@sdkwork/cloudrouter-pc-console-messages'), 'MessagesView');
 const UserView = lazyRoute(() => import('@sdkwork/cloudrouter-pc-console-user'), 'UserView');
 // Enterprise (company) certification is a *flow* route rather than a console
@@ -261,77 +434,75 @@ function MainLayout({ isDark, toggleTheme }: { isDark: boolean, toggleTheme: () 
   );
 }
 
-export default function App() {
-  const { t } = useTranslation();
-  const [theme, setThemeState] = useState<ThemePreference>(() => resolveInitialThemePreference());
-  const [resolvedTheme, setResolvedTheme] = useState<ResolvedThemePreference>(() => resolveEffectiveThemePreference(resolveInitialThemePreference()));
-  const [themeColor, setThemeColorState] = useState<ThemeColorPreference>(() => resolveInitialThemeColorPreference());
-  const isDark = resolvedTheme === 'dark';
-  // The console shell owns the navbar account dropdown content, so the same
-  // Token Bank balance factory is bound here for the `/console` branch.
-  const navbarAuthenticatedMenuSlot = useMemo(
-    () => createCloudRouterConsoleBusinessAccountMenuSlot({ isDark, routePrefix: '/console' }),
-    [isDark],
-  );
+type CloudRouterAdminHostModule = typeof import('./admin/cloudRouterAdminHostMount');
+type CloudRouterConsoleBusinessHostModule = typeof import('./console-business/consoleBusinessHostMount');
 
-  useLayoutEffect(() => {
-    const syncTheme = () => {
-      const nextResolvedTheme = applyThemePreference(theme);
-      setResolvedTheme((currentTheme) => (currentTheme === nextResolvedTheme ? currentTheme : nextResolvedTheme));
-    };
+function PortalRouteTree({
+  isDark,
+  toggleTheme,
+  theme,
+  setTheme,
+  themeColor,
+  setThemeColor,
+  navbarAuthenticatedMenuSlot,
+}: {
+  isDark: boolean;
+  toggleTheme: () => void;
+  theme: ThemePreference;
+  setTheme: (nextTheme: ThemePreference) => void;
+  themeColor: ThemeColorPreference;
+  setThemeColor: (nextThemeColor: ThemeColorPreference) => void;
+  navbarAuthenticatedMenuSlot: () => React.ReactNode;
+}) {
+  const location = useLocation();
+  const isAdminRoute = location.pathname === '/admin' || location.pathname.startsWith('/admin/');
+  const isConsoleRoute = location.pathname === '/console' || location.pathname.startsWith('/console/');
+  const [adminHost, setAdminHost] = useState<CloudRouterAdminHostModule | null>(null);
+  const [consoleBusinessHost, setConsoleBusinessHost] = useState<CloudRouterConsoleBusinessHostModule | null>(null);
 
-    syncTheme();
-    persistThemePreference(theme);
-
-    if (theme !== 'system' || typeof window === 'undefined') {
+  useEffect(() => {
+    if (!isAdminRoute || adminHost) {
       return undefined;
     }
-
-    const mediaQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
-    if (!mediaQuery) {
-      return undefined;
-    }
-
-    mediaQuery.addEventListener('change', syncTheme);
-    return () => {
-      mediaQuery.removeEventListener('change', syncTheme);
-    };
-  }, [theme]);
-
-  useLayoutEffect(() => {
-    applyThemeColorPreference(themeColor);
-    persistThemeColorPreference(themeColor);
-  }, [themeColor]);
-
-  useLayoutEffect(() => {
-    applySdkCommerceThemeVariables(isDark, themeColor);
-  }, [isDark, themeColor]);
-
-  const setTheme = (nextTheme: ThemePreference) => {
-    setThemeState(nextTheme);
-  };
-
-  const setThemeColor = (nextThemeColor: ThemeColorPreference) => {
-    setThemeColorState(nextThemeColor);
-  };
-
-  const toggleTheme = () => {
-    setThemeState((currentTheme) => {
-      const currentResolvedTheme = resolveEffectiveThemePreference(currentTheme);
-      return currentResolvedTheme === 'dark' ? 'light' : 'dark';
+    let cancelled = false;
+    void import('./admin/cloudRouterAdminHostMount').then((module) => {
+      if (!cancelled) {
+        setAdminHost(module);
+      }
     });
-  };
+    return () => {
+      cancelled = true;
+    };
+  }, [adminHost, isAdminRoute]);
+
+  useEffect(() => {
+    if (!isConsoleRoute || consoleBusinessHost) {
+      return undefined;
+    }
+    let cancelled = false;
+    void ensureConsoleServiceClients();
+    void import('./console-business/consoleBusinessHostMount').then((module) => {
+      if (!cancelled) {
+        setConsoleBusinessHost(module);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [consoleBusinessHost, isConsoleRoute]);
+
+  if ((isAdminRoute && !adminHost) || (isConsoleRoute && !consoleBusinessHost)) {
+    return <RouteFallback />;
+  }
+
+  const adminHostRoutes = adminHost?.CloudRouterAdminHostRoutes() ?? [];
+  const adminFullscreenHostRoutes = adminHost?.CloudRouterAdminFullscreenHostRoutes() ?? [];
+  const consoleBusinessHostRoutes = consoleBusinessHost?.CloudRouterConsoleBusinessHostRoutes() ?? [];
 
   return (
-    <BrowserRouter>
-      <SdkworkSessionAuthBrowserRoot
-        copy={{
-          close: t('shared.sessionAuth.close'),
-        }}
-      >
+    <div className="min-h-screen flex flex-col selection:bg-lobster-500/30">
       <ScrollToTop />
-      <div className="min-h-screen flex flex-col selection:bg-lobster-500/30">
-        <Suspense fallback={<RouteFallback />}>
+      <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route path="/iam/v3/oauth/authorize" element={<CloudRouterAppAuthorizeEntry />} />
             <Route path="/iam/oauth/authorize" element={<CloudRouterAppAuthorizeEntry />} />
@@ -414,7 +585,7 @@ export default function App() {
               <Route path="iam/oauth/official-accounts" element={<CloudRouterConsoleIamOfficialAccountsRoute />} />
               <Route path="iam/oauth/official-accounts/:resourceAccountId/custom-menus" element={<CloudRouterConsoleIamOauthMenuRoute />} />
               <Route path="account" element={<AccountView />} />
-              {CloudRouterConsoleBusinessHostRoutes()}
+              {consoleBusinessHostRoutes}
               <Route path="settlements" element={<SettlementsView />} />
               <Route path="notifications" element={<MessagesView />} />
               <Route path="user" element={<UserView />} />
@@ -425,7 +596,7 @@ export default function App() {
             {/* Admin Routes */}
             <Route path="/admin" element={<PortalErrorBoundary><RequireAdminSession><AdminLayout isDark={isDark} toggleTheme={toggleTheme} /></RequireAdminSession></PortalErrorBoundary>}>
               <Route index element={<Navigate to="/admin/dashboard" replace />} />
-              {CloudRouterAdminHostRoutes()}
+              {adminHostRoutes}
               <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
             </Route>
 
@@ -433,13 +604,93 @@ export default function App() {
                 admin session gate but render no sidebar, no navigation bar, and
                 no content gutters: the wall is the whole page. */}
             <Route path="/admin" element={<PortalErrorBoundary><RequireAdminSession><Outlet /></RequireAdminSession></PortalErrorBoundary>}>
-              {CloudRouterAdminFullscreenHostRoutes()}
+              {adminFullscreenHostRoutes}
             </Route>
 
             <Route path="*" element={<RequirePortalSession><MainLayout isDark={isDark} toggleTheme={toggleTheme} /></RequirePortalSession>} />
           </Routes>
-        </Suspense>
-      </div>
+      </Suspense>
+    </div>
+  );
+}
+
+export default function App() {
+  const { t } = useTranslation();
+  const [theme, setThemeState] = useState<ThemePreference>(() => resolveInitialThemePreference());
+  const [resolvedTheme, setResolvedTheme] = useState<ResolvedThemePreference>(() => resolveEffectiveThemePreference(resolveInitialThemePreference()));
+  const [themeColor, setThemeColorState] = useState<ThemeColorPreference>(() => resolveInitialThemeColorPreference());
+  const isDark = resolvedTheme === 'dark';
+  // The console shell owns the navbar account dropdown content, so the same
+  // Token Bank balance factory is bound here for the `/console` branch.
+  const navbarAuthenticatedMenuSlot = useMemo(
+    () => createCloudRouterConsoleBusinessAccountMenuSlot({ isDark, routePrefix: '/console' }),
+    [isDark],
+  );
+
+  useLayoutEffect(() => {
+    const syncTheme = () => {
+      const nextResolvedTheme = applyThemePreference(theme);
+      setResolvedTheme((currentTheme) => (currentTheme === nextResolvedTheme ? currentTheme : nextResolvedTheme));
+    };
+
+    syncTheme();
+    persistThemePreference(theme);
+
+    if (theme !== 'system' || typeof window === 'undefined') {
+      return undefined;
+    }
+
+    const mediaQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
+    if (!mediaQuery) {
+      return undefined;
+    }
+
+    mediaQuery.addEventListener('change', syncTheme);
+    return () => {
+      mediaQuery.removeEventListener('change', syncTheme);
+    };
+  }, [theme]);
+
+  useLayoutEffect(() => {
+    applyThemeColorPreference(themeColor);
+    persistThemeColorPreference(themeColor);
+  }, [themeColor]);
+
+  useLayoutEffect(() => {
+    applySdkCommerceThemeVariables(isDark, themeColor);
+  }, [isDark, themeColor]);
+
+  const setTheme = (nextTheme: ThemePreference) => {
+    setThemeState(nextTheme);
+  };
+
+  const setThemeColor = (nextThemeColor: ThemeColorPreference) => {
+    setThemeColorState(nextThemeColor);
+  };
+
+  const toggleTheme = () => {
+    setThemeState((currentTheme) => {
+      const currentResolvedTheme = resolveEffectiveThemePreference(currentTheme);
+      return currentResolvedTheme === 'dark' ? 'light' : 'dark';
+    });
+  };
+
+  return (
+    <BrowserRouter>
+      <SdkworkSessionAuthBrowserRoot
+        copy={{
+          close: t('shared.sessionAuth.close'),
+        }}
+      >
+        <PortalRouteTree
+          isDark={isDark}
+          toggleTheme={toggleTheme}
+          theme={theme}
+          setTheme={setTheme}
+          themeColor={themeColor}
+          setThemeColor={setThemeColor}
+          navbarAuthenticatedMenuSlot={navbarAuthenticatedMenuSlot}
+        />
       </SdkworkSessionAuthBrowserRoot>
     </BrowserRouter>
   );

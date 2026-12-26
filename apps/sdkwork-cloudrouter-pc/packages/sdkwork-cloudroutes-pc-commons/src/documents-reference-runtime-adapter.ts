@@ -1,4 +1,4 @@
-import { createClient, type SdkworkDocumentsAppClient } from '@sdkwork/documents-app-sdk';
+import type { SdkworkDocumentsAppClient } from '@sdkwork/documents-app-sdk';
 import type {
   DocumentsAppSdkClient,
   DocumentsGeneratedSdkMetadata,
@@ -10,11 +10,12 @@ import {
   getCloudRouterGlobalTokenManager,
   SDK_SYSTEM_CONFIG,
   type CloudRouterGeneratedSdkMetadata,
-} from './sdk-clients.ts';
+} from './entry-sdk-clients.ts';
 import { normalizeGeneratedSdkBaseUrl, resolveSharedDependencySurfaceBaseUrl } from './sdk-base-url.ts';
 import { readCloudRouterRuntimeEnv, resolveCloudRouterRuntimeBoolean } from './utils/env.ts';
 
 let documentsAppSdkClient: SdkworkDocumentsAppClient | null = null;
+let documentsAppSdkLoader: Promise<DocumentsAppSdkClient> | null = null;
 
 function resolveDocumentsAppApiBaseUrl(): string {
   return normalizeGeneratedSdkBaseUrl(
@@ -26,18 +27,45 @@ function resolveDocumentsAppApiBaseUrl(): string {
   );
 }
 
+/**
+ * Loads the generated documents app SDK on demand for the developer-docs and
+ * document-center routes. Keeping the SDK module out of this adapter's static
+ * imports stops the generated documents client from shipping in the portal
+ * home bootstrap chunk.
+ */
+async function loadDocumentsAppSdkClient(): Promise<SdkworkDocumentsAppClient> {
+  if (!documentsAppSdkClient) {
+    const { createClient } = await import('@sdkwork/documents-app-sdk');
+    if (!documentsAppSdkClient) {
+      documentsAppSdkClient = createClient({
+        baseUrl: resolveDocumentsAppApiBaseUrl(),
+        tokenManager: getCloudRouterGlobalTokenManager(),
+        headers: {
+          'Accept-Language':
+            globalThis.document?.documentElement.lang?.trim()
+            || globalThis.navigator?.language
+            || 'en-US',
+        },
+      }) as unknown as SdkworkDocumentsAppClient;
+    }
+  }
+  return documentsAppSdkClient;
+}
+
+export function ensureCloudRouterDocumentsAppSdkClient(): Promise<DocumentsAppSdkClient> {
+  documentsAppSdkLoader ??= loadDocumentsAppSdkClient()
+    .then((client) => client as unknown as DocumentsAppSdkClient)
+    .finally(() => {
+      documentsAppSdkLoader = null;
+    });
+  return documentsAppSdkLoader;
+}
+
 export function getDocumentsAppSdkClient(): DocumentsAppSdkClient {
   if (!documentsAppSdkClient) {
-    documentsAppSdkClient = createClient({
-      baseUrl: resolveDocumentsAppApiBaseUrl(),
-      tokenManager: getCloudRouterGlobalTokenManager(),
-      headers: {
-        'Accept-Language':
-          globalThis.document?.documentElement.lang?.trim()
-          || globalThis.navigator?.language
-          || 'en-US',
-      },
-    });
+    throw new Error(
+      'Documents app SDK is not loaded. Call ensureCloudRouterDocumentsAppSdkClient() in the route loader first.',
+    );
   }
   return documentsAppSdkClient as unknown as DocumentsAppSdkClient;
 }

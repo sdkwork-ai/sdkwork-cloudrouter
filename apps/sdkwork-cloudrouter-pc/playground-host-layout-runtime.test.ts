@@ -25,7 +25,7 @@ const playgroundTabNavigationSource = readFileSync(
   'utf8',
 );
 
-const portalStyles = readFileSync(new URL('./src/index.css', import.meta.url), 'utf8');
+const portalStyles = readFileSync(new URL('./src/index.css', import.meta.url), 'utf8') + readFileSync(new URL('./src/styles/feature.css', import.meta.url), 'utf8');
 
 test('configures Agents overlays below the Playground host header', () => {
   assert.match(

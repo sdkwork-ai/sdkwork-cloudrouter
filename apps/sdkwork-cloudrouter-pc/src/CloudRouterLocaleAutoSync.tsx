@@ -3,7 +3,7 @@ import { useSdkworkI18n } from '@sdkwork/i18n-pc-react';
 import {
   readCloudRouterExplicitLocale,
   resolveCloudRouterInitialLocale,
-} from '@sdkwork/cloudrouter-pc-i18n';
+} from '@sdkwork/cloudrouter-pc-i18n/runtime';
 
 /**
  * Keeps the UI locale following the browser/OS language when the visitor never made an

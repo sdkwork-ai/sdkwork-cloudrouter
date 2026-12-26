@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type Compone
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 
 import type { SdkworkConsoleLocale } from '@sdkwork/cloudrouter-h5-i18n';
-import { resolveCloudRouterAppApiBaseUrl } from '@sdkwork/cloudrouter-h5-core/sdk';
+import { resolveCloudRouterAppApiBaseUrl } from '@sdkwork/cloudrouter-h5-core/console';
 
 import { AppAuthGate } from '../AuthGate.js';
 import { planCashierEntry } from '../commerce/cashierEntry.js';

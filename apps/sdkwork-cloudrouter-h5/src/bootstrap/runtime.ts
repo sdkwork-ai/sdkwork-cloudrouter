@@ -1,7 +1,7 @@
 import {
   loadRuntimeEnv,
   resolveCloudRouterAppApiBaseUrl,
-} from '@sdkwork/cloudrouter-h5-core/sdk';
+} from '@sdkwork/cloudrouter-h5-core/console';
 import {
   applyH5SiteBrandingToDocument,
   fetchH5SiteBranding,
@@ -12,7 +12,24 @@ import { registerHostAdapters } from './hostAdapters.js';
 import { bootstrapIamRuntime } from './iamRuntime.js';
 import { bootstrapH5SdkClients } from './sdkClients.js';
 import { configureConsoleRuntime } from '../providers/AppProviders.js';
-import { bootstrapCommunityH5 } from '@sdkwork/cloudrouter-h5-community';
+
+let communityRuntimePromise: Promise<void> | null = null;
+
+/**
+ * Binds the community runtime ports on demand.
+ *
+ * Importing the full community mobile package (editor, feeds, drive, order
+ * settlement) on the first paint was a major part of the old 2.6 MB bundle;
+ * the route loader calls this only when `/community` is actually opened.
+ */
+export function ensureCloudRouterH5CommunityRuntime(): Promise<void> {
+  communityRuntimePromise ??= import('@sdkwork/cloudrouter-h5-community').then(
+    ({ bootstrapCommunityH5 }) => {
+      bootstrapCommunityH5();
+    },
+  );
+  return communityRuntimePromise;
+}
 
 /**
  * Single application bootstrap: environment selection, host adapters, the IAM
@@ -33,10 +50,6 @@ export async function bootstrapH5Application(): Promise<void> {
   registerHostAdapters();
   bootstrapIamRuntime();
   const sdk = bootstrapH5SdkClients();
-  // Community (circles and groups) rides the same generated-SDK bootstrap:
-  // bind its App SDK port, feeds stream, Drive media, and order settlement
-  // before the first community route renders.
-  bootstrapCommunityH5();
   // Start the public branding read before React mounts so the document title
   // and the navbar paint the operator's configured site name/logo.
   void fetchH5SiteBranding().then(applyH5SiteBrandingToDocument);

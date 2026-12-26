@@ -111,7 +111,12 @@ export function publishRuntimeEnvGlobal(
 export async function loadRuntimeEnv(fetchImpl: typeof fetch = fetch): Promise<CloudRouterH5RuntimeEnv> {
   let resolved: CloudRouterH5RuntimeEnv;
   try {
-    const response = await fetchImpl(RUNTIME_ENV_URL, { cache: 'no-store' });
+    // Revalidate per deploy (`no-cache`) instead of bypassing the HTTP cache;
+    // the HTML preload starts this same request while the entry JS downloads.
+    const response = await fetchImpl(RUNTIME_ENV_URL, {
+      cache: 'no-cache',
+      credentials: 'same-origin',
+    });
     resolved = response.ok
       ? normalizeRuntimeEnv((await response.json()) as Record<string, unknown>)
       : DEFAULT_RUNTIME_ENV;

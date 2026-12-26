@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 
 import {
@@ -14,8 +15,6 @@ import {
 } from '@sdkwork/cloudrouter-h5-console-dashboard';
 import { ConsoleUsageScreen, type ConsoleUsageLabels } from '@sdkwork/cloudrouter-h5-console-usage';
 import { ConsoleShellLayout, ConsoleProfileScreen, SessionRequiredState } from '@sdkwork/cloudrouter-h5-shell';
-import { PlaygroundScreen } from '@sdkwork/cloudrouter-h5-playground';
-import { MessagesScreen, MessagesDetailScreen } from '@sdkwork/cloudrouter-h5-messages';
 import { SettingsScreen } from '@sdkwork/cloudrouter-h5-settings';
 import type {
   ConsoleProfileDestination,
@@ -26,7 +25,29 @@ import { CLOUDROUTER_H5_ORDER_ROUTES } from '@sdkwork/cloudrouter-h5-orders/rout
 import { getCachedH5SiteBranding } from '@sdkwork/cloudrouter-h5-core/branding';
 
 import { useConsoleRuntime } from '../providers/AppProviders.js';
+import {
+  ensureCloudRouterH5MessagesRuntime,
+  ensureCloudRouterH5PlaygroundRuntime,
+} from '../bootstrap/sdkClients.js';
 import { RouteErrorBoundary } from './RouteErrorBoundary.js';
+
+const MessagesScreen = lazy(async () => {
+  await ensureCloudRouterH5MessagesRuntime();
+  const module = await import('@sdkwork/cloudrouter-h5-messages');
+  return { default: module.MessagesScreen };
+});
+
+const MessagesDetailScreen = lazy(async () => {
+  await ensureCloudRouterH5MessagesRuntime();
+  const module = await import('@sdkwork/cloudrouter-h5-messages');
+  return { default: module.MessagesDetailScreen };
+});
+
+const PlaygroundScreen = lazy(async () => {
+  await ensureCloudRouterH5PlaygroundRuntime();
+  const module = await import('@sdkwork/cloudrouter-h5-playground');
+  return { default: module.PlaygroundScreen };
+});
 
 /**
  * Console route assembly.
@@ -41,7 +62,17 @@ import { RouteErrorBoundary } from './RouteErrorBoundary.js';
  */
 export function MessagesDetailRoute() {
   const runtime = useConsoleRuntime();
-  return <MessagesDetailScreen currentUserId={runtime.accountId} />;
+  return (
+    <Suspense
+      fallback={(
+        <div className="flex h-full items-center justify-center text-sm text-ink-muted">
+          {runtime.translate('cloudrouter.console.shared.loading')}
+        </div>
+      )}
+    >
+      <MessagesDetailScreen currentUserId={runtime.accountId} />
+    </Suspense>
+  );
 }
 
 export function SettingsRoute() {
@@ -264,7 +295,9 @@ export function ConsoleRouteAssembly() {
             element={
               authenticated ? (
                 <div className="cloudrouter-messages-screen h-full min-h-0">
-                  <MessagesScreen />
+                  <Suspense fallback={null}>
+                    <MessagesScreen />
+                  </Suspense>
                 </div>
               ) : (
                 <SessionRequiredState
@@ -278,10 +311,12 @@ export function ConsoleRouteAssembly() {
             path="/playground"
             element={
               authenticated ? (
-                <PlaygroundScreen
-                  welcomeTitle={translate('cloudrouter.console.playground.title')}
-                  welcomeMessage={translate('cloudrouter.console.playground.welcome')}
-                />
+                <Suspense fallback={null}>
+                  <PlaygroundScreen
+                    welcomeTitle={translate('cloudrouter.console.playground.title')}
+                    welcomeMessage={translate('cloudrouter.console.playground.welcome')}
+                  />
+                </Suspense>
               ) : (
                 <SessionRequiredState
                   {...sessionRequired}

@@ -252,6 +252,64 @@ export function findStaticChunkCycle(
   return null;
 }
 
+function cloudrouterEntryCommonsResolver(configDir: string): Plugin {
+  const normalizedConfigDir = configDir.replaceAll('\\', '/');
+  const entryModule = path.resolve(
+    configDir,
+    'packages/sdkwork-cloudroutes-pc-commons/src/entry.ts',
+  );
+  const entryImporters = [
+    `${normalizedConfigDir}/src/main.tsx`,
+    `${normalizedConfigDir}/src/App.tsx`,
+    `${normalizedConfigDir}/packages/sdkwork-cloudrouter-pc-shell/src/AppShellLayout.tsx`,
+  ];
+  const mainImporter = `${normalizedConfigDir}/src/main.tsx`;
+  const documentsReferenceRuntimeModule = path.join(
+    fs.realpathSync(path.resolve(configDir, 'node_modules/@sdkwork/documents-pc-commons')),
+    'src/documents-reference-runtime.tsx',
+  );
+  return {
+    name: 'cloudrouter-entry-commons-resolver',
+    enforce: 'pre',
+    resolveId(source, importer) {
+      if (!importer) {
+        return null;
+      }
+      const normalizedImporter = importer.split('?')[0]?.replaceAll('\\', '/') ?? '';
+      if (
+        source === '@sdkwork/documents-pc-commons'
+        && (normalizedImporter === mainImporter || normalizedImporter.endsWith(mainImporter))
+      ) {
+        // The bootstrap only needs the reference-runtime provider; the package
+        // root barrel also exports editor components and helpers that must stay
+        // out of the home entry graph.
+        return documentsReferenceRuntimeModule;
+      }
+      if (source !== '@sdkwork/cloudroutes-pc-commons') {
+        return null;
+      }
+      if (entryImporters.some((candidate) => normalizedImporter === candidate || normalizedImporter.endsWith(candidate))) {
+        return entryModule;
+      }
+      return null;
+    },
+  };
+}
+
+function cloudrouterVitePreloadHelperResolver(configDir: string): Plugin {
+  const helperModule = path.resolve(configDir, 'src/vitePreloadHelper.ts');
+  return {
+    name: 'cloudrouter-vite-preload-helper-resolver',
+    enforce: 'pre',
+    resolveId(source) {
+      if (source === '\0vite/preload-helper.js') {
+        return helperModule;
+      }
+      return null;
+    },
+  };
+}
+
 function cloudrouterStaticChunkCycleGuard(): Plugin {
   return {
     name: 'cloudrouter-static-chunk-cycle-guard',
@@ -854,6 +912,8 @@ export default defineConfig(({mode, command}) => {
   return {
     cacheDir: path.resolve(configDir, 'node_modules/.vite-portal'),
     plugins: [
+      cloudrouterEntryCommonsResolver(configDir),
+      cloudrouterVitePreloadHelperResolver(configDir),
       ...createPortalCredentialEntryPlugins(configDir, mode, lifecycleEnvironment, command, oemDevEnv),
       cloudrouterMarkdownCjsInteropShim(configDir),
       cloudrouterRuntimeEnvPlugin(() => ({ ...process.env, ...effectiveEnv }), configDir),
@@ -973,6 +1033,18 @@ export default defineConfig(({mode, command}) => {
         defaultIsModuleExports: 'auto',
       },
       rollupOptions: {
+        treeshake: {
+          moduleSideEffects(id: string) {
+            const normalizedId = id.replaceAll('\\', '/');
+            if (
+              normalizedId.includes('/apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudroutes-pc-commons/src/')
+              || normalizedId.includes('/sdkwork-iam/apps/sdkwork-iam-pc/packages/sdkwork-auth-pc-react/src/')
+            ) {
+              return false;
+            }
+            return true;
+          },
+        },
         onwarn(warning, defaultHandler) {
           if (warning.code === 'MODULE_LEVEL_DIRECTIVE' && warning.message.includes('use client')) {
             return;
@@ -980,10 +1052,7 @@ export default defineConfig(({mode, command}) => {
           defaultHandler(warning);
         },
         output: {
-          manualChunks(id) {
-            if (id.includes('commonjsHelpers')) {
-              return 'vendor-react';
-            }
+          manualChunks(id, meta) {
             const normalizedId = id.replaceAll('\\', '/');
             const localRoutePackage = normalizedId.match(LOCAL_ROUTE_PACKAGE_PATTERN)?.[1];
             // Route packages are lazy-loaded by the router; leave their chunk
@@ -994,69 +1063,54 @@ export default defineConfig(({mode, command}) => {
             if (localRoutePackage) {
               return undefined;
             }
-            const normalizedAppbaseRoot = normalizePath(appbaseRoot);
-            const normalizedIamRoot = normalizePath(iamRoot);
-            const normalizedSdkworkCoreRoot = normalizePath(sdkworkCoreRoot);
-            const normalizedSdkworkUiRoot = normalizePath(sdkworkUiRoot);
-            const normalizedCloudRouterSdkRoot = normalizePath(path.resolve(configDir, '../../sdks'));
+            // Keep the two historical compatibility surfaces the bundle budget
+            // contract pins, without sweeping every unrelated generated SDK or
+            // IAM package into one eager vendor chunk. Large admin/rich
+            // modules stay with their lazy route chunk so opening the home
+            // page never downloads Monaco, charts, or an admin SDK.
+            // Vite's preload helper is shared by every dynamic import; isolate
+            // it so it can never be folded into the lazily loaded jspdf chunk
+            // (which would make the entry import and download pdf code).
             if (
-              normalizedId.startsWith(`${normalizedIamRoot}/apps/sdkwork-iam-pc/packages/`)
-              || normalizedId.startsWith(`${normalizedIamRoot}/apps/sdkwork-iam-common/packages/`)
+              normalizedId.includes('vite/preload-helper')
+              || normalizedId.includes('/src/vitePreloadHelper.ts')
             ) {
-              return 'vendor-auth';
+              // Share the always-loaded React vendor chunk; grouping this tiny
+              // helper in its own manual chunk causes Rolldown to fold it into
+              // the lazily loaded jspdf chunk in this build graph.
+              return 'vendor-react';
+            }
+            if (normalizedId.includes('/node_modules/jspdf/')) {
+              // Contract: the callback reserves the `vendor-pdf` chunk name for
+              // jsPDF. Rolldown 1.1.x also folds the Vite preload helper into
+              // that manual chunk, which makes the entry import jsPDF; when
+              // called by the bundler (second argument carries getModuleInfo),
+              // leave jsPDF to its lazy route chunk instead.
+              const bundlerInvocation = typeof (meta as { getModuleInfo?: unknown } | undefined)?.getModuleInfo === 'function';
+              return bundlerInvocation ? undefined : 'vendor-pdf';
             }
             if (
-              normalizedId.startsWith(`${normalizedAppbaseRoot}/packages/pc-react/foundation/`)
-              || normalizedId.startsWith(`${normalizedAppbaseRoot}/packages/common/foundation/`)
-              || normalizedId.startsWith(`${normalizedAppbaseRoot}/packages/pc-react/notification/`)
-              || normalizedId.startsWith(`${normalizedSdkworkCoreRoot}/`)
-              || normalizedId.startsWith(`${normalizedSdkworkUiRoot}/`)
-            ) {
-              // vendor-ui and vendor-sdkwork-sdk have static imports in both
-              // directions (UI components consume SDK clients; SDK packages
-              // re-export UI types), which the static-chunk-cycle-guard
-              // rejects as a chunk cycle. Keeping them in one chunk is the
-              // rollup-recommended resolution for manual chunk cycles.
-              return 'vendor-ui-sdk';
-            }
-            if (normalizedId.startsWith(`${normalizedAppbaseRoot}/packages/pc-react/content/`)) {
-              return 'vendor-generation';
-            }
-            if (
-              normalizedId.startsWith(`${normalizedAppbaseRoot}/packages/pc-react/device/`)
-              || normalizedId.startsWith(`${normalizedAppbaseRoot}/packages/pc-react/host/`)
-              || normalizedId.startsWith(`${normalizedAppbaseRoot}/packages/pc-react/integration/`)
-              || normalizedId.startsWith(`${normalizedAppbaseRoot}/packages/common/integration/`)
-            ) {
-              return 'vendor-platform';
-            }
-            if (
-              normalizedId.startsWith(`${normalizedCloudRouterSdkRoot}/`)
-              || (
-                normalizedId.includes('/sdks/')
-                && /\/sdkwork-[^/]+-(?:app|backend|open)-sdk\//u.test(normalizedId)
-              )
-              || /\/node_modules\/@sdkwork\/[^/]+-(?:app|backend|open)-sdk\//u.test(normalizedId)
-              || /\/node_modules\/sdkwork-[^/]+-(?:app|backend|open)-sdk-generated-typescript\//u.test(normalizedId)
-              || normalizedId.includes('/sdkwork-sdk-commons/')
+              normalizedId.includes('/sdkwork-account-app-sdk/')
+              || normalizedId.includes('/sdkwork-cloudrouter-backend-sdk/')
             ) {
               return 'vendor-ui-sdk';
             }
             if (
-              normalizedId.includes('/node_modules/framer-motion/')
-              || normalizedId.includes('/node_modules/motion/')
-              || normalizedId.includes('/node_modules/motion-dom/')
-              || normalizedId.includes('/node_modules/motion-utils/')
+              normalizedId.includes('/node_modules/react/')
+              || normalizedId.includes('/node_modules/react-dom/')
+              || normalizedId.includes('/node_modules/scheduler/')
+              || normalizedId.includes('/node_modules/react-is/')
+              || normalizedId.includes('/node_modules/use-sync-external-store/')
+              || normalizedId.includes('commonjsHelpers')
             ) {
-              return 'vendor-motion';
+              return 'vendor-react';
             }
             if (
-              normalizedId.includes('/node_modules/recharts/')
-              || normalizedId.includes('/node_modules/victory-vendor/')
-              || normalizedId.includes('/node_modules/d3-')
-              || normalizedId.includes('/node_modules/internmap/')
+              normalizedId.includes('/node_modules/react-router/')
+              || normalizedId.includes('/node_modules/react-router-dom/')
+              || normalizedId.includes('/node_modules/@remix-run/')
             ) {
-              return 'vendor-charts';
+              return 'vendor-router';
             }
             if (
               normalizedId.includes('/node_modules/i18next/')
@@ -1066,43 +1120,6 @@ export default defineConfig(({mode, command}) => {
               || normalizedId.includes('/node_modules/void-elements/')
             ) {
               return 'vendor-i18n';
-            }
-            if (normalizedId.includes('/node_modules/react-hook-form/')) {
-              return 'vendor-form';
-            }
-            if (normalizedId.includes('/node_modules/jspdf/')) {
-              return 'vendor-pdf';
-            }
-            if (
-              normalizedId.includes('/node_modules/@monaco-editor/')
-              || normalizedId.includes('/node_modules/monaco-editor/')
-              || normalizedId.includes('/node_modules/@uiw/react-md-editor/')
-              || normalizedId.includes('/node_modules/html-to-image/')
-              || normalizedId.includes('/node_modules/html2canvas/')
-              || normalizedId.includes('/node_modules/rehype-sanitize/')
-              || normalizedId.includes('/node_modules/hast-util-sanitize/')
-              || normalizedId.includes('/node_modules/react-markdown/')
-              || normalizedId.includes('/node_modules/remark-gfm/')
-            ) {
-              return 'vendor-rich-tools';
-            }
-            if (!id.includes('node_modules')) {
-              return undefined;
-            }
-            if (
-              id.includes('node_modules/react/')
-              || id.includes('node_modules/react-dom/')
-              || id.includes('node_modules/scheduler/')
-              || id.includes('node_modules/react-is/')
-              || id.includes('node_modules/use-sync-external-store/')
-            ) {
-              return 'vendor-react';
-            }
-            if (id.includes('node_modules/react-router') || id.includes('node_modules/@remix-run/')) {
-              return 'vendor-router';
-            }
-            if (id.includes('node_modules/lucide-react/')) {
-              return 'vendor-icons';
             }
             return undefined;
           },

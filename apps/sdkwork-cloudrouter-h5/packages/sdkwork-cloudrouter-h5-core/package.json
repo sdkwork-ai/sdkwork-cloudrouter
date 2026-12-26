@@ -42,6 +42,16 @@
       "types": "./src/composition/index.ts",
       "import": "./src/composition/index.ts",
       "default": "./src/composition/index.ts"
+    },
+    "./cashier": {
+      "types": "./src/cashier/index.ts",
+      "import": "./src/cashier/index.ts",
+      "default": "./src/cashier/index.ts"
+    },
+    "./console": {
+      "types": "./src/console/index.ts",
+      "import": "./src/console/index.ts",
+      "default": "./src/console/index.ts"
     }
   },
   "scripts": {

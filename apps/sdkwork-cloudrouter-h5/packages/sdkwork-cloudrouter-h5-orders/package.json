@@ -27,6 +27,16 @@
       "types": "./src/capabilityToken.ts",
       "import": "./src/capabilityToken.ts",
       "default": "./src/capabilityToken.ts"
+    },
+    "./cashier": {
+      "types": "./src/cashier.ts",
+      "import": "./src/cashier.ts",
+      "default": "./src/cashier.ts"
+    },
+    "./standalone": {
+      "types": "./src/standalone/index.ts",
+      "import": "./src/standalone/index.ts",
+      "default": "./src/standalone/index.ts"
     }
   },
   "scripts": {

@@ -781,7 +781,7 @@ test("portal error boundary renders inside the i18n provider so its labels trans
 
 test("portal shell offsets embedded documents routes below the fixed navbar", () => {
   const shellSource = readPortalSource("./packages/sdkwork-cloudrouter-pc-shell/src/AppShellLayout.tsx");
-  const indexCssSource = readPortalSource("./src/index.css");
+  const indexCssSource = (readPortalSource("./src/index.css") + readPortalSource("./src/styles/feature.css"));
 
   assert.match(shellSource, /navbarAuthenticatedActionsStart/);
   assert.match(shellSource, /authenticatedActionsStart=\{navbarAuthenticatedActionsStart\}/);
@@ -796,7 +796,7 @@ test("portal shell offsets embedded documents routes below the fixed navbar", ()
 
 test("portal shell offsets community workspace routes below the fixed navbar", () => {
   const shellSource = readPortalSource("./packages/sdkwork-cloudrouter-pc-shell/src/AppShellLayout.tsx");
-  const indexCssSource = readPortalSource("./src/index.css");
+  const indexCssSource = (readPortalSource("./src/index.css") + readPortalSource("./src/styles/feature.css"));
 
   // Circle pages are ordinary workspace pages: no hero and no self-owned top
   // inset, so the fixed navbar would otherwise render on top of the circle
@@ -811,7 +811,7 @@ test("portal shell offsets community workspace routes below the fixed navbar", (
 test("portal shell offsets playground routes below the fixed navbar", () => {
   const shellSource = readPortalSource("./packages/sdkwork-cloudrouter-pc-shell/src/AppShellLayout.tsx");
   const pageSource = readPortalSource("./packages/sdkwork-cloudrouter-pc-playground/src/pages/Playground.tsx");
-  const indexCssSource = readPortalSource("./src/index.css");
+  const indexCssSource = (readPortalSource("./src/index.css") + readPortalSource("./src/styles/feature.css"));
 
   assert.match(shellSource, /sdkwork-cloudrouter-playground-host-offset flex-1/);
   assert.match(shellSource, /isPlayground/);
@@ -834,7 +834,7 @@ test("portal shell offsets playground routes below the fixed navbar", () => {
 });
 
 test("portal index.css registers tailwind sources for all external workspace UI integrations", () => {
-  const indexCssSource = readPortalSource("./src/index.css");
+  const indexCssSource = (readPortalSource("./src/index.css") + readPortalSource("./src/styles/feature.css"));
 
   for (const source of PORTAL_EXTERNAL_TAILWIND_SOURCES) {
     assert.match(

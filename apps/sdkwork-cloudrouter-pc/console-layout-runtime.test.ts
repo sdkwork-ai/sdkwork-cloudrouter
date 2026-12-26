@@ -132,7 +132,7 @@ test("console business pages do not duplicate shell-owned outer gutters", () => 
   const membershipSource = readPortalFile("./src/console-business/CloudRouterMembershipPage.tsx");
   const settlementsSource = readPortalFile("./src/console-business/ConsoleSettlementsView.tsx");
   const businessHostSource = readPortalFile("./src/console-business/consoleBusinessHostMount.tsx");
-  const styleSource = readPortalFile("./src/index.css");
+  const styleSource = readPortalFile("./src/index.css") + readPortalFile("./src/styles/feature.css");
 
   assert.doesNotMatch(accountSource, /px-4 pb-3 sm:px-5 sm:pb-4/);
   assert.doesNotMatch(walletSource, /px-4 pb-3 sm:px-5 sm:pb-4/);

@@ -23,6 +23,14 @@ export function IamOAuthCallbackRoute() {
     navigate(CLOUDROUTER_CONSOLE_ROUTES.dashboard.path, { replace: true });
   };
 
+  if (!runtime.iamAuthController) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-canvas text-sm text-ink-muted">
+        {runtime.translate('cloudrouter.console.shared.loading')}
+      </div>
+    );
+  }
+
   return (
     <SdkworkIamH5AuthCallbackSurface
       controller={runtime.iamAuthController}

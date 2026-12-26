@@ -41,6 +41,8 @@ for dist in "${PC_DIST}" "${H5_DIST}"; do
   [ -f "${dist}/runtime-env.json" ] || { echo "MISSING ${dist}/runtime-env.json"; exit 1; }
   [ -d "${dist}/assets" ] || { echo "MISSING ${dist}/assets"; exit 1; }
 done
+[ -f "${H5_DIST}/cashier.html" ] || { echo "MISSING ${H5_DIST}/cashier.html (H5 dedicated cashier entry not built)"; exit 1; }
+node "${REPO}/apps/sdkwork-cloudrouter-h5/scripts/audit-bundle-budget.mjs" "${H5_DIST}"
 node -e '
   const fs = require("node:fs");
   for (const [k, p] of [["pc", process.argv[1]], ["h5", process.argv[2]]]) {
@@ -66,13 +68,16 @@ for f in edge-performance.conf adaptive-web.dispatch.conf adaptive-web.named-loc
   cp "${KIT}/nginx/snippets/sdkwork-cloudrouter/${f}" "${RELEASE_DIR}/nginx/snippets/sdkwork-cloudrouter/${f}"
 done
 cp "${REPO}/deployments/webserver/retain-adaptive-web-assets.sh" "${RELEASE_DIR}/retain-adaptive-web-assets.sh"
-( cd "${RELEASE_DIR}" && find web nginx retain-adaptive-web-assets.sh -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS )
+cp "${KIT}/cashier-ssr.py" "${RELEASE_DIR}/cashier-ssr.py"
+cp "${KIT}/cashier-ssr.service" "${RELEASE_DIR}/cashier-ssr.service"
+cp "${REPO}/deployments/edge/inject-bootstrap-tag.py" "${RELEASE_DIR}/inject-bootstrap-tag.py"
+( cd "${RELEASE_DIR}" && find web nginx retain-adaptive-web-assets.sh cashier-ssr.py cashier-ssr.service inject-bootstrap-tag.py -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS )
 echo "artifact=${RELEASE_DIR}"
 echo "files=$(wc -l < "${RELEASE_DIR}/SHA256SUMS")"
 
 echo "[3/7] stage artifact on remote"
 ssh -o BatchMode=yes "${REMOTE}" "mkdir -p ~/.deploy-staging/${STAMP}"
-tar -C "${RELEASE_DIR}" -cf - web nginx retain-adaptive-web-assets.sh SHA256SUMS \
+tar -C "${RELEASE_DIR}" -cf - web nginx retain-adaptive-web-assets.sh cashier-ssr.py cashier-ssr.service inject-bootstrap-tag.py SHA256SUMS \
   | ssh -o BatchMode=yes "${REMOTE}" "tar -C ~/.deploy-staging/${STAMP} -xf -"
 
 echo "[4/7] install web roots + platform nginx edge, verify wildcard certs + api edges, reload"
@@ -131,6 +136,10 @@ fi
 if [ -f /etc/nginx/conf.d/sdkwork-platform-api-upstream.conf ]; then
   sudo cp -a /etc/nginx/conf.d/sdkwork-platform-api-upstream.conf "\${BACKUP}/nginx/"
 fi
+if [ -f /etc/systemd/system/sdkwork-cloudrouter-cashier-ssr.service ]; then
+  sudo install -d -m 0755 "\${BACKUP}/systemd"
+  sudo cp -a /etc/systemd/system/sdkwork-cloudrouter-cashier-ssr.service "\${BACKUP}/systemd/"
+fi
 
 for surface in pc h5; do
   sudo install -d -m 0755 "\${WEB_ROOT}/\${surface}"
@@ -156,13 +165,30 @@ for f in edge-performance.conf adaptive-web.dispatch.conf adaptive-web.named-loc
     "/etc/nginx/snippets/sdkwork-cloudrouter/\${f}"
 done
 
+# Edge cashier SSR renderer (dedicated minimal H5 cashier shell + server-side
+# first view injection). Install/restart before nginx validates the new
+# /cashier/ location, and fail closed if the local health endpoint is down.
+sudo install -d -m 0755 /usr/local/lib/sdkwork/cloudrouter-cashier-ssr
+sudo install -m 0755 "\${STAGE}/cashier-ssr.py" /usr/local/lib/sdkwork/cloudrouter-cashier-ssr/cashier-ssr.py
+sudo install -m 0644 "\${STAGE}/cashier-ssr.service" /etc/systemd/system/sdkwork-cloudrouter-cashier-ssr.service
+sudo install -m 0755 "\${STAGE}/inject-bootstrap-tag.py" /usr/local/sbin/cloudrouter-inject-bootstrap-tag.py
+sudo systemctl daemon-reload
+sudo systemctl enable sdkwork-cloudrouter-cashier-ssr.service >/dev/null
+sudo systemctl restart sdkwork-cloudrouter-cashier-ssr.service
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  if curl -fs http://127.0.0.1:4790/healthz >/dev/null 2>&1; then
+    break
+  fi
+  sleep 0.3
+done
+curl -fs http://127.0.0.1:4790/healthz >/dev/null \\
+  || { echo "CASHIER_SSR_NOT_HEALTHY http://127.0.0.1:4790/healthz" >&2; exit 1; }
+
 # Credential-entry bootstrap: ensure the trusted-host-channel script tag is
-# present in both new shells. The token gate is reported, not fatal to the
-# static deploy: a stale issuer must not hold the web roots hostage, and the
-# failure is visible in the output (deployments/edge/README.md).
-if [ -x /usr/local/sbin/cloudrouter-inject-bootstrap-tag.py ]; then
-  sudo python3 /usr/local/sbin/cloudrouter-inject-bootstrap-tag.py || true
-fi
+# present in both new shells (and cashier.html). The token gate is reported,
+# not fatal to the static deploy: a stale issuer must not hold the web roots
+# hostage, and the failure is visible in the output (deployments/edge/README.md).
+sudo python3 /usr/local/sbin/cloudrouter-inject-bootstrap-tag.py || true
 if [ -x /usr/local/sbin/sdkwork-cloudrouter-verify-credential-entry-bootstrap.sh ]; then
   sudo /usr/local/sbin/sdkwork-cloudrouter-verify-credential-entry-bootstrap.sh probe \\
     || echo "WARN credential-entry bootstrap probe failing (pre-existing issuer state; see deployments/edge/README.md)"
@@ -207,6 +233,8 @@ for host in ${HOSTS}; do
   t=$(probe "${host}" "${MOBILE_UA}" "" | grep -oiE '<title>[^<]*' | head -1 || true)
   echo "${host} mobile UA -> ${t}"
   case "${t}" in *"CloudRouter"*) ;; *) echo "H5_DISPATCH_FAIL ${host}"; exit 1 ;; esac
+  probe "${host}" "${MOBILE_UA}" "cashier/s1.smoke" | grep -q 'assets/cashier-' \
+    || { echo "H5_CASHIER_SHELL_FAIL ${host}"; exit 1; }
   env_json=$(probe "${host}" "${DESKTOP_UA}" "runtime-env.json")
   printf '%s' "${env_json}" | grep -q '"deploymentProfile": *"cloud"' \
     || { echo "RUNTIME_ENV_NOT_CLOUD ${host}: ${env_json:0:160}"; exit 1; }

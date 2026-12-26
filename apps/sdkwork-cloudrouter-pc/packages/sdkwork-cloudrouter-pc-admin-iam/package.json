@@ -75,6 +75,11 @@
       "types": "./src/scanLogin/CloudRouterIamScanLoginSettings.tsx",
       "import": "./src/scanLogin/CloudRouterIamScanLoginSettings.tsx",
       "default": "./src/scanLogin/CloudRouterIamScanLoginSettings.tsx"
+    },
+    "./i18n-runtime": {
+      "types": "./src/i18n-runtime.ts",
+      "import": "./src/i18n-runtime.ts",
+      "default": "./src/i18n-runtime.ts"
     }
   }
 }

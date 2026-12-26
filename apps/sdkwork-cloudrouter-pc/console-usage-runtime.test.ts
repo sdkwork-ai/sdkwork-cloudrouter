@@ -474,7 +474,7 @@ test("console appearance preferences support system mode and theme colors", () =
 });
 
 test("console theme color palettes cover every active brand shade", () => {
-  const cssSource = readPortalFile("./src/index.css");
+  const cssSource = readPortalFile("./src/index.css") + readPortalFile("./src/styles/feature.css");
   const themePreferenceSource = readPortalFile("./src/themePreference.ts");
   const activeBrandShades = ["50", "100", "200", "300", "400", "500", "600", "700", "900"];
 

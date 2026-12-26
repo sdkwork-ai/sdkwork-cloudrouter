@@ -77,6 +77,28 @@ nginx install map (additive; no other site on the edge is touched):
 | `nginx/conf.d/sdkwork-platform-api-upstream.conf` | `/etc/nginx/conf.d/sdkwork-platform-api-upstream.conf` |
 | `nginx/conf.d/cloudrouter-platform-birdcoder.conf` | `/etc/nginx/sites-enabled/sdkwork/cloudrouter-platform.conf` (replaces the previous standalone edge file; drops its `www.*` claims and standalone same-origin fan-out) |
 | `nginx/snippets/sdkwork-cloudrouter/*.conf` | `/etc/nginx/snippets/sdkwork-cloudrouter/` |
+| `cashier-ssr.py` | `/usr/local/lib/sdkwork/cloudrouter-cashier-ssr/cashier-ssr.py` |
+| `cashier-ssr.service` | `/etc/systemd/system/sdkwork-cloudrouter-cashier-ssr.service` |
+| `deployments/edge/inject-bootstrap-tag.py` | `/usr/local/sbin/cloudrouter-inject-bootstrap-tag.py` |
+
+### Mobile cashier fast path
+
+The H5 build now emits a dedicated minimal `cashier.html` entry in addition to
+`index.html`. Mobile `/cashier/{token}` links are proxied by nginx to the
+loopback-only `sdkwork-cloudrouter-cashier-ssr.service` (127.0.0.1:4790), which
+reads `/usr/share/sdkwork/router/web/h5/cashier.html` and, when the anonymous
+view is available, injects the whitelisted first view (amount, subject, methods,
+deadline) and its JSON bootstrap into the HTML. Responses are `no-store`; the
+service never forwards cookies or credentials and only reads the public
+anonymous cashier view. If the service is down nginx falls back to the static
+`cashier.html` shell. Desktop `/cashier/...` requests keep the existing PC
+surface.
+
+The deployment script verifies `cashier.html`, runs
+`apps/sdkwork-cloudrouter-h5/scripts/audit-bundle-budget.mjs` (cashier first
+paint budget), installs/restarts the SSR unit, waits for its `/healthz`, and
+then reloads nginx. Static JS/CSS assets carry precompressed `.gz`/`.br`
+sidecars and the edge enables `gzip_static` plus an API preconnect hint.
 
 ## Manual configuration (operator-owned)
 
@@ -138,4 +160,16 @@ curl -s --resolve platform.birdcoder.com:443:$IP \
 curl -s --resolve platform.birdcoder.com:443:$IP \
   -A 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1' \
   https://platform.birdcoder.com/ | grep -oi '<title>[^<]*'   # CloudRouter (H5)
+curl -s --resolve platform.birdcoder.com:443:$IP \
+  -A 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1' \
+  https://platform.birdcoder.com/cashier/s1.smoke | grep -o 'assets/cashier-[^"]*' | head -1
+```
+
+Local checks for the cashier edge without deploying:
+
+```bash
+python deployments/webserver/customer-managed/birdcoder/cashier-ssr.py --check
+python -B -m unittest tests.test_cashier_ssr -v
+node apps/sdkwork-cloudrouter-h5/scripts/audit-bundle-budget.mjs \
+  apps/sdkwork-cloudrouter-h5/dist/cloud/prod
 ```

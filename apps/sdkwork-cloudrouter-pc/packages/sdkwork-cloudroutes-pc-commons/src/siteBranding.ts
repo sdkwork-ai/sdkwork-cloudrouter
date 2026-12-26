@@ -12,7 +12,7 @@ import {
   type HomepageMenuSettings,
 } from './homepage-menu.ts';
 import { readMediaResource, readMediaResourceUrl, type CloudRouterMediaResource } from './media-resource.ts';
-import { getCloudRouterAppSdkClient } from './sdk-clients.ts';
+import { getCloudRouterAppSdkClient } from './entry-sdk-clients.ts';
 import { resolveSdkworkSdkLocale } from './sdk-locale.ts';
 import {
   SOCIAL_PLATFORMS,

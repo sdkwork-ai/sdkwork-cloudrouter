@@ -3,6 +3,7 @@
   "private": true,
   "license": "SEE LICENSE IN ../../../../LICENSE",
   "type": "module",
+  "sideEffects": false,
   "main": "./src/index.ts",
   "module": "./src/index.ts",
   "types": "./src/index.ts",
@@ -210,6 +211,30 @@
       "import": "./src/footer-glyphs.ts",
       "require": "./src/footer-glyphs.ts",
       "default": "./src/footer-glyphs.ts"
+    },
+    "./base-data-pc-react-config": {
+      "types": "./src/base-data-pc-react-config.ts",
+      "import": "./src/base-data-pc-react-config.ts",
+      "require": "./src/base-data-pc-react-config.ts",
+      "default": "./src/base-data-pc-react-config.ts"
+    },
+    "./documents-reference-runtime-adapter": {
+      "types": "./src/documents-reference-runtime-adapter.ts",
+      "import": "./src/documents-reference-runtime-adapter.ts",
+      "require": "./src/documents-reference-runtime-adapter.ts",
+      "default": "./src/documents-reference-runtime-adapter.ts"
+    },
+    "./documents-admin-client": {
+      "types": "./src/documents-admin-client.ts",
+      "import": "./src/documents-admin-client.ts",
+      "require": "./src/documents-admin-client.ts",
+      "default": "./src/documents-admin-client.ts"
+    },
+    "./public-documents-client": {
+      "types": "./src/public-documents-client.ts",
+      "import": "./src/public-documents-client.ts",
+      "require": "./src/public-documents-client.ts",
+      "default": "./src/public-documents-client.ts"
     }
   },
   "scripts": {

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'motion/react';
 import { SdkworkNotificationBell } from '@sdkwork/notification-pc-react';
 import {
   Check,
@@ -228,10 +227,8 @@ export function Navbar({
       >
         {link.name}
         {isActive && layout === 'desktop' ? (
-          <motion.div
-            layoutId="navbar-active"
+          <div
             className="absolute -bottom-1.5 left-0 right-0 h-0.5 rounded-full bg-lobster-500"
-            transition={{ type: 'spring', stiffness: 380, damping: 30 }}
             aria-hidden="true"
           />
         ) : null}
@@ -284,13 +281,8 @@ export function Navbar({
                 {t('navbar.more', 'More')}
                 <ChevronDown className={`h-3.5 w-3.5 transition-transform ${isMoreMenuOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
               </button>
-              <AnimatePresence>
-                {isMoreMenuOpen ? (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                    transition={{ duration: 0.15 }}
+              {isMoreMenuOpen ? (
+                  <div
                     className="absolute left-1/2 top-full z-50 mt-2 min-w-[11rem] -translate-x-1/2 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700/60 dark:bg-[#1a1a1a]"
                     id="navbar-more-menu"
                     role="menu"
@@ -314,9 +306,8 @@ export function Navbar({
                         </Link>
                       );
                     })}
-                  </motion.div>
-                ) : null}
-              </AnimatePresence>
+                  </div>
+              ) : null}
             </div>
           ) : null}
         </nav>
@@ -365,13 +356,8 @@ export function Navbar({
               <span className="text-base font-medium uppercase">{activeLanguageCode}</span>
               <ChevronDown className={`h-3.5 w-3.5 transition-transform ${isLangMenuOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
             </button>
-            <AnimatePresence>
-              {isLangMenuOpen ? (
-                <motion.div
-                  initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                  transition={{ duration: 0.15 }}
+            {isLangMenuOpen ? (
+                <div
                   className="absolute right-0 z-50 mt-2 w-32 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700/60 dark:bg-[#1a1a1a]"
                   id="navbar-language-menu"
                   role="menu"
@@ -391,9 +377,8 @@ export function Navbar({
                       {activeLanguageCode === lang.code ? <Check className="h-4 w-4 text-lobster-500" aria-hidden="true" /> : null}
                     </button>
                   ))}
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
+                </div>
+            ) : null}
           </div>
 
           <button
@@ -459,9 +444,7 @@ export function Navbar({
       </div>
 
       {mobileMenuOpen ? (
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
+        <div
           className="absolute left-0 right-0 top-full flex flex-col gap-4 bg-white p-6 shadow-2xl dark:bg-[#0a0a0a] lg:hidden"
           id="mobile-menu"
           role="dialog"
@@ -532,7 +515,7 @@ export function Navbar({
               </Link>
             </div>
           )}
-        </motion.div>
+        </div>
       ) : null}
     </header>
   );

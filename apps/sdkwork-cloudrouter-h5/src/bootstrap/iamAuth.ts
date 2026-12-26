@@ -11,7 +11,7 @@ import {
   readCloudRouterSession,
   writeCloudRouterSession,
 } from '@sdkwork/cloudrouter-h5-core/session';
-import { resolveCloudRouterAppApiBaseUrl } from '@sdkwork/cloudrouter-h5-core/sdk';
+import { resolveCloudRouterAppApiBaseUrl } from '@sdkwork/cloudrouter-h5-core/console';
 import { configureCloudRouterOrderWechatPaymentOAuth } from '@sdkwork/cloudrouter-h5-orders/runtime';
 
 import { CREDENTIAL_ENTRY_BOOTSTRAP_GLOBAL } from '../oauth/appSession.js';

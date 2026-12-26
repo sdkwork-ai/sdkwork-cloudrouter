@@ -33,6 +33,7 @@ export interface ConfigureCloudRouterOrderRuntimeInput {
  */
 let orderAppClient: SdkworkAppClient | null = null;
 let orderPaymentRegion: PaymentRegion = CLOUDROUTER_ORDER_PAYMENT_REGION;
+let pendingWechatPaymentOAuth: WechatPaymentOAuthChannel | undefined;
 
 /**
  * Injects the bootstrap-built Order App SDK client into the order-owned mobile
@@ -48,27 +49,28 @@ export function configureCloudRouterOrderRuntime({
 }: ConfigureCloudRouterOrderRuntimeInput): void {
   orderAppClient = client;
   orderPaymentRegion = paymentRegion;
+  const oauthChannel = wechatPaymentOAuth ?? pendingWechatPaymentOAuth;
   configureOrderMobileRuntime({
     client,
     paymentRegion,
-    ...(wechatPaymentOAuth ? { wechatPaymentOAuth } : {}),
+    ...(oauthChannel ? { wechatPaymentOAuth: oauthChannel } : {}),
   });
 }
 
 /**
- * Attaches the IAM-backed WeChat payment OAuth channel after the IAM runtime
+ * Attaches the IAM-backed WeChat payment OAuth channel when the IAM runtime
  * exists.
  *
- * The order runtime is configured before React mounts (it only needs the order
- * SDK), while the IAM client is built by the auth provider. Re-configuring with
- * the same order client preserves the session while adding the channel the
- * logged-in WeChat cashier needs.
+ * The IAM auth bundle is lazy-loaded only on auth routes, while the order
+ * runtime is loaded by the order route; either may arrive first. The channel
+ * is remembered so the later configuration still receives it.
  *
- * @returns `false` when the order runtime has not been bootstrapped yet.
+ * @returns `true` when the order runtime is already configured.
  */
 export function configureCloudRouterOrderWechatPaymentOAuth(
   channel: WechatPaymentOAuthChannel,
 ): boolean {
+  pendingWechatPaymentOAuth = channel;
   if (!orderAppClient) {
     return false;
   }

@@ -1,5 +1,3 @@
-import { isSdkworkIamSessionAuthenticated } from '@sdkwork/iam-runtime';
-
 import {
   loadStoredAppSessionToken,
 } from './app-session-token.ts';
@@ -159,6 +157,26 @@ export function isProtectedPortalPath(pathname: string): boolean {
   const normalized = normalizePortalPathname(pathname);
   return PROTECTED_PORTAL_ROUTE_PREFIXES.some(
     (prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`),
+  );
+}
+
+/**
+ * Local projection of the IAM runtime's two-token authentication predicate.
+ *
+ * Keeping this tiny check in the portal auth helper avoids importing the
+ * complete IAM runtime/service barrel into the entry chunk; the session is
+ * authenticated only when both the IAM auth token and the access token exist.
+ */
+function normalizeIamAuthToken(value: unknown): string {
+  return typeof value === 'string' ? value.replace(/^Bearer\s+/iu, '').trim() : '';
+}
+
+function isSdkworkIamSessionAuthenticated(
+  session: { accessToken?: string | null; authToken?: string | null } | null | undefined,
+): boolean {
+  return Boolean(
+    normalizeIamAuthToken(session?.authToken)
+    && normalizeIamAuthToken(session?.accessToken),
   );
 }
 

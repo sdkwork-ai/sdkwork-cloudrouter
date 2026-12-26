@@ -1,0 +1,29 @@
+[Unit]
+Description=SDKWork CloudRouter mobile cashier edge SSR renderer
+After=network.target nginx.service
+Wants=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/lib/sdkwork/cloudrouter-cashier-ssr/cashier-ssr.py
+Environment=SDKWORK_CLOUDROUTER_CASHIER_SSR_BIND=127.0.0.1
+Environment=SDKWORK_CLOUDROUTER_CASHIER_SSR_PORT=4790
+Environment=SDKWORK_CLOUDROUTER_CASHIER_SSR_WEB_ROOT=/usr/share/sdkwork/router/web/h5
+Environment=SDKWORK_CLOUDROUTER_CASHIER_SSR_TEMPLATE=cashier.html
+Environment=SDKWORK_CLOUDROUTER_CASHIER_SSR_API_ADDR=127.0.0.1
+Environment=SDKWORK_CLOUDROUTER_CASHIER_SSR_API_PORT=3913
+Environment=SDKWORK_CLOUDROUTER_CASHIER_SSR_API_TIMEOUT=0.8
+Restart=always
+RestartSec=2
+DynamicUser=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target
