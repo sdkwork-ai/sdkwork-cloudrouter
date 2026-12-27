@@ -104,11 +104,16 @@ with the DDL rule above.
 
 ## Organization scope
 
-`organization_id` is `NOT NULL DEFAULT '0'` (DATABASE_SPEC DB089). The platform sentinel `'0'`
-means "no organization"; `NULL` is never valid (DB090).
+`organization_id` is `NOT NULL DEFAULT '0'` (DATABASE_SPEC DB089). The sentinel `'0'` is the
+concrete tenant-global payment partition for a `TENANT` login; an `ORGANIZATION` login binds its
+canonical positive organization id. `NULL` is never valid (DB090).
 
-- Write path: `.bind(command.organization_id.as_deref().or(Some("0")))`
-- Read path: normalizes any legacy `NULL` back to the sentinel.
+- Write path: binds the concrete `organization_id` carried by the verified runtime record; a
+  missing, wildcard, or non-canonical scope fails closed before SQL execution instead of falling
+  back to `'0'`.
+- Read path: reads `organization_id` as a required concrete string and fails the storage
+  projection when the column is missing/`NULL`; every read, join, update, and idempotency lookup
+  binds exact `(tenant_id, organization_id)`.
 
 ## Regenerating
 
