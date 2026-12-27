@@ -196,6 +196,22 @@ describe('admin team seat service', () => {
     expect(requested.some((entry) => entry.includes('/memberships/team_subscriptions'))).toBe(true)
   })
 
+  it('does not borrow another organization subscription when the requested organization has none', async () => {
+    const requested = installBackendMock()
+    const subscription = await fetchMembershipsAdminTeamSubscription('iamorg-other-organization')
+    expect(subscription).toBeUndefined()
+    expect(
+      requested.some((entry) => entry.includes('organization_id=iamorg-other-organization')),
+    ).toBe(true)
+  })
+
+  it('returns no subscription for a blank organization id without querying another owner', async () => {
+    const requested = installBackendMock()
+    const subscription = await fetchMembershipsAdminTeamSubscription('   ')
+    expect(subscription).toBeUndefined()
+    expect(requested.some((entry) => entry.includes('/memberships/team_subscriptions'))).toBe(false)
+  })
+
   it('lists seats with camelCase paging and an int64-safe total', async () => {
     const requested = installBackendMock({
       seats: [

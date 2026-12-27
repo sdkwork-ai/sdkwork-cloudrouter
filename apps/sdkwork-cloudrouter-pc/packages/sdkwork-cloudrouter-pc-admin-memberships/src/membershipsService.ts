@@ -677,11 +677,15 @@ export async function fetchMembershipsAdminTeamSubscriptions(params?: {
 export async function fetchMembershipsAdminTeamSubscription(
   organizationId: string,
 ): Promise<MembershipsAdminTeamSubscription | undefined> {
+  const targetOrganizationId = organizationId.trim();
+  if (!targetOrganizationId) {
+    return undefined;
+  }
   const items = await fetchMembershipsAdminTeamSubscriptions({
-    organizationId,
+    organizationId: targetOrganizationId,
     pageSize: 1,
   });
-  return items.find((item) => item.organizationId === organizationId) ?? items[0];
+  return items.find((item) => item.organizationId === targetOrganizationId);
 }
 
 /** Lists the seat assignments of one organization. */
