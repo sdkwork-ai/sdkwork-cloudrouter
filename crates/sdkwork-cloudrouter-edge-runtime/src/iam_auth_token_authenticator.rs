@@ -34,6 +34,7 @@ use sdkwork_cloudrouter_router_service::ports::{
     GatewaySeatAttributionStatus, GatewayUsageAttribution,
 };
 use sdkwork_database_sqlx::DatabasePool;
+use sdkwork_iam_bootstrap::parse_iam_sql_organization_id;
 use sdkwork_iam_context_service::{
     ActiveEnterpriseSeat, ActiveEnterpriseSeatError, ActiveEnterpriseSeatResolver, LoginScope,
 };
@@ -113,6 +114,21 @@ fn session_usage_attribution(
         attribution.seat_status = GatewaySeatAttributionStatus::Resolved;
     }
     attribution
+}
+
+fn resolve_auth_token_organization_scope(
+    organization_id: Option<&str>,
+) -> Result<i64, OpenAiAuthTokenError> {
+    let value = organization_id
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .unwrap_or("0");
+    parse_iam_sql_organization_id(value).map_err(|_| {
+        auth_token_error(
+            "invalid_auth_token",
+            "auth token organization is not numeric",
+        )
+    })
 }
 
 /// Resolves SDKWork auth tokens against the IAM database into the session
@@ -197,21 +213,9 @@ impl IamAuthTokenAuthenticator {
         let tenant_id = context.tenant_id.parse::<i64>().map_err(|_| {
             auth_token_error("invalid_auth_token", "auth token tenant is not numeric")
         })?;
-        let organization_id = context
-            .organization_id
-            .as_deref()
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
-            .map(|value| {
-                value.parse::<i64>().map_err(|_| {
-                    auth_token_error(
-                        "invalid_auth_token",
-                        "auth token organization is not numeric",
-                    )
-                })
-            })
-            .transpose()?
-            .unwrap_or(0);
+        let organization_id = resolve_auth_token_organization_scope(
+            context.organization_id.as_deref(),
+        )?;
         // The login scope decides the routing scope: TENANT resolves to the
         // sentinel organization_id == 0, ORGANIZATION resolves to its positive
         // organization id. A contradictory credential fails closed (40103
@@ -390,6 +394,39 @@ mod tests {
                 .single()
                 .expect("valid timestamp"),
         }
+    }
+
+    #[test]
+    fn resolves_tenant_and_organization_login_scopes() {
+        assert_eq!(
+            0,
+            resolve_auth_token_organization_scope(None).expect("tenant scope")
+        );
+        assert_eq!(
+            0,
+            resolve_auth_token_organization_scope(Some(" 0 ")).expect("tenant sentinel")
+        );
+        assert_eq!(
+            200_001,
+            resolve_auth_token_organization_scope(Some("200001")).expect("numeric org")
+        );
+        // Legacy string-plane organization ids (`iamorg-<uuid>`) are routed
+        // through the same deterministic BIGINT projection the app-api and SQL
+        // scope resolvers use, so an ORGANIZATION login reaches its own
+        // organization's groups instead of failing as "not numeric".
+        let legacy = "iamorg-500e6f87-aca2-4731-b4e3-087f9ecb0249";
+        let mapped = resolve_auth_token_organization_scope(Some(legacy))
+            .expect("legacy organization scope");
+        assert_eq!(
+            2_904_049_576_270_590_581,
+            mapped,
+            "must match sdkwork_utils_rust::mapped_organization_scope_id"
+        );
+        assert!(
+            resolve_auth_token_organization_scope(Some("iamorg-00000000-0000-4000-8000-000000000001"))
+                .expect("another org")
+                != mapped
+        );
     }
 
     #[test]
