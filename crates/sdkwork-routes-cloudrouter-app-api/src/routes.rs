@@ -14,11 +14,11 @@ use sdkwork_cloudrouter_database_host::connect_cloud_router_database;
 use sdkwork_cloudrouter_http::AppSubjectBoundaryConfig;
 use sdkwork_cloudrouter_router_service::application::SqlGenerationsPricingEstimator;
 use sdkwork_cloudrouter_router_service::application::{
-    bootstrap_payment_provider_registry, cached_site_settings_store, catalog_refresh_snapshot_due,
-    payment_runtime_environment, ApiKeySecretHasher, ApiKeySecretStorageConfig,
-    CatalogRefreshDecisionState, EntityUuidGenerator, InMemoryRuntimeStreamBus,
-    ModelRankingRefreshWorker, ModelRankingRefreshWorkerConfig, ModelRankingsService,
-    PaymentAggregateRuntimeStore, PaymentProviderRegistry, RuntimeCacheManager, RuntimeStreamBus,
+    cached_site_settings_store, catalog_refresh_snapshot_due, payment_runtime_environment,
+    ApiKeySecretHasher, ApiKeySecretStorageConfig, CatalogRefreshDecisionState,
+    EntityUuidGenerator, InMemoryRuntimeStreamBus, ModelRankingRefreshWorker,
+    ModelRankingRefreshWorkerConfig, ModelRankingsService, PaymentAggregateRuntimeStore,
+    PaymentProviderRouteResolver, RuntimeCacheManager, RuntimeStreamBus,
     UpstreamCredentialSecretCodec,
 };
 use sdkwork_cloudrouter_router_service::infrastructure::crypto::{
@@ -32,18 +32,18 @@ use sdkwork_cloudrouter_router_service::infrastructure::sql::installer::{
 };
 use sdkwork_cloudrouter_router_service::infrastructure::sql::pool::connect_standard_database_pool;
 use sdkwork_cloudrouter_router_service::infrastructure::sql::postgres::{
-    PostgresAdminAuthSettingsStore, PostgresAdminStorageStore, PostgresAdminTransactionCenterStore,
-    PostgresAppGatewayTracesReadStore, PostgresAppModelGroupStore,
+    PostgresAdminAuthSettingsStore, PostgresAdminStorageStore, PostgresAppGatewayTracesReadStore,
+    PostgresAppModelGroupStore,
     PostgresAppNotificationStore, PostgresAppRoutingReadStore, PostgresAppRuntimeStore,
     PostgresCatalogLoadError, PostgresDashboardOverviewReadStore,
     PostgresGatewayApiKeyCommandStore, PostgresOfficialPricingCatalogReadStore,
-    PostgresPaymentIntentRuntimeStore, PostgresPricingCatalogLoader, PostgresSettingsStore,
-    PostgresSiteSettingsStore, PostgresUsageLogsReadStore,
+    payment_provider_route_resolver_for_postgres, PostgresPaymentIntentRuntimeStore,
+    PostgresPricingCatalogLoader, PostgresSettingsStore, PostgresSiteSettingsStore,
+    PostgresUsageLogsReadStore,
 };
 use sdkwork_cloudrouter_router_service::infrastructure::{
     AppRuntimeGatewayHttpClient, OsApiKeySecretGenerator, RedisRuntimeStreamBus,
 };
-use sdkwork_cloudrouter_router_service::ports::AdminTransactionCenterSubject;
 use sdkwork_cloudrouter_router_service::ports::ChatCompletionStreamRelay;
 use sdkwork_cloudrouter_router_service::ports::UpstreamAccountRouteCatalog;
 use sdkwork_cloudrouter_router_service::ports::{
@@ -446,7 +446,7 @@ struct AppRouterRuntime<'a> {
     trusted_subject_config: TrustedSubjectConfig,
     app_session_config: AppSessionConfig,
     payment_intent_runtime_store: Option<PaymentIntentAggregateRuntimeStore>,
-    payment_provider_registry: PaymentProviderRegistry,
+    payment_provider_route_resolver: Arc<dyn PaymentProviderRouteResolver>,
     dashboard_read_store: Option<DashboardReadStore>,
     official_pricing_read_store: Option<OfficialPricingReadStore>,
     settlements_dashboard_read_store: Option<SettlementsDashboardStore>,
@@ -478,7 +478,7 @@ fn router_with_runtime_stores_and_database_status(runtime: AppRouterRuntime<'_>)
         trusted_subject_config,
         app_session_config,
         payment_intent_runtime_store,
-        payment_provider_registry,
+        payment_provider_route_resolver,
         dashboard_read_store,
         official_pricing_read_store,
         settlements_dashboard_read_store,
@@ -523,10 +523,10 @@ fn router_with_runtime_stores_and_database_status(runtime: AppRouterRuntime<'_>)
     router = match payment_intent_runtime_store {
         Some(store) => sdkwork_cloudrouter_http::merge_web_framework_scoped_app_router(
             router,
-            sdkwork_cloudrouter_router_service::api::payment_aggregate_router_with_runtime_store_and_registry(
+            sdkwork_cloudrouter_router_service::api::payment_aggregate_router_with_runtime_store_and_route_resolver(
                 store,
                 Arc::clone(&entity_uuid_generator),
-                payment_provider_registry.clone(),
+                payment_provider_route_resolver.clone(),
             ),
             subject_boundary_config.clone(),
         ),
@@ -721,7 +721,7 @@ pub async fn router_with_postgres_product_catalog(
     ));
     let payment_intent_runtime_store =
         Arc::new(PostgresPaymentIntentRuntimeStore::new(pool.clone()));
-    let payment_provider_registry = bootstrap_postgres_payment_provider_registry(&pool).await;
+    let payment_provider_route_resolver = payment_provider_route_resolver_with_postgres(&pool, None);
     let dashboard_read_store = Arc::new(PostgresDashboardOverviewReadStore::new(pool.clone()));
     let official_pricing_read_store =
         Arc::new(PostgresOfficialPricingCatalogReadStore::new(pool.clone()));
@@ -755,7 +755,7 @@ pub async fn router_with_postgres_product_catalog(
             trusted_subject_config,
             app_session_config,
             payment_intent_runtime_store: Some(payment_intent_runtime_store),
-            payment_provider_registry,
+            payment_provider_route_resolver,
             dashboard_read_store: Some(dashboard_read_store),
             official_pricing_read_store: Some(official_pricing_read_store),
             settlements_dashboard_read_store: Some(settlements_dashboard_read_store),
@@ -861,7 +861,7 @@ pub async fn router_with_postgres_shared_runtime(
     let model_catalog_router = with_models_profile_catalog_routers(model_catalog_router)?;
     let payment_intent_runtime_store =
         Arc::new(PostgresPaymentIntentRuntimeStore::new(pool.clone()));
-    let payment_provider_registry = bootstrap_postgres_payment_provider_registry(&pool).await;
+    let payment_provider_route_resolver = payment_provider_route_resolver_with_postgres(&pool, None);
     // ai-metering read stores (`ai_metering_usage`/`ai_metering_request_trace`)
     // run on the commerce pool where the ai-metering module is co-located with
     // the account `acct_*` tables.
@@ -907,7 +907,7 @@ pub async fn router_with_postgres_shared_runtime(
             trusted_subject_config,
             app_session_config,
             payment_intent_runtime_store: Some(payment_intent_runtime_store),
-            payment_provider_registry,
+            payment_provider_route_resolver,
             dashboard_read_store: Some(dashboard_read_store),
             official_pricing_read_store: Some(official_pricing_read_store),
             settlements_dashboard_read_store: Some(settlements_dashboard_read_store),
@@ -1128,7 +1128,7 @@ async fn router_with_database_config_api_key_trusted_subject_app_session_and_sta
     let model_catalog_router = with_models_profile_catalog_routers(model_catalog_router)?;
     let payment_intent_runtime_store =
         Arc::new(PostgresPaymentIntentRuntimeStore::new(pool.clone()));
-    let payment_provider_registry = bootstrap_postgres_payment_provider_registry(&pool).await;
+    let payment_provider_route_resolver = payment_provider_route_resolver_with_postgres(&pool, runtime_toml);
     let dashboard_read_store = Arc::new(PostgresDashboardOverviewReadStore::new(pool.clone()));
     let official_pricing_read_store =
         Arc::new(PostgresOfficialPricingCatalogReadStore::new(pool.clone()));
@@ -1173,7 +1173,7 @@ async fn router_with_database_config_api_key_trusted_subject_app_session_and_sta
             trusted_subject_config,
             app_session_config,
             payment_intent_runtime_store: Some(payment_intent_runtime_store),
-            payment_provider_registry,
+            payment_provider_route_resolver,
             dashboard_read_store: Some(dashboard_read_store),
             official_pricing_read_store: Some(official_pricing_read_store),
             settlements_dashboard_read_store: Some(settlements_dashboard_read_store),
@@ -1705,29 +1705,15 @@ async fn postgres_model_ranking_schema_ready(pool: &PgPool) -> Result<bool, sqlx
         && job_column_count == 6)
 }
 
-fn platform_transaction_center_subject() -> AdminTransactionCenterSubject {
-    let tenant_id = std::env::var("SDKWORK_CLOUDROUTER_PLATFORM_TENANT_ID")
-        .ok()
-        .and_then(|value| value.trim().parse::<i64>().ok())
-        .filter(|tenant_id| *tenant_id > 0)
-        .unwrap_or(100_001);
-    AdminTransactionCenterSubject {
-        tenant_id,
-        organization_id: 0,
-        operator_id: 0,
-        operator_type: 1,
-    }
-}
-
-async fn bootstrap_postgres_payment_provider_registry(pool: &PgPool) -> PaymentProviderRegistry {
-    let store = PostgresAdminTransactionCenterStore::new(pool.clone());
-    bootstrap_payment_provider_registry(
-        &store,
-        None,
-        platform_transaction_center_subject(),
+fn payment_provider_route_resolver_with_postgres(
+    pool: &PgPool,
+    runtime_toml: Option<&RuntimeTomlConfig>,
+) -> Arc<dyn PaymentProviderRouteResolver> {
+    payment_provider_route_resolver_for_postgres(
+        pool.clone(),
+        runtime_toml,
         payment_runtime_environment(),
     )
-    .await
 }
 
 #[cfg(test)]

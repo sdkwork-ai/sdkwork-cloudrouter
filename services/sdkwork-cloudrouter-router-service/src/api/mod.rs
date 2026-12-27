@@ -197,6 +197,7 @@ pub use openai_runtime::{OpenAiRuntimeFailureStrategy, OpenAiRuntimeRouteConfig}
 pub use openai_usage::OpenAiUsageRecorder;
 pub use openai_vendors::{list_group_scoped_vendors, openai_vendors_router};
 pub use payment_aggregate::payment_aggregate_router_with_runtime_store_and_registry;
+pub use payment_aggregate::payment_aggregate_router_with_runtime_store_and_route_resolver;
 pub use sdkwork_models_catalog_service::admin_ai_resource_router_with_store;
 pub use sdkwork_models_catalog_service::{
     admin_model_catalog_router, admin_model_catalog_router_with_api_key_hasher,

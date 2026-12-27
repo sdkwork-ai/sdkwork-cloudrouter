@@ -47,6 +47,18 @@ impl PaymentIntentRuntimeStore for PostgresPaymentIntentRuntimeStore {
         Box::pin(async move { load_intent_by_id(&pool, &tenant_id, &organization_id, &id).await })
     }
 
+    fn load_route_decision(
+        &self,
+        tenant_id: String,
+        organization_id: String,
+        payment_intent_id: String,
+    ) -> PaymentIntentRuntimeStoreFuture<'_, Option<PaymentRouteDecisionRecord>> {
+        let pool = self.pool.clone();
+        Box::pin(async move {
+            load_route_decision(&pool, &tenant_id, &organization_id, &payment_intent_id).await
+        })
+    }
+
     fn insert_payment_intent(
         &self,
         intent: PaymentIntentRuntimeRecord,
@@ -263,6 +275,52 @@ async fn load_intent_by_id(
     row.map(|row| intent_from_row(&row)).transpose()
 }
 
+async fn load_route_decision(
+    pool: &PgPool,
+    tenant_id: &str,
+    organization_id: &str,
+    payment_intent_id: &str,
+) -> DomainResult<Option<PaymentRouteDecisionRecord>> {
+    require_organization_scope_id(organization_id)?;
+    let row = sqlx::query(
+        r#"
+        SELECT id, tenant_id, organization_id, payment_intent_id, payment_attempt_id,
+               route_rule_id, account_id, supplier_code, provider_account_id, method_code,
+               scene_code, currency_code, CAST(amount AS TEXT) AS amount,
+               decision_reason, created_at::text AS created_at
+        FROM commerce_payment_route_decision
+        WHERE tenant_id = $1
+          AND organization_id = $2
+          AND payment_intent_id = $3
+        ORDER BY created_at DESC, id DESC
+        LIMIT 1
+        "#,
+    )
+    .bind(tenant_id)
+    .bind(organization_id)
+    .bind(payment_intent_id)
+    .fetch_optional(pool)
+    .await
+    .map_err(|error| store_error("failed to load payment route decision", error))?;
+    Ok(row.map(|row| PaymentRouteDecisionRecord {
+        id: string_cell(&row, "id"),
+        tenant_id: string_cell(&row, "tenant_id"),
+        organization_id: string_cell(&row, "organization_id"),
+        payment_intent_id: string_cell(&row, "payment_intent_id"),
+        payment_attempt_id: string_cell(&row, "payment_attempt_id"),
+        route_rule_id: optional_string_cell(&row, "route_rule_id"),
+        account_id: string_cell(&row, "account_id"),
+        supplier_code: string_cell(&row, "supplier_code"),
+        provider_account_id: optional_string_cell(&row, "provider_account_id"),
+        method_code: string_cell(&row, "method_code"),
+        scene_code: string_cell(&row, "scene_code"),
+        currency_code: string_cell(&row, "currency_code"),
+        amount: string_cell(&row, "amount"),
+        decision_reason: string_cell(&row, "decision_reason"),
+        created_at: string_cell(&row, "created_at"),
+    }))
+}
+
 async fn insert_payment_intent(
     pool: &PgPool,
     intent: PaymentIntentRuntimeRecord,
@@ -367,7 +425,7 @@ async fn insert_payment_intent(
         INSERT INTO commerce_payment_route_decision
             (id, tenant_id, organization_id, payment_intent_id, payment_attempt_id, route_rule_id, account_id, supplier_code, provider_account_id, method_code, scene_code, country_code, currency_code, amount, risk_level, decision_reason, fallback_from_account_id, created_at)
         VALUES
-            ($1, $2, $3, $4, $5, NULL, $6, $7, $8, $9, $10, NULL, $11, $12, NULL, $13, NULL, $14::timestamptz)
+            ($1, $2, $3, $4, $5, $15, $6, $7, $8, $9, $10, NULL, $11, $12, NULL, $13, NULL, $14::timestamptz)
         "#,
     )
     .bind(&route_decision.id)
@@ -384,6 +442,7 @@ async fn insert_payment_intent(
     .bind(&route_decision.amount)
     .bind(&route_decision.decision_reason)
     .bind(&route_decision.created_at)
+    .bind(route_decision.route_rule_id.as_deref())
     .execute(&mut *tx)
     .await
     .map_err(|error| store_error("failed to insert payment route decision", error))?;

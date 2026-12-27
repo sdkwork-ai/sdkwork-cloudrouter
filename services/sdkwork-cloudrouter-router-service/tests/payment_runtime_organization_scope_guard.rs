@@ -176,3 +176,42 @@ fn database_payment_route_resolver_is_preferred_over_static_registry() {
         "the configured secret map path must construct the Postgres route resolver"
     );
 }
+
+#[test]
+fn payment_runtime_routes_through_owner_scoped_database_resolver() {
+    const ROUTES: &str =
+        include_str!("../../../crates/sdkwork-routes-cloudrouter-app-api/src/routes.rs");
+    assert!(
+        ROUTES.contains("payment_provider_route_resolver_for_postgres"),
+        "app-api must construct the organization-aware Postgres payment route resolver"
+    );
+    assert!(
+        ROUTES.contains("payment_aggregate_router_with_runtime_store_and_route_resolver"),
+        "app-api must mount the payment aggregate router with the route resolver"
+    );
+    assert!(
+        !ROUTES.contains("bootstrap_postgres_payment_provider_registry")
+            && !ROUTES.contains("bootstrap_payment_provider_registry"),
+        "app-api must not bootstrap a platform-subject-only payment provider registry"
+    );
+    assert!(
+        PAYMENT_INTENT_RUNTIME.contains("with_route_resolver")
+            && PAYMENT_INTENT_RUNTIME.contains("resolve_persisted_adapter"),
+        "payment intent runtime must resolve create and persisted operations through the route resolver"
+    );
+    assert!(
+        PAYMENT_REFUND_RUNTIME.contains("with_route_resolver")
+            && PAYMENT_REFUND_RUNTIME.contains("resolve_persisted_adapter"),
+        "payment refund runtime must resolve operations through the persisted route decision"
+    );
+    let compact_store = PAYMENT_INTENT_STORE
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        compact_store.contains(
+            "FROM commerce_payment_route_decision WHERE tenant_id = $1 AND organization_id = $2 AND payment_intent_id = $3"
+        ),
+        "route decision lookup must bind exact tenant and organization scope"
+    );
+}

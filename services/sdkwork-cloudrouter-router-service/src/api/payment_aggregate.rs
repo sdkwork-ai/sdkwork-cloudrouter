@@ -16,7 +16,8 @@ use crate::api::response::{
 use crate::application::{
     validate_payment_notify_url, EntityUuidGenerator, PaymentAggregateRuntimeStore,
     PaymentIntentRuntimeRecord, PaymentIntentRuntimeService, PaymentProviderOperationOutcome,
-    PaymentProviderRegistry, PaymentRefundRuntimeRecord, PaymentRefundRuntimeService,
+    PaymentProviderRegistry, PaymentProviderRouteResolver, PaymentRefundRuntimeRecord,
+    PaymentRefundRuntimeService, RegistryPaymentProviderRouteResolver,
     RuntimeCancelPaymentIntentCommand, RuntimeCancelRefundCommand,
     RuntimeCapturePaymentIntentCommand, RuntimeConfirmPaymentIntentCommand,
     RuntimeCreatePaymentIntentCommand, RuntimeCreateRefundCommand, RuntimeCreateRefundItemCommand,
@@ -29,7 +30,7 @@ const IDEMPOTENCY_KEY_HEADER: &str = "Idempotency-Key";
 struct PaymentAggregateState {
     store: Arc<dyn PaymentAggregateRuntimeStore>,
     entity_uuid_generator: Arc<dyn EntityUuidGenerator + Send + Sync>,
-    provider_registry: PaymentProviderRegistry,
+    provider_route_resolver: Arc<dyn PaymentProviderRouteResolver>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -209,10 +210,10 @@ struct MoneyAmountResponse {
     value: String,
 }
 
-pub fn payment_aggregate_router_with_runtime_store_and_registry(
+pub fn payment_aggregate_router_with_runtime_store_and_route_resolver(
     store: Arc<dyn PaymentAggregateRuntimeStore>,
     entity_uuid_generator: Arc<dyn EntityUuidGenerator + Send + Sync>,
-    provider_registry: PaymentProviderRegistry,
+    provider_route_resolver: Arc<dyn PaymentProviderRouteResolver>,
 ) -> Router {
     Router::new()
         .route("/payments/v3/payment_intents", post(create_payment_intent))
@@ -236,8 +237,20 @@ pub fn payment_aggregate_router_with_runtime_store_and_registry(
         .with_state(PaymentAggregateState {
             store,
             entity_uuid_generator,
-            provider_registry,
+            provider_route_resolver,
         })
+}
+
+pub fn payment_aggregate_router_with_runtime_store_and_registry(
+    store: Arc<dyn PaymentAggregateRuntimeStore>,
+    entity_uuid_generator: Arc<dyn EntityUuidGenerator + Send + Sync>,
+    provider_registry: PaymentProviderRegistry,
+) -> Router {
+    payment_aggregate_router_with_runtime_store_and_route_resolver(
+        store,
+        entity_uuid_generator,
+        Arc::new(RegistryPaymentProviderRouteResolver::new(provider_registry)),
+    )
 }
 
 async fn cancel_refund(
@@ -258,9 +271,9 @@ async fn cancel_refund(
             return bad_request(format!("refund cancel request body is invalid: {error}"));
         }
     };
-    let service = PaymentRefundRuntimeService::new(
+    let service = PaymentRefundRuntimeService::with_route_resolver(
         state.store.as_ref(),
-        state.provider_registry.clone(),
+        state.provider_route_resolver.clone(),
         state.entity_uuid_generator.as_ref(),
     );
 
@@ -299,9 +312,9 @@ async fn create_refund(
             return bad_request(format!("payment refund request body is invalid: {error}"));
         }
     };
-    let service = PaymentRefundRuntimeService::new(
+    let service = PaymentRefundRuntimeService::with_route_resolver(
         state.store.as_ref(),
-        state.provider_registry.clone(),
+        state.provider_route_resolver.clone(),
         state.entity_uuid_generator.as_ref(),
     );
     let currency_code = request.amount.currency.clone();
@@ -363,9 +376,9 @@ async fn create_payment_intent(
         },
         None => None,
     };
-    let service = PaymentIntentRuntimeService::new(
+    let service = PaymentIntentRuntimeService::with_route_resolver(
         state.store.as_ref(),
-        state.provider_registry.clone(),
+        state.provider_route_resolver.clone(),
         state.entity_uuid_generator.as_ref(),
     );
 
@@ -419,9 +432,9 @@ async fn confirm_payment_intent(
             "payment intent confirm request body is invalid: {error}"
         ));
     }
-    let service = PaymentIntentRuntimeService::new(
+    let service = PaymentIntentRuntimeService::with_route_resolver(
         state.store.as_ref(),
-        state.provider_registry.clone(),
+        state.provider_route_resolver.clone(),
         state.entity_uuid_generator.as_ref(),
     );
 
@@ -463,9 +476,9 @@ async fn capture_payment_intent(
             ));
         }
     };
-    let service = PaymentIntentRuntimeService::new(
+    let service = PaymentIntentRuntimeService::with_route_resolver(
         state.store.as_ref(),
-        state.provider_registry.clone(),
+        state.provider_route_resolver.clone(),
         state.entity_uuid_generator.as_ref(),
     );
 
@@ -509,9 +522,9 @@ async fn cancel_payment_intent(
             ));
         }
     };
-    let service = PaymentIntentRuntimeService::new(
+    let service = PaymentIntentRuntimeService::with_route_resolver(
         state.store.as_ref(),
-        state.provider_registry.clone(),
+        state.provider_route_resolver.clone(),
         state.entity_uuid_generator.as_ref(),
     );
 

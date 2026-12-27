@@ -1,11 +1,13 @@
 use std::future::Future;
 use std::pin::Pin;
+use std::sync::Arc;
 
 use super::payment_intent_runtime::validate_organization_scope;
 use crate::application::{
     EntityUuidGenerator, PaymentAdapterOperation, PaymentCancelRefundRequest,
     PaymentCreateRefundRequest, PaymentIntentRuntimeRecord, PaymentIntentRuntimeStore,
-    PaymentOperationAttemptRecord, PaymentProviderRegistry, PaymentProviderRegistryError,
+    PaymentOperationAttemptRecord, PaymentProviderAdapter, PaymentProviderRegistry,
+    PaymentProviderRegistryError, PaymentProviderRouteResolver,
 };
 use crate::domain::{
     major_decimal_to_minor, positive_major_decimal_to_minor, DomainError, DomainResult,
@@ -204,6 +206,7 @@ where
 {
     store: &'a S,
     provider_registry: PaymentProviderRegistry,
+    route_resolver: Option<Arc<dyn PaymentProviderRouteResolver>>,
     entity_uuid_generator: &'a (dyn EntityUuidGenerator + Send + Sync),
 }
 
@@ -219,7 +222,46 @@ where
         Self {
             store,
             provider_registry,
+            route_resolver: None,
             entity_uuid_generator,
+        }
+    }
+
+    pub fn with_route_resolver(
+        store: &'a S,
+        route_resolver: Arc<dyn PaymentProviderRouteResolver>,
+        entity_uuid_generator: &'a (dyn EntityUuidGenerator + Send + Sync),
+    ) -> Self {
+        Self {
+            store,
+            provider_registry: PaymentProviderRegistry::empty(),
+            route_resolver: Some(route_resolver),
+            entity_uuid_generator,
+        }
+    }
+
+    async fn resolve_persisted_adapter(
+        &self,
+        tenant_id: &str,
+        organization_id: &str,
+        payment_intent_id: &str,
+        supplier_code: &str,
+    ) -> DomainResult<Arc<dyn PaymentProviderAdapter>> {
+        if let Some(resolver) = &self.route_resolver {
+            let decision = self
+                .store
+                .load_route_decision(
+                    tenant_id.to_owned(),
+                    organization_id.to_owned(),
+                    payment_intent_id.to_owned(),
+                )
+                .await?
+                .ok_or_else(|| DomainError::not_found("payment route decision was not found"))?;
+            resolver.resolve_persisted_route(decision).await
+        } else {
+            self.provider_registry
+                .resolve(supplier_code)
+                .map_err(registry_error)
         }
     }
 
@@ -254,9 +296,13 @@ where
         }
         validate_refund_against_intent(&command, &intent)?;
         let adapter = self
-            .provider_registry
-            .resolve(&intent.supplier_code)
-            .map_err(registry_error)?;
+            .resolve_persisted_adapter(
+                &intent.tenant_id,
+                &intent.organization_id,
+                &intent.id,
+                &intent.supplier_code,
+            )
+            .await?;
 
         let refund_id = self.entity_uuid_generator.generate_entity_uuid()?;
         let refund_attempt_id = self.entity_uuid_generator.generate_entity_uuid()?;
@@ -469,9 +515,13 @@ where
             ));
         }
         let adapter = self
-            .provider_registry
-            .resolve(&refund.supplier_code)
-            .map_err(registry_error)?;
+            .resolve_persisted_adapter(
+                &refund.tenant_id,
+                &refund.organization_id,
+                &refund.payment_intent_id,
+                &refund.supplier_code,
+            )
+            .await?;
         let operation_attempt = self
             .store
             .insert_operation_attempt(self.cancel_operation_attempt(&refund, &command)?)

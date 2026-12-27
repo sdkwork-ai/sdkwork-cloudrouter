@@ -1097,6 +1097,29 @@ impl PaymentIntentRuntimeStore for InMemoryPaymentIntentRuntimeStore {
         })
     }
 
+    fn load_route_decision(
+        &self,
+        tenant_id: String,
+        organization_id: String,
+        payment_intent_id: String,
+    ) -> PaymentIntentRuntimeStoreFuture<'_, Option<PaymentRouteDecisionRecord>> {
+        let state = self.state.clone();
+        Box::pin(async move {
+            Ok(state
+                .lock()
+                .unwrap()
+                .route_decisions
+                .iter()
+                .rev()
+                .find(|decision| {
+                    decision.tenant_id == tenant_id
+                        && decision.organization_id == organization_id
+                        && decision.payment_intent_id == payment_intent_id
+                })
+                .cloned())
+        })
+    }
+
     fn insert_payment_intent(
         &self,
         intent: PaymentIntentRuntimeRecord,

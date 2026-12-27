@@ -195,6 +195,7 @@ async fn insert_intent(pool: &PgPool, intent_id: &str, amount: &str) {
         organization_id: "0".to_owned(),
         payment_intent_id: intent_id.to_owned(),
         payment_attempt_id: format!("attempt-{intent_id}"),
+        route_rule_id: Some("route-rule-1".to_owned()),
         account_id: "account-1".to_owned(),
         supplier_code: "stripe".to_owned(),
         provider_account_id: Some("provider-account-1".to_owned()),

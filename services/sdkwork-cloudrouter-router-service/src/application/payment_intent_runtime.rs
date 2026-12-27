@@ -1,12 +1,15 @@
 use crate::application::{
     EntityUuidGenerator, PaymentAdapterOperation, PaymentCancelPaymentIntentRequest,
     PaymentCapturePaymentIntentRequest, PaymentConfirmPaymentIntentRequest,
-    PaymentCreateIntentRequest, PaymentProviderOperationOutcome, PaymentProviderRegistry,
-    PaymentProviderRegistryError,
+    PaymentCreateIntentRequest, PaymentProviderAdapter, PaymentProviderOperationOutcome,
+    PaymentProviderRegistry, PaymentProviderRegistryError, PaymentProviderRouteResolver,
+    RegistryPaymentProviderRouteResolver, ResolvePaymentProviderRouteQuery,
+    ResolvedPaymentProviderRoute,
 };
 use crate::domain::{DomainError, DomainResult, PaymentMoneyError, positive_major_decimal_to_minor};
 use std::future::Future;
 use std::pin::Pin;
+use std::sync::Arc;
 
 /// Canonical notify business type for a plain order payment (the default
 /// when no explicit business type is declared at intent creation).
@@ -138,6 +141,7 @@ pub struct PaymentRouteDecisionRecord {
     pub organization_id: String,
     pub payment_intent_id: String,
     pub payment_attempt_id: String,
+    pub route_rule_id: Option<String>,
     pub account_id: String,
     pub supplier_code: String,
     pub provider_account_id: Option<String>,
@@ -187,6 +191,13 @@ pub trait PaymentIntentRuntimeStore: Send + Sync {
         id: String,
     ) -> PaymentIntentRuntimeStoreFuture<'_, Option<PaymentIntentRuntimeRecord>>;
 
+    fn load_route_decision(
+        &self,
+        tenant_id: String,
+        organization_id: String,
+        payment_intent_id: String,
+    ) -> PaymentIntentRuntimeStoreFuture<'_, Option<PaymentRouteDecisionRecord>>;
+
     fn insert_payment_intent(
         &self,
         intent: PaymentIntentRuntimeRecord,
@@ -231,6 +242,7 @@ where
 {
     store: &'a S,
     provider_registry: PaymentProviderRegistry,
+    route_resolver: Option<Arc<dyn PaymentProviderRouteResolver>>,
     entity_uuid_generator: &'a (dyn EntityUuidGenerator + Send + Sync),
 }
 
@@ -246,7 +258,68 @@ where
         Self {
             store,
             provider_registry,
+            route_resolver: None,
             entity_uuid_generator,
+        }
+    }
+
+    pub fn with_route_resolver(
+        store: &'a S,
+        route_resolver: Arc<dyn PaymentProviderRouteResolver>,
+        entity_uuid_generator: &'a (dyn EntityUuidGenerator + Send + Sync),
+    ) -> Self {
+        Self {
+            store,
+            provider_registry: PaymentProviderRegistry::empty(),
+            route_resolver: Some(route_resolver),
+            entity_uuid_generator,
+        }
+    }
+
+    async fn resolve_create_route(
+        &self,
+        command: &RuntimeCreatePaymentIntentCommand,
+        payment_method: &str,
+        scene: &str,
+    ) -> DomainResult<ResolvedPaymentProviderRoute> {
+        let query = ResolvePaymentProviderRouteQuery {
+            tenant_id: command.tenant_id.clone(),
+            organization_id: command.organization_id.clone(),
+            supplier_code: command.supplier_code.clone(),
+            method_code: payment_method.to_owned(),
+            scene_code: scene.to_owned(),
+            currency_code: command.currency_code.clone(),
+            amount: command.amount.clone(),
+        };
+        match &self.route_resolver {
+            Some(resolver) => resolver.resolve_route(query).await,
+            None => {
+                RegistryPaymentProviderRouteResolver::new(self.provider_registry.clone())
+                    .resolve_route(query)
+                    .await
+            }
+        }
+    }
+
+    async fn resolve_persisted_adapter(
+        &self,
+        intent: &PaymentIntentRuntimeRecord,
+    ) -> DomainResult<Arc<dyn PaymentProviderAdapter>> {
+        if let Some(resolver) = &self.route_resolver {
+            let decision = self
+                .store
+                .load_route_decision(
+                    intent.tenant_id.clone(),
+                    intent.organization_id.clone(),
+                    intent.id.clone(),
+                )
+                .await?
+                .ok_or_else(|| DomainError::not_found("payment route decision was not found"))?;
+            resolver.resolve_persisted_route(decision).await
+        } else {
+            self.provider_registry
+                .resolve(&intent.supplier_code)
+                .map_err(registry_error)
         }
     }
 
@@ -256,11 +329,18 @@ where
     ) -> DomainResult<PaymentIntentCreationResult> {
         validate_create_command(&command)?;
         let business_type = validate_business_type(command.business_type.as_deref())?;
-        let adapter = self
-            .provider_registry
-            .resolve(&command.supplier_code)
-            .map_err(registry_error)?;
-        let supplier_code = adapter.capabilities().supplier_code.to_owned();
+        let canonical_supplier =
+            PaymentProviderRegistry::empty().canonical_supplier_code(&command.supplier_code);
+        let payment_method = command
+            .payment_method
+            .clone()
+            .unwrap_or_else(|| default_payment_method(&canonical_supplier).to_owned());
+        let scene = command.scene.clone().unwrap_or_else(|| "web".to_owned());
+        let resolved_route = self
+            .resolve_create_route(&command, &payment_method, &scene)
+            .await?;
+        let adapter = resolved_route.adapter;
+        let supplier_code = resolved_route.supplier_code.clone();
         // The notify URL is resolved by the order gateway at checkout (or by
         // the client explicitly); the intent runtime only passes it through.
         let notify_url = command.notify_url.clone();
@@ -284,11 +364,6 @@ where
         let intent_id = self.entity_uuid_generator.generate_entity_uuid()?;
         let payment_attempt_id = self.entity_uuid_generator.generate_entity_uuid()?;
         let route_decision_id = self.entity_uuid_generator.generate_entity_uuid()?;
-        let payment_method = command
-            .payment_method
-            .clone()
-            .unwrap_or_else(|| default_payment_method(&supplier_code).to_owned());
-        let scene = command.scene.clone().unwrap_or_else(|| "web".to_owned());
         let intent = PaymentIntentRuntimeRecord {
             id: intent_id.clone(),
             tenant_id: command.tenant_id.clone(),
@@ -307,20 +382,26 @@ where
             created_at: command.requested_at.clone(),
             updated_at: command.requested_at.clone(),
         };
+        let decision_reason = if resolved_route.route_rule_id.is_some() {
+            "route_rule_resolved".to_owned()
+        } else {
+            "standard_provider_requested".to_owned()
+        };
         let route_decision = PaymentRouteDecisionRecord {
             id: route_decision_id,
             tenant_id: command.tenant_id.clone(),
             organization_id: command.organization_id.clone(),
             payment_intent_id: intent_id,
             payment_attempt_id,
-            account_id: format!("{supplier_code}:{payment_method}:{scene}"),
-            supplier_code,
-            provider_account_id: None,
+            route_rule_id: resolved_route.route_rule_id,
+            account_id: resolved_route.account_id,
+            supplier_code: supplier_code.clone(),
+            provider_account_id: Some(resolved_route.provider_account_id),
             method_code: payment_method.clone(),
             scene_code: scene.clone(),
             currency_code: command.currency_code.clone(),
             amount: command.amount.clone(),
-            decision_reason: "standard_provider_requested".to_owned(),
+            decision_reason,
             created_at: command.requested_at.clone(),
         };
 
@@ -479,10 +560,7 @@ where
             )
             .await?
             .ok_or_else(|| DomainError::not_found("payment intent was not found"))?;
-        let adapter = self
-            .provider_registry
-            .resolve(&intent.supplier_code)
-            .map_err(registry_error)?;
+        let adapter = self.resolve_persisted_adapter(&intent).await?;
         let attempt = self
             .store
             .insert_operation_attempt(self.operation_attempt(
@@ -558,10 +636,7 @@ where
                 positive_major_decimal_to_minor(amount, &intent.currency_code).map_err(money_error)
             })
             .transpose()?;
-        let adapter = self
-            .provider_registry
-            .resolve(&intent.supplier_code)
-            .map_err(registry_error)?;
+        let adapter = self.resolve_persisted_adapter(&intent).await?;
         let attempt = self
             .store
             .insert_operation_attempt(self.operation_attempt(
@@ -631,10 +706,7 @@ where
             )
             .await?
             .ok_or_else(|| DomainError::not_found("payment intent was not found"))?;
-        let adapter = self
-            .provider_registry
-            .resolve(&intent.supplier_code)
-            .map_err(registry_error)?;
+        let adapter = self.resolve_persisted_adapter(&intent).await?;
         let attempt = self
             .store
             .insert_operation_attempt(self.operation_attempt(
