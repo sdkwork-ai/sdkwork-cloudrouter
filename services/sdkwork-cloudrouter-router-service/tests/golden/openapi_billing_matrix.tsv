@@ -123,9 +123,13 @@ POST	/v1/realtime/sessions	openai.realtime	RealtimeSession	LlmInputToken	Composi
 POST	/v1/realtime/transcription_sessions	openai.realtime	RealtimeSession	LlmInputToken	Composite	LlmInputToken	Composite
 POST	/v1/realtime/translations	openai.realtime	RealtimeSession	LlmInputToken	Composite	LlmInputToken	Composite
 GET	/v1/recharge/balance	openai.recharge	FreeEndpoint	None	Free	None	None
+POST	/v1/recharge/coupons/redeem	openai.recharge	FreeEndpoint	None	Free	None	None
 GET	/v1/recharge/options	openai.recharge	FreeEndpoint	None	Free	None	None
 POST	/v1/recharge/orders	openai.recharge	FreeEndpoint	None	Free	None	None
 GET	/v1/recharge/orders/{order_id}	openai.recharge	FreeEndpoint	None	Free	None	None
+POST	/v1/recharge/subscriptions/orders	openai.recharge	FreeEndpoint	None	Free	None	None
+GET	/v1/recharge/subscriptions/orders/{order_id}	openai.recharge	FreeEndpoint	None	Free	None	None
+GET	/v1/recharge/subscriptions/plans	openai.recharge	FreeEndpoint	None	Free	None	None
 POST	/v1/responses	openai.responses	Response	LlmInputToken	Composite	LlmInputToken	Composite
 POST	/v1/responses/compact	openai.responses	Response	ApiRequest	Composite	LlmInputToken	Composite
 POST	/v1/responses/input_tokens	openai.responses	Response	ApiRequest	Free	None	None

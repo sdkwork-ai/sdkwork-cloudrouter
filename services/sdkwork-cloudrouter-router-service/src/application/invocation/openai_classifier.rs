@@ -783,6 +783,34 @@ fn classify_openai_spec(method: &Method, path: &str) -> Result<OpenAiRouteSpec, 
             RoutingCapability::Network,
         ));
     }
+    if method == Method::POST && path == "/v1/recharge/coupons/redeem" {
+        return Ok(free_endpoint(
+            "openai/management/recharge",
+            "openai.recharge",
+            RoutingCapability::Network,
+        ));
+    }
+    if method == Method::GET && path == "/v1/recharge/subscriptions/plans" {
+        return Ok(free_endpoint(
+            "openai/management/recharge",
+            "openai.recharge",
+            RoutingCapability::Network,
+        ));
+    }
+    if method == Method::POST && path == "/v1/recharge/subscriptions/orders" {
+        return Ok(free_endpoint(
+            "openai/management/recharge",
+            "openai.recharge",
+            RoutingCapability::Network,
+        ));
+    }
+    if method == Method::GET && path.starts_with("/v1/recharge/subscriptions/orders/") {
+        return Ok(free_endpoint(
+            "openai/management/recharge",
+            "openai.recharge",
+            RoutingCapability::Network,
+        ));
+    }
 
     Err(InvocationError::new(
         InvocationErrorKind::ResourceClassification,
