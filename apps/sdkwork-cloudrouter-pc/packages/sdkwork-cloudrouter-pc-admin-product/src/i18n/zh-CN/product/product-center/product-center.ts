@@ -85,6 +85,8 @@ export const productCenterMessagesZh: Record<string, string> = {
   'admin.productCenter.common.yes': '是',
   'admin.productCenter.common.no': '否',
   'admin.productCenter.common.version': '版本',
+  'admin.productCenter.common.organization': '归属组织',
+  'admin.productCenter.common.tenantGlobal': '租户全局',
   'admin.productCenter.common.status': '状态',
   'admin.productCenter.common.actions': '操作',
   'admin.productCenter.common.sortOrder': '排序',

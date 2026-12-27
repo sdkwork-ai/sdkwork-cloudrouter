@@ -638,6 +638,7 @@ export function ProductDetailPage({ productId, service, onBack }: ProductDetailP
             { key: 'category', label: t('admin.productCenter.detail.section.category', 'Category'), value: lookups.categoryName(product.categoryId) ?? product.categoryId },
             { key: 'brand', label: t('admin.productCenter.detail.section.brand', 'Brand'), value: lookups.brandName(product.brandId) ?? '—' },
             { key: 'type', label: t('admin.productCenter.detail.section.type', 'Fulfillment type'), value: t(`admin.productCenter.products.type.${product.productType}`, product.productType) },
+            { key: 'organization', label: t('admin.productCenter.common.organization', 'Owner organization'), value: (product.organizationId ?? '').trim() === '0' ? t('admin.productCenter.common.tenantGlobal', 'Tenant-global') : ((product.organizationId ?? '').trim() || '-') },
             { key: 'updated', label: t('admin.productCenter.detail.section.updatedAt', 'Updated'), value: formatTimestamp(product.updatedAt) },
           ].map((entry) => (
             <div key={entry.key}>

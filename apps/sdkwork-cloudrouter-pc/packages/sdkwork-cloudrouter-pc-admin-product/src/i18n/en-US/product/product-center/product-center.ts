@@ -87,6 +87,8 @@ export const productCenterMessagesEn: Record<string, string> = {
   'admin.productCenter.common.yes': 'Yes',
   'admin.productCenter.common.no': 'No',
   'admin.productCenter.common.version': 'Version',
+  'admin.productCenter.common.organization': 'Owner organization',
+  'admin.productCenter.common.tenantGlobal': 'Tenant-global',
   'admin.productCenter.common.status': 'Status',
   'admin.productCenter.common.actions': 'Actions',
   'admin.productCenter.common.sortOrder': 'Sort order',

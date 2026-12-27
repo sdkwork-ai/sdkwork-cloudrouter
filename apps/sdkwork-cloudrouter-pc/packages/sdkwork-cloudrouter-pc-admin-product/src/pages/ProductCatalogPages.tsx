@@ -21,6 +21,12 @@ const SKU_FULFILLMENT_TYPES = ['physical', 'digital', 'service', 'membership_act
 const INVENTORY_TRACKING = ['none', 'quantity'] as const;
 const INVENTORY_POLICY = ['deny', 'backorder'] as const;
 
+function productOwnerLabel(organizationId: string | undefined, tenantGlobalLabel: string): string {
+  const value = (organizationId ?? '').trim();
+  if (!value) return '-';
+  return value === '0' ? tenantGlobalLabel : value;
+}
+
 function optionalString(values: Record<string, string | boolean>, name: string): string | undefined {
   const value = values[name];
   return typeof value === 'string' && value.trim() ? value.trim() : undefined;
@@ -167,6 +173,15 @@ export function ProductListPage({ service, onOpenProduct }: ProductListPageProps
           <div className="font-medium">{row.title || row.name}</div>
           {row.subtitle ? <div className="truncate text-xs text-slate-500 dark:text-slate-400">{row.subtitle}</div> : null}
         </div>
+      ),
+    },
+    {
+      key: 'organizationId',
+      header: t('admin.productCenter.common.organization', 'Owner organization'),
+      cell: (row) => (
+        <span className="font-mono text-xs">
+          {productOwnerLabel(row.organizationId, t('admin.productCenter.common.tenantGlobal', 'Tenant-global'))}
+        </span>
       ),
     },
     {
@@ -493,6 +508,15 @@ export function SkuListPage({ service }: ProductCenterPageProps) {
       cell: (row) => <span className="font-mono text-xs">{row.productId}</span>,
     },
     {
+      key: 'organizationId',
+      header: t('admin.productCenter.common.organization', 'Owner organization'),
+      cell: (row) => (
+        <span className="font-mono text-xs">
+          {productOwnerLabel(row.organizationId, t('admin.productCenter.common.tenantGlobal', 'Tenant-global'))}
+        </span>
+      ),
+    },
+    {
       key: 'price',
       header: t('admin.productCenter.skus.column.price', 'Sale price'),
       cell: (row) => formatMinorAmount(row.salePriceMinor, row.currencyCode, row.minorUnitExponent),
@@ -766,6 +790,15 @@ export function BrandListPage({ service }: ProductCenterPageProps) {
             <div className="truncate text-xs text-slate-500 dark:text-slate-400">{row.description}</div>
           ) : null}
         </div>
+      ),
+    },
+    {
+      key: 'organizationId',
+      header: t('admin.productCenter.common.organization', 'Owner organization'),
+      cell: (row) => (
+        <span className="font-mono text-xs">
+          {productOwnerLabel(row.organizationId, t('admin.productCenter.common.tenantGlobal', 'Tenant-global'))}
+        </span>
       ),
     },
     {
