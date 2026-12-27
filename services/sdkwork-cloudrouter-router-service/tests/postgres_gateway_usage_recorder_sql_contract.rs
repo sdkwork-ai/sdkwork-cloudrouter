@@ -241,7 +241,7 @@ fn gateway_attribution_columns_are_projected_by_the_conflict_update_branch() {
     // Attribution columns written by `upsert_trace` (owner of
     // `UPSERT_TRACE`) and `upsert_usage_fact` (owner of
     // `UPSERT_USAGE_FACT`), as a fixed list so an added column fails here.
-    const ATTRIBUTION_COLUMNS: [&str; 23] = [
+    const ATTRIBUTION_COLUMNS: [&str; 27] = [
         "authorization_organization_id",
         "billing_organization_id",
         "application_id",
@@ -263,6 +263,10 @@ fn gateway_attribution_columns_are_projected_by_the_conflict_update_branch() {
         "commerce_subscription_id",
         "commerce_payment_id",
         "billing_wallet_id",
+        "membership_subscription_id",
+        "membership_seat_assignment_id",
+        "membership_seat_no",
+        "membership_subscription_status",
         "usage_attribution_schema_version",
         "usage_attribution_snapshot",
     ];
@@ -284,6 +288,8 @@ fn gateway_attribution_columns_are_projected_by_the_conflict_update_branch() {
             "enterprise_order_id, enterprise_order_no, seat_id, seat_name_snapshot",
             "usage_attribution_status, seat_attribution_status, attribution_reason_code",
             "commerce_order_id, commerce_subscription_id, commerce_payment_id, billing_wallet_id",
+            "membership_subscription_id, membership_seat_assignment_id, membership_seat_no",
+            "membership_subscription_status",
             "usage_attribution_schema_version, usage_attribution_snapshot",
             snapshot_placeholder,
         ] {
@@ -302,6 +308,12 @@ fn gateway_attribution_columns_are_projected_by_the_conflict_update_branch() {
         "seat_attribution_status = 'resolved' OR seat_id IS NULL",
         "idx_ai_metering_usage_attribution_seat",
         "idx_ai_metering_request_trace_attribution_user",
+        "idx_ai_metering_usage_membership_seat",
+        "idx_ai_metering_request_trace_membership_seat",
+        "WHERE membership_seat_assignment_id IS NOT NULL",
+        "ck_ai_metering_usage_membership_seat",
+        "ck_ai_metering_request_trace_membership_seat",
+        "membership_seat_assignment_id IS NULL OR membership_subscription_id IS NOT NULL",
     ] {
         assert_sql_contains(CLOUDROUTER_BASELINE, expected);
     }

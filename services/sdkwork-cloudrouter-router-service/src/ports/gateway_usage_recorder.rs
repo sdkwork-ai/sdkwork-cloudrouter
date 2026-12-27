@@ -298,6 +298,17 @@ impl GatewayUsageAttribution {
                 "membership seat assignment requires a membership subscription id",
             ));
         }
+        if self.membership_seat_no.is_some() && self.membership_seat_assignment_id.is_none() {
+            return Err(DomainError::new(
+                "membership seat number requires a membership seat assignment id",
+            ));
+        }
+        if self.membership_subscription_status.is_some() && self.membership_subscription_id.is_none()
+        {
+            return Err(DomainError::new(
+                "membership subscription status requires a membership subscription id",
+            ));
+        }
         for (field, value, max_characters) in [
             (
                 "seat_name_snapshot",
@@ -1724,6 +1735,27 @@ mod tests {
         membership_without_subscription.membership_seat_assignment_id =
             Some("membership-seat-1".to_owned());
         assert!(membership_without_subscription.validate().is_err());
+
+        let mut seat_no_without_assignment = resolved.clone();
+        seat_no_without_assignment.membership_subscription_id =
+            Some("membership-subscription-1".to_owned());
+        seat_no_without_assignment.membership_seat_no = Some(3);
+        assert!(seat_no_without_assignment.validate().is_err());
+
+        let mut status_without_subscription = resolved.clone();
+        status_without_subscription.membership_subscription_status = Some("active".to_owned());
+        assert!(status_without_subscription.validate().is_err());
+
+        let mut membership_complete = resolved.clone();
+        membership_complete.membership_subscription_id =
+            Some("membership-subscription-1".to_owned());
+        membership_complete.membership_seat_assignment_id =
+            Some("membership-seat-1".to_owned());
+        membership_complete.membership_seat_no = Some(3);
+        membership_complete.membership_subscription_status = Some("active".to_owned());
+        membership_complete
+            .validate()
+            .expect("consistent membership team-seat evidence must pass");
 
         seat.application_id = Some("app-installation".to_owned());
         seat.enterprise_order_id = Some("enterprise-order".to_owned());

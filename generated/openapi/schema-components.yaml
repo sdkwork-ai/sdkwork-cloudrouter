@@ -1609,6 +1609,42 @@ components:
         settled_at:
           type: string
           format: date-time
+    AiMeteringRequestTraceDetailRecord:
+      type: object
+      x-table: ai_metering_request_trace_detail
+      x-domain: ai
+      x-generated-by-this-project: true
+      properties:
+        request_trace_id:
+          type: string
+          format: int64
+          pattern: ^-?[0-9]+$
+          x-sdkwork-int64-string: true
+          x-sdkwork-rust-type: i64
+        tenant_id:
+          type: string
+          format: int64
+          pattern: ^-?[0-9]+$
+          x-sdkwork-int64-string: true
+          x-sdkwork-rust-type: i64
+        organization_id:
+          type: string
+          format: int64
+          pattern: ^-?[0-9]+$
+          x-sdkwork-int64-string: true
+          x-sdkwork-rust-type: i64
+        usage_attribution_snapshot:
+          type: object
+          additionalProperties: true
+        metadata:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
     AiMeteringRequestTraceRecord:
       type: object
       x-table: ai_metering_request_trace
@@ -1937,6 +1973,45 @@ components:
         user_agent_hash:
           type: string
           maxLength: 128
+    AiMeteringUsageDetailRecord:
+      type: object
+      x-table: ai_metering_usage_detail
+      x-domain: ai
+      x-generated-by-this-project: true
+      properties:
+        usage_id:
+          type: string
+          format: int64
+          pattern: ^-?[0-9]+$
+          x-sdkwork-int64-string: true
+          x-sdkwork-rust-type: i64
+        tenant_id:
+          type: string
+          format: int64
+          pattern: ^-?[0-9]+$
+          x-sdkwork-int64-string: true
+          x-sdkwork-rust-type: i64
+        organization_id:
+          type: string
+          format: int64
+          pattern: ^-?[0-9]+$
+          x-sdkwork-int64-string: true
+          x-sdkwork-rust-type: i64
+        pricing_snapshot:
+          type: object
+          additionalProperties: true
+        usage_attribution_snapshot:
+          type: object
+          additionalProperties: true
+        metadata:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
     AiMeteringUsageLedgerLinkRecord:
       type: object
       x-table: ai_metering_usage_ledger_link
@@ -2269,6 +2344,9 @@ components:
         billable_unit:
           type: integer
           format: int32
+        unit_size:
+          type: string
+          format: decimal
         prompt_tokens:
           type: string
           format: int64
@@ -5187,6 +5265,54 @@ components:
           pattern: ^-?[0-9]+$
           x-sdkwork-int64-string: true
           x-sdkwork-rust-type: i64
+    AiRuntimeInvocationDetailRecord:
+      type: object
+      x-table: ai_runtime_invocation_detail
+      x-domain: ai
+      x-generated-by-this-project: true
+      properties:
+        invocation_id:
+          type: string
+          format: int64
+          pattern: ^-?[0-9]+$
+          x-sdkwork-int64-string: true
+          x-sdkwork-rust-type: i64
+        tenant_id:
+          type: string
+          format: int64
+          pattern: ^-?[0-9]+$
+          x-sdkwork-int64-string: true
+          x-sdkwork-rust-type: i64
+        organization_id:
+          type: string
+          format: int64
+          pattern: ^-?[0-9]+$
+          x-sdkwork-int64-string: true
+          x-sdkwork-rust-type: i64
+        user_id:
+          type: string
+          format: int64
+          pattern: ^-?[0-9]+$
+          x-sdkwork-int64-string: true
+          x-sdkwork-rust-type: i64
+        request_json:
+          type: object
+          additionalProperties: true
+        response_json:
+          type: object
+          additionalProperties: true
+        usage_json:
+          type: object
+          additionalProperties: true
+        metadata:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
     AiRuntimeInvocationEventRecord:
       type: object
       x-table: ai_runtime_invocation_event
@@ -9778,6 +9904,42 @@ components:
         effective_to:
           type: string
           format: date-time
+    CloudrouterRatingDecisionDetailRecord:
+      type: object
+      x-table: cloudrouter_rating_decision_detail
+      x-domain: commerce
+      x-generated-by-this-project: true
+      properties:
+        decision_id:
+          type: string
+          format: int64
+          pattern: ^-?[0-9]+$
+          x-sdkwork-int64-string: true
+          x-sdkwork-rust-type: i64
+        tenant_id:
+          type: string
+          format: int64
+          pattern: ^-?[0-9]+$
+          x-sdkwork-int64-string: true
+          x-sdkwork-rust-type: i64
+        organization_id:
+          type: string
+          format: int64
+          pattern: ^-?[0-9]+$
+          x-sdkwork-int64-string: true
+          x-sdkwork-rust-type: i64
+        pricing_snapshot:
+          type: object
+          additionalProperties: true
+        metadata:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
     CloudrouterRatingDecisionRecord:
       type: object
       x-table: cloudrouter_rating_decision
@@ -9969,6 +10131,15 @@ components:
         pricing_snapshot:
           type: object
           additionalProperties: true
+        requested_model:
+          type: string
+          maxLength: 256
+        provider_native_model:
+          type: string
+          maxLength: 256
+        sale_multiplier:
+          type: string
+          format: decimal
         pricing_layer:
           type: string
           maxLength: 32

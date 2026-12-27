@@ -16,7 +16,9 @@
     "ai_config_version",
     "ai_metering_async_task",
     "ai_metering_request_trace",
+    "ai_metering_request_trace_detail",
     "ai_metering_usage",
+    "ai_metering_usage_detail",
     "ai_metering_usage_ledger_link",
     "ai_model_access_policy",
     "ai_model_mapping_rule",
@@ -27,6 +29,7 @@
     "ai_routing_decision_log",
     "ai_runtime_artifact",
     "ai_runtime_invocation",
+    "ai_runtime_invocation_detail",
     "ai_runtime_invocation_event",
     "ai_runtime_usage_link",
     "ai_upstream_account",
@@ -48,6 +51,7 @@
     "cloudrouter_pricing_plan",
     "cloudrouter_pricing_rule",
     "cloudrouter_rating_decision",
+    "cloudrouter_rating_decision_detail",
     "cloudrouter_usage_measurement",
     "commerce_payment_operation_attempt",
     "commerce_payment_reconciliation_item",
@@ -1180,17 +1184,17 @@
   },
   "summary": {
     "api_surface_counts": {
-      "app": 105,
-      "backend": 128,
+      "app": 108,
+      "backend": 130,
       "open": 1,
       "openai_v1": 3,
-      "worker": 113
+      "worker": 116
     },
     "external_legacy_table_count": 0,
     "frontend_route_count": 77,
-    "generated_table_count": 102,
+    "generated_table_count": 106,
     "legacy_table_count": 0,
-    "table_count": 160
+    "table_count": 164
   },
   "tables": [
     {
@@ -6424,6 +6428,80 @@
       "column_types": {},
       "columns": [
         {
+          "name": "request_trace_id",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "tenant_id",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "organization_id",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "usage_attribution_snapshot",
+          "source": "explicit",
+          "type": "json"
+        },
+        {
+          "name": "metadata",
+          "source": "explicit",
+          "type": "json"
+        },
+        {
+          "name": "created_at",
+          "source": "explicit",
+          "type": "instant"
+        },
+        {
+          "name": "updated_at",
+          "source": "explicit",
+          "type": "instant"
+        }
+      ],
+      "common_columns": [],
+      "compliance_level": "L2",
+      "domain": "ai",
+      "foreign_keys": [],
+      "frontend_routes": [],
+      "generated_by_this_project": true,
+      "indexes": [
+        {
+          "columns": [
+            "tenant_id",
+            "organization_id",
+            "request_trace_id"
+          ],
+          "name": "idx_ai_metering_request_trace_detail_scope",
+          "unique": false
+        }
+      ],
+      "lifecycle": null,
+      "not_null_columns": [],
+      "physical_columns": null,
+      "profile": "event_log",
+      "projection_policy": null,
+      "security": null,
+      "source_refs": [],
+      "source_tables": [],
+      "system_of_record": true,
+      "table": "ai_metering_request_trace_detail",
+      "unique_constraints": [],
+      "write_owner": "router-service"
+    },
+    {
+      "api_surfaces": [
+        "app",
+        "backend",
+        "worker"
+      ],
+      "column_types": {},
+      "columns": [
+        {
           "group": "ledger_source_fact",
           "name": "id",
           "source": "common",
@@ -6761,6 +6839,11 @@
           "name": "billable_unit",
           "source": "explicit",
           "type": "int32"
+        },
+        {
+          "name": "unit_size",
+          "source": "explicit",
+          "type": "decimal"
         },
         {
           "name": "prompt_tokens",
@@ -7333,6 +7416,85 @@
           "name": "uk_ai_metering_usage_request"
         }
       ],
+      "write_owner": "router-service"
+    },
+    {
+      "api_surfaces": [
+        "app",
+        "backend",
+        "worker"
+      ],
+      "column_types": {},
+      "columns": [
+        {
+          "name": "usage_id",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "tenant_id",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "organization_id",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "pricing_snapshot",
+          "source": "explicit",
+          "type": "json"
+        },
+        {
+          "name": "usage_attribution_snapshot",
+          "source": "explicit",
+          "type": "json"
+        },
+        {
+          "name": "metadata",
+          "source": "explicit",
+          "type": "json"
+        },
+        {
+          "name": "created_at",
+          "source": "explicit",
+          "type": "instant"
+        },
+        {
+          "name": "updated_at",
+          "source": "explicit",
+          "type": "instant"
+        }
+      ],
+      "common_columns": [],
+      "compliance_level": "L3",
+      "domain": "ai",
+      "foreign_keys": [],
+      "frontend_routes": [],
+      "generated_by_this_project": true,
+      "indexes": [
+        {
+          "columns": [
+            "tenant_id",
+            "organization_id",
+            "usage_id"
+          ],
+          "name": "idx_ai_metering_usage_detail_scope",
+          "unique": false
+        }
+      ],
+      "lifecycle": null,
+      "not_null_columns": [],
+      "physical_columns": null,
+      "profile": "ledger_source_fact",
+      "projection_policy": null,
+      "security": null,
+      "source_refs": [],
+      "source_tables": [],
+      "system_of_record": true,
+      "table": "ai_metering_usage_detail",
+      "unique_constraints": [],
       "write_owner": "router-service"
     },
     {
@@ -15378,6 +15540,95 @@
           "name": "uk_ai_runtime_invocation_scope_sequence"
         }
       ],
+      "write_owner": "router-service"
+    },
+    {
+      "api_surfaces": [
+        "app",
+        "worker"
+      ],
+      "column_types": {},
+      "columns": [
+        {
+          "name": "invocation_id",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "tenant_id",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "organization_id",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "user_id",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "request_json",
+          "source": "explicit",
+          "type": "json"
+        },
+        {
+          "name": "response_json",
+          "source": "explicit",
+          "type": "json"
+        },
+        {
+          "name": "usage_json",
+          "source": "explicit",
+          "type": "json"
+        },
+        {
+          "name": "metadata",
+          "source": "explicit",
+          "type": "json"
+        },
+        {
+          "name": "created_at",
+          "source": "explicit",
+          "type": "instant"
+        },
+        {
+          "name": "updated_at",
+          "source": "explicit",
+          "type": "instant"
+        }
+      ],
+      "common_columns": [],
+      "compliance_level": "L2",
+      "domain": "ai",
+      "foreign_keys": [],
+      "frontend_routes": [],
+      "generated_by_this_project": true,
+      "indexes": [
+        {
+          "columns": [
+            "tenant_id",
+            "organization_id",
+            "user_id",
+            "invocation_id"
+          ],
+          "name": "idx_ai_runtime_invocation_detail_scope",
+          "unique": false
+        }
+      ],
+      "lifecycle": null,
+      "not_null_columns": [],
+      "physical_columns": null,
+      "profile": "user_runtime_entity",
+      "projection_policy": null,
+      "security": null,
+      "source_refs": [],
+      "source_tables": [],
+      "system_of_record": true,
+      "table": "ai_runtime_invocation_detail",
+      "unique_constraints": [],
       "write_owner": "router-service"
     },
     {
@@ -29093,6 +29344,21 @@
           "type": "json"
         },
         {
+          "name": "requested_model",
+          "source": "explicit",
+          "type": "string(256)"
+        },
+        {
+          "name": "provider_native_model",
+          "source": "explicit",
+          "type": "string(256)"
+        },
+        {
+          "name": "sale_multiplier",
+          "source": "explicit",
+          "type": "decimal"
+        },
+        {
           "name": "pricing_layer",
           "source": "explicit",
           "type": "string(32)"
@@ -29405,6 +29671,76 @@
           "name": "uk_cloudrouter_rating_decision_measurement"
         }
       ],
+      "write_owner": "cloudrouter-rating-service"
+    },
+    {
+      "api_surfaces": [],
+      "column_types": {},
+      "columns": [
+        {
+          "name": "decision_id",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "tenant_id",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "organization_id",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "pricing_snapshot",
+          "source": "explicit",
+          "type": "json"
+        },
+        {
+          "name": "metadata",
+          "source": "explicit",
+          "type": "json"
+        },
+        {
+          "name": "created_at",
+          "source": "explicit",
+          "type": "instant"
+        },
+        {
+          "name": "updated_at",
+          "source": "explicit",
+          "type": "instant"
+        }
+      ],
+      "common_columns": [],
+      "compliance_level": "L3",
+      "domain": "commerce",
+      "foreign_keys": [],
+      "frontend_routes": [],
+      "generated_by_this_project": true,
+      "indexes": [
+        {
+          "columns": [
+            "tenant_id",
+            "organization_id",
+            "decision_id"
+          ],
+          "name": "idx_cloudrouter_rating_decision_detail_scope",
+          "unique": false
+        }
+      ],
+      "lifecycle": null,
+      "not_null_columns": [],
+      "physical_columns": null,
+      "profile": "ledger_source_fact",
+      "projection_policy": null,
+      "security": null,
+      "source_refs": [],
+      "source_tables": [],
+      "system_of_record": true,
+      "table": "cloudrouter_rating_decision_detail",
+      "unique_constraints": [],
       "write_owner": "cloudrouter-rating-service"
     },
     {

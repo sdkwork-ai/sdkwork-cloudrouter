@@ -1146,10 +1146,14 @@ tables:
       IN ('input', 'output', 'internal') AND length(trim(message_kind)) > 0 AND status
       IN ('pending', 'running', 'streaming', 'completed', 'failed', 'cancelled', 'deleted')
   - name: ck_ai_chat_message_membership_seat
-    expression: (membership_seat_no IS NULL OR membership_seat_no > 0) AND (membership_subscription_status
-      IS NULL OR length(trim(membership_subscription_status)) BETWEEN 1 AND 32) AND
-      (membership_seat_assignment_id IS NULL OR membership_subscription_id IS NOT
-      NULL)
+    expression: (membership_seat_no IS NULL OR membership_seat_no > 0) AND (membership_subscription_id
+      IS NULL OR length(trim(membership_subscription_id)) BETWEEN 1 AND 64) AND (membership_seat_assignment_id
+      IS NULL OR length(trim(membership_seat_assignment_id)) BETWEEN 1 AND 64) AND
+      (membership_subscription_status IS NULL OR length(trim(membership_subscription_status))
+      BETWEEN 1 AND 32) AND (membership_seat_no IS NULL OR membership_seat_assignment_id
+      IS NOT NULL) AND (membership_seat_assignment_id IS NULL OR membership_subscription_id
+      IS NOT NULL) AND (membership_subscription_status IS NULL OR membership_subscription_id
+      IS NOT NULL)
   indexes:
   - name: idx_ai_chat_message_membership_seat
     columns:
@@ -1157,6 +1161,7 @@ tables:
     - organization_id
     - membership_seat_assignment_id
     - id
+    where: membership_seat_assignment_id IS NOT NULL
   - name: idx_ai_chat_message_turn_status
     columns:
     - tenant_id
@@ -2116,10 +2121,14 @@ tables:
       AND (seat_allocation_method <> 'manual' OR seat_policy_id IS NULL) AND (seat_allocation_method
       NOT IN ('department_auto', 'department_login') OR seat_policy_id IS NOT NULL)
   - name: ck_ai_metering_request_trace_membership_seat
-    expression: (membership_seat_no IS NULL OR membership_seat_no > 0) AND (membership_subscription_status
-      IS NULL OR length(trim(membership_subscription_status)) BETWEEN 1 AND 32) AND
-      (membership_seat_assignment_id IS NULL OR membership_subscription_id IS NOT
-      NULL)
+    expression: (membership_seat_no IS NULL OR membership_seat_no > 0) AND (membership_subscription_id
+      IS NULL OR length(trim(membership_subscription_id)) BETWEEN 1 AND 64) AND (membership_seat_assignment_id
+      IS NULL OR length(trim(membership_seat_assignment_id)) BETWEEN 1 AND 64) AND
+      (membership_subscription_status IS NULL OR length(trim(membership_subscription_status))
+      BETWEEN 1 AND 32) AND (membership_seat_no IS NULL OR membership_seat_assignment_id
+      IS NOT NULL) AND (membership_seat_assignment_id IS NULL OR membership_subscription_id
+      IS NOT NULL) AND (membership_subscription_status IS NULL OR membership_subscription_id
+      IS NOT NULL)
   - name: ck_ai_metering_request_trace_attempt
     expression: attempt_no >= 1
   - name: ck_ai_metering_request_trace_http_status
@@ -2179,6 +2188,7 @@ tables:
     - membership_seat_assignment_id
     - started_at
     - id
+    where: membership_seat_assignment_id IS NOT NULL
   - name: idx_ai_metering_request_trace_tenant_trace
     columns:
     - tenant_id
@@ -2263,6 +2273,43 @@ tables:
         supported: true
         default: true
   imported: false
+- table: ai_metering_request_trace_detail
+  domain: ai
+  profile: event_log
+  compliance_level: L2
+  system_of_record: true
+  write_owner: router-service
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    request_trace_id:
+      type: int64
+      constraints: PRIMARY KEY
+    tenant_id:
+      type: int64
+      constraints: NOT NULL
+    organization_id:
+      type: int64
+      constraints: NOT NULL DEFAULT 0
+    usage_attribution_snapshot: json
+    metadata:
+      type: json
+      constraints: NOT NULL DEFAULT '{}'::jsonb
+    created_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+  indexes:
+  - name: idx_ai_metering_request_trace_detail_scope
+    columns:
+    - tenant_id
+    - organization_id
+    - request_trace_id
+  imported: false
 - table: ai_metering_usage
   domain: ai
   profile: ledger_source_fact
@@ -2337,6 +2384,7 @@ tables:
     billing_tier: string(64)
     billable_quantity: decimal
     billable_unit: int32
+    unit_size: decimal
     prompt_tokens: int64
     completion_tokens: int64
     cached_tokens: int64
@@ -2441,10 +2489,14 @@ tables:
       AND (seat_allocation_method <> 'manual' OR seat_policy_id IS NULL) AND (seat_allocation_method
       NOT IN ('department_auto', 'department_login') OR seat_policy_id IS NOT NULL)
   - name: ck_ai_metering_usage_membership_seat
-    expression: (membership_seat_no IS NULL OR membership_seat_no > 0) AND (membership_subscription_status
-      IS NULL OR length(trim(membership_subscription_status)) BETWEEN 1 AND 32) AND
-      (membership_seat_assignment_id IS NULL OR membership_subscription_id IS NOT
-      NULL)
+    expression: (membership_seat_no IS NULL OR membership_seat_no > 0) AND (membership_subscription_id
+      IS NULL OR length(trim(membership_subscription_id)) BETWEEN 1 AND 64) AND (membership_seat_assignment_id
+      IS NULL OR length(trim(membership_seat_assignment_id)) BETWEEN 1 AND 64) AND
+      (membership_subscription_status IS NULL OR length(trim(membership_subscription_status))
+      BETWEEN 1 AND 32) AND (membership_seat_no IS NULL OR membership_seat_assignment_id
+      IS NOT NULL) AND (membership_seat_assignment_id IS NULL OR membership_subscription_id
+      IS NOT NULL) AND (membership_subscription_status IS NULL OR membership_subscription_id
+      IS NOT NULL)
   - name: ck_ai_metering_usage_currency
     expression: length(trim(currency)) BETWEEN 3 AND 10
   indexes:
@@ -2497,6 +2549,7 @@ tables:
     - membership_seat_assignment_id
     - occurred_at
     - id
+    where: membership_seat_assignment_id IS NOT NULL
   - name: idx_ai_metering_usage_settlement_claim
     columns:
     - settlement_status
@@ -2607,6 +2660,44 @@ tables:
       - tenant_id
       - organization_id
       - catalog_key
+  imported: false
+- table: ai_metering_usage_detail
+  domain: ai
+  profile: ledger_source_fact
+  compliance_level: L3
+  system_of_record: true
+  write_owner: router-service
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    usage_id:
+      type: int64
+      constraints: PRIMARY KEY
+    tenant_id:
+      type: int64
+      constraints: NOT NULL
+    organization_id:
+      type: int64
+      constraints: NOT NULL DEFAULT 0
+    pricing_snapshot: json
+    usage_attribution_snapshot: json
+    metadata:
+      type: json
+      constraints: NOT NULL DEFAULT '{}'::jsonb
+    created_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+  indexes:
+  - name: idx_ai_metering_usage_detail_scope
+    columns:
+    - tenant_id
+    - organization_id
+    - usage_id
   imported: false
 - table: ai_metering_usage_ledger_link
   domain: ai
@@ -4775,6 +4866,53 @@ tables:
     - status
     - created_at
     - id
+  imported: false
+- table: ai_runtime_invocation_detail
+  domain: ai
+  profile: user_runtime_entity
+  compliance_level: L2
+  system_of_record: true
+  write_owner: router-service
+  api_surfaces:
+  - app
+  - worker
+  columns:
+    invocation_id:
+      type: int64
+      constraints: PRIMARY KEY
+    tenant_id:
+      type: int64
+      constraints: NOT NULL
+    organization_id:
+      type: int64
+      constraints: NOT NULL DEFAULT 0
+    user_id:
+      type: int64
+      constraints: NOT NULL
+    request_json:
+      type: json
+      constraints: NOT NULL DEFAULT '{}'::jsonb
+    response_json: json
+    usage_json: json
+    metadata:
+      type: json
+      constraints: NOT NULL DEFAULT '{}'::jsonb
+    created_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+  check_constraints:
+  - name: ck_ai_runtime_invocation_detail_scope
+    expression: tenant_id > 0 AND organization_id >= 0 AND user_id > 0
+  indexes:
+  - name: idx_ai_runtime_invocation_detail_scope
+    columns:
+    - tenant_id
+    - organization_id
+    - user_id
+    - invocation_id
   imported: false
 - table: ai_runtime_invocation_event
   domain: ai
@@ -7588,6 +7726,9 @@ tables:
     pricing_snapshot:
       type: json
       constraints: NOT NULL
+    requested_model: string(256)
+    provider_native_model: string(256)
+    sale_multiplier: decimal
     pricing_layer: string(32)
     decided_at:
       type: instant
@@ -7784,6 +7925,41 @@ tables:
       dry_run:
         supported: true
         default: true
+  imported: false
+- table: cloudrouter_rating_decision_detail
+  domain: commerce
+  profile: ledger_source_fact
+  compliance_level: L3
+  system_of_record: true
+  write_owner: cloudrouter-rating-service
+  columns:
+    decision_id:
+      type: int64
+      constraints: PRIMARY KEY
+    tenant_id:
+      type: int64
+      constraints: NOT NULL
+    organization_id:
+      type: int64
+      constraints: NOT NULL DEFAULT 0
+    pricing_snapshot:
+      type: json
+      constraints: NOT NULL
+    metadata:
+      type: json
+      constraints: NOT NULL DEFAULT '{}'::jsonb
+    created_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+  indexes:
+  - name: idx_cloudrouter_rating_decision_detail_scope
+    columns:
+    - tenant_id
+    - organization_id
+    - decision_id
   imported: false
 - table: cloudrouter_usage_measurement
   domain: commerce
