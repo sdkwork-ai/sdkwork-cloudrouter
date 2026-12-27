@@ -20,15 +20,28 @@ const { resetCloudRouterSdkClients } = await import(
   './packages/sdkwork-cloudroutes-pc-commons/src/sdk-clients.ts'
 )
 const {
+  addMembershipsAdminTeamSeatBlacklist,
   assignMembershipsAdminTeamSeat,
   bulkReleaseMembershipsAdminTeamSeats,
+  createMembershipsAdminTeamSeatPolicy,
+  deleteMembershipsAdminTeamSeatPolicy,
   exportMembershipsAdminTeamSeats,
   fetchMembershipsAdminTeamSeatAudit,
+  fetchMembershipsAdminTeamSeatBlacklist,
+  fetchMembershipsAdminTeamSeatDetail,
+  fetchMembershipsAdminTeamSeatOverview,
+  fetchMembershipsAdminTeamSeatPolicies,
   fetchMembershipsAdminTeamSeats,
+  fetchMembershipsAdminTeamSeatUnmetCandidates,
+  fetchMembershipsAdminTeamSeatUsage,
   fetchMembershipsAdminTeamSubscription,
   fetchMembershipsAdminTeamSubscriptions,
   reconcileMembershipsAdminTeamSeats,
   releaseMembershipsAdminTeamSeat,
+  removeMembershipsAdminTeamSeatBlacklist,
+  triggerMembershipsAdminTeamSeatLogin,
+  updateMembershipsAdminTeamSeatPolicy,
+  updateMembershipsAdminTeamSeatPolicyAllocation,
 } = await import(
   './packages/sdkwork-cloudrouter-pc-admin-memberships/src/membershipsService.ts'
 )
@@ -65,6 +78,12 @@ function installBackendMock(options: {
   audit?: Record<string, unknown>[]
   exportResult?: Record<string, unknown>
   bulkRelease?: Record<string, unknown>
+  overview?: Record<string, unknown>
+  detail?: Record<string, unknown>
+  usage?: Record<string, unknown>
+  policies?: Record<string, unknown>[]
+  unmet?: Record<string, unknown>[]
+  blacklist?: Record<string, unknown>[]
 } = {}): string[] {
   const requested: string[] = []
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -92,8 +111,49 @@ function installBackendMock(options: {
         pageInfo: { mode: 'offset', page: 1, pageSize: 200, totalItems: String(items.length), totalPages: 1, hasMore: false },
       })
     }
+    if (path.endsWith('/system/records/summary')) {
+      const assignmentId = parsed.searchParams.get('membership_seat_assignment_id') ?? ''
+      return json(options.usage ?? {
+        seatId: assignmentId,
+        enterpriseOrderId: null,
+        requestCount: '3',
+        inputTokens: '100',
+        cacheReadTokens: '20',
+        outputTokens: '30',
+        totalTokens: '150',
+        points: '12.500000',
+        costs: [],
+        firstRequestAt: null,
+        lastRequestAt: null,
+        resolvedSeatRequestCount: '2',
+        unresolvedSeatRequestCount: '1',
+      })
+    }
     if (path.endsWith('/memberships/team_seats/reconcile')) {
       return json(options.reconcile ?? { revokedCount: '2', seatsUsed: '2', seatsPurchased: '10' })
+    }
+    if (path.endsWith('/memberships/team_seats/overview')) {
+      return json(options.overview ?? {
+        organizationId: ORGANIZATION_ID,
+        hasSubscription: true,
+        managementScope: 'organization',
+        inScopeSeatsUsed: '4',
+        organizationSeatsAvailable: '6',
+        hasOrganizationPolicy: true,
+        canManagePolicies: true,
+        canExport: true,
+        seatsPurchased: '10',
+        seatsUsed: '4',
+        utilization: 0.4,
+        dataUpdatedAt: '2026-02-01T00:00:00Z',
+        subscriptionVersion: '7',
+        subscriptionStatus: 'active',
+        subscriptionExpiresAt: '2027-01-01T00:00:00Z',
+        serviceAvailability: 'available',
+        serviceUnavailableReason: null,
+        allocationBlocked: false,
+        anomalyCode: null,
+      })
     }
     if (path.endsWith('/memberships/team_seats/audit')) {
       const items = options.audit ?? []
@@ -119,14 +179,161 @@ function installBackendMock(options: {
         seatsPurchased: '10',
       })
     }
+    if (path.endsWith('/memberships/team_seats/login')) {
+      return json({
+        item: {
+          assignmentId: 'assignment-14',
+          userId: '14',
+          seatNo: '5',
+          assignedAt: '2026-02-02T00:00:00Z',
+          state: 'active',
+        },
+      })
+    }
+    if (path.endsWith('/memberships/team_seats/policy')) {
+      return json({
+        item: subscriptionRow({
+          seatPolicy: 'strict',
+          autoAssignSeat: true,
+        }),
+      })
+    }
+    if (path.endsWith('/memberships/team_seat_policies/unmet')) {
+      const items = options.unmet ?? []
+      return json({
+        items,
+        pageInfo: { mode: 'offset', page: 1, pageSize: 50, totalItems: String(items.length), totalPages: 1, hasMore: false },
+      })
+    }
+    if (path.endsWith('/memberships/team_seat_policies') || path.includes('/memberships/team_seat_policies/')) {
+      if (path.endsWith('/delete')) {
+        return json({
+          policyId: 'policy-1',
+          releasedCount: '1',
+          retainedCount: '1',
+          convertedToDirectCount: '1',
+          seatsUsed: '2',
+          seatsPurchased: '10',
+        })
+      }
+      if (init?.method === 'DELETE') {
+        return new Response(null, { status: 204 })
+      }
+      const policyRow = {
+        policyId: 'policy-1',
+        departmentId: 'dept-1',
+        allocationType: 'auto',
+        state: 'active',
+        createdByUserId: '1',
+        createdAt: '2026-02-01T00:00:00Z',
+        updatedAt: '2026-02-01T00:00:00Z',
+        allocatedCount: '2',
+        unmetCount: '1',
+      }
+      if (init?.method === 'POST' || init?.method === 'PATCH') {
+        return json({ item: policyRow })
+      }
+      const items = options.policies ?? [policyRow]
+      return json({
+        items,
+        pageInfo: { mode: 'offset', page: 1, pageSize: 20, totalItems: String(items.length), totalPages: 1, hasMore: false },
+      })
+    }
+    if (path.endsWith('/memberships/team_seat_blacklist') || path.includes('/memberships/team_seat_blacklist/')) {
+      if (init?.method === 'DELETE') {
+        return new Response(null, { status: 204 })
+      }
+      if (init?.method === 'POST') {
+        return json({
+          item: {
+            userId: '21',
+            reason: 'abuse',
+            state: 'active',
+            addedByUserId: '1',
+            addedAt: '2026-02-01T00:00:00Z',
+          },
+        })
+      }
+      const items = options.blacklist ?? [
+        {
+          userId: '21',
+          reason: 'abuse',
+          state: 'active',
+          addedByUserId: '1',
+          addedAt: '2026-02-01T00:00:00Z',
+        },
+      ]
+      return json({
+        items,
+        pageInfo: { mode: 'offset', page: 1, pageSize: 20, totalItems: String(items.length), totalPages: 1, hasMore: false },
+      })
+    }
     if (path.endsWith('/memberships/team_seats')) {
       if (init?.method === 'POST') {
-        return json({ item: { userId: '14', seatNo: '5', assignedAt: '2026-02-02T00:00:00Z' } }, 201)
+        return json({ item: { assignmentId: 'assignment-14', userId: '14', seatNo: '5', assignedAt: '2026-02-02T00:00:00Z' } }, 201)
       }
       const items = options.seats ?? []
       return json({
         items,
         pageInfo: { mode: 'offset', page: 1, pageSize: 50, totalItems: String(items.length), totalPages: 1, hasMore: false },
+      })
+    }
+    if (path.includes('/memberships/team_seats/') && init?.method === 'GET') {
+      return json(options.detail ?? {
+        userId: '11',
+        firstSource: 'direct',
+        supportingSources: ['direct'],
+        supportingCount: '1',
+        primarySource: 'direct',
+        state: 'active',
+        currentAssignment: {
+          assignmentId: 'assignment-11',
+          userId: '11',
+          seatNo: '1',
+          assignedAt: '2026-02-01T00:00:00Z',
+          state: 'active',
+        },
+        assignments: [
+          {
+            assignmentId: 'assignment-11',
+            seatNo: '1',
+            state: 'active',
+            firstSource: 'direct',
+            assignedAt: '2026-02-01T00:00:00Z',
+            assignedByUserId: '1',
+            revokedAt: null,
+            revokedReason: null,
+          },
+        ],
+        sourceClaims: [
+          {
+            claimId: 'claim-1',
+            assignmentId: 'assignment-11',
+            sourceType: 'direct',
+            policyId: null,
+            departmentId: null,
+            state: 'active',
+            createdAt: '2026-02-01T00:00:00Z',
+            closedAt: null,
+            closeReason: null,
+          },
+        ],
+        changeLog: [
+          {
+            id: 'log-1',
+            action: 'seat_claim',
+            outcome: 'success',
+            reason: null,
+            userId: '11',
+            actorUserId: '1',
+            actorType: 'user',
+            actorRole: 'owner',
+            actorScope: 'all_organization',
+            batchId: null,
+            detail: {},
+            createdAt: '2026-02-01T00:00:00Z',
+          },
+        ],
       })
     }
     if (path.includes('/memberships/team_seats/')) {
@@ -215,13 +422,15 @@ describe('admin team seat service', () => {
   it('lists seats with camelCase paging and an int64-safe total', async () => {
     const requested = installBackendMock({
       seats: [
-        { userId: '11', membershipId: 'm-11', seatNo: '1', assignedAt: '2026-02-01T00:00:00Z', memberDisplayName: 'Ada', state: 'active', supportingSources: ['direct'], primarySource: 'direct' },
-        { userId: '12', seatNo: '2', assignedAt: '2026-02-01T00:00:00Z', state: 'suspended' },
+        { assignmentId: 'assignment-11', userId: '11', membershipId: 'm-11', seatNo: '1', assignedAt: '2026-02-01T00:00:00Z', memberDisplayName: 'Ada', state: 'active', supportingSources: ['direct'], primarySource: 'direct' },
+        { assignmentId: 'assignment-12', userId: '12', seatNo: '2', assignedAt: '2026-02-01T00:00:00Z', state: 'suspended' },
       ],
     })
     const page = await fetchMembershipsAdminTeamSeats(ORGANIZATION_ID, { pageSize: 50 })
 
     expect(page.items).toHaveLength(2)
+    expect(page.items[0]?.assignmentId).toBe('assignment-11')
+    expect(page.items[1]?.assignmentId).toBe('assignment-12')
     expect(page.items[0]?.seatNo).toBe('1')
     expect(page.items[1]?.seatNo).toBe('2')
     expect(page.items[0]?.state).toBe('active')
@@ -348,5 +557,119 @@ describe('admin team seat service', () => {
     expect(result.truncated).toBe(false)
     const request = requested.find((entry) => entry.includes('/memberships/team_seats/export'))
     expect(request).toBeDefined()
+  })
+
+  it('reads per-seat usage points from the CloudRouter summary by membership seat assignment id', async () => {
+    const requested = installBackendMock()
+    const usage = await fetchMembershipsAdminTeamSeatUsage('assignment-11')
+    expect(usage).toEqual({
+      seatId: 'assignment-11',
+      points: '12.500000',
+      requestCount: '3',
+      totalTokens: '150',
+      unresolvedSeatRequestCount: '1',
+    })
+    const request = requested.find((entry) => entry.includes('/system/records/summary'))
+    expect(request).toContain('membership_seat_assignment_id=assignment-11')
+  })
+
+  it('rejects an empty seat assignment before issuing a usage request', async () => {
+    await expect(fetchMembershipsAdminTeamSeatUsage('   ')).rejects.toThrow(/assignmentId is required/)
+  })
+
+  it('loads the seat overview with availability and anomaly state', async () => {
+    installBackendMock()
+    const overview = await fetchMembershipsAdminTeamSeatOverview(ORGANIZATION_ID)
+    expect(overview.seatsPurchased).toBe(10)
+    expect(overview.seatsUsed).toBe(4)
+    expect(overview.utilization).toBe(0.4)
+    expect(overview.serviceAvailability).toBe('available')
+    expect(overview.allocationBlocked).toBe(false)
+  })
+
+  it('loads a member seat detail with history, source claims and change log', async () => {
+    const requested = installBackendMock()
+    const detail = await fetchMembershipsAdminTeamSeatDetail(ORGANIZATION_ID, '11')
+    expect(detail.currentAssignment?.assignmentId).toBe('assignment-11')
+    expect(detail.assignments).toHaveLength(1)
+    expect(detail.sourceClaims[0]?.sourceType).toBe('direct')
+    expect(detail.changeLog[0]?.action).toBe('seat_claim')
+    expect(requested.some((entry) => entry.includes('/memberships/team_seats/11?'))).toBe(true)
+  })
+
+  it('triggers login allocation through the dedicated backend command', async () => {
+    const requested = installBackendMock()
+    const seat = await triggerMembershipsAdminTeamSeatLogin(ORGANIZATION_ID, '14')
+    expect(seat.assignmentId).toBe('assignment-14')
+    expect(seat.userId).toBe('14')
+    expect(requested.some((entry) => entry.startsWith('POST') && entry.includes('/memberships/team_seats/login'))).toBe(true)
+  })
+
+  it('creates, lists, updates and deletes department policies', async () => {
+    const requested = installBackendMock()
+    const page = await fetchMembershipsAdminTeamSeatPolicies(ORGANIZATION_ID, { page: 1, pageSize: 20 })
+    expect(page.items[0]?.departmentId).toBe('dept-1')
+    expect(page.total).toBe(1)
+
+    const created = await createMembershipsAdminTeamSeatPolicy(ORGANIZATION_ID, 'dept-2', 'login')
+    expect(created.policyId).toBe('policy-1')
+
+    const updated = await updateMembershipsAdminTeamSeatPolicyAllocation(ORGANIZATION_ID, 'policy-1', 'login')
+    expect(updated.allocationType).toBe('auto')
+
+    const deleted = await deleteMembershipsAdminTeamSeatPolicy(ORGANIZATION_ID, 'policy-1', true)
+    expect(deleted.retainedCount).toBe(1)
+    expect(deleted.convertedToDirectCount).toBe(1)
+
+    expect(requested.some((entry) => entry.includes('/memberships/team_seat_policies?'))).toBe(true)
+    expect(requested.some((entry) => entry.startsWith('POST') && entry.endsWith('/memberships/team_seat_policies'))).toBe(true)
+    expect(requested.some((entry) => entry.startsWith('PATCH') && entry.includes('/memberships/team_seat_policies/policy-1'))).toBe(true)
+    expect(requested.some((entry) => entry.startsWith('POST') && entry.includes('/memberships/team_seat_policies/policy-1/delete'))).toBe(true)
+  })
+
+  it('loads unmet candidates with the selected policy filter', async () => {
+    const requested = installBackendMock({
+      unmet: [
+        {
+          policyId: 'policy-1',
+          departmentId: 'dept-1',
+          allocationType: 'auto',
+          userId: '31',
+          memberDepartmentId: 'dept-1',
+          reason: 'capacity_exhausted',
+        },
+      ],
+    })
+    const page = await fetchMembershipsAdminTeamSeatUnmetCandidates(ORGANIZATION_ID, {
+      page: 1,
+      pageSize: 50,
+      policyId: 'policy-1',
+    })
+    expect(page.items[0]?.userId).toBe('31')
+    expect(page.items[0]?.reason).toBe('capacity_exhausted')
+    expect(requested.some((entry) => entry.includes('/memberships/team_seat_policies/unmet?'))).toBe(true)
+    expect(requested.some((entry) => entry.includes('policy_id=policy-1'))).toBe(true)
+  })
+
+  it('lists, adds and removes seat blacklist members', async () => {
+    const requested = installBackendMock()
+    const page = await fetchMembershipsAdminTeamSeatBlacklist(ORGANIZATION_ID, { page: 1, pageSize: 20 })
+    expect(page.items[0]?.userId).toBe('21')
+
+    const added = await addMembershipsAdminTeamSeatBlacklist(ORGANIZATION_ID, '21', 'abuse')
+    expect(added.reason).toBe('abuse')
+
+    await expect(removeMembershipsAdminTeamSeatBlacklist(ORGANIZATION_ID, '21')).resolves.toBeUndefined()
+    expect(requested.some((entry) => entry.startsWith('DELETE') && entry.includes('/memberships/team_seat_blacklist/21'))).toBe(true)
+  })
+
+  it('updates the organization seat policy through the generated teamSeats.policy path', async () => {
+    const requested = installBackendMock()
+    const updated = await updateMembershipsAdminTeamSeatPolicy(ORGANIZATION_ID, {
+      seatPolicy: 'strict',
+      autoAssignSeat: true,
+    })
+    expect(updated.seatPolicy).toBe('strict')
+    expect(requested.some((entry) => entry.startsWith('PATCH') && entry.includes('/memberships/team_seats/policy'))).toBe(true)
   })
 })

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Download, RefreshCw, Trash2, UserPlus } from 'lucide-react';
+import { AlertTriangle, Download, Eye, Play, Plus, RefreshCw, Trash2, UserPlus } from 'lucide-react';
 import { BottomPagination, resolveProblemMessage } from '@sdkwork/cloudroutes-pc-commons';
 import { MembershipAdminPageShell } from '../components/MembershipAdminPageShell';
+import { MembershipDialog } from '../components/MembershipDialog';
+import { MembershipDrawer } from '../components/MembershipDrawer';
 import { MembershipEmptyState } from '../components/MembershipEmptyState';
 import { MembershipStatusBadge } from '../components/MembershipStatusBadge';
 import {
@@ -14,21 +16,40 @@ import {
 } from '../components/MembershipPageControls';
 import { formatMembershipDateTime } from '../membershipFormat';
 import {
+  addMembershipsAdminTeamSeatBlacklist,
   allocateMembershipsAdminTeamSeats,
   assignMembershipsAdminTeamSeat,
   bulkReleaseMembershipsAdminTeamSeats,
+  createMembershipsAdminTeamSeatPolicy,
+  deleteMembershipsAdminTeamSeatPolicy,
   exportMembershipsAdminTeamSeats,
   fetchMembershipsAdminTeamSeatAudit,
+  fetchMembershipsAdminTeamSeatBlacklist,
+  fetchMembershipsAdminTeamSeatDetail,
+  fetchMembershipsAdminTeamSeatOverview,
+  fetchMembershipsAdminTeamSeatPolicies,
   fetchMembershipsAdminTeamSeats,
+  fetchMembershipsAdminTeamSeatUnmetCandidates,
+  fetchMembershipsAdminTeamSeatUsage,
   fetchMembershipsAdminTeamSubscription,
   fetchMembershipsAdminTeamSubscriptions,
   reconcileMembershipsAdminTeamSeats,
   releaseMembershipsAdminTeamSeat,
+  removeMembershipsAdminTeamSeatBlacklist,
+  triggerMembershipsAdminTeamSeatLogin,
   updateMembershipsAdminTeamSeatPolicy,
+  updateMembershipsAdminTeamSeatPolicyAllocation,
   type MembershipsAdminTeamSeat,
   type MembershipsAdminTeamSeatAuditEntry,
+  type MembershipsAdminTeamSeatBlacklistEntry,
+  type MembershipsAdminTeamSeatDetail,
+  type MembershipsAdminTeamSeatOverview,
+  type MembershipsAdminTeamSeatPolicy,
+  type MembershipsAdminTeamSeatPolicyAllocationType,
   type MembershipsAdminTeamSeatSource,
   type MembershipsAdminTeamSeatState,
+  type MembershipsAdminTeamSeatUnmetCandidate,
+  type MembershipsAdminTeamSeatUsage,
   type MembershipsAdminTeamSubscription,
 } from '../membershipsService';
 
@@ -52,8 +73,18 @@ interface SeatRow {
   seat: MembershipsAdminTeamSeat;
 }
 
+type TeamSeatSection = 'members' | 'policies' | 'blacklist' | 'audit';
+
+type SeatUsageState =
+  | { readonly status: 'loading' }
+  | { readonly status: 'ready'; readonly usage: MembershipsAdminTeamSeatUsage }
+  | { readonly status: 'error' };
+
 const SEAT_PAGE_SIZE = 50;
 const SEAT_AUDIT_PAGE_SIZE = 20;
+const POLICY_PAGE_SIZE = 20;
+const BLACKLIST_PAGE_SIZE = 20;
+const UNMET_PAGE_SIZE = 50;
 
 export function MembershipTeamSeatsPage() {
   const { t, i18n } = useTranslation();
@@ -83,9 +114,42 @@ export function MembershipTeamSeatsPage() {
   const [isMutating, setIsMutating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [overview, setOverview] = useState<MembershipsAdminTeamSeatOverview | null>(null);
+  const [activeSection, setActiveSection] = useState<TeamSeatSection>('members');
+  const [seatUsage, setSeatUsage] = useState<ReadonlyMap<string, SeatUsageState>>(() => new Map());
+  const [detailTarget, setDetailTarget] = useState<MembershipsAdminTeamSeat | null>(null);
+  const [seatDetail, setSeatDetail] = useState<MembershipsAdminTeamSeatDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState<string | null>(null);
+  const [policies, setPolicies] = useState<MembershipsAdminTeamSeatPolicy[]>([]);
+  const [policyTotal, setPolicyTotal] = useState(0);
+  const [policyPage, setPolicyPage] = useState(1);
+  const [policyHasMore, setPolicyHasMore] = useState(false);
+  const [policyLoading, setPolicyLoading] = useState(false);
+  const [policyDepartmentId, setPolicyDepartmentId] = useState('');
+  const [policyAllocationType, setPolicyAllocationType] = useState<MembershipsAdminTeamSeatPolicyAllocationType>('auto');
+  const [deletePolicyTarget, setDeletePolicyTarget] = useState<MembershipsAdminTeamSeatPolicy | null>(null);
+  const [deletePolicyKeepAssigned, setDeletePolicyKeepAssigned] = useState(false);
+  const [unmetPolicyId, setUnmetPolicyId] = useState('');
+  const [unmetCandidates, setUnmetCandidates] = useState<MembershipsAdminTeamSeatUnmetCandidate[]>([]);
+  const [unmetTotal, setUnmetTotal] = useState(0);
+  const [unmetHasMore, setUnmetHasMore] = useState(false);
+  const [unmetLoading, setUnmetLoading] = useState(false);
+  const [blacklist, setBlacklist] = useState<MembershipsAdminTeamSeatBlacklistEntry[]>([]);
+  const [blacklistTotal, setBlacklistTotal] = useState(0);
+  const [blacklistPage, setBlacklistPage] = useState(1);
+  const [blacklistHasMore, setBlacklistHasMore] = useState(false);
+  const [blacklistLoading, setBlacklistLoading] = useState(false);
+  const [blacklistUserId, setBlacklistUserId] = useState('');
+  const [blacklistReason, setBlacklistReason] = useState('');
   const organizationsRequestIdRef = useRef(0);
   const seatsRequestIdRef = useRef(0);
   const auditRequestIdRef = useRef(0);
+  const overviewRequestIdRef = useRef(0);
+  const policiesRequestIdRef = useRef(0);
+  const blacklistRequestIdRef = useRef(0);
+  const unmetRequestIdRef = useRef(0);
+  const detailRequestIdRef = useRef(0);
 
   const loadOrganizations = useCallback(async () => {
     const requestId = ++organizationsRequestIdRef.current;
@@ -224,14 +288,158 @@ export function MembershipTeamSeatsPage() {
     [t],
   );
 
+  const loadOverview = useCallback(async (nextOrganizationId: string) => {
+    const requestId = ++overviewRequestIdRef.current;
+    if (!nextOrganizationId) {
+      setOverview(null);
+      return;
+    }
+    try {
+      const result = await fetchMembershipsAdminTeamSeatOverview(nextOrganizationId);
+      if (requestId === overviewRequestIdRef.current) setOverview(result);
+    } catch {
+      // The overview is an enrichment over the subscription row; keep the page usable.
+      if (requestId === overviewRequestIdRef.current) setOverview(null);
+    }
+  }, []);
+
+  const loadPolicies = useCallback(async (nextOrganizationId: string, page: number) => {
+    const requestId = ++policiesRequestIdRef.current;
+    if (!nextOrganizationId) {
+      setPolicies([]);
+      setPolicyTotal(0);
+      setPolicyHasMore(false);
+      return;
+    }
+    setPolicyLoading(true);
+    try {
+      const result = await fetchMembershipsAdminTeamSeatPolicies(nextOrganizationId, {
+        page,
+        pageSize: POLICY_PAGE_SIZE,
+      });
+      if (requestId !== policiesRequestIdRef.current) return;
+      if (result.items.length === 0 && result.total > 0 && page > 1) {
+        setPolicyPage(Math.max(1, Math.ceil(result.total / Math.max(1, result.pageSize))));
+        return;
+      }
+      setPolicies(result.items);
+      setPolicyTotal(result.total);
+      setPolicyHasMore(result.hasMore);
+    } catch (loadError) {
+      if (requestId === policiesRequestIdRef.current) {
+        setError(
+          resolveProblemMessage(
+            loadError,
+            t,
+            t('admin.commerce.memberships.teamSeats.policiesLoadError', 'Seat policies could not be loaded.'),
+          ),
+        );
+      }
+    } finally {
+      if (requestId === policiesRequestIdRef.current) setPolicyLoading(false);
+    }
+  }, [t]);
+
+  const loadBlacklist = useCallback(async (nextOrganizationId: string, page: number) => {
+    const requestId = ++blacklistRequestIdRef.current;
+    if (!nextOrganizationId) {
+      setBlacklist([]);
+      setBlacklistTotal(0);
+      setBlacklistHasMore(false);
+      return;
+    }
+    setBlacklistLoading(true);
+    try {
+      const result = await fetchMembershipsAdminTeamSeatBlacklist(nextOrganizationId, {
+        page,
+        pageSize: BLACKLIST_PAGE_SIZE,
+      });
+      if (requestId !== blacklistRequestIdRef.current) return;
+      if (result.items.length === 0 && result.total > 0 && page > 1) {
+        setBlacklistPage(Math.max(1, Math.ceil(result.total / Math.max(1, result.pageSize))));
+        return;
+      }
+      setBlacklist(result.items);
+      setBlacklistTotal(result.total);
+      setBlacklistHasMore(result.hasMore);
+    } catch (loadError) {
+      if (requestId === blacklistRequestIdRef.current) {
+        setError(
+          resolveProblemMessage(
+            loadError,
+            t,
+            t('admin.commerce.memberships.teamSeats.blacklistLoadError', 'Seat blacklist could not be loaded.'),
+          ),
+        );
+      }
+    } finally {
+      if (requestId === blacklistRequestIdRef.current) setBlacklistLoading(false);
+    }
+  }, [t]);
+
+  const loadUnmet = useCallback(
+    async (nextOrganizationId: string, policyId: string) => {
+      const requestId = ++unmetRequestIdRef.current;
+      if (!nextOrganizationId) {
+        setUnmetCandidates([]);
+        setUnmetTotal(0);
+        setUnmetHasMore(false);
+        return;
+      }
+      setUnmetLoading(true);
+      try {
+        const result = await fetchMembershipsAdminTeamSeatUnmetCandidates(nextOrganizationId, {
+          page: 1,
+          pageSize: UNMET_PAGE_SIZE,
+          ...(policyId ? { policyId } : {}),
+        });
+        if (requestId !== unmetRequestIdRef.current) return;
+        setUnmetCandidates(result.items);
+        setUnmetTotal(result.total);
+        setUnmetHasMore(result.hasMore);
+      } catch {
+        if (requestId === unmetRequestIdRef.current) {
+          setUnmetCandidates([]);
+          setUnmetTotal(0);
+          setUnmetHasMore(false);
+        }
+      } finally {
+        if (requestId === unmetRequestIdRef.current) setUnmetLoading(false);
+      }
+    },
+    [],
+  );
+
   useEffect(() => {
     void loadOrganizations();
     return () => {
       organizationsRequestIdRef.current += 1;
       seatsRequestIdRef.current += 1;
       auditRequestIdRef.current += 1;
+      overviewRequestIdRef.current += 1;
+      policiesRequestIdRef.current += 1;
+      blacklistRequestIdRef.current += 1;
+      unmetRequestIdRef.current += 1;
+      detailRequestIdRef.current += 1;
     };
   }, [loadOrganizations]);
+
+  useEffect(() => {
+    setOverview(null);
+    void loadOverview(organizationId);
+  }, [loadOverview, organizationId]);
+
+  useEffect(() => {
+    void loadPolicies(organizationId, policyPage);
+  }, [loadPolicies, organizationId, policyPage, auditRefreshKey]);
+
+  useEffect(() => {
+    void loadBlacklist(organizationId, blacklistPage);
+  }, [blacklistPage, loadBlacklist, organizationId, auditRefreshKey]);
+
+  useEffect(() => {
+    void loadUnmet(organizationId, unmetPolicyId);
+  }, [auditRefreshKey, loadUnmet, organizationId, unmetPolicyId]);
 
   useEffect(() => {
     void loadAudit(organizationId, seatAuditPage);
@@ -259,6 +467,73 @@ export function MembershipTeamSeatsPage() {
     seatSourceFilter,
   ]);
 
+  useEffect(() => {
+    if (seats.length === 0) {
+      setSeatUsage(new Map());
+      return;
+    }
+    let active = true;
+    const initial = new Map<string, SeatUsageState>();
+    for (const { seat } of seats) {
+      initial.set(seat.assignmentId || seat.userId, { status: 'loading' });
+    }
+    setSeatUsage(initial);
+    void Promise.all(
+      seats.map(async ({ seat }): Promise<readonly [string, SeatUsageState]> => {
+        const key = seat.assignmentId || seat.userId;
+        if (!seat.assignmentId) {
+          return [key, { status: 'error' }];
+        }
+        try {
+          const usage = await fetchMembershipsAdminTeamSeatUsage(seat.assignmentId);
+          return [key, { status: 'ready', usage }];
+        } catch {
+          return [key, { status: 'error' }];
+        }
+      }),
+    ).then((entries) => {
+      if (active) setSeatUsage(new Map(entries));
+    });
+    return () => {
+      active = false;
+    };
+  }, [seats]);
+
+  const openSeatDetail = (seat: MembershipsAdminTeamSeat) => {
+    if (!organizationId) return;
+    const requestId = ++detailRequestIdRef.current;
+    setDetailTarget(seat);
+    setSeatDetail(null);
+    setDetailError(null);
+    setDetailLoading(true);
+    void fetchMembershipsAdminTeamSeatDetail(organizationId, seat.userId)
+      .then((detail) => {
+        if (requestId === detailRequestIdRef.current) setSeatDetail(detail);
+      })
+      .catch((loadError: unknown) => {
+        if (requestId === detailRequestIdRef.current) {
+          setDetailError(
+            resolveProblemMessage(
+              loadError,
+              t,
+              t('admin.commerce.memberships.teamSeats.detailLoadError', 'Seat detail could not be loaded.'),
+            ),
+          );
+        }
+      })
+      .finally(() => {
+        if (requestId === detailRequestIdRef.current) setDetailLoading(false);
+      });
+  };
+
+  const closeSeatDetail = () => {
+    detailRequestIdRef.current += 1;
+    setDetailTarget(null);
+    setSeatDetail(null);
+    setDetailError(null);
+    setDetailLoading(false);
+  };
+
   const runMutation = async (
     action: () => Promise<string | void>,
     successMessage: string,
@@ -271,6 +546,7 @@ export function MembershipTeamSeatsPage() {
       setSelectedUserIds([]);
       await loadSeats(organizationId, currentSeatQuery);
       await loadOrganizations();
+      await loadOverview(organizationId);
       setAuditRefreshKey((value) => value + 1);
       setNotice(
         typeof actionNotice === 'string' && actionNotice.length > 0
@@ -297,6 +573,107 @@ export function MembershipTeamSeatsPage() {
       await assignMembershipsAdminTeamSeat(organizationId, userId);
       setAssignUserId('');
     }, t('admin.commerce.memberships.teamSeats.assignSuccess', 'Seat assigned.'));
+  };
+
+  const handleLoginTrigger = () => {
+    const userId = assignUserId.trim();
+    if (!userId || !organizationId) return;
+    void runMutation(async () => {
+      const assigned = await triggerMembershipsAdminTeamSeatLogin(organizationId, userId);
+      setAssignUserId('');
+      return t(
+        'admin.commerce.memberships.teamSeats.loginTriggered',
+        'Login allocation granted seat {{seatNo}} to {{userId}}.',
+        { seatNo: assigned.seatNo, userId: assigned.userId },
+      );
+    }, t('admin.commerce.memberships.teamSeats.loginTriggeredDone', 'Login allocation triggered.'));
+  };
+
+  const handleCreatePolicy = () => {
+    const departmentId = policyDepartmentId.trim();
+    if (!departmentId || !organizationId) return;
+    void runMutation(async () => {
+      const created = await createMembershipsAdminTeamSeatPolicy(
+        organizationId,
+        departmentId,
+        policyAllocationType,
+      );
+      setPolicyDepartmentId('');
+      return t(
+        'admin.commerce.memberships.teamSeats.policyCreated',
+        'Created {{allocationType}} policy for department {{departmentId}}.',
+        {
+          allocationType: t(
+            `admin.commerce.memberships.teamSeats.allocationTypeValue.${created.allocationType}`,
+            created.allocationType,
+          ),
+          departmentId: created.departmentId,
+        },
+      );
+    }, t('admin.commerce.memberships.teamSeats.policyCreatedDone', 'Department policy created.'));
+  };
+
+  const handlePolicyAllocationChange = (
+    policy: MembershipsAdminTeamSeatPolicy,
+    allocationType: MembershipsAdminTeamSeatPolicyAllocationType,
+  ) => {
+    if (allocationType === policy.allocationType) return;
+    void runMutation(async () => {
+      await updateMembershipsAdminTeamSeatPolicyAllocation(organizationId, policy.policyId, allocationType);
+    }, t('admin.commerce.memberships.teamSeats.policyAllocationUpdated', 'Department policy allocation updated.'));
+  };
+
+  const handleConfirmDeletePolicy = () => {
+    if (!deletePolicyTarget) return;
+    const target = deletePolicyTarget;
+    const keepAssigned = deletePolicyKeepAssigned;
+    setDeletePolicyTarget(null);
+    void runMutation(async () => {
+      const result = await deleteMembershipsAdminTeamSeatPolicy(
+        organizationId,
+        target.policyId,
+        keepAssigned,
+      );
+      return t(
+        'admin.commerce.memberships.teamSeats.policyDeletedResult',
+        'Policy deleted: {{released}} released, {{retained}} retained ({{converted}} converted to direct).',
+        {
+          released: result.releasedCount,
+          retained: result.retainedCount,
+          converted: result.convertedToDirectCount,
+        },
+      );
+    }, t('admin.commerce.memberships.teamSeats.policyDeleted', 'Department policy deleted.'));
+  };
+
+  const handleAddBlacklist = () => {
+    const userId = blacklistUserId.trim();
+    if (!userId || !organizationId) return;
+    void runMutation(async () => {
+      await addMembershipsAdminTeamSeatBlacklist(organizationId, userId, blacklistReason);
+      setBlacklistUserId('');
+      setBlacklistReason('');
+      return t(
+        'admin.commerce.memberships.teamSeats.blacklistAdded',
+        'Member {{userId}} added to the seat blacklist.',
+        { userId },
+      );
+    }, t('admin.commerce.memberships.teamSeats.blacklistAddedDone', 'Member added to the seat blacklist.'));
+  };
+
+  const handleRemoveBlacklist = (entry: MembershipsAdminTeamSeatBlacklistEntry) => {
+    const confirmed = confirmMembershipAction(
+      t(
+        'admin.commerce.memberships.teamSeats.blacklistRemoveConfirm',
+        'Remove {{userId}} from the seat blacklist? Auto policies are re-evaluated immediately.',
+        { userId: entry.userId },
+      ),
+    );
+    if (!confirmed) return;
+    void runMutation(
+      () => removeMembershipsAdminTeamSeatBlacklist(organizationId, entry.userId),
+      t('admin.commerce.memberships.teamSeats.blacklistRemoved', 'Member removed from the seat blacklist.'),
+    );
   };
 
   const handleRelease = (seat: MembershipsAdminTeamSeat) => {
@@ -471,6 +848,13 @@ export function MembershipTeamSeatsPage() {
     setSeatSearch('');
     setSeatStateFilter('');
     setSeatSourceFilter('');
+    setPolicyPage(1);
+    setPolicyDepartmentId('');
+    setUnmetPolicyId('');
+    setBlacklistPage(1);
+    setBlacklistUserId('');
+    setBlacklistReason('');
+    closeSeatDetail();
   };
 
   const handleStateFilterChange = (value: '' | MembershipsAdminTeamSeatState) => {
@@ -506,7 +890,12 @@ export function MembershipTeamSeatsPage() {
       isLoading={isLoading && subscriptions.length === 0}
       onRefresh={() => {
         void loadOrganizations();
+        void loadOverview(organizationId);
         void loadSeats(organizationId, currentSeatQuery);
+        void loadPolicies(organizationId, policyPage);
+        void loadBlacklist(organizationId, blacklistPage);
+        void loadUnmet(organizationId, unmetPolicyId);
+        setAuditRefreshKey((value) => value + 1);
       }}
       actions={
         <>
@@ -700,6 +1089,38 @@ export function MembershipTeamSeatsPage() {
               </div>
             ) : null}
 
+            {overview?.anomalyCode || overview?.allocationBlocked || overview?.serviceAvailability ? (
+              <div
+                className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border border-slate-200 px-3 py-2 text-xs text-slate-600 dark:border-white/10 dark:text-slate-300"
+                role="status"
+              >
+                {overview.utilization !== null ? (
+                  <span>
+                    {t('admin.commerce.memberships.teamSeats.utilization', 'Utilization')}{' '}
+                    <strong className="tabular-nums">{Math.round(overview.utilization * 100)}%</strong>
+                  </span>
+                ) : null}
+                {overview.dataUpdatedAt ? (
+                  <span>
+                    {t('admin.commerce.memberships.teamSeats.dataUpdatedAt', 'Updated')}{' '}
+                    {formatMembershipDateTime(overview.dataUpdatedAt, displayLocale)}
+                  </span>
+                ) : null}
+                {overview.anomalyCode ? (
+                  <span className="font-medium text-amber-700 dark:text-amber-300">
+                    {t('admin.commerce.memberships.teamSeats.anomaly', 'Seat anomaly')}: {overview.anomalyCode}
+                  </span>
+                ) : null}
+                {overview.serviceAvailability ? (
+                  <span>
+                    {t('admin.commerce.memberships.teamSeats.serviceAvailability', 'Service availability')}:{' '}
+                    {overview.serviceAvailability}
+                    {overview.serviceUnavailableReason ? ` (${overview.serviceUnavailableReason})` : ''}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+
             <div className="flex flex-wrap items-center gap-4 rounded-md border px-3 py-2 text-sm">
               <label className="flex items-center gap-2">
                 <input
@@ -760,8 +1181,37 @@ export function MembershipTeamSeatsPage() {
                 <UserPlus className="h-4 w-4" />
                 {t('admin.commerce.memberships.teamSeats.assign', 'Assign seat')}
               </button>
+              <button
+                className="inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm disabled:opacity-50"
+                disabled={isMutating || !assignUserId.trim() || !subscription}
+                onClick={handleLoginTrigger}
+                type="button"
+              >
+                <Play className="h-4 w-4" />
+                {t('admin.commerce.memberships.teamSeats.triggerLogin', 'Trigger login allocation')}
+              </button>
             </div>
 
+            <div className="flex flex-wrap items-center gap-1 border-b border-slate-200 pb-2 dark:border-white/10" role="tablist">
+              {(['members', 'policies', 'blacklist', 'audit'] as const).map((section) => (
+                <button
+                  aria-selected={activeSection === section}
+                  className={`rounded-md px-3 py-1.5 text-sm ${
+                    activeSection === section
+                      ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                      : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10'
+                  }`}
+                  key={section}
+                  onClick={() => setActiveSection(section)}
+                  role="tab"
+                  type="button"
+                >
+                  {t(`admin.commerce.memberships.teamSeats.tab.${section}`, section)}
+                </button>
+              ))}
+            </div>
+
+            {activeSection === 'members' ? (
             <MembershipTablePanel
               footer={
                 <BottomPagination
@@ -846,6 +1296,9 @@ export function MembershipTeamSeatsPage() {
                         {t('admin.commerce.memberships.teamSeats.source', 'Source')}
                       </th>
                       <th className="py-2 pr-3 font-medium">
+                        {t('admin.commerce.memberships.teamSeats.usage', 'Usage')}
+                      </th>
+                      <th className="py-2 pr-3 font-medium">
                         {t('admin.commerce.memberships.teamSeats.assignedAt', 'Assigned')}
                       </th>
                       <th className="py-2 pr-3 font-medium">
@@ -899,10 +1352,47 @@ export function MembershipTeamSeatsPage() {
                               : '-'}
                           </td>
                           <td className="py-2 pr-3">
+                            {(() => {
+                              const usage = seatUsage.get(seat.assignmentId || seat.userId);
+                              if (!seat.assignmentId || usage === undefined || usage.status === 'loading') {
+                                return (
+                                  <span className="text-xs text-slate-500">
+                                    {t('admin.commerce.memberships.teamSeats.usageLoading', 'Loading...')}
+                                  </span>
+                                );
+                              }
+                              if (usage.status === 'error') {
+                                return (
+                                  <span className="text-xs text-slate-500">
+                                    {t('admin.commerce.memberships.teamSeats.usageUnavailable', 'Usage unavailable')}
+                                  </span>
+                                );
+                              }
+                              return (
+                                <>
+                                  <strong className="tabular-nums">{usage.usage.points}</strong>
+                                  <div className="text-xs text-slate-500">
+                                    {t(
+                                      'admin.commerce.memberships.teamSeats.usageRequests',
+                                      '{{requests}} request(s)',
+                                      { requests: usage.usage.requestCount },
+                                    )}
+                                  </div>
+                                </>
+                              );
+                            })()}
+                          </td>
+                          <td className="py-2 pr-3">
                             {formatMembershipDateTime(seat.assignedAt, displayLocale)}
                           </td>
                           <td className="py-2 pr-3">
                             <MembershipTableActions>
+                              <MembershipIconActionButton
+                                disabled={isMutating}
+                                icon={<Eye className="h-4 w-4" />}
+                                label={t('admin.commerce.memberships.teamSeats.viewDetail', 'View seat detail')}
+                                onClick={() => openSeatDetail(seat)}
+                              />
                               <MembershipIconActionButton
                                 disabled={isMutating}
                                 icon={<Trash2 className="h-4 w-4" />}
@@ -921,7 +1411,393 @@ export function MembershipTeamSeatsPage() {
                 </table>
               )}
             </MembershipTablePanel>
+            ) : null}
 
+            {activeSection === 'policies' ? (
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-wrap items-end gap-2 rounded-md border px-3 py-2">
+                  <label className="flex flex-col gap-1 text-sm">
+                    <span className="text-slate-600 dark:text-slate-300">
+                      {t('admin.commerce.memberships.teamSeats.policyDepartmentId', 'Department ID')}
+                    </span>
+                    <input
+                      className="min-w-56 rounded-md border px-3 py-1.5 text-sm"
+                      onChange={(event) => setPolicyDepartmentId(event.target.value)}
+                      placeholder={t(
+                        'admin.commerce.memberships.teamSeats.policyDepartmentIdPlaceholder',
+                        'IAM department id',
+                      )}
+                      value={policyDepartmentId}
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-sm">
+                    <span className="text-slate-600 dark:text-slate-300">
+                      {t('admin.commerce.memberships.teamSeats.policyAllocationType', 'Allocation type')}
+                    </span>
+                    <select
+                      className="min-w-40 rounded-md border px-3 py-1.5 text-sm"
+                      onChange={(event) =>
+                        setPolicyAllocationType(event.target.value === 'login' ? 'login' : 'auto')
+                      }
+                      value={policyAllocationType}
+                    >
+                      <option value="auto">
+                        {t('admin.commerce.memberships.teamSeats.allocationTypeValue.auto', 'Department auto')}
+                      </option>
+                      <option value="login">
+                        {t('admin.commerce.memberships.teamSeats.allocationTypeValue.login', 'Department login')}
+                      </option>
+                    </select>
+                  </label>
+                  <button
+                    className="inline-flex items-center gap-2 rounded-md bg-slate-900 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+                    disabled={isMutating || !organizationId || !policyDepartmentId.trim()}
+                    onClick={handleCreatePolicy}
+                    type="button"
+                  >
+                    <Plus className="h-4 w-4" />
+                    {t('admin.commerce.memberships.teamSeats.createPolicy', 'Add policy')}
+                  </button>
+                </div>
+
+                <MembershipTablePanel
+                  footer={
+                    <BottomPagination
+                      disabled={policyLoading || isMutating}
+                      hasNextPage={policyHasMore}
+                      itemCount={policies.length}
+                      nextLabel={t('common.pagination.next', 'Next page')}
+                      onNextPage={() => setPolicyPage((current) => current + 1)}
+                      onPageSizeChange={() => undefined}
+                      onPreviousPage={() => setPolicyPage((current) => Math.max(1, current - 1))}
+                      page={policyPage}
+                      pageLabel={membershipPageLabel(t, policyPage, {
+                        totalPages: Math.max(1, Math.ceil(policyTotal / POLICY_PAGE_SIZE)),
+                      })}
+                      pageSize={POLICY_PAGE_SIZE}
+                      pageSizeLabel={t('common.pagination.rows', 'Rows')}
+                      pageSizeOptions={[POLICY_PAGE_SIZE]}
+                      previousLabel={t('common.pagination.previous', 'Previous page')}
+                      showingLabel={t('common.pagination.showing', 'Showing')}
+                      summary={t(
+                        'admin.commerce.memberships.teamSeats.policyCount',
+                        '{{total}} department policy(ies)',
+                        { total: policyTotal },
+                      )}
+                    />
+                  }
+                >
+                  {policyLoading ? (
+                    <div className="px-4 py-8 text-center text-sm text-slate-500">
+                      {t('admin.commerce.memberships.loading', 'Loading membership records...')}
+                    </div>
+                  ) : policies.length === 0 ? (
+                    <MembershipEmptyState
+                      title={t(
+                        'admin.commerce.memberships.teamSeats.policiesEmpty',
+                        'No department allocation policies yet.',
+                      )}
+                    />
+                  ) : (
+                    <table className="w-full text-left text-sm">
+                      <thead>
+                        <tr className="border-b text-xs uppercase text-slate-500">
+                          <th className="px-4 py-2 font-medium">
+                            {t('admin.commerce.memberships.teamSeats.policyDepartment', 'Department')}
+                          </th>
+                          <th className="px-4 py-2 font-medium">
+                            {t('admin.commerce.memberships.teamSeats.policyAllocationType', 'Allocation type')}
+                          </th>
+                          <th className="px-4 py-2 font-medium">
+                            {t('admin.commerce.memberships.teamSeats.policyAllocated', 'Allocated')}
+                          </th>
+                          <th className="px-4 py-2 font-medium">
+                            {t('admin.commerce.memberships.teamSeats.policyUnmet', 'Unmet')}
+                          </th>
+                          <th className="px-4 py-2 font-medium">
+                            {t('admin.commerce.memberships.teamSeats.actions', 'Actions')}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {policies.map((policy) => (
+                          <tr className="border-b last:border-0" key={policy.policyId}>
+                            <td className="px-4 py-2">
+                              <div>{policy.departmentId}</div>
+                              <div className="text-xs text-slate-500">{policy.policyId}</div>
+                            </td>
+                            <td className="px-4 py-2">
+                              <select
+                                aria-label={t(
+                                  'admin.commerce.memberships.teamSeats.policyAllocationType',
+                                  'Allocation type',
+                                )}
+                                className="rounded-md border px-2 py-1 text-sm"
+                                disabled={isMutating}
+                                onChange={(event) =>
+                                  handlePolicyAllocationChange(
+                                    policy,
+                                    event.target.value === 'login' ? 'login' : 'auto',
+                                  )
+                                }
+                                value={policy.allocationType}
+                              >
+                                <option value="auto">
+                                  {t('admin.commerce.memberships.teamSeats.allocationTypeValue.auto', 'Department auto')}
+                                </option>
+                                <option value="login">
+                                  {t('admin.commerce.memberships.teamSeats.allocationTypeValue.login', 'Department login')}
+                                </option>
+                              </select>
+                            </td>
+                            <td className="px-4 py-2 tabular-nums">{policy.allocatedCount}</td>
+                            <td className="px-4 py-2 tabular-nums">
+                              {policy.unmetCount > 0 ? (
+                                <button
+                                  className="text-amber-700 underline-offset-2 hover:underline dark:text-amber-300"
+                                  onClick={() => setUnmetPolicyId(policy.policyId)}
+                                  type="button"
+                                >
+                                  {policy.unmetCount}
+                                </button>
+                              ) : (
+                                policy.unmetCount
+                              )}
+                            </td>
+                            <td className="px-4 py-2">
+                              <MembershipTableActions>
+                                <MembershipIconActionButton
+                                  disabled={isMutating}
+                                  icon={<Trash2 className="h-4 w-4" />}
+                                  label={t('admin.commerce.memberships.teamSeats.deletePolicy', 'Delete policy')}
+                                  onClick={() => {
+                                    setDeletePolicyKeepAssigned(false);
+                                    setDeletePolicyTarget(policy);
+                                  }}
+                                  tone="danger"
+                                />
+                              </MembershipTableActions>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </MembershipTablePanel>
+
+                <div className="rounded-xl border border-slate-200 bg-white dark:border-white/10 dark:bg-white/5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-white/10">
+                    <div>
+                      <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                        {t('admin.commerce.memberships.teamSeats.unmetTitle', 'Unmet seat candidates')}
+                      </div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400">
+                        {t(
+                          'admin.commerce.memberships.teamSeats.unmetDescription',
+                          'Members covered by an auto policy who could not receive a seat because capacity is exhausted.',
+                        )}
+                      </div>
+                    </div>
+                    <select
+                      aria-label={t('admin.commerce.memberships.teamSeats.unmetPolicyFilter', 'Filter by policy')}
+                      className="min-w-48 rounded-md border px-2 py-1 text-sm"
+                      onChange={(event) => setUnmetPolicyId(event.target.value)}
+                      value={unmetPolicyId}
+                    >
+                      <option value="">
+                        {t('admin.commerce.memberships.teamSeats.filterAll', 'All')}
+                      </option>
+                      {policies.map((policy) => (
+                        <option key={policy.policyId} value={policy.policyId}>
+                          {policy.departmentId} · {policy.policyId}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {unmetLoading ? (
+                    <div className="px-4 py-6 text-center text-sm text-slate-500">
+                      {t('admin.commerce.memberships.loading', 'Loading membership records...')}
+                    </div>
+                  ) : unmetCandidates.length === 0 ? (
+                    <div className="px-4 py-6 text-center text-sm text-slate-500">
+                      {t('admin.commerce.memberships.teamSeats.unmetEmpty', 'No unmet candidates.')}
+                    </div>
+                  ) : (
+                    <div className="overflow-auto">
+                      <table className="w-full text-left text-sm">
+                        <thead>
+                          <tr className="border-b text-xs uppercase text-slate-500">
+                            <th className="px-4 py-2 font-medium">
+                              {t('admin.commerce.memberships.teamSeats.policyDepartment', 'Department')}
+                            </th>
+                            <th className="px-4 py-2 font-medium">
+                              {t('admin.commerce.memberships.teamSeats.member', 'Member')}
+                            </th>
+                            <th className="px-4 py-2 font-medium">
+                              {t('admin.commerce.memberships.teamSeats.unmetReason', 'Reason')}
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {unmetCandidates.map((candidate) => (
+                            <tr className="border-b last:border-0" key={`${candidate.policyId}-${candidate.userId}`}>
+                              <td className="px-4 py-2">
+                                <div>{candidate.departmentId}</div>
+                                <div className="text-xs text-slate-500">{candidate.policyId}</div>
+                              </td>
+                              <td className="px-4 py-2">
+                                <div>{candidate.userId}</div>
+                                <div className="text-xs text-slate-500">{candidate.memberDepartmentId}</div>
+                              </td>
+                              <td className="px-4 py-2 text-slate-500">{candidate.reason}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      {unmetHasMore ? (
+                        <p className="px-4 py-2 text-xs text-slate-500">
+                          {t(
+                            'admin.commerce.memberships.teamSeats.unmetTruncated',
+                            'Showing the first {{shown}} of {{total}} unmet candidates. Narrow by policy to inspect the rest.',
+                            { shown: unmetCandidates.length, total: unmetTotal },
+                          )}
+                        </p>
+                      ) : null}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : null}
+
+            {activeSection === 'blacklist' ? (
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-wrap items-end gap-2 rounded-md border px-3 py-2">
+                  <label className="flex flex-col gap-1 text-sm">
+                    <span className="text-slate-600 dark:text-slate-300">
+                      {t('admin.commerce.memberships.teamSeats.blacklistUserId', 'Member user ID')}
+                    </span>
+                    <input
+                      className="min-w-56 rounded-md border px-3 py-1.5 text-sm"
+                      onChange={(event) => setBlacklistUserId(event.target.value)}
+                      placeholder={t(
+                        'admin.commerce.memberships.teamSeats.memberUserIdPlaceholder',
+                        'IAM user id of an active organization member',
+                      )}
+                      value={blacklistUserId}
+                    />
+                  </label>
+                  <label className="flex min-w-56 flex-1 flex-col gap-1 text-sm">
+                    <span className="text-slate-600 dark:text-slate-300">
+                      {t('admin.commerce.memberships.teamSeats.blacklistReason', 'Reason (optional)')}
+                    </span>
+                    <input
+                      className="min-w-48 rounded-md border px-3 py-1.5 text-sm"
+                      onChange={(event) => setBlacklistReason(event.target.value)}
+                      value={blacklistReason}
+                    />
+                  </label>
+                  <button
+                    className="inline-flex items-center gap-2 rounded-md bg-slate-900 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+                    disabled={isMutating || !organizationId || !blacklistUserId.trim()}
+                    onClick={handleAddBlacklist}
+                    type="button"
+                  >
+                    <Plus className="h-4 w-4" />
+                    {t('admin.commerce.memberships.teamSeats.blacklistAdd', 'Add to blacklist')}
+                  </button>
+                </div>
+
+                <MembershipTablePanel
+                  footer={
+                    <BottomPagination
+                      disabled={blacklistLoading || isMutating}
+                      hasNextPage={blacklistHasMore}
+                      itemCount={blacklist.length}
+                      nextLabel={t('common.pagination.next', 'Next page')}
+                      onNextPage={() => setBlacklistPage((current) => current + 1)}
+                      onPageSizeChange={() => undefined}
+                      onPreviousPage={() => setBlacklistPage((current) => Math.max(1, current - 1))}
+                      page={blacklistPage}
+                      pageLabel={membershipPageLabel(t, blacklistPage, {
+                        totalPages: Math.max(1, Math.ceil(blacklistTotal / BLACKLIST_PAGE_SIZE)),
+                      })}
+                      pageSize={BLACKLIST_PAGE_SIZE}
+                      pageSizeLabel={t('common.pagination.rows', 'Rows')}
+                      pageSizeOptions={[BLACKLIST_PAGE_SIZE]}
+                      previousLabel={t('common.pagination.previous', 'Previous page')}
+                      showingLabel={t('common.pagination.showing', 'Showing')}
+                      summary={t(
+                        'admin.commerce.memberships.teamSeats.blacklistCount',
+                        '{{total}} blacklisted member(s)',
+                        { total: blacklistTotal },
+                      )}
+                    />
+                  }
+                >
+                  {blacklistLoading ? (
+                    <div className="px-4 py-8 text-center text-sm text-slate-500">
+                      {t('admin.commerce.memberships.loading', 'Loading membership records...')}
+                    </div>
+                  ) : blacklist.length === 0 ? (
+                    <MembershipEmptyState
+                      title={t(
+                        'admin.commerce.memberships.teamSeats.blacklistEmpty',
+                        'No blacklisted members.',
+                      )}
+                    />
+                  ) : (
+                    <table className="w-full text-left text-sm">
+                      <thead>
+                        <tr className="border-b text-xs uppercase text-slate-500">
+                          <th className="px-4 py-2 font-medium">
+                            {t('admin.commerce.memberships.teamSeats.member', 'Member')}
+                          </th>
+                          <th className="px-4 py-2 font-medium">
+                            {t('admin.commerce.memberships.teamSeats.blacklistReason', 'Reason (optional)')}
+                          </th>
+                          <th className="px-4 py-2 font-medium">
+                            {t('admin.commerce.memberships.teamSeats.auditActor', 'Actor')}
+                          </th>
+                          <th className="px-4 py-2 font-medium">
+                            {t('admin.commerce.memberships.teamSeats.auditTime', 'Time')}
+                          </th>
+                          <th className="px-4 py-2 font-medium">
+                            {t('admin.commerce.memberships.teamSeats.actions', 'Actions')}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {blacklist.map((entry) => (
+                          <tr className="border-b last:border-0" key={entry.userId}>
+                            <td className="px-4 py-2">{entry.userId}</td>
+                            <td className="px-4 py-2 text-slate-500">{entry.reason || '-'}</td>
+                            <td className="px-4 py-2">{entry.addedByUserId || '-'}</td>
+                            <td className="px-4 py-2 tabular-nums text-slate-500">
+                              {formatMembershipDateTime(entry.addedAt, displayLocale)}
+                            </td>
+                            <td className="px-4 py-2">
+                              <MembershipTableActions>
+                                <MembershipIconActionButton
+                                  disabled={isMutating}
+                                  icon={<Trash2 className="h-4 w-4" />}
+                                  label={t(
+                                    'admin.commerce.memberships.teamSeats.blacklistRemove',
+                                    'Remove from blacklist',
+                                  )}
+                                  onClick={() => handleRemoveBlacklist(entry)}
+                                />
+                              </MembershipTableActions>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </MembershipTablePanel>
+              </div>
+            ) : null}
+
+            {activeSection === 'audit' ? (
             <div className="rounded-xl border border-slate-200 bg-white dark:border-white/10 dark:bg-white/5">
               <div className="border-b border-slate-200 px-4 py-3 dark:border-white/10">
                 <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">
@@ -1036,10 +1912,216 @@ export function MembershipTeamSeatsPage() {
                 showingLabel={t('common.pagination.showing', 'Showing')}
               />
             </div>
+            ) : null}
           </>
         ) : (
           <MembershipEmptyState title={t('admin.commerce.memberships.teamSeats.noSubscription', 'No team subscription for this organization')} />
         )}
+
+        <MembershipDrawer
+          {...(detailTarget
+            ? {
+                description: `${detailTarget.memberDisplayName || detailTarget.memberName || detailTarget.userId} · #${detailTarget.seatNo}`,
+              }
+            : {})}
+          isOpen={detailTarget !== null}
+          onClose={closeSeatDetail}
+          title={t('admin.commerce.memberships.teamSeats.detailTitle', 'Seat detail')}
+        >
+          {detailLoading ? (
+            <p className="text-sm text-slate-500">
+              {t('admin.commerce.memberships.loading', 'Loading membership records...')}
+            </p>
+          ) : detailError ? (
+            <div className="flex flex-col items-start gap-2 text-sm" role="alert">
+              <p className="text-red-600 dark:text-red-300">{detailError}</p>
+              <button
+                className="rounded-md border px-3 py-1.5 text-xs"
+                onClick={() => {
+                  if (detailTarget) openSeatDetail(detailTarget);
+                }}
+                type="button"
+              >
+                {t('common.actions.retry', 'Retry')}
+              </button>
+            </div>
+          ) : seatDetail ? (
+            <div className="flex flex-col gap-4 text-sm">
+              <dl className="grid grid-cols-2 gap-2">
+                <div>
+                  <dt className="text-xs text-slate-500">
+                    {t('admin.commerce.memberships.teamSeats.memberUserId', 'Member user id')}
+                  </dt>
+                  <dd>{seatDetail.userId}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-500">
+                    {t('admin.commerce.memberships.teamSeats.state', 'State')}
+                  </dt>
+                  <dd>{seatDetail.state ? <MembershipStatusBadge status={seatDetail.state} /> : '-'}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-500">
+                    {t('admin.commerce.memberships.teamSeats.firstSource', 'First source')}
+                  </dt>
+                  <dd>{seatDetail.firstSource || '-'}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-500">
+                    {t('admin.commerce.memberships.teamSeats.primarySource', 'Primary source')}
+                  </dt>
+                  <dd>{seatDetail.primarySource || '-'}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-500">
+                    {t('admin.commerce.memberships.teamSeats.assignmentId', 'Assignment ID')}
+                  </dt>
+                  <dd className="break-all">
+                    {seatDetail.currentAssignment?.assignmentId || '-'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-500">
+                    {t('admin.commerce.memberships.teamSeats.supportingSources', 'Supporting sources')}
+                  </dt>
+                  <dd>{seatDetail.supportingSources.length > 0 ? seatDetail.supportingSources.join(', ') : '-'}</dd>
+                </div>
+              </dl>
+
+              <section>
+                <h4 className="mb-1 font-medium">
+                  {t('admin.commerce.memberships.teamSeats.assignmentHistory', 'Assignment history')}
+                </h4>
+                {seatDetail.assignments.length === 0 ? (
+                  <p className="text-xs text-slate-500">-</p>
+                ) : (
+                  <ul className="flex flex-col gap-1">
+                    {seatDetail.assignments.map((entry) => (
+                      <li className="rounded-md border px-2 py-1.5" key={entry.assignmentId}>
+                        <div>
+                          #{entry.seatNo} · {entry.state} · {entry.firstSource || '-'}
+                        </div>
+                        <div className="text-xs text-slate-500">
+                          {formatMembershipDateTime(entry.assignedAt, displayLocale)}
+                          {entry.revokedAt ? ` → ${formatMembershipDateTime(entry.revokedAt, displayLocale)}` : ''}
+                          {entry.revokedReason ? ` (${entry.revokedReason})` : ''}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              <section>
+                <h4 className="mb-1 font-medium">
+                  {t('admin.commerce.memberships.teamSeats.sourceClaims', 'Source claims')}
+                </h4>
+                {seatDetail.sourceClaims.length === 0 ? (
+                  <p className="text-xs text-slate-500">-</p>
+                ) : (
+                  <ul className="flex flex-col gap-1">
+                    {seatDetail.sourceClaims.map((claim) => (
+                      <li className="rounded-md border px-2 py-1.5" key={claim.claimId}>
+                        <div>
+                          {claim.sourceType} · {claim.state}
+                        </div>
+                        <div className="text-xs text-slate-500">
+                          {[claim.policyId, claim.departmentId, claim.closeReason].filter(Boolean).join(' · ') || '-'}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              <section>
+                <h4 className="mb-1 font-medium">
+                  {t('admin.commerce.memberships.teamSeats.changeLog', 'Change log')}
+                </h4>
+                {seatDetail.changeLog.length === 0 ? (
+                  <p className="text-xs text-slate-500">-</p>
+                ) : (
+                  <ul className="flex flex-col gap-1">
+                    {seatDetail.changeLog.map((entry) => (
+                      <li className="rounded-md border px-2 py-1.5" key={entry.id}>
+                        <div>
+                          {entry.action} · {entry.outcome}
+                        </div>
+                        <div className="text-xs text-slate-500">
+                          {formatMembershipDateTime(entry.createdAt, displayLocale)}
+                          {entry.actorUserId ? ` · ${entry.actorUserId}` : ''}
+                          {entry.reason ? ` · ${entry.reason}` : ''}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </div>
+          ) : null}
+        </MembershipDrawer>
+
+        <MembershipDialog
+          footer={
+            <div className="flex justify-end gap-2">
+              <button
+                className="rounded-md border px-3 py-1.5 text-sm"
+                onClick={() => setDeletePolicyTarget(null)}
+                type="button"
+              >
+                {t('common.actions.cancel', 'Cancel')}
+              </button>
+              <button
+                className="rounded-md bg-red-600 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+                disabled={isMutating}
+                onClick={handleConfirmDeletePolicy}
+                type="button"
+              >
+                {t('admin.commerce.memberships.teamSeats.deletePolicy', 'Delete policy')}
+              </button>
+            </div>
+          }
+          isOpen={deletePolicyTarget !== null}
+          onClose={() => setDeletePolicyTarget(null)}
+          title={t('admin.commerce.memberships.teamSeats.deletePolicyTitle', 'Delete department policy')}
+        >
+          <div className="flex flex-col gap-3 text-sm">
+            <p>
+              {t(
+                'admin.commerce.memberships.teamSeats.deletePolicyDescription',
+                'Choose whether members whose seat is supported only by this policy keep a direct seat or lose the seat.',
+              )}
+            </p>
+            <label className="flex items-start gap-2">
+              <input
+                checked={!deletePolicyKeepAssigned}
+                name="delete-policy-disposition"
+                onChange={() => setDeletePolicyKeepAssigned(false)}
+                type="radio"
+              />
+              <span>
+                {t(
+                  'admin.commerce.memberships.teamSeats.deletePolicyRelease',
+                  'Release seats supported only by this policy',
+                )}
+              </span>
+            </label>
+            <label className="flex items-start gap-2">
+              <input
+                checked={deletePolicyKeepAssigned}
+                name="delete-policy-disposition"
+                onChange={() => setDeletePolicyKeepAssigned(true)}
+                type="radio"
+              />
+              <span>
+                {t(
+                  'admin.commerce.memberships.teamSeats.deletePolicyKeep',
+                  'Keep assigned members as direct seats',
+                )}
+              </span>
+            </label>
+          </div>
+        </MembershipDialog>
       </div>
     </MembershipAdminPageShell>
   );

@@ -542,6 +542,7 @@ export type MembershipsAdminTeamSeatSource =
   | 'external';
 
 export interface MembershipsAdminTeamSeat {
+  assignmentId: string;
   userId: string;
   membershipId?: string;
   /** Seat number as a decimal SQL int64 string. */
@@ -638,6 +639,7 @@ function toMembershipsAdminTeamSeat(item: ApiRecord): MembershipsAdminTeamSeat {
         .filter((value): value is MembershipsAdminTeamSeatSource => value !== undefined)
     : [];
   return {
+    assignmentId: readString(item, 'assignmentId', '').trim(),
     userId: readString(item, 'userId'),
     ...(membershipId ? { membershipId } : {}),
     seatNo: readString(item, 'seatNo'),
@@ -749,7 +751,7 @@ export async function updateMembershipsAdminTeamSeatPolicy(
   organizationId: string,
   input: { seatPolicy: 'strict'; autoAssignSeat: boolean },
 ): Promise<MembershipsAdminTeamSubscription> {
-  const result = await getSdkworkMembershipBackendSdkClient().memberships.teamSeatPolicy.update({
+  const result = await getSdkworkMembershipBackendSdkClient().memberships.teamSeats.policy.update({
     organizationId,
     seatPolicy: input.seatPolicy,
     autoAssignSeat: input.autoAssignSeat,
@@ -979,6 +981,567 @@ export async function exportMembershipsAdminTeamSeats(
  * period. `requestId` is the idempotency key, so a retry after a timeout
  * returns the subscription already granted.
  */
+export interface MembershipsAdminTeamSeatUsage {
+  seatId: string;
+  points: string;
+  requestCount: string;
+  totalTokens: string;
+  unresolvedSeatRequestCount: string;
+}
+
+function readSeatUsageCounter(
+  record: ApiRecord,
+  key: string,
+  message: string,
+): string {
+  const value = readRequiredNonNegativeInt64String(record, key, message);
+  if (BigInt(value) > 9_223_372_036_854_775_807n) {
+    throw new Error(message);
+  }
+  return value;
+}
+
+/**
+ * Reads the aggregated consumption of one occupied team seat.
+ *
+ * Usage attribution is owned by CloudRouter (`system.records.summary.retrieve`)
+ * and keyed by the membership seat-assignment id exposed on the admin seat row.
+ */
+export async function fetchMembershipsAdminTeamSeatUsage(
+  assignmentId: string,
+): Promise<MembershipsAdminTeamSeatUsage> {
+  const normalized = requiredMembershipText(assignmentId, 'assignmentId');
+  if (normalized.length > 64 || !/^[\x21-\x7E]+$/.test(normalized)) {
+    throw new Error('assignmentId must be at most 64 visible ASCII characters');
+  }
+  const result = await getCloudRouterBackendSdkClient().system.records.summary.retrieve({
+    membershipSeatAssignmentId: normalized,
+  });
+  const record = result as unknown as ApiRecord;
+  const seatId = readString(record, 'seatId', '').trim();
+  if (seatId !== normalized) {
+    throw new Error('Seat usage summary does not match the requested assignment');
+  }
+  const points = record.points;
+  if (typeof points !== 'string' || !/^[0-9]+(?:\.[0-9]{1,12})?$/.test(points)) {
+    throw new Error('Seat usage summary points are invalid');
+  }
+  return {
+    seatId,
+    points,
+    requestCount: readSeatUsageCounter(record, 'requestCount', 'Seat usage summary request count is invalid'),
+    totalTokens: readSeatUsageCounter(record, 'totalTokens', 'Seat usage summary total tokens are invalid'),
+    unresolvedSeatRequestCount: readSeatUsageCounter(
+      record,
+      'unresolvedSeatRequestCount',
+      'Seat usage summary unresolved request count is invalid',
+    ),
+  };
+}
+
+export interface MembershipsAdminTeamSeatOverview {
+  organizationId: string;
+  hasSubscription: boolean;
+  managementScope: string;
+  inScopeSeatsUsed: number;
+  organizationSeatsAvailable: number;
+  hasOrganizationPolicy: boolean;
+  canManagePolicies: boolean;
+  canExport: boolean;
+  seatsPurchased: number;
+  seatsUsed: number;
+  utilization: number | null;
+  dataUpdatedAt?: string;
+  subscriptionVersion: string;
+  subscriptionStatus?: string;
+  subscriptionExpiresAt?: string;
+  serviceAvailability?: string;
+  serviceUnavailableReason?: string;
+  allocationBlocked: boolean;
+  anomalyCode?: string;
+}
+
+function normalizeSeatOverview(source: ApiRecord): MembershipsAdminTeamSeatOverview {
+  const dataUpdatedAt = optionalField(source, 'dataUpdatedAt');
+  const subscriptionStatus = optionalField(source, 'subscriptionStatus');
+  const subscriptionExpiresAt = optionalField(source, 'subscriptionExpiresAt');
+  const serviceAvailability = optionalField(source, 'serviceAvailability');
+  const serviceUnavailableReason = optionalField(source, 'serviceUnavailableReason');
+  const anomalyCode = optionalField(source, 'anomalyCode');
+  const rawUtilization = source.utilization;
+  const utilization = typeof rawUtilization === 'number' && Number.isFinite(rawUtilization)
+    ? rawUtilization
+    : null;
+  return {
+    organizationId: readString(source, 'organizationId', ''),
+    hasSubscription: source.hasSubscription === true,
+    managementScope: readString(source, 'managementScope', ''),
+    inScopeSeatsUsed: toInt64Number(source.inScopeSeatsUsed),
+    organizationSeatsAvailable: toInt64Number(source.organizationSeatsAvailable),
+    hasOrganizationPolicy: source.hasOrganizationPolicy === true,
+    canManagePolicies: source.canManagePolicies === true,
+    canExport: source.canExport === true,
+    seatsPurchased: toInt64Number(source.seatsPurchased),
+    seatsUsed: toInt64Number(source.seatsUsed),
+    utilization,
+    ...(dataUpdatedAt ? { dataUpdatedAt } : {}),
+    subscriptionVersion: readString(source, 'subscriptionVersion', ''),
+    ...(subscriptionStatus ? { subscriptionStatus } : {}),
+    ...(subscriptionExpiresAt ? { subscriptionExpiresAt } : {}),
+    ...(serviceAvailability ? { serviceAvailability } : {}),
+    ...(serviceUnavailableReason ? { serviceUnavailableReason } : {}),
+    allocationBlocked: source.allocationBlocked === true,
+    ...(anomalyCode ? { anomalyCode } : {}),
+  };
+}
+
+/** Reads the admin seat overview, including availability and anomaly state. */
+export async function fetchMembershipsAdminTeamSeatOverview(
+  organizationId: string,
+): Promise<MembershipsAdminTeamSeatOverview> {
+  const result = await getSdkworkMembershipBackendSdkClient().memberships.teamSeatOverview.retrieve({
+    organizationId: requiredMembershipText(organizationId, 'organizationId'),
+  });
+  return normalizeSeatOverview(readRequiredApiItem(result, 'Team seat overview could not be loaded'));
+}
+
+export interface MembershipsAdminTeamSeatAssignmentHistory {
+  assignmentId: string;
+  seatNo: string;
+  state: 'active' | 'suspended' | 'revoked';
+  firstSource?: MembershipsAdminTeamSeatSource;
+  assignedAt: string;
+  assignedByUserId?: string;
+  revokedAt?: string;
+  revokedReason?: string;
+}
+
+export interface MembershipsAdminTeamSeatSourceClaim {
+  claimId: string;
+  assignmentId: string;
+  sourceType: MembershipsAdminTeamSeatSource;
+  policyId?: string;
+  departmentId?: string;
+  state: 'active' | 'released' | 'revoked';
+  createdAt: string;
+  closedAt?: string;
+  closeReason?: string;
+}
+
+export interface MembershipsAdminTeamSeatChangeLogEntry {
+  id: string;
+  action: string;
+  outcome: 'success' | 'skipped' | 'failure';
+  reason?: string;
+  userId?: string;
+  actorUserId?: string;
+  actorType?: string;
+  actorRole?: string;
+  actorScope?: string;
+  batchId?: string;
+  detail: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface MembershipsAdminTeamSeatDetail {
+  userId: string;
+  firstSource?: MembershipsAdminTeamSeatSource;
+  supportingSources: MembershipsAdminTeamSeatSource[];
+  supportingCount: number;
+  primarySource?: MembershipsAdminTeamSeatSource;
+  state?: MembershipsAdminTeamSeatState;
+  currentAssignment?: MembershipsAdminTeamSeat;
+  assignments: MembershipsAdminTeamSeatAssignmentHistory[];
+  sourceClaims: MembershipsAdminTeamSeatSourceClaim[];
+  changeLog: MembershipsAdminTeamSeatChangeLogEntry[];
+}
+
+function readonlyRecord(value: unknown): ApiRecord {
+  return isRecord(value) ? value : {};
+}
+
+function optionalHistoryText(record: ApiRecord, key: string): string | undefined {
+  return optionalField(record, key);
+}
+
+function normalizeSeatDetail(source: ApiRecord): MembershipsAdminTeamSeatDetail {
+  const currentAssignment = isRecord(source.currentAssignment)
+    ? toMembershipsAdminTeamSeat(source.currentAssignment)
+    : undefined;
+  const assignments = Array.isArray(source.assignments)
+    ? source.assignments.map((raw): MembershipsAdminTeamSeatAssignmentHistory => {
+        const item = readonlyRecord(raw);
+        const state = readString(item, 'state', 'revoked');
+        const firstSource = toSeatSource(item.firstSource);
+        const assignedByUserId = optionalHistoryText(item, 'assignedByUserId');
+        const revokedAt = optionalHistoryText(item, 'revokedAt');
+        const revokedReason = optionalHistoryText(item, 'revokedReason');
+        return {
+          assignmentId: readString(item, 'assignmentId', ''),
+          seatNo: readString(item, 'seatNo', ''),
+          state: state === 'active' || state === 'suspended' ? state : 'revoked',
+          ...(firstSource ? { firstSource } : {}),
+          assignedAt: readString(item, 'assignedAt', ''),
+          ...(assignedByUserId ? { assignedByUserId } : {}),
+          ...(revokedAt ? { revokedAt } : {}),
+          ...(revokedReason ? { revokedReason } : {}),
+        };
+      })
+    : [];
+  const sourceClaims = Array.isArray(source.sourceClaims)
+    ? source.sourceClaims.map((raw): MembershipsAdminTeamSeatSourceClaim => {
+        const item = readonlyRecord(raw);
+        const sourceType = toSeatSource(item.sourceType) ?? 'direct';
+        const state = readString(item, 'state', 'revoked');
+        const policyId = optionalHistoryText(item, 'policyId');
+        const departmentId = optionalHistoryText(item, 'departmentId');
+        const closedAt = optionalHistoryText(item, 'closedAt');
+        const closeReason = optionalHistoryText(item, 'closeReason');
+        return {
+          claimId: readString(item, 'claimId', ''),
+          assignmentId: readString(item, 'assignmentId', ''),
+          sourceType,
+          ...(policyId ? { policyId } : {}),
+          ...(departmentId ? { departmentId } : {}),
+          state: state === 'active' || state === 'released' ? state : 'revoked',
+          createdAt: readString(item, 'createdAt', ''),
+          ...(closedAt ? { closedAt } : {}),
+          ...(closeReason ? { closeReason } : {}),
+        };
+      })
+    : [];
+  const changeLog = Array.isArray(source.changeLog)
+    ? source.changeLog.map((raw): MembershipsAdminTeamSeatChangeLogEntry => {
+        const item = readonlyRecord(raw);
+        const outcome = readString(item, 'outcome', 'success');
+        const normalizedOutcome = outcome === 'skipped' || outcome === 'failure' ? outcome : 'success';
+        const reason = optionalHistoryText(item, 'reason');
+        const userId = optionalHistoryText(item, 'userId');
+        const actorUserId = optionalHistoryText(item, 'actorUserId');
+        const actorType = optionalHistoryText(item, 'actorType');
+        const actorRole = optionalHistoryText(item, 'actorRole');
+        const actorScope = optionalHistoryText(item, 'actorScope');
+        const batchId = optionalHistoryText(item, 'batchId');
+        return {
+          id: readString(item, 'id', ''),
+          action: readString(item, 'action', ''),
+          outcome: normalizedOutcome,
+          ...(reason !== undefined ? { reason } : {}),
+          ...(userId !== undefined ? { userId } : {}),
+          ...(actorUserId !== undefined ? { actorUserId } : {}),
+          ...(actorType !== undefined ? { actorType } : {}),
+          ...(actorRole !== undefined ? { actorRole } : {}),
+          ...(actorScope !== undefined ? { actorScope } : {}),
+          ...(batchId !== undefined ? { batchId } : {}),
+          detail: isRecord(item.detail) ? item.detail : {},
+          createdAt: readString(item, 'createdAt', ''),
+        };
+      })
+    : [];
+  const firstSource = toSeatSource(source.firstSource);
+  const primarySource = toSeatSource(source.primarySource);
+  const supportingSources = Array.isArray(source.supportingSources)
+    ? source.supportingSources
+        .map((value) => toSeatSource(value))
+        .filter((value): value is MembershipsAdminTeamSeatSource => value !== undefined)
+    : [];
+  const stateValue = source.state;
+  return {
+    userId: readString(source, 'userId', ''),
+    ...(firstSource ? { firstSource } : {}),
+    supportingSources,
+    supportingCount: toInt64Number(source.supportingCount, supportingSources.length),
+    ...(primarySource ? { primarySource } : {}),
+    ...(stateValue === 'active' || stateValue === 'suspended' ? { state: stateValue } : {}),
+    ...(currentAssignment ? { currentAssignment } : {}),
+    assignments,
+    sourceClaims,
+    changeLog,
+  };
+}
+
+/** Loads one member's seat detail, source claims, assignment history and change log. */
+export async function fetchMembershipsAdminTeamSeatDetail(
+  organizationId: string,
+  userId: string,
+): Promise<MembershipsAdminTeamSeatDetail> {
+  const targetOrganizationId = requiredMembershipText(organizationId, 'organizationId');
+  const targetUserId = requiredMembershipText(userId, 'userId');
+  const result = await getSdkworkMembershipBackendSdkClient().memberships.teamSeats.retrieve(
+    targetUserId,
+    { organizationId: targetOrganizationId },
+  );
+  return normalizeSeatDetail(readRequiredApiItem(result, 'Team seat detail could not be loaded'));
+}
+
+/** Explicitly triggers login/use seat allocation for one organization member. */
+export async function triggerMembershipsAdminTeamSeatLogin(
+  organizationId: string,
+  userId: string,
+): Promise<MembershipsAdminTeamSeat> {
+  const result = await getSdkworkMembershipBackendSdkClient().memberships.teamSeats.login({
+    organizationId: requiredMembershipText(organizationId, 'organizationId'),
+    userId: requiredMembershipText(userId, 'userId'),
+  });
+  return toMembershipsAdminTeamSeat(readRequiredApiItem(result, 'Seat login trigger failed'));
+}
+
+export type MembershipsAdminTeamSeatPolicyAllocationType = 'auto' | 'login';
+
+export interface MembershipsAdminTeamSeatPolicy {
+  policyId: string;
+  departmentId: string;
+  allocationType: MembershipsAdminTeamSeatPolicyAllocationType;
+  state: string;
+  createdByUserId: string;
+  createdAt: string;
+  updatedAt: string;
+  allocatedCount: number;
+  unmetCount: number;
+}
+
+export interface MembershipsAdminTeamSeatPolicyPage {
+  items: MembershipsAdminTeamSeatPolicy[];
+  total: number;
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
+}
+
+function normalizeTeamSeatPolicy(source: ApiRecord): MembershipsAdminTeamSeatPolicy {
+  return {
+    policyId: readString(source, 'policyId', ''),
+    departmentId: readString(source, 'departmentId', ''),
+    allocationType: source.allocationType === 'login' ? 'login' : 'auto',
+    state: readString(source, 'state', 'active'),
+    createdByUserId: readString(source, 'createdByUserId', ''),
+    createdAt: readString(source, 'createdAt', ''),
+    updatedAt: readString(source, 'updatedAt', ''),
+    allocatedCount: toInt64Number(source.allocatedCount),
+    unmetCount: toInt64Number(source.unmetCount),
+  };
+}
+
+function requireAllocationType(value: unknown): MembershipsAdminTeamSeatPolicyAllocationType {
+  if (value === 'auto' || value === 'login') return value;
+  throw new Error('allocationType must be auto or login');
+}
+
+/** Lists the department allocation policies of one organization seat pool. */
+export async function fetchMembershipsAdminTeamSeatPolicies(
+  organizationId: string,
+  params?: { page?: number; pageSize?: number },
+): Promise<MembershipsAdminTeamSeatPolicyPage> {
+  const page = params?.page ?? 1;
+  const pageSize = params?.pageSize ?? 20;
+  const result = await getSdkworkMembershipBackendSdkClient().memberships.teamSeatPolicies.list({
+    organizationId: requiredMembershipText(organizationId, 'organizationId'),
+    page,
+    pageSize,
+  });
+  const items = result.items.map((item) =>
+    normalizeTeamSeatPolicy(item as unknown as ApiRecord),
+  );
+  return {
+    items,
+    total: toInt64Number(result.pageInfo?.totalItems, items.length),
+    page,
+    pageSize,
+    hasMore: result.pageInfo?.hasMore === true,
+  };
+}
+
+/** Creates one department allocation policy. */
+export async function createMembershipsAdminTeamSeatPolicy(
+  organizationId: string,
+  departmentId: string,
+  allocationType: MembershipsAdminTeamSeatPolicyAllocationType,
+): Promise<MembershipsAdminTeamSeatPolicy> {
+  const result = await getSdkworkMembershipBackendSdkClient().memberships.teamSeatPolicies.create({
+    organizationId: requiredMembershipText(organizationId, 'organizationId'),
+    departmentId: requiredMembershipText(departmentId, 'departmentId'),
+    allocationType: requireAllocationType(allocationType),
+  });
+  return normalizeTeamSeatPolicy(readRequiredApiItem(result, 'Team seat policy could not be created'));
+}
+
+/** Changes the allocation type of one department policy. */
+export async function updateMembershipsAdminTeamSeatPolicyAllocation(
+  organizationId: string,
+  policyId: string,
+  allocationType: MembershipsAdminTeamSeatPolicyAllocationType,
+): Promise<MembershipsAdminTeamSeatPolicy> {
+  const result = await getSdkworkMembershipBackendSdkClient().memberships.teamSeatPolicies.update(
+    requiredMembershipText(policyId, 'policyId'),
+    {
+      organizationId: requiredMembershipText(organizationId, 'organizationId'),
+      allocationType: requireAllocationType(allocationType),
+    },
+  );
+  return normalizeTeamSeatPolicy(readRequiredApiItem(result, 'Team seat policy could not be updated'));
+}
+
+export interface MembershipsAdminTeamSeatPolicyDeleteResult {
+  policyId: string;
+  releasedCount: number;
+  retainedCount: number;
+  convertedToDirectCount: number;
+  seatsUsed: number;
+  seatsPurchased: number;
+}
+
+/** Deletes one department policy and returns the release/retain outcome counts. */
+export async function deleteMembershipsAdminTeamSeatPolicy(
+  organizationId: string,
+  policyId: string,
+  keepAssigned: boolean,
+): Promise<MembershipsAdminTeamSeatPolicyDeleteResult> {
+  const result = await getSdkworkMembershipBackendSdkClient().memberships.teamSeatPolicyDisposition.delete(
+    requiredMembershipText(policyId, 'policyId'),
+    {
+      organizationId: requiredMembershipText(organizationId, 'organizationId'),
+      keepAssigned,
+    },
+  );
+  const record = readRequiredApiItem(result, 'Team seat policy could not be deleted');
+  return {
+    policyId: readString(record, 'policyId', policyId),
+    releasedCount: toInt64Number(record.releasedCount),
+    retainedCount: toInt64Number(record.retainedCount),
+    convertedToDirectCount: toInt64Number(record.convertedToDirectCount),
+    seatsUsed: toInt64Number(record.seatsUsed),
+    seatsPurchased: toInt64Number(record.seatsPurchased),
+  };
+}
+
+export interface MembershipsAdminTeamSeatUnmetCandidate {
+  policyId: string;
+  departmentId: string;
+  allocationType: 'auto';
+  userId: string;
+  memberDepartmentId: string;
+  reason: 'capacity_exhausted';
+}
+
+export interface MembershipsAdminTeamSeatUnmetCandidatePage {
+  items: MembershipsAdminTeamSeatUnmetCandidate[];
+  total: number;
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
+}
+
+/** Lists covered eligible members an automatic policy could not seat. */
+export async function fetchMembershipsAdminTeamSeatUnmetCandidates(
+  organizationId: string,
+  params?: { page?: number; pageSize?: number; policyId?: string },
+): Promise<MembershipsAdminTeamSeatUnmetCandidatePage> {
+  const page = params?.page ?? 1;
+  const pageSize = params?.pageSize ?? 20;
+  const policyId = params?.policyId?.trim();
+  const result = await getSdkworkMembershipBackendSdkClient().memberships.teamSeatUnmetCandidates.list({
+    organizationId: requiredMembershipText(organizationId, 'organizationId'),
+    page,
+    pageSize,
+    ...(policyId ? { policyId } : {}),
+  });
+  const items = result.items.map((raw): MembershipsAdminTeamSeatUnmetCandidate => {
+    const item = raw as unknown as ApiRecord;
+    return {
+      policyId: readString(item, 'policyId', ''),
+      departmentId: readString(item, 'departmentId', ''),
+      allocationType: 'auto',
+      userId: readString(item, 'userId', ''),
+      memberDepartmentId: readString(item, 'memberDepartmentId', ''),
+      reason: 'capacity_exhausted',
+    };
+  });
+  return {
+    items,
+    total: toInt64Number(result.pageInfo?.totalItems, items.length),
+    page,
+    pageSize,
+    hasMore: result.pageInfo?.hasMore === true,
+  };
+}
+
+export interface MembershipsAdminTeamSeatBlacklistEntry {
+  userId: string;
+  reason?: string;
+  state: string;
+  addedByUserId: string;
+  addedAt: string;
+}
+
+export interface MembershipsAdminTeamSeatBlacklistPage {
+  items: MembershipsAdminTeamSeatBlacklistEntry[];
+  total: number;
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
+}
+
+function normalizeTeamSeatBlacklistEntry(source: ApiRecord): MembershipsAdminTeamSeatBlacklistEntry {
+  const reason = optionalField(source, 'reason');
+  return {
+    userId: readString(source, 'userId', ''),
+    ...(reason ? { reason } : {}),
+    state: readString(source, 'state', 'active'),
+    addedByUserId: readString(source, 'addedByUserId', ''),
+    addedAt: readString(source, 'addedAt', ''),
+  };
+}
+
+/** Lists the active member blacklist of one organization seat pool. */
+export async function fetchMembershipsAdminTeamSeatBlacklist(
+  organizationId: string,
+  params?: { page?: number; pageSize?: number },
+): Promise<MembershipsAdminTeamSeatBlacklistPage> {
+  const page = params?.page ?? 1;
+  const pageSize = params?.pageSize ?? 20;
+  const result = await getSdkworkMembershipBackendSdkClient().memberships.teamSeatBlacklist.list({
+    organizationId: requiredMembershipText(organizationId, 'organizationId'),
+    page,
+    pageSize,
+  });
+  const items = result.items.map((item) =>
+    normalizeTeamSeatBlacklistEntry(item as unknown as ApiRecord),
+  );
+  return {
+    items,
+    total: toInt64Number(result.pageInfo?.totalItems, items.length),
+    page,
+    pageSize,
+    hasMore: result.pageInfo?.hasMore === true,
+  };
+}
+
+/** Adds one organization member to the seat blacklist and revokes their grants. */
+export async function addMembershipsAdminTeamSeatBlacklist(
+  organizationId: string,
+  userId: string,
+  reason?: string,
+): Promise<MembershipsAdminTeamSeatBlacklistEntry> {
+  const normalizedReason = reason?.trim();
+  const result = await getSdkworkMembershipBackendSdkClient().memberships.teamSeatBlacklist.create({
+    organizationId: requiredMembershipText(organizationId, 'organizationId'),
+    userId: requiredMembershipText(userId, 'userId'),
+    ...(normalizedReason ? { reason: normalizedReason } : {}),
+  });
+  return normalizeTeamSeatBlacklistEntry(readRequiredApiItem(result, 'Seat blacklist entry could not be created'));
+}
+
+/** Removes one member from the seat blacklist. */
+export async function removeMembershipsAdminTeamSeatBlacklist(
+  organizationId: string,
+  userId: string,
+): Promise<void> {
+  await getSdkworkMembershipBackendSdkClient().memberships.teamSeatBlacklist.delete(
+    requiredMembershipText(userId, 'userId'),
+    { organizationId: requiredMembershipText(organizationId, 'organizationId') },
+  );
+}
+
 export interface MembershipsAdminTeamSubscriptionGrantInput {
   organizationId: string;
   packageId: string;
