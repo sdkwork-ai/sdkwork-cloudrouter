@@ -73,6 +73,7 @@ tables:
     billing_tier: string(64)
     billable_quantity: decimal
     billable_unit: int32
+    unit_size: decimal
     prompt_tokens: int64
     completion_tokens: int64
     cached_tokens: int64
@@ -347,6 +348,48 @@ tables:
       - tenant_id
       - organization_id
       - catalog_key
+
+- table: ai_metering_usage_detail
+  domain: ai
+  profile: ledger_source_fact
+  compliance_level: L3
+  system_of_record: true
+  write_owner: router-service
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    usage_id:
+      type: int64
+      constraints: PRIMARY KEY
+    tenant_id:
+      type: int64
+      constraints: NOT NULL
+    organization_id:
+      type: int64
+      constraints: "NOT NULL DEFAULT 0"
+    pricing_snapshot: json
+    usage_attribution_snapshot: json
+    metadata:
+      type: json
+      constraints: "NOT NULL DEFAULT '{}'::jsonb"
+    created_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+  check_constraints:
+  - name: ck_ai_metering_usage_detail_scope
+    expression: tenant_id > 0 AND organization_id >= 0
+  indexes:
+  - name: idx_ai_metering_usage_detail_scope
+    columns:
+    - tenant_id
+    - organization_id
+    - usage_id
+
 - table: ai_metering_request_trace
   domain: ai
   profile: event_log
@@ -624,6 +667,46 @@ tables:
       dry_run:
         supported: true
         default: true
+
+- table: ai_metering_request_trace_detail
+  domain: ai
+  profile: event_log
+  compliance_level: L2
+  system_of_record: true
+  write_owner: router-service
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  columns:
+    request_trace_id:
+      type: int64
+      constraints: PRIMARY KEY
+    tenant_id:
+      type: int64
+      constraints: NOT NULL
+    organization_id:
+      type: int64
+      constraints: "NOT NULL DEFAULT 0"
+    usage_attribution_snapshot: json
+    metadata:
+      type: json
+      constraints: "NOT NULL DEFAULT '{}'::jsonb"
+    created_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+  check_constraints:
+  - name: ck_ai_metering_request_trace_detail_scope
+    expression: tenant_id > 0 AND organization_id >= 0
+  indexes:
+  - name: idx_ai_metering_request_trace_detail_scope
+    columns:
+    - tenant_id
+    - organization_id
+    - request_trace_id
 
 - table: ai_metering_async_task
   domain: ai

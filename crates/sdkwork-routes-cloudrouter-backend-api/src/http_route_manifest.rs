@@ -354,6 +354,12 @@ const HTTP_ROUTES: &[HttpRoute] = &[
     ),
     HttpRoute::dual_token(
         HttpMethod::Post,
+        "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/coupons/redeem",
+        "ai",
+        "upstreamSuppliers.recharge.coupons.redeem",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Post,
         "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/orders",
         "ai",
         "upstreamSuppliers.recharge.orders.create",
@@ -363,6 +369,24 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/orders/{orderId}",
         "ai",
         "upstreamSuppliers.recharge.orders.retrieve",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Post,
+        "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/subscriptions/orders",
+        "ai",
+        "upstreamSuppliers.recharge.subscriptions.orders.create",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Get,
+        "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/subscriptions/orders/{orderId}",
+        "ai",
+        "upstreamSuppliers.recharge.subscriptions.orders.retrieve",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Get,
+        "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/subscriptions/plans",
+        "ai",
+        "upstreamSuppliers.recharge.subscriptions.plans.retrieve",
     ),
     HttpRoute::dual_token(
         HttpMethod::Get,

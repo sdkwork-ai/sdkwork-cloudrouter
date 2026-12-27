@@ -1,7 +1,7 @@
 import { backendApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { AiCollection, AiCollectionCategory, AiCollectionCategoryCreateRequest, AiCollectionCategoryPage, AiCollectionCategoryUpdateRequest, AiCollectionCreateRequest, AiCollectionItemsReplaceRequest, AiCollectionPage, AiCollectionReleasePage, AiCollectionStatusUpdateRequest, AiCollectionUpdateRequest, CreateUpstreamAccountCredentialRequest, CreateUpstreamAccountGroupRequest, CreateUpstreamAccountGroupTagRequest, CreateUpstreamAccountRequest, CreateUpstreamSupplierRechargeOrderRequest, CreateUpstreamSupplierRequest, DefaultUpstreamAccountsInitialization, DiscoverUpstreamAccountModelsRequest, DiscoverUpstreamAccountModelsResponse, ExplainUpstreamAccountGroupRouteRequest, InitializeDefaultUpstreamAccountsRequest, InitializeOfficialUpstreamAccountGroupsRequest, OfficialUpstreamAccountGroupsInitialization, ReactivateUpstreamAccountCredentialRequest, ReplaceUpstreamAccountGroupMembersRequest, ReplaceUpstreamAccountGroupResourcePricesRequest, ReplaceUpstreamAccountGroupResourcesRequest, ReplaceUpstreamAccountResourcesRequest, ReplaceUpstreamSupplierAuthMethodsRequest, ReplaceUpstreamSupplierEndpointsRequest, ReplaceUpstreamSupplierResourcesRequest, UpdateUpstreamAccountGroupRequest, UpdateUpstreamAccountGroupTagRequest, UpdateUpstreamAccountRequest, UpdateUpstreamSupplierRequest, UpstreamAccount, UpstreamAccountCredential, UpstreamAccountCredentialListResponse, UpstreamAccountCredentialSecret, UpstreamAccountGroup, UpstreamAccountGroupInitializationPreviewRequest, UpstreamAccountGroupInitializationPreviewResponse, UpstreamAccountGroupListResponse, UpstreamAccountGroupMemberCollection, UpstreamAccountGroupMemberListResponse, UpstreamAccountGroupResourceCollection, UpstreamAccountGroupResourceListResponse, UpstreamAccountGroupResourcePriceCollection, UpstreamAccountGroupResourcePriceListResponse, UpstreamAccountGroupRouteExplanation, UpstreamAccountGroupTagListResponse, UpstreamAccountGroupTagsCreateResult, UpstreamAccountGroupTagsUpdateResult, UpstreamAccountListResponse, UpstreamAccountResourceCollection, UpstreamAccountResourceListResponse, UpstreamAccountVerification, UpstreamRechargeOrder, UpstreamResourceCatalogResponse, UpstreamSupplier, UpstreamSupplierAuthMethodCollection, UpstreamSupplierAuthMethodListResponse, UpstreamSupplierEndpointCollection, UpstreamSupplierEndpointListResponse, UpstreamSupplierInitialization, UpstreamSupplierListResponse, UpstreamSupplierRechargeOverview, UpstreamSupplierResourceCollection, UpstreamSupplierResourceListResponse, VerifyUpstreamAccountRequest } from '../types';
+import type { AiCollection, AiCollectionCategory, AiCollectionCategoryCreateRequest, AiCollectionCategoryPage, AiCollectionCategoryUpdateRequest, AiCollectionCreateRequest, AiCollectionItemsReplaceRequest, AiCollectionPage, AiCollectionReleasePage, AiCollectionStatusUpdateRequest, AiCollectionUpdateRequest, CreateUpstreamAccountCredentialRequest, CreateUpstreamAccountGroupRequest, CreateUpstreamAccountGroupTagRequest, CreateUpstreamAccountRequest, CreateUpstreamSupplierRechargeOrderRequest, CreateUpstreamSupplierRechargeSubscriptionOrderRequest, CreateUpstreamSupplierRequest, DefaultUpstreamAccountsInitialization, DiscoverUpstreamAccountModelsRequest, DiscoverUpstreamAccountModelsResponse, ExplainUpstreamAccountGroupRouteRequest, InitializeDefaultUpstreamAccountsRequest, InitializeOfficialUpstreamAccountGroupsRequest, OfficialUpstreamAccountGroupsInitialization, ReactivateUpstreamAccountCredentialRequest, RedeemUpstreamSupplierRechargeCouponRequest, ReplaceUpstreamAccountGroupMembersRequest, ReplaceUpstreamAccountGroupResourcePricesRequest, ReplaceUpstreamAccountGroupResourcesRequest, ReplaceUpstreamAccountResourcesRequest, ReplaceUpstreamSupplierAuthMethodsRequest, ReplaceUpstreamSupplierEndpointsRequest, ReplaceUpstreamSupplierResourcesRequest, UpdateUpstreamAccountGroupRequest, UpdateUpstreamAccountGroupTagRequest, UpdateUpstreamAccountRequest, UpdateUpstreamSupplierRequest, UpstreamAccount, UpstreamAccountCredential, UpstreamAccountCredentialListResponse, UpstreamAccountCredentialSecret, UpstreamAccountGroup, UpstreamAccountGroupInitializationPreviewRequest, UpstreamAccountGroupInitializationPreviewResponse, UpstreamAccountGroupListResponse, UpstreamAccountGroupMemberCollection, UpstreamAccountGroupMemberListResponse, UpstreamAccountGroupResourceCollection, UpstreamAccountGroupResourceListResponse, UpstreamAccountGroupResourcePriceCollection, UpstreamAccountGroupResourcePriceListResponse, UpstreamAccountGroupRouteExplanation, UpstreamAccountGroupTagListResponse, UpstreamAccountGroupTagsCreateResult, UpstreamAccountGroupTagsUpdateResult, UpstreamAccountListResponse, UpstreamAccountResourceCollection, UpstreamAccountResourceListResponse, UpstreamAccountVerification, UpstreamRechargeCouponRedemption, UpstreamRechargeOrder, UpstreamRechargeSubscriptionOrder, UpstreamRechargeSubscriptionPlans, UpstreamResourceCatalogResponse, UpstreamSupplier, UpstreamSupplierAuthMethodCollection, UpstreamSupplierAuthMethodListResponse, UpstreamSupplierEndpointCollection, UpstreamSupplierEndpointListResponse, UpstreamSupplierInitialization, UpstreamSupplierListResponse, UpstreamSupplierRechargeOverview, UpstreamSupplierResourceCollection, UpstreamSupplierResourceListResponse, VerifyUpstreamAccountRequest } from '../types';
 
 
 export interface AiUpstreamSuppliersResourcesUpdateParams {
@@ -33,6 +33,60 @@ export class AiUpstreamSuppliersResourcesApi {
   }
 }
 
+export class AiUpstreamSuppliersRechargeSubscriptionsPlansApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** List upstream supplier recharge subscription plans */
+  async retrieve(supplierId: string, requestOptions?: ApiRequestOptions): Promise<UpstreamRechargeSubscriptionPlans> {
+    return this.client.request<UpstreamRechargeSubscriptionPlans>(backendApiPath(`/ai/upstream_suppliers/${serializePathParameter(supplierId, { name: 'supplierId', style: 'simple', explode: false })}/recharge/subscriptions/plans`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'item' });
+  }
+}
+
+export interface AiUpstreamSuppliersRechargeSubscriptionsOrdersCreateParams {
+  idempotencyKey: string;
+}
+
+export class AiUpstreamSuppliersRechargeSubscriptionsOrdersApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** Create upstream supplier recharge subscription order */
+  async create(supplierId: string, body: CreateUpstreamSupplierRechargeSubscriptionOrderRequest, params: AiUpstreamSuppliersRechargeSubscriptionsOrdersCreateParams, requestOptions?: ApiRequestOptions): Promise<UpstreamRechargeSubscriptionOrder> {
+    const requestHeaders = buildRequestHeaders(
+      {
+        'Idempotency-Key': { value: params.idempotencyKey, style: 'simple', explode: false },
+      },
+      {}
+    );
+    return this.client.request<UpstreamRechargeSubscriptionOrder>(backendApiPath(`/ai/upstream_suppliers/${serializePathParameter(supplierId, { name: 'supplierId', style: 'simple', explode: false })}/recharge/subscriptions/orders`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), sdkworkUnwrapKind: 'item' });
+  }
+
+/** Get upstream supplier recharge subscription order */
+  async retrieve(supplierId: string, orderId: string, requestOptions?: ApiRequestOptions): Promise<UpstreamRechargeSubscriptionOrder> {
+    return this.client.request<UpstreamRechargeSubscriptionOrder>(backendApiPath(`/ai/upstream_suppliers/${serializePathParameter(supplierId, { name: 'supplierId', style: 'simple', explode: false })}/recharge/subscriptions/orders/${serializePathParameter(orderId, { name: 'orderId', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'item' });
+  }
+}
+
+export class AiUpstreamSuppliersRechargeSubscriptionsApi {
+  public readonly orders: AiUpstreamSuppliersRechargeSubscriptionsOrdersApi;
+  public readonly plans: AiUpstreamSuppliersRechargeSubscriptionsPlansApi;
+
+  constructor(client: HttpClient) {
+    this.orders = new AiUpstreamSuppliersRechargeSubscriptionsOrdersApi(client);
+    this.plans = new AiUpstreamSuppliersRechargeSubscriptionsPlansApi(client);
+  }
+
+}
+
 export interface AiUpstreamSuppliersRechargeOrdersCreateParams {
   idempotencyKey: string;
 }
@@ -62,13 +116,41 @@ export class AiUpstreamSuppliersRechargeOrdersApi {
   }
 }
 
-export class AiUpstreamSuppliersRechargeApi {
+export interface AiUpstreamSuppliersRechargeCouponsRedeemParams {
+  idempotencyKey: string;
+}
+
+export class AiUpstreamSuppliersRechargeCouponsApi {
   private client: HttpClient;
-  public readonly orders: AiUpstreamSuppliersRechargeOrdersApi;
 
   constructor(client: HttpClient) {
     this.client = client;
+  }
+
+
+/** Redeem upstream supplier recharge coupon */
+  async redeem(supplierId: string, body: RedeemUpstreamSupplierRechargeCouponRequest, params: AiUpstreamSuppliersRechargeCouponsRedeemParams, requestOptions?: ApiRequestOptions): Promise<UpstreamRechargeCouponRedemption> {
+    const requestHeaders = buildRequestHeaders(
+      {
+        'Idempotency-Key': { value: params.idempotencyKey, style: 'simple', explode: false },
+      },
+      {}
+    );
+    return this.client.request<UpstreamRechargeCouponRedemption>(backendApiPath(`/ai/upstream_suppliers/${serializePathParameter(supplierId, { name: 'supplierId', style: 'simple', explode: false })}/recharge/coupons/redeem`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), sdkworkUnwrapKind: 'item' });
+  }
+}
+
+export class AiUpstreamSuppliersRechargeApi {
+  private client: HttpClient;
+  public readonly coupons: AiUpstreamSuppliersRechargeCouponsApi;
+  public readonly orders: AiUpstreamSuppliersRechargeOrdersApi;
+  public readonly subscriptions: AiUpstreamSuppliersRechargeSubscriptionsApi;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+    this.coupons = new AiUpstreamSuppliersRechargeCouponsApi(client);
     this.orders = new AiUpstreamSuppliersRechargeOrdersApi(client);
+    this.subscriptions = new AiUpstreamSuppliersRechargeSubscriptionsApi(client);
   }
 
 

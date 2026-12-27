@@ -29,7 +29,9 @@ use crate::application::{ApiKeyAuthenticator, ApiKeySecretHasher, AuthenticateAp
 use crate::ports::PricingCatalog;
 
 pub use sdkwork_cloudrouter_upstream_recharge::{
-    RechargeBalance, RechargeOption, RechargeOptions, RechargeOrder, RechargeOrderRequest,
+    CouponRedeemRequest, CouponRedeemedBenefit, CouponRedemptionResult, RechargeBalance,
+    RechargeOption, RechargeOptions, RechargeOrder, RechargeOrderRequest, SubscriptionOrder,
+    SubscriptionOrderRequest, SubscriptionPlanItem, SubscriptionPlanList,
 };
 
 /// Failure of one recharge store operation.
@@ -107,6 +109,27 @@ pub struct OpenRechargeOrderCommand {
     pub idempotency_key: Option<String>,
 }
 
+/// Command that redeems one coupon code for an API key owner.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OpenCouponRedeemCommand {
+    pub subject: OpenRechargeSubject,
+    pub coupon_code: String,
+    pub city_code: Option<String>,
+    pub idempotency_key: Option<String>,
+}
+
+/// Command that creates one subscription order for an API key owner.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OpenSubscriptionOrderCommand {
+    pub subject: OpenRechargeSubject,
+    pub package_id: String,
+    pub action: Option<String>,
+    pub quantity: Option<i64>,
+    pub payment_method: Option<String>,
+    pub payment_product: Option<String>,
+    pub idempotency_key: Option<String>,
+}
+
 pub type OpenRechargeFuture<'a, T> = std::pin::Pin<
     Box<dyn std::future::Future<Output = Result<T, OpenRechargeStoreError>> + Send + 'a>,
 >;
@@ -132,6 +155,31 @@ pub trait OpenRechargeStore: Send + Sync {
         subject: &'a OpenRechargeSubject,
         order_id: &'a str,
     ) -> OpenRechargeFuture<'a, Option<RechargeOrder>>;
+
+    /// Redeems one coupon code for the API key owner.
+    fn redeem_coupon<'a>(
+        &'a self,
+        command: OpenCouponRedeemCommand,
+    ) -> OpenRechargeFuture<'a, CouponRedemptionResult>;
+
+    /// Lists the purchasable subscription plans for the API key owner.
+    fn list_subscription_plans<'a>(
+        &'a self,
+        subject: &'a OpenRechargeSubject,
+    ) -> OpenRechargeFuture<'a, SubscriptionPlanList>;
+
+    /// Creates one subscription order for the API key owner.
+    fn create_subscription_order<'a>(
+        &'a self,
+        command: OpenSubscriptionOrderCommand,
+    ) -> OpenRechargeFuture<'a, SubscriptionOrder>;
+
+    /// Reads one subscription order owned by the API key owner.
+    fn retrieve_subscription_order<'a>(
+        &'a self,
+        subject: &'a OpenRechargeSubject,
+        order_id: &'a str,
+    ) -> OpenRechargeFuture<'a, Option<SubscriptionOrder>>;
 }
 
 type OpenRechargeStoreRef = Arc<dyn OpenRechargeStore>;
@@ -170,6 +218,22 @@ where
         .route("/v1/recharge/options", get(list_options))
         .route("/v1/recharge/orders", axum::routing::post(create_order))
         .route("/v1/recharge/orders/{order_id}", get(retrieve_order))
+        .route(
+            "/v1/recharge/coupons/redeem",
+            axum::routing::post(redeem_coupon),
+        )
+        .route(
+            "/v1/recharge/subscriptions/plans",
+            get(list_subscription_plans),
+        )
+        .route(
+            "/v1/recharge/subscriptions/orders",
+            axum::routing::post(create_subscription_order),
+        )
+        .route(
+            "/v1/recharge/subscriptions/orders/{order_id}",
+            get(retrieve_subscription_order),
+        )
         .with_state(OpenRechargeState {
             catalog,
             api_key_hasher,
@@ -452,6 +516,212 @@ where
             SdkWorkResultCode::NotFound,
             "Recharge order not found",
             "no recharge order with that id belongs to this API key",
+        ),
+        Err(error) => recharge_store_error(error),
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct CouponRedeemBody {
+    coupon_code: String,
+    city_code: Option<String>,
+    idempotency_key: Option<String>,
+}
+
+async fn redeem_coupon<C>(
+    State(state): State<OpenRechargeState<C>>,
+    headers: HeaderMap,
+    uri: Uri,
+    payload: Result<Json<CouponRedeemBody>, JsonRejection>,
+) -> Response
+where
+    C: PricingCatalog + Send + Sync + 'static,
+{
+    let subject = match authenticate(&state, &headers, &uri) {
+        Ok(subject) => subject,
+        Err(response) => return response,
+    };
+    let Json(body) = match payload {
+        Ok(payload) => payload,
+        Err(rejection) => {
+            return problem(
+                StatusCode::BAD_REQUEST,
+                SdkWorkResultCode::MalformedRequest,
+                "Malformed coupon redemption request",
+                &rejection.body_text(),
+            )
+        }
+    };
+    let request = CouponRedeemRequest {
+        coupon_code: body.coupon_code,
+        city_code: body.city_code,
+        idempotency_key: idempotency_header(&headers).or(body.idempotency_key),
+    };
+    let request = match request.normalized() {
+        Ok(request) => request,
+        Err(error) => {
+            return problem(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                SdkWorkResultCode::InvalidParameter,
+                "Invalid coupon redemption request",
+                &error.to_string(),
+            )
+        }
+    };
+    match state
+        .store
+        .redeem_coupon(OpenCouponRedeemCommand {
+            subject,
+            coupon_code: request.coupon_code,
+            city_code: request.city_code,
+            idempotency_key: request.idempotency_key,
+        })
+        .await
+    {
+        Ok(result) => success(StatusCode::CREATED, result),
+        Err(error) => recharge_store_error(error),
+    }
+}
+
+async fn list_subscription_plans<C>(
+    State(state): State<OpenRechargeState<C>>,
+    headers: HeaderMap,
+    uri: Uri,
+) -> Response
+where
+    C: PricingCatalog + Send + Sync + 'static,
+{
+    let subject = match authenticate(&state, &headers, &uri) {
+        Ok(subject) => subject,
+        Err(response) => return response,
+    };
+    match state.store.list_subscription_plans(&subject).await {
+        Ok(plans) => success(StatusCode::OK, plans),
+        Err(error) => recharge_store_error(error),
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct CreateSubscriptionOrderBody {
+    package_id: String,
+    action: Option<String>,
+    #[serde(default, with = "sdkwork_utils_rust::serde_int64::option")]
+    quantity: Option<i64>,
+    payment_method: Option<String>,
+    payment_product: Option<String>,
+    idempotency_key: Option<String>,
+}
+
+async fn create_subscription_order<C>(
+    State(state): State<OpenRechargeState<C>>,
+    headers: HeaderMap,
+    uri: Uri,
+    payload: Result<Json<CreateSubscriptionOrderBody>, JsonRejection>,
+) -> Response
+where
+    C: PricingCatalog + Send + Sync + 'static,
+{
+    let subject = match authenticate(&state, &headers, &uri) {
+        Ok(subject) => subject,
+        Err(response) => return response,
+    };
+    let Json(body) = match payload {
+        Ok(payload) => payload,
+        Err(rejection) => {
+            return problem(
+                StatusCode::BAD_REQUEST,
+                SdkWorkResultCode::MalformedRequest,
+                "Malformed subscription order request",
+                &rejection.body_text(),
+            )
+        }
+    };
+    let request = SubscriptionOrderRequest {
+        package_id: body.package_id,
+        action: body.action,
+        quantity: body.quantity.map(|value| value.to_string()),
+        payment_method: body.payment_method,
+        payment_product: body.payment_product,
+        idempotency_key: idempotency_header(&headers).or(body.idempotency_key),
+    };
+    let request = match request.normalized() {
+        Ok(request) => request,
+        Err(error) => {
+            return problem(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                SdkWorkResultCode::InvalidParameter,
+                "Invalid subscription order request",
+                &error.to_string(),
+            )
+        }
+    };
+    let quantity = match request.quantity.as_deref() {
+        Some(value) => match value.parse::<i64>() {
+            Ok(quantity) => Some(quantity),
+            Err(_) => {
+                return problem(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    SdkWorkResultCode::InvalidParameter,
+                    "Invalid subscription order request",
+                    "quantity must be a positive integer",
+                )
+            }
+        },
+        None => None,
+    };
+    match state
+        .store
+        .create_subscription_order(OpenSubscriptionOrderCommand {
+            subject,
+            package_id: request.package_id,
+            action: request.action,
+            quantity,
+            payment_method: request.payment_method,
+            payment_product: request.payment_product,
+            idempotency_key: request.idempotency_key,
+        })
+        .await
+    {
+        Ok(order) => success(StatusCode::CREATED, order),
+        Err(error) => recharge_store_error(error),
+    }
+}
+
+async fn retrieve_subscription_order<C>(
+    State(state): State<OpenRechargeState<C>>,
+    headers: HeaderMap,
+    uri: Uri,
+    Path(order_id): Path<String>,
+) -> Response
+where
+    C: PricingCatalog + Send + Sync + 'static,
+{
+    let subject = match authenticate(&state, &headers, &uri) {
+        Ok(subject) => subject,
+        Err(response) => return response,
+    };
+    let order_id = order_id.trim();
+    if order_id.is_empty() || order_id.len() > 128 {
+        return problem(
+            StatusCode::BAD_REQUEST,
+            SdkWorkResultCode::InvalidParameter,
+            "Invalid subscription order id",
+            "order_id must be a non-empty string of at most 128 characters",
+        );
+    }
+    match state
+        .store
+        .retrieve_subscription_order(&subject, order_id)
+        .await
+    {
+        Ok(Some(order)) => success(StatusCode::OK, order),
+        Ok(None) => problem(
+            StatusCode::NOT_FOUND,
+            SdkWorkResultCode::NotFound,
+            "Subscription order not found",
+            "no subscription order with that id belongs to this API key",
         ),
         Err(error) => recharge_store_error(error),
     }

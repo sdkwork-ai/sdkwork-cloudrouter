@@ -984,6 +984,12 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         "rechargeRetrieveBalance",
     ),
     HttpRoute::api_key_or_dual_token(
+        HttpMethod::Post,
+        "/v1/recharge/coupons/redeem",
+        "Recharge",
+        "rechargeRedeemCoupon",
+    ),
+    HttpRoute::api_key_or_dual_token(
         HttpMethod::Get,
         "/v1/recharge/options",
         "Recharge",
@@ -1000,6 +1006,24 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         "/v1/recharge/orders/{order_id}",
         "Recharge",
         "rechargeRetrieveOrder",
+    ),
+    HttpRoute::api_key_or_dual_token(
+        HttpMethod::Post,
+        "/v1/recharge/subscriptions/orders",
+        "Recharge",
+        "rechargeCreateSubscriptionOrder",
+    ),
+    HttpRoute::api_key_or_dual_token(
+        HttpMethod::Get,
+        "/v1/recharge/subscriptions/orders/{order_id}",
+        "Recharge",
+        "rechargeRetrieveSubscriptionOrder",
+    ),
+    HttpRoute::api_key_or_dual_token(
+        HttpMethod::Get,
+        "/v1/recharge/subscriptions/plans",
+        "Recharge",
+        "rechargeListSubscriptionPlans",
     ),
     HttpRoute::api_key_or_dual_token(
         HttpMethod::Post,

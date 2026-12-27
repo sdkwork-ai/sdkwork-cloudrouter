@@ -8798,6 +8798,46 @@
         },
         "type": "object"
       },
+      "CreateUpstreamSupplierRechargeSubscriptionOrderRequest": {
+        "additionalProperties": false,
+        "description": "Create upstream supplier recharge subscription order request schema exposed by Cloud Router.",
+        "name": "CreateUpstreamSupplierRechargeSubscriptionOrderRequest",
+        "properties": {
+          "action": {
+            "description": "Action field on create upstream supplier recharge subscription order request.",
+            "maxLength": 32,
+            "nullable": true,
+            "type": "string"
+          },
+          "packageId": {
+            "description": "Package id field on create upstream supplier recharge subscription order request.",
+            "maxLength": 128,
+            "type": "string"
+          },
+          "paymentMethod": {
+            "description": "Payment method field on create upstream supplier recharge subscription order request.",
+            "maxLength": 64,
+            "nullable": true,
+            "type": "string"
+          },
+          "paymentProduct": {
+            "description": "Payment product field on create upstream supplier recharge subscription order request.",
+            "maxLength": 64,
+            "nullable": true,
+            "type": "string"
+          },
+          "quantity": {
+            "description": "Quantity field on create upstream supplier recharge subscription order request.",
+            "maxLength": 16,
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "packageId"
+        ],
+        "type": "object"
+      },
       "CreateUpstreamSupplierRequest": {
         "additionalProperties": false,
         "description": "Create upstream supplier request schema exposed by Cloud Router.",
@@ -15146,6 +15186,28 @@
         "description": "Records summary retrieve result schema exposed by Cloud Router.",
         "x-operation-id": "records.summary.retrieve"
       },
+      "RedeemUpstreamSupplierRechargeCouponRequest": {
+        "additionalProperties": false,
+        "description": "Redeem upstream supplier recharge coupon request schema exposed by Cloud Router.",
+        "name": "RedeemUpstreamSupplierRechargeCouponRequest",
+        "properties": {
+          "cityCode": {
+            "description": "City code field on redeem upstream supplier recharge coupon request.",
+            "maxLength": 64,
+            "nullable": true,
+            "type": "string"
+          },
+          "couponCode": {
+            "description": "Coupon code field on redeem upstream supplier recharge coupon request.",
+            "maxLength": 128,
+            "type": "string"
+          }
+        },
+        "required": [
+          "couponCode"
+        ],
+        "type": "object"
+      },
       "ReferralRelationsListResult": {
         "allOf": [
           {
@@ -19394,6 +19456,151 @@
         ],
         "type": "object"
       },
+      "UpstreamRechargeCouponBenefit": {
+        "additionalProperties": false,
+        "description": "Upstream recharge coupon benefit schema exposed by Cloud Router.",
+        "properties": {
+          "currencyCode": {
+            "description": "Currency code field on upstream recharge coupon benefit.",
+            "maxLength": 10,
+            "nullable": true,
+            "type": "string"
+          },
+          "dailyQuota": {
+            "description": "Daily quota field on upstream recharge coupon benefit.",
+            "maxLength": 64,
+            "nullable": true,
+            "type": "string"
+          },
+          "durationDays": {
+            "description": "Duration days field on upstream recharge coupon benefit.",
+            "maxLength": 32,
+            "nullable": true,
+            "type": "string"
+          },
+          "expiresAt": {
+            "description": "Expires at field on upstream recharge coupon benefit.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "grantAmount": {
+            "description": "Grant amount field on upstream recharge coupon benefit.",
+            "maxLength": 64,
+            "nullable": true,
+            "type": "string"
+          },
+          "grantPoints": {
+            "description": "Grant points field on upstream recharge coupon benefit.",
+            "maxLength": 64,
+            "nullable": true,
+            "type": "string"
+          },
+          "kind": {
+            "description": "Kind field on upstream recharge coupon benefit.",
+            "enum": [
+              "token_bank_credit",
+              "points_credit",
+              "cash_credit",
+              "subscription"
+            ],
+            "type": "string"
+          },
+          "packageId": {
+            "description": "Package id field on upstream recharge coupon benefit.",
+            "maxLength": 128,
+            "nullable": true,
+            "type": "string"
+          },
+          "period": {
+            "description": "Period field on upstream recharge coupon benefit.",
+            "maxLength": 32,
+            "nullable": true,
+            "type": "string"
+          },
+          "productId": {
+            "description": "Product id field on upstream recharge coupon benefit.",
+            "maxLength": 128,
+            "nullable": true,
+            "type": "string"
+          },
+          "skuId": {
+            "description": "Sku id field on upstream recharge coupon benefit.",
+            "maxLength": 128,
+            "nullable": true,
+            "type": "string"
+          },
+          "startsAt": {
+            "description": "Starts at field on upstream recharge coupon benefit.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "subscriptionId": {
+            "description": "Subscription id field on upstream recharge coupon benefit.",
+            "maxLength": 128,
+            "nullable": true,
+            "type": "string"
+          },
+          "targetAsset": {
+            "description": "Target asset field on upstream recharge coupon benefit.",
+            "maxLength": 64,
+            "nullable": true,
+            "type": "string"
+          },
+          "totalQuota": {
+            "description": "Total quota field on upstream recharge coupon benefit.",
+            "maxLength": 64,
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      "UpstreamRechargeCouponRedemption": {
+        "additionalProperties": false,
+        "description": "Upstream recharge coupon redemption schema exposed by Cloud Router.",
+        "properties": {
+          "benefit": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpstreamRechargeCouponBenefit"
+              }
+            ],
+            "description": "Benefit field on upstream recharge coupon redemption."
+          },
+          "orderId": {
+            "description": "Order id field on upstream recharge coupon redemption.",
+            "maxLength": 128,
+            "type": "string"
+          },
+          "orderNo": {
+            "description": "Order no field on upstream recharge coupon redemption.",
+            "maxLength": 128,
+            "type": "string"
+          },
+          "replayed": {
+            "description": "Replayed field on upstream recharge coupon redemption.",
+            "type": "boolean"
+          },
+          "status": {
+            "description": "Status field on upstream recharge coupon redemption.",
+            "maxLength": 32,
+            "type": "string"
+          }
+        },
+        "required": [
+          "orderId",
+          "orderNo",
+          "status",
+          "replayed",
+          "benefit"
+        ],
+        "type": "object"
+      },
       "UpstreamRechargeOption": {
         "additionalProperties": false,
         "description": "Upstream recharge option schema exposed by Cloud Router.",
@@ -19549,6 +19756,248 @@
           "expiresAt",
           "paidAt",
           "createdAt"
+        ],
+        "type": "object"
+      },
+      "UpstreamRechargeSubscriptionOrder": {
+        "additionalProperties": false,
+        "description": "Upstream recharge subscription order schema exposed by Cloud Router.",
+        "properties": {
+          "action": {
+            "description": "Action field on upstream recharge subscription order.",
+            "maxLength": 32,
+            "type": "string"
+          },
+          "amount": {
+            "description": "Amount field on upstream recharge subscription order.",
+            "maxLength": 32,
+            "type": "string"
+          },
+          "cashierUrl": {
+            "description": "Cashier url field on upstream recharge subscription order.",
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "createdAt": {
+            "description": "Created at field on upstream recharge subscription order.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "currencyCode": {
+            "description": "Currency code field on upstream recharge subscription order.",
+            "maxLength": 10,
+            "type": "string"
+          },
+          "durationDays": {
+            "description": "Duration days field on upstream recharge subscription order.",
+            "maxLength": 32,
+            "type": "string"
+          },
+          "expiresAt": {
+            "description": "Expires at field on upstream recharge subscription order.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "nextAction": {
+            "description": "Next action field on upstream recharge subscription order.",
+            "maxLength": 32,
+            "type": "string"
+          },
+          "orderId": {
+            "description": "Order id field on upstream recharge subscription order.",
+            "maxLength": 128,
+            "type": "string"
+          },
+          "orderNo": {
+            "description": "Order no field on upstream recharge subscription order.",
+            "maxLength": 128,
+            "type": "string"
+          },
+          "outTradeNo": {
+            "description": "Out trade no field on upstream recharge subscription order.",
+            "maxLength": 128,
+            "type": "string"
+          },
+          "packageId": {
+            "description": "Package id field on upstream recharge subscription order.",
+            "maxLength": 128,
+            "type": "string"
+          },
+          "packageName": {
+            "description": "Package name field on upstream recharge subscription order.",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "paidAt": {
+            "description": "Paid at field on upstream recharge subscription order.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "qrCodePayload": {
+            "description": "Qr code payload field on upstream recharge subscription order.",
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "quantity": {
+            "description": "Quantity field on upstream recharge subscription order.",
+            "maxLength": 32,
+            "type": "string"
+          },
+          "status": {
+            "description": "Status field on upstream recharge subscription order.",
+            "maxLength": 32,
+            "type": "string"
+          }
+        },
+        "required": [
+          "orderId",
+          "orderNo",
+          "outTradeNo",
+          "action",
+          "packageId",
+          "packageName",
+          "amount",
+          "currencyCode",
+          "durationDays",
+          "quantity",
+          "status",
+          "nextAction",
+          "cashierUrl",
+          "qrCodePayload",
+          "expiresAt",
+          "paidAt",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "UpstreamRechargeSubscriptionPlan": {
+        "additionalProperties": false,
+        "description": "Upstream recharge subscription plan schema exposed by Cloud Router.",
+        "properties": {
+          "currencyCode": {
+            "description": "Currency code field on upstream recharge subscription plan.",
+            "maxLength": 10,
+            "type": "string"
+          },
+          "description": {
+            "description": "Description field on upstream recharge subscription plan.",
+            "maxLength": 2000,
+            "nullable": true,
+            "type": "string"
+          },
+          "durationDays": {
+            "description": "Duration days field on upstream recharge subscription plan.",
+            "maxLength": 32,
+            "type": "string"
+          },
+          "giftQuotaPoints": {
+            "description": "Gift quota points field on upstream recharge subscription plan.",
+            "maxLength": 64,
+            "type": "string"
+          },
+          "name": {
+            "description": "Name field on upstream recharge subscription plan.",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "originalPriceAmount": {
+            "description": "Original price amount field on upstream recharge subscription plan.",
+            "maxLength": 32,
+            "nullable": true,
+            "type": "string"
+          },
+          "packageGroupId": {
+            "description": "Package group id field on upstream recharge subscription plan.",
+            "maxLength": 128,
+            "type": "string"
+          },
+          "packageId": {
+            "description": "Package id field on upstream recharge subscription plan.",
+            "maxLength": 128,
+            "type": "string"
+          },
+          "planId": {
+            "description": "Plan id field on upstream recharge subscription plan.",
+            "maxLength": 128,
+            "type": "string"
+          },
+          "planName": {
+            "description": "Plan name field on upstream recharge subscription plan.",
+            "maxLength": 200,
+            "nullable": true,
+            "type": "string"
+          },
+          "planRank": {
+            "description": "Plan rank field on upstream recharge subscription plan.",
+            "maxLength": 32,
+            "type": "string"
+          },
+          "points": {
+            "description": "Points field on upstream recharge subscription plan.",
+            "maxLength": 64,
+            "type": "string"
+          },
+          "priceAmount": {
+            "description": "Price amount field on upstream recharge subscription plan.",
+            "maxLength": 32,
+            "type": "string"
+          },
+          "recommended": {
+            "description": "Recommended field on upstream recharge subscription plan.",
+            "type": "boolean"
+          },
+          "recurrenceCycle": {
+            "description": "Recurrence cycle field on upstream recharge subscription plan.",
+            "maxLength": 32,
+            "nullable": true,
+            "type": "string"
+          },
+          "tags": {
+            "description": "Tags field on upstream recharge subscription plan.",
+            "items": {
+              "description": "Tags field on upstream recharge subscription plan.",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array"
+          }
+        },
+        "required": [
+          "packageId",
+          "packageGroupId",
+          "planId",
+          "name",
+          "description",
+          "planName",
+          "planRank",
+          "priceAmount",
+          "originalPriceAmount",
+          "currencyCode",
+          "durationDays",
+          "points",
+          "giftQuotaPoints",
+          "recurrenceCycle",
+          "recommended",
+          "tags"
+        ],
+        "type": "object"
+      },
+      "UpstreamRechargeSubscriptionPlans": {
+        "additionalProperties": false,
+        "description": "Upstream recharge subscription plans schema exposed by Cloud Router.",
+        "properties": {
+          "items": {
+            "description": "Items field on upstream recharge subscription plans.",
+            "items": {
+              "$ref": "#/components/schemas/UpstreamRechargeSubscriptionPlan"
+            },
+            "maxItems": 100,
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -20784,6 +21233,25 @@
         ],
         "type": "object"
       },
+      "UpstreamSupplierRechargeCouponRedeemResponse": {
+        "additionalProperties": false,
+        "description": "Upstream supplier recharge coupon redeem response schema exposed by Cloud Router.",
+        "name": "UpstreamSupplierRechargeCouponRedeemResponse",
+        "properties": {
+          "item": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpstreamRechargeCouponRedemption"
+              }
+            ],
+            "description": "Item field on upstream supplier recharge coupon redeem response."
+          }
+        },
+        "required": [
+          "item"
+        ],
+        "type": "object"
+      },
       "UpstreamSupplierRechargeOrderItemResponse": {
         "additionalProperties": false,
         "description": "Upstream supplier recharge order item response schema exposed by Cloud Router.",
@@ -20945,6 +21413,63 @@
               }
             ],
             "description": "Item field on upstream supplier recharge overview response."
+          }
+        },
+        "required": [
+          "item"
+        ],
+        "type": "object"
+      },
+      "UpstreamSupplierRechargeSubscriptionOrderItemResponse": {
+        "additionalProperties": false,
+        "description": "Upstream supplier recharge subscription order item response schema exposed by Cloud Router.",
+        "name": "UpstreamSupplierRechargeSubscriptionOrderItemResponse",
+        "properties": {
+          "item": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpstreamRechargeSubscriptionOrder"
+              }
+            ],
+            "description": "Item field on upstream supplier recharge subscription order item response."
+          }
+        },
+        "required": [
+          "item"
+        ],
+        "type": "object"
+      },
+      "UpstreamSupplierRechargeSubscriptionOrderResponse": {
+        "additionalProperties": false,
+        "description": "Upstream supplier recharge subscription order response schema exposed by Cloud Router.",
+        "name": "UpstreamSupplierRechargeSubscriptionOrderResponse",
+        "properties": {
+          "item": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpstreamRechargeSubscriptionOrder"
+              }
+            ],
+            "description": "Item field on upstream supplier recharge subscription order response."
+          }
+        },
+        "required": [
+          "item"
+        ],
+        "type": "object"
+      },
+      "UpstreamSupplierRechargeSubscriptionPlansResponse": {
+        "additionalProperties": false,
+        "description": "Upstream supplier recharge subscription plans response schema exposed by Cloud Router.",
+        "name": "UpstreamSupplierRechargeSubscriptionPlansResponse",
+        "properties": {
+          "item": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpstreamRechargeSubscriptionPlans"
+              }
+            ],
+            "description": "Item field on upstream supplier recharge subscription plans response."
           }
         },
         "required": [
@@ -21210,6 +21735,33 @@
         "description": "Upstream suppliers list result schema exposed by Cloud Router.",
         "x-operation-id": "upstreamSuppliers.list"
       },
+      "UpstreamSuppliersRechargeCouponsRedeemResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SdkWorkApiResponse"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Object schema used by upstream suppliers recharge coupons redeem result.",
+            "properties": {
+              "data": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpstreamSupplierRechargeCouponRedeemResponse"
+                  }
+                ],
+                "description": "Data field on upstream suppliers recharge coupons redeem result."
+              }
+            },
+            "required": [
+              "data"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "Upstream suppliers recharge coupons redeem result schema exposed by Cloud Router.",
+        "x-operation-id": "upstreamSuppliers.recharge.coupons.redeem"
+      },
       "UpstreamSuppliersRechargeOrdersCreateResult": {
         "allOf": [
           {
@@ -21290,6 +21842,87 @@
         ],
         "description": "Upstream suppliers recharge retrieve result schema exposed by Cloud Router.",
         "x-operation-id": "upstreamSuppliers.recharge.retrieve"
+      },
+      "UpstreamSuppliersRechargeSubscriptionsOrdersCreateResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SdkWorkApiResponse"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Object schema used by upstream suppliers recharge subscriptions orders create result.",
+            "properties": {
+              "data": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpstreamSupplierRechargeSubscriptionOrderResponse"
+                  }
+                ],
+                "description": "Data field on upstream suppliers recharge subscriptions orders create result."
+              }
+            },
+            "required": [
+              "data"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "Upstream suppliers recharge subscriptions orders create result schema exposed by Cloud Router.",
+        "x-operation-id": "upstreamSuppliers.recharge.subscriptions.orders.create"
+      },
+      "UpstreamSuppliersRechargeSubscriptionsOrdersRetrieveResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SdkWorkApiResponse"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Object schema used by upstream suppliers recharge subscriptions orders retrieve result.",
+            "properties": {
+              "data": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpstreamSupplierRechargeSubscriptionOrderItemResponse"
+                  }
+                ],
+                "description": "Data field on upstream suppliers recharge subscriptions orders retrieve result."
+              }
+            },
+            "required": [
+              "data"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "Upstream suppliers recharge subscriptions orders retrieve result schema exposed by Cloud Router.",
+        "x-operation-id": "upstreamSuppliers.recharge.subscriptions.orders.retrieve"
+      },
+      "UpstreamSuppliersRechargeSubscriptionsPlansRetrieveResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SdkWorkApiResponse"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Object schema used by upstream suppliers recharge subscriptions plans retrieve result.",
+            "properties": {
+              "data": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpstreamSupplierRechargeSubscriptionPlansResponse"
+                  }
+                ],
+                "description": "Data field on upstream suppliers recharge subscriptions plans retrieve result."
+              }
+            },
+            "required": [
+              "data"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "Upstream suppliers recharge subscriptions plans retrieve result schema exposed by Cloud Router.",
+        "x-operation-id": "upstreamSuppliers.recharge.subscriptions.plans.retrieve"
       },
       "UpstreamSuppliersResourcesListResult": {
         "allOf": [
@@ -28167,6 +28800,129 @@
         "x-sdkwork-required-surface": "organizationMember"
       }
     },
+    "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/coupons/redeem": {
+      "post": {
+        "description": "Redeem upstream supplier recharge coupon. Reads ai_upstream_supplier, ai_upstream_account, ai_upstream_account_credential. Writes none. File targets none.",
+        "operationId": "upstreamSuppliers.recharge.coupons.redeem",
+        "parameters": [
+          {
+            "description": "Supplier id path parameter.",
+            "in": "path",
+            "name": "supplierId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Required stable idempotency key for this write operation.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedeemUpstreamSupplierRechargeCouponRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for redeem upstream supplier recharge coupon.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamSuppliersRechargeCouponsRedeemResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Server Error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "security": [
+          {
+            "AccessToken": [],
+            "AuthToken": []
+          }
+        ],
+        "summary": "Redeem upstream supplier recharge coupon",
+        "tags": [
+          "ai"
+        ],
+        "x-contract-kind": "create",
+        "x-file-targets": [],
+        "x-read-sources": [
+          "ai_upstream_supplier",
+          "ai_upstream_account",
+          "ai_upstream_account_credential"
+        ],
+        "x-route-scope": "admin",
+        "x-sdk-domain": "intelligence",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.backend",
+        "x-sdkwork-api-surface": "backend-api",
+        "x-sdkwork-auth-mode": "dual-token",
+        "x-sdkwork-domain": "intelligence",
+        "x-sdkwork-idempotent": true,
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-resource": "upstreamSuppliers.recharge.coupons",
+        "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/supplierRechargeService.ts",
+        "x-write-tables": [],
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
+        "x-sdkwork-permission": "cloudrouter.upstreamSuppliers_recharge_coupons.manage",
+        "x-sdkwork-required-surface": "organizationMember"
+      }
+    },
     "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/orders": {
       "post": {
         "description": "Create upstream supplier recharge order. Reads ai_upstream_supplier, ai_upstream_account, ai_upstream_account_credential. Writes none. File targets none.",
@@ -28396,6 +29152,338 @@
         "x-sdkwork-request-context": "WebRequestContext",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
         "x-sdkwork-permission": "cloudrouter.upstreamSuppliers_recharge_orders.read",
+        "x-sdkwork-required-surface": "organizationMember"
+      }
+    },
+    "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/subscriptions/orders": {
+      "post": {
+        "description": "Create upstream supplier recharge subscription order. Reads ai_upstream_supplier, ai_upstream_account, ai_upstream_account_credential. Writes none. File targets none.",
+        "operationId": "upstreamSuppliers.recharge.subscriptions.orders.create",
+        "parameters": [
+          {
+            "description": "Supplier id path parameter.",
+            "in": "path",
+            "name": "supplierId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Required stable idempotency key for this write operation.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUpstreamSupplierRechargeSubscriptionOrderRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for create upstream supplier recharge subscription order.",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamSuppliersRechargeSubscriptionsOrdersCreateResult"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Server Error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "security": [
+          {
+            "AccessToken": [],
+            "AuthToken": []
+          }
+        ],
+        "summary": "Create upstream supplier recharge subscription order",
+        "tags": [
+          "ai"
+        ],
+        "x-contract-kind": "create",
+        "x-file-targets": [],
+        "x-read-sources": [
+          "ai_upstream_supplier",
+          "ai_upstream_account",
+          "ai_upstream_account_credential"
+        ],
+        "x-route-scope": "admin",
+        "x-sdk-domain": "intelligence",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.backend",
+        "x-sdkwork-api-surface": "backend-api",
+        "x-sdkwork-auth-mode": "dual-token",
+        "x-sdkwork-domain": "intelligence",
+        "x-sdkwork-idempotent": true,
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-resource": "upstreamSuppliers.recharge.subscriptions.orders",
+        "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/supplierRechargeService.ts",
+        "x-write-tables": [],
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
+        "x-sdkwork-permission": "cloudrouter.upstreamSuppliers_recharge_subscriptions_orders.manage",
+        "x-sdkwork-required-surface": "organizationMember"
+      }
+    },
+    "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/subscriptions/orders/{orderId}": {
+      "get": {
+        "description": "Get upstream supplier recharge subscription order. Reads ai_upstream_supplier, ai_upstream_account, ai_upstream_account_credential. Writes none. File targets none.",
+        "operationId": "upstreamSuppliers.recharge.subscriptions.orders.retrieve",
+        "parameters": [
+          {
+            "description": "Supplier id path parameter.",
+            "in": "path",
+            "name": "supplierId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Order id path parameter.",
+            "in": "path",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamSuppliersRechargeSubscriptionsOrdersRetrieveResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Server Error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "security": [
+          {
+            "AccessToken": [],
+            "AuthToken": []
+          }
+        ],
+        "summary": "Get upstream supplier recharge subscription order",
+        "tags": [
+          "ai"
+        ],
+        "x-contract-kind": "read",
+        "x-file-targets": [],
+        "x-read-sources": [
+          "ai_upstream_supplier",
+          "ai_upstream_account",
+          "ai_upstream_account_credential"
+        ],
+        "x-route-scope": "admin",
+        "x-sdk-domain": "intelligence",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.backend",
+        "x-sdkwork-api-surface": "backend-api",
+        "x-sdkwork-auth-mode": "dual-token",
+        "x-sdkwork-domain": "intelligence",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-resource": "upstreamSuppliers.recharge.subscriptions.orders",
+        "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/supplierRechargeService.ts",
+        "x-write-tables": [],
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
+        "x-sdkwork-permission": "cloudrouter.upstreamSuppliers_recharge_subscriptions_orders.read",
+        "x-sdkwork-required-surface": "organizationMember"
+      }
+    },
+    "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/subscriptions/plans": {
+      "get": {
+        "description": "List upstream supplier recharge subscription plans. Reads ai_upstream_supplier, ai_upstream_account, ai_upstream_account_credential. Writes none. File targets none.",
+        "operationId": "upstreamSuppliers.recharge.subscriptions.plans.retrieve",
+        "parameters": [
+          {
+            "description": "Supplier id path parameter.",
+            "in": "path",
+            "name": "supplierId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamSuppliersRechargeSubscriptionsPlansRetrieveResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Server Error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "security": [
+          {
+            "AccessToken": [],
+            "AuthToken": []
+          }
+        ],
+        "summary": "List upstream supplier recharge subscription plans",
+        "tags": [
+          "ai"
+        ],
+        "x-contract-kind": "read",
+        "x-file-targets": [],
+        "x-read-sources": [
+          "ai_upstream_supplier",
+          "ai_upstream_account",
+          "ai_upstream_account_credential"
+        ],
+        "x-route-scope": "admin",
+        "x-sdk-domain": "intelligence",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.backend",
+        "x-sdkwork-api-surface": "backend-api",
+        "x-sdkwork-auth-mode": "dual-token",
+        "x-sdkwork-domain": "intelligence",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-resource": "upstreamSuppliers.recharge.subscriptions.plans",
+        "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/supplierRechargeService.ts",
+        "x-write-tables": [],
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
+        "x-sdkwork-permission": "cloudrouter.upstreamSuppliers_recharge_subscriptions_plans.read",
         "x-sdkwork-required-surface": "organizationMember"
       }
     },

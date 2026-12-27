@@ -133,6 +133,18 @@ WHERE NOT EXISTS (
       AND settled_usage.request_id = ai_metering_request_trace.request_id
       AND settled_usage.settlement_status IS DISTINCT FROM 0
 )
+RETURNING id
+"#;
+
+const UPSERT_TRACE_DETAIL: &str = r#"
+INSERT INTO ai_metering_request_trace_detail
+    (request_trace_id, tenant_id, organization_id,
+     usage_attribution_snapshot, metadata, created_at, updated_at)
+VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+ON CONFLICT (request_trace_id) DO UPDATE SET
+    usage_attribution_snapshot = excluded.usage_attribution_snapshot,
+    metadata = excluded.metadata,
+    updated_at = CURRENT_TIMESTAMP
 "#;
 
 const UPSERT_USAGE_FACT: &str = r#"
@@ -158,7 +170,7 @@ INSERT INTO ai_metering_usage
      commerce_subscription_id, commerce_payment_id, billing_wallet_id,
      usage_attribution_schema_version, usage_attribution_snapshot,
      membership_subscription_id, membership_seat_assignment_id, membership_seat_no,
-     membership_subscription_status)
+     membership_subscription_status, unit_size)
 VALUES
     ($1, $2, $3, $4, $5, $6, $7, $8, 1, $9, $10, $11, $12, $13, $14, $15, $16, $17,
      $18, $19, $20, $21, $22, $23, $24::numeric, $25, $26, $27, $28, $29, $30, $31, $32,
@@ -167,7 +179,7 @@ VALUES
      $44, $45, $46::jsonb, to_timestamp($47::double precision / 1000.0), $48, $49, $50,
      $51, $52, $53, $54, $55, $56, $57, $58, $59, $60, $61, $62, $63,
      $64, $65, $66, $67, $68, $69, $70, $71, $72, $73, $74::jsonb,
-     $75, $76, $77, $78)
+     $75, $76, $77, $78, $79::numeric)
 ON CONFLICT (tenant_id, organization_id, request_id, usage_type) DO UPDATE SET
     trace_id = excluded.trace_id,
     payload_hash = excluded.payload_hash,
@@ -244,11 +256,23 @@ ON CONFLICT (tenant_id, organization_id, request_id, usage_type) DO UPDATE SET
     membership_subscription_id = excluded.membership_subscription_id,
     membership_seat_assignment_id = excluded.membership_seat_assignment_id,
     membership_seat_no = excluded.membership_seat_no,
-    membership_subscription_status = excluded.membership_subscription_status
+    membership_subscription_status = excluded.membership_subscription_status,
+    unit_size = excluded.unit_size
 WHERE ai_metering_usage.settlement_status = 0
   AND ai_metering_usage.idempotency_key IS NOT DISTINCT FROM excluded.idempotency_key
   AND ai_metering_usage.payload_hash = excluded.payload_hash
 RETURNING id
+"#;
+
+const UPSERT_USAGE_DETAIL: &str = r#"
+INSERT INTO ai_metering_usage_detail
+    (usage_id, tenant_id, organization_id, pricing_snapshot,
+     usage_attribution_snapshot, metadata, created_at, updated_at)
+VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, '{}'::jsonb, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+ON CONFLICT (usage_id) DO UPDATE SET
+    pricing_snapshot = excluded.pricing_snapshot,
+    usage_attribution_snapshot = excluded.usage_attribution_snapshot,
+    updated_at = CURRENT_TIMESTAMP
 "#;
 
 const UPSERT_USAGE_MEASUREMENT: &str = r#"
@@ -297,13 +321,15 @@ INSERT INTO cloudrouter_rating_decision
      pricing_plan_id, pricing_rule_id,
      measured_quantity, rated_quantity, unit_size, reference_unit_price,
      cost_unit_price, unit_price, reference_amount, cost_amount, amount,
-     currency_code, billing_components, pricing_snapshot, pricing_layer, decided_at)
+     currency_code, billing_components, pricing_snapshot, pricing_layer, decided_at,
+     requested_model, provider_native_model, sale_multiplier)
 VALUES
     ($1, $2, $3, $4, $5, $6, $7, $8, 1, $9::jsonb, $10, $11, $12, $13,
      $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26,
      $27, $28, $29, $30::numeric, $31::numeric, $32::numeric, $33::numeric,
      $34::numeric, $35::numeric, $36::numeric, $37::numeric, $38::numeric, $39,
-     $40::jsonb, $41::jsonb, NULLIF($43::text, '')::varchar(32), to_timestamp($42::double precision / 1000.0))
+     $40::jsonb, $41::jsonb, NULLIF($43::text, '')::varchar(32), to_timestamp($42::double precision / 1000.0),
+     $44, $45, $46::numeric)
 ON CONFLICT (tenant_id, organization_id, measurement_id)
 DO UPDATE SET measurement_id = cloudrouter_rating_decision.measurement_id
 WHERE cloudrouter_rating_decision.idempotency_key IS NOT DISTINCT FROM excluded.idempotency_key
@@ -343,6 +369,17 @@ WHERE cloudrouter_rating_decision.idempotency_key IS NOT DISTINCT FROM excluded.
   AND cloudrouter_rating_decision.pricing_snapshot = excluded.pricing_snapshot
   AND cloudrouter_rating_decision.pricing_layer IS NOT DISTINCT FROM excluded.pricing_layer
 RETURNING id, decision_status, pricing_layer, billability
+"#;
+
+const UPSERT_RATING_DECISION_DETAIL: &str = r#"
+INSERT INTO cloudrouter_rating_decision_detail
+    (decision_id, tenant_id, organization_id, pricing_snapshot, metadata,
+     created_at, updated_at)
+VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+ON CONFLICT (decision_id) DO UPDATE SET
+    pricing_snapshot = excluded.pricing_snapshot,
+    metadata = excluded.metadata,
+    updated_at = CURRENT_TIMESTAMP
 "#;
 
 const UPSERT_CHARGE_LINE: &str = r#"
@@ -803,8 +840,9 @@ async fn upsert_trace(
     let attribution = &context.attribution;
     let usage_attribution = &command.usage_attribution;
     let attribution_snapshot = usage_attribution_snapshot(usage_attribution)?;
-    sqlx::query(UPSERT_TRACE)
-        .bind(next_cloud_runtime_id("ai_metering_request_trace")?)
+    let trace_id = next_cloud_runtime_id("ai_metering_request_trace")?;
+    let persisted_trace_id = sqlx::query_scalar::<_, i64>(UPSERT_TRACE)
+        .bind(trace_id)
         .bind(trace_uuid(command))
         .bind(command.tenant_id)
         .bind(command.organization_id)
@@ -893,9 +931,20 @@ async fn upsert_trace(
         .bind(usage_attribution.membership_seat_assignment_id.as_deref())
         .bind(usage_attribution.membership_seat_no)
         .bind(usage_attribution.membership_subscription_status.as_deref())
-        .execute(&mut *connection)
+        .fetch_optional(&mut *connection)
         .await
         .map_err(|error| store_error("failed to upsert gateway request trace", error))?;
+    if let Some(request_trace_id) = persisted_trace_id {
+        sqlx::query(UPSERT_TRACE_DETAIL)
+            .bind(request_trace_id)
+            .bind(command.tenant_id)
+            .bind(command.organization_id)
+            .bind(&attribution_snapshot)
+            .bind(&metadata)
+            .execute(&mut *connection)
+            .await
+            .map_err(|error| store_error("failed to upsert gateway request trace detail", error))?;
+    }
     Ok(())
 }
 
@@ -952,7 +1001,7 @@ async fn upsert_usage_fact(
     let payload_hash = usage_payload_hash(command, context)?;
     let usage_attribution = &command.usage_attribution;
     let attribution_snapshot = usage_attribution_snapshot(usage_attribution)?;
-    sqlx::query_scalar::<_, i64>(UPSERT_USAGE_FACT)
+    let usage_id = sqlx::query_scalar::<_, i64>(UPSERT_USAGE_FACT)
         .bind(next_cloud_runtime_id("ai_metering_usage")?)
         .bind(usage_uuid(command))
         .bind(command.tenant_id)
@@ -1049,10 +1098,20 @@ async fn upsert_usage_fact(
         .bind(usage_attribution.membership_seat_assignment_id.as_deref())
         .bind(usage_attribution.membership_seat_no)
         .bind(usage_attribution.membership_subscription_status.as_deref())
+        .bind(&command.unit_size)
         .fetch_optional(&mut *connection)
         .await
         .map_err(|error| store_error("failed to upsert gateway usage fact", error))?
         .ok_or_else(|| idempotency_conflict(command, "usage fact payload changed during replay"))?;
+    sqlx::query(UPSERT_USAGE_DETAIL)
+        .bind(usage_id)
+        .bind(command.tenant_id)
+        .bind(command.organization_id)
+        .bind(&command.pricing_snapshot)
+        .bind(&attribution_snapshot)
+        .execute(&mut *connection)
+        .await
+        .map_err(|error| store_error("failed to upsert gateway usage detail", error))?;
     Ok(())
 }
 
@@ -1147,6 +1206,7 @@ async fn upsert_billing_ledger(
         "reasonCode": command.reason_code.as_str(),
     })
     .to_string();
+    let sale_multiplier = pricing_snapshot_sale_multiplier(&command.pricing_snapshot);
     let rating_decision = sqlx::query_as::<_, PersistedRatingDecisionRow>(UPSERT_RATING_DECISION)
         .bind(next_cloud_runtime_id("cloudrouter_rating_decision")?)
         .bind(stable_uuid_for_usage(
@@ -1242,11 +1302,25 @@ async fn upsert_billing_ledger(
         // the accounting retry path dead-lettered the usage record.
         .bind(context.ended_at_epoch_millis)
         .bind(&command.pricing_layer)
+        .bind(&command.requested_model)
+        .bind(&command.provider_native_model)
+        .bind(sale_multiplier.as_deref())
         .fetch_optional(&mut *connection)
         .await
         .map_err(|error| store_error("failed to upsert cloudrouter rating decision", error))?
         .ok_or_else(|| {
             idempotency_conflict(command, "rating decision payload changed during replay")
+        })?;
+    sqlx::query(UPSERT_RATING_DECISION_DETAIL)
+        .bind(rating_decision.id)
+        .bind(command.tenant_id)
+        .bind(command.organization_id)
+        .bind(&command.pricing_snapshot)
+        .bind(&rating_metadata)
+        .execute(&mut *connection)
+        .await
+        .map_err(|error| {
+            store_error("failed to upsert cloudrouter rating decision detail", error)
         })?;
 
     if !creates_charge_line
@@ -1767,6 +1841,23 @@ fn trace_metadata_json(command: &GatewayRequestTraceCommand) -> String {
     // User-Agent is sensitive telemetry. Keep only the separately hashed value
     // in user_agent_hash. Supplier code is non-secret routing attribution.
     serde_json::json!({ "supplierCode": command.supplier_code }).to_string()
+}
+
+/// Denormalized sale multiplier read by statistics projections instead of
+/// parsing the rating decision pricing snapshot JSONB on every aggregate row.
+fn pricing_snapshot_sale_multiplier(snapshot: &str) -> Option<String> {
+    let value: serde_json::Value = serde_json::from_str(snapshot).ok()?;
+    let raw = value
+        .pointer("/pricing/saleMultiplier")
+        .or_else(|| value.pointer("/multipliers/sale"))?;
+    match raw {
+        serde_json::Value::String(text) => {
+            let trimmed = text.trim();
+            (!trimmed.is_empty()).then(|| trimmed.to_owned())
+        }
+        serde_json::Value::Number(number) => Some(number.to_string()),
+        _ => None,
+    }
 }
 
 fn current_epoch_millis() -> i64 {

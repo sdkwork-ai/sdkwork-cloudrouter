@@ -1770,6 +1770,21 @@ tables:
         required: true
         postgres_type: JSONB
         constraints: NOT NULL
+      requested_model:
+        type: string(256)
+        required: false
+        postgres_type: VARCHAR(256)
+        constraints: ''
+      provider_native_model:
+        type: string(256)
+        required: false
+        postgres_type: VARCHAR(256)
+        constraints: ''
+      sale_multiplier:
+        type: decimal
+        required: false
+        postgres_type: NUMERIC(38, 12)
+        constraints: ''
       pricing_layer:
         type: string(32)
         required: false
@@ -2029,6 +2044,79 @@ tables:
         dry_run:
           supported: true
           default: true
+    semantic_contracts: null
+    frontend_routes: []
+  - name: cloudrouter_rating_decision_detail
+    domain: commerce
+    profile: ledger_source_fact
+    compliance_level: L3
+    write_owner: cloudrouter-rating-service
+    system_of_record: true
+    tenant_scope: tenant_required
+    soft_delete_policy: null
+    columns:
+      decision_id:
+        type: int64
+        required: true
+        postgres_type: BIGINT
+        constraints: NOT NULL PRIMARY KEY
+      tenant_id:
+        type: int64
+        required: true
+        postgres_type: BIGINT
+        constraints: NOT NULL
+      organization_id:
+        type: int64
+        required: true
+        postgres_type: BIGINT
+        constraints: NOT NULL DEFAULT 0
+      pricing_snapshot:
+        type: json
+        required: true
+        postgres_type: JSONB
+        constraints: NOT NULL
+      metadata:
+        type: json
+        required: true
+        postgres_type: JSONB
+        constraints: NOT NULL DEFAULT '{}'::jsonb
+      created_at:
+        type: instant
+        required: true
+        postgres_type: TIMESTAMPTZ
+        constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+      updated_at:
+        type: instant
+        required: true
+        postgres_type: TIMESTAMPTZ
+        constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    constraints:
+      - name: pk_cloudrouter_rating_decision_detail
+        type: primary_key
+        columns:
+          - decision_id
+      - name: ck_cloudrouter_rating_decision_detail_tenant_scope
+        type: check
+        columns:
+          - tenant_id
+          - organization_id
+        expression: tenant_id > 0 AND organization_id >= 0
+      - name: ck_cloudrouter_rating_decision_detail_scope
+        type: check
+        columns: []
+        expression: tenant_id > 0 AND organization_id >= 0
+    indexes:
+      - name: idx_cloudrouter_rating_decision_detail_scope
+        columns:
+          - tenant_id
+          - organization_id
+          - decision_id
+        unique: false
+        where: null
+    source_tables: []
+    source_refs: []
+    projection_policy: null
+    lifecycle: null
     semantic_contracts: null
     frontend_routes: []
   - name: cloudrouter_usage_measurement

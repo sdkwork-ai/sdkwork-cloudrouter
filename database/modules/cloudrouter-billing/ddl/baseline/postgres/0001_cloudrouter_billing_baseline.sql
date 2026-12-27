@@ -1,6 +1,6 @@
 -- Generated from docs/schema-registry/sdkwork-cloudrouter.tables.yaml.
 -- Registry version: 0.5.0.
--- Registry SHA-256: 4f953fb45ceeb517ff0f073927380c9fa35639c79bd32464b8cc1eaffbdba907.
+-- Registry SHA-256: 21a145d5366209b66bef94d8323cebc8b2ab966521e95caf8917190301722e04.
 -- Dialect: postgres.
 -- Materialize: python -B -m tools.schema_compiler --dialect postgres --materialize.
 -- Do not edit by hand; update Schema Registry and regenerate.
@@ -240,6 +240,9 @@ CREATE TABLE IF NOT EXISTS cloudrouter_rating_decision (
     currency_code VARCHAR(10),
     billing_components JSONB NOT NULL,
     pricing_snapshot JSONB NOT NULL,
+    requested_model VARCHAR(256),
+    provider_native_model VARCHAR(256),
+    sale_multiplier NUMERIC(38, 12),
     pricing_layer VARCHAR(32),
     decided_at TIMESTAMPTZ NOT NULL,
     CONSTRAINT ck_cloudrouter_rating_decision_tenant_scope CHECK (tenant_id > 0 AND organization_id >= 0),
@@ -364,3 +367,17 @@ CREATE UNIQUE INDEX IF NOT EXISTS uk_cloudrouter_group_resource_price_uuid ON cl
 CREATE UNIQUE INDEX IF NOT EXISTS uk_cloudrouter_group_resource_price_scope_id ON cloudrouter_group_resource_price (tenant_id, organization_id, id) WHERE deleted_at IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS uk_cloudrouter_group_resource_price_target ON cloudrouter_group_resource_price (tenant_id, organization_id, account_group_id, catalog_key, operation_code, meter_code, region_code, provider_code) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_cloudrouter_group_resource_price_resolve ON cloudrouter_group_resource_price (tenant_id, organization_id, account_group_id, resource_type, catalog_key, meter_code, status, effective_from, id);
+
+CREATE TABLE IF NOT EXISTS cloudrouter_rating_decision_detail (
+    decision_id BIGINT NOT NULL PRIMARY KEY,
+    tenant_id BIGINT NOT NULL,
+    organization_id BIGINT NOT NULL DEFAULT 0,
+    pricing_snapshot JSONB NOT NULL,
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ck_cloudrouter_rating_decision_detail_tenant_scope CHECK (tenant_id > 0 AND organization_id >= 0),
+    CONSTRAINT ck_cloudrouter_rating_decision_detail_scope CHECK (tenant_id > 0 AND organization_id >= 0)
+);
+
+CREATE INDEX IF NOT EXISTS idx_cloudrouter_rating_decision_detail_scope ON cloudrouter_rating_decision_detail (tenant_id, organization_id, decision_id);

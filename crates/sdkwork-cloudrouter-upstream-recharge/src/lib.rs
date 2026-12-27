@@ -1,4 +1,4 @@
-//! Decoupled relay recharge capability for Cloud Router.
+﻿//! Decoupled relay recharge capability for Cloud Router.
 //!
 //! Cloud Router relays (including Cloud Router deployments used as a
 //! supplier) expose an API-key recharge surface. This crate owns the shared
@@ -23,7 +23,9 @@ pub use client::{
     UpstreamRechargeClient, DEFAULT_RECHARGE_TIMEOUT,
 };
 pub use contract::{
-    validate_amount, RechargeBalance, RechargeContractError, RechargeOption, RechargeOptions,
-    RechargeOrder, RechargeOrderRequest, MAX_RECHARGE_AMOUNT,
+    validate_amount, CouponRedeemRequest, CouponRedeemedBenefit, CouponRedemptionResult,
+    RechargeBalance, RechargeContractError, RechargeOption, RechargeOptions, RechargeOrder,
+    RechargeOrderRequest, SubscriptionOrder, SubscriptionOrderRequest, SubscriptionPlanItem,
+    SubscriptionPlanList, MAX_RECHARGE_AMOUNT,
 };
 pub use error::RechargeClientError;

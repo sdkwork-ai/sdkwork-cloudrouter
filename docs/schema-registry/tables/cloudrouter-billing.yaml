@@ -208,6 +208,9 @@ tables:
     currency_code: string(10)
     billing_components: { type: json, constraints: NOT NULL }
     pricing_snapshot: { type: json, constraints: NOT NULL }
+    requested_model: string(256)
+    provider_native_model: string(256)
+    sale_multiplier: decimal
     # Which layer finally priced the customer amount. NULL only on history
     # written before the layer was recorded.
     pricing_layer: string(32)
@@ -249,6 +252,44 @@ tables:
   - { name: idx_cloudrouter_rating_decision_invocation, columns: [tenant_id, organization_id, invocation_id, decision_status, decided_at, id] }
   - { name: idx_cloudrouter_rating_decision_retention, columns: [retention_until, id] }
   lifecycle: *billing_fact_lifecycle
+
+- table: cloudrouter_rating_decision_detail
+  domain: commerce
+  profile: ledger_source_fact
+  compliance_level: L3
+  system_of_record: true
+  write_owner: cloudrouter-rating-service
+  columns:
+    decision_id:
+      type: int64
+      constraints: PRIMARY KEY
+    tenant_id:
+      type: int64
+      constraints: NOT NULL
+    organization_id:
+      type: int64
+      constraints: "NOT NULL DEFAULT 0"
+    pricing_snapshot:
+      type: json
+      constraints: NOT NULL
+    metadata:
+      type: json
+      constraints: "NOT NULL DEFAULT '{}'::jsonb"
+    created_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+  check_constraints:
+  - name: ck_cloudrouter_rating_decision_detail_scope
+    expression: tenant_id > 0 AND organization_id >= 0
+  indexes:
+  - name: idx_cloudrouter_rating_decision_detail_scope
+    columns:
+    - tenant_id
+    - organization_id
+    - decision_id
 
 - table: cloudrouter_charge_line
   domain: commerce

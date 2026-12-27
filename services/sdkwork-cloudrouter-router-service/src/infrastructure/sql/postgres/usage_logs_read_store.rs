@@ -45,7 +45,35 @@ const LOAD_USAGE_LOGS: &str = r#"
 , selected_trace AS (
     -- Page-resolved trace ids only (dedup happened in the bounded candidate
     -- scan above); joins and aggregates below run over at most the page.
-    SELECT t.*
+    -- Project the narrow trace row explicitly: the large attribution snapshot
+    -- lives in ai_metering_request_trace_detail and is joined by the page.
+    SELECT
+        t.id, t.uuid, t.tenant_id, t.organization_id, t.user_id, t.request_id,
+        t.trace_id, t.status, t.metadata, t.created_at, t.retention_until, t.legal_hold,
+        t.authorization_organization_id, t.billing_organization_id, t.application_id,
+        t.enterprise_order_id, t.enterprise_order_no, t.seat_id, t.seat_name_snapshot,
+        t.seat_assigned_at_epoch_millis, t.seat_allocation_method, t.seat_policy_id,
+        t.user_name_snapshot, t.authorization_organization_name_snapshot,
+        t.billing_organization_name_snapshot, t.usage_attribution_status,
+        t.seat_attribution_status, t.attribution_reason_code,
+        t.attribution_resolved_at_epoch_millis, t.commerce_order_id,
+        t.commerce_subscription_id, t.commerce_payment_id, t.billing_wallet_id,
+        t.membership_subscription_id, t.membership_seat_assignment_id,
+        t.membership_seat_no, t.membership_subscription_status,
+        t.usage_attribution_schema_version, t.attempt_no, t.decision_log_id,
+        t.api_key_id, t.api_key_name_snapshot, t.account_group_id,
+        t.account_group_snapshot, t.owner_type, t.owner_id, t.owner_name_snapshot,
+        t.supplier_id, t.account_id, t.account_name_snapshot, t.requested_model,
+        t.requested_model_catalog_key, t.provider_model, t.provider_native_model,
+        t.gateway_instance_id, t.gateway_instance_code_snapshot,
+        t.gateway_region_code_snapshot, t.gateway_node_name_snapshot, t.region_code,
+        t.endpoint, t.request_path, t.http_method, t.http_status,
+        t.provider_error_code, t.error_type, t.started_at, t.ended_at,
+        t.latency_ms, t.ttft_ms, t.streaming, t.request_bytes, t.response_bytes,
+        t.prompt_tokens, t.completion_tokens, t.cached_tokens, t.total_tokens,
+        t.request_payload_hash, t.response_payload_hash, t.error_message_masked,
+        t.reasoning_effort, t.client_ip_hash, t.client_ip_masked, t.client_ip_region,
+        t.user_agent_hash
     FROM ai_metering_request_trace t
     WHERE t.id = ANY($12::bigint[])
 ),
@@ -149,6 +177,10 @@ SELECT
     COALESCE(NULLIF(t.metadata->>'userAgent', ''), '') AS user_agent,
     __ATTRIBUTION_PROJECTION__
 FROM selected_trace t
+LEFT JOIN ai_metering_request_trace_detail trace_detail
+  ON trace_detail.request_trace_id = t.id
+ AND trace_detail.tenant_id = t.tenant_id
+ AND trace_detail.organization_id = t.organization_id
 LEFT JOIN ai_upstream_account_group g
   ON g.status = 1
  AND g.tenant_id = t.tenant_id

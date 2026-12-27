@@ -23385,6 +23385,186 @@
       "write_tables": []
     },
     {
+      "api_method": "POST",
+      "api_path": "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/subscriptions/orders",
+      "api_surface": "backend",
+      "file_targets": [],
+      "idempotency_required": true,
+      "if_match_required": false,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/supplierRechargeService.ts#createUpstreamSupplierRechargeSubscriptionOrder@/admin/upstream/suppliers",
+      "kind": "create",
+      "module": "pc-admin-upstream",
+      "openapi_exposed": true,
+      "operation": "createUpstreamSupplierRechargeSubscriptionOrder",
+      "operation_id": "upstreamSuppliers.recharge.subscriptions.orders.create",
+      "path_params": [
+        "supplierId"
+      ],
+      "query_parameters": [],
+      "query_parameters_declared": false,
+      "read_sources": [
+        "ai_upstream_supplier",
+        "ai_upstream_account",
+        "ai_upstream_account_credential"
+      ],
+      "request_body_required": null,
+      "request_id_header": false,
+      "request_schema": {
+        "name": "CreateUpstreamSupplierRechargeSubscriptionOrderRequest",
+        "schema": {
+          "additionalProperties": false,
+          "name": "CreateUpstreamSupplierRechargeSubscriptionOrderRequest",
+          "properties": {
+            "action": {
+              "maxLength": 32,
+              "nullable": true,
+              "type": "string"
+            },
+            "packageId": {
+              "maxLength": 128,
+              "type": "string"
+            },
+            "paymentMethod": {
+              "maxLength": 64,
+              "nullable": true,
+              "type": "string"
+            },
+            "paymentProduct": {
+              "maxLength": 64,
+              "nullable": true,
+              "type": "string"
+            },
+            "quantity": {
+              "maxLength": 16,
+              "nullable": true,
+              "type": "string"
+            }
+          },
+          "required": [
+            "packageId"
+          ],
+          "type": "object"
+        }
+      },
+      "response_schema": {
+        "name": "UpstreamSupplierRechargeSubscriptionOrderResponse",
+        "schema": {
+          "additionalProperties": false,
+          "name": "UpstreamSupplierRechargeSubscriptionOrderResponse",
+          "properties": {
+            "item": {
+              "additionalProperties": false,
+              "name": "UpstreamRechargeSubscriptionOrder",
+              "properties": {
+                "action": {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                "amount": {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                "cashierUrl": {
+                  "maxLength": 2048,
+                  "type": "string"
+                },
+                "createdAt": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "currencyCode": {
+                  "maxLength": 10,
+                  "type": "string"
+                },
+                "durationDays": {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                "expiresAt": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "nextAction": {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                "orderId": {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                "orderNo": {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                "outTradeNo": {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                "packageId": {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                "packageName": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "paidAt": {
+                  "format": "date-time",
+                  "nullable": true,
+                  "type": "string"
+                },
+                "qrCodePayload": {
+                  "maxLength": 4096,
+                  "type": "string"
+                },
+                "quantity": {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                "status": {
+                  "maxLength": 32,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "orderId",
+                "orderNo",
+                "outTradeNo",
+                "action",
+                "packageId",
+                "packageName",
+                "amount",
+                "currencyCode",
+                "durationDays",
+                "quantity",
+                "status",
+                "nextAction",
+                "cashierUrl",
+                "qrCodePayload",
+                "expiresAt",
+                "paidAt",
+                "createdAt"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "item"
+          ],
+          "type": "object"
+        }
+      },
+      "route": "/admin/upstream/suppliers",
+      "route_scope": "admin",
+      "sdk_api_prefix": "/backend/v3/api",
+      "sdk_client": "SdkworkBackendClient",
+      "sdk_domain": "intelligence",
+      "sdk_family": "cloudrouter-backend-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/supplierRechargeService.ts",
+      "tag": "ai",
+      "write_tables": []
+    },
+    {
       "api_method": "GET",
       "api_path": "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge",
       "api_surface": "backend",
@@ -23640,6 +23820,403 @@
           "properties": {
             "item": {
               "$ref": "#/components/schemas/UpstreamRechargeOrder"
+            }
+          },
+          "required": [
+            "item"
+          ],
+          "type": "object"
+        }
+      },
+      "route": "/admin/upstream/suppliers",
+      "route_scope": "admin",
+      "sdk_api_prefix": "/backend/v3/api",
+      "sdk_client": "SdkworkBackendClient",
+      "sdk_domain": "intelligence",
+      "sdk_family": "cloudrouter-backend-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/supplierRechargeService.ts",
+      "tag": "ai",
+      "write_tables": []
+    },
+    {
+      "api_method": "GET",
+      "api_path": "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/subscriptions/orders/{orderId}",
+      "api_surface": "backend",
+      "file_targets": [],
+      "idempotency_required": false,
+      "if_match_required": false,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/supplierRechargeService.ts#getUpstreamSupplierRechargeSubscriptionOrder@/admin/upstream/suppliers",
+      "kind": "read",
+      "module": "pc-admin-upstream",
+      "openapi_exposed": true,
+      "operation": "getUpstreamSupplierRechargeSubscriptionOrder",
+      "operation_id": "upstreamSuppliers.recharge.subscriptions.orders.retrieve",
+      "path_params": [
+        "supplierId",
+        "orderId"
+      ],
+      "query_parameters": [],
+      "query_parameters_declared": true,
+      "read_sources": [
+        "ai_upstream_supplier",
+        "ai_upstream_account",
+        "ai_upstream_account_credential"
+      ],
+      "request_body_required": null,
+      "request_id_header": false,
+      "response_schema": {
+        "name": "UpstreamSupplierRechargeSubscriptionOrderItemResponse",
+        "schema": {
+          "additionalProperties": false,
+          "name": "UpstreamSupplierRechargeSubscriptionOrderItemResponse",
+          "properties": {
+            "item": {
+              "$ref": "#/components/schemas/UpstreamRechargeSubscriptionOrder"
+            }
+          },
+          "required": [
+            "item"
+          ],
+          "type": "object"
+        }
+      },
+      "route": "/admin/upstream/suppliers",
+      "route_scope": "admin",
+      "sdk_api_prefix": "/backend/v3/api",
+      "sdk_client": "SdkworkBackendClient",
+      "sdk_domain": "intelligence",
+      "sdk_family": "cloudrouter-backend-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/supplierRechargeService.ts",
+      "tag": "ai",
+      "write_tables": []
+    },
+    {
+      "api_method": "GET",
+      "api_path": "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/subscriptions/plans",
+      "api_surface": "backend",
+      "file_targets": [],
+      "idempotency_required": false,
+      "if_match_required": false,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/supplierRechargeService.ts#listUpstreamSupplierRechargeSubscriptionPlans@/admin/upstream/suppliers",
+      "kind": "read",
+      "module": "pc-admin-upstream",
+      "openapi_exposed": true,
+      "operation": "listUpstreamSupplierRechargeSubscriptionPlans",
+      "operation_id": "upstreamSuppliers.recharge.subscriptions.plans.retrieve",
+      "path_params": [
+        "supplierId"
+      ],
+      "query_parameters": [],
+      "query_parameters_declared": true,
+      "read_sources": [
+        "ai_upstream_supplier",
+        "ai_upstream_account",
+        "ai_upstream_account_credential"
+      ],
+      "request_body_required": null,
+      "request_id_header": false,
+      "response_schema": {
+        "name": "UpstreamSupplierRechargeSubscriptionPlansResponse",
+        "schema": {
+          "additionalProperties": false,
+          "name": "UpstreamSupplierRechargeSubscriptionPlansResponse",
+          "properties": {
+            "item": {
+              "additionalProperties": false,
+              "name": "UpstreamRechargeSubscriptionPlans",
+              "properties": {
+                "items": {
+                  "items": {
+                    "additionalProperties": false,
+                    "name": "UpstreamRechargeSubscriptionPlan",
+                    "properties": {
+                      "currencyCode": {
+                        "maxLength": 10,
+                        "type": "string"
+                      },
+                      "description": {
+                        "maxLength": 2000,
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "durationDays": {
+                        "maxLength": 32,
+                        "type": "string"
+                      },
+                      "giftQuotaPoints": {
+                        "maxLength": 64,
+                        "type": "string"
+                      },
+                      "name": {
+                        "maxLength": 200,
+                        "type": "string"
+                      },
+                      "originalPriceAmount": {
+                        "maxLength": 32,
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "packageGroupId": {
+                        "maxLength": 128,
+                        "type": "string"
+                      },
+                      "packageId": {
+                        "maxLength": 128,
+                        "type": "string"
+                      },
+                      "planId": {
+                        "maxLength": 128,
+                        "type": "string"
+                      },
+                      "planName": {
+                        "maxLength": 200,
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "planRank": {
+                        "maxLength": 32,
+                        "type": "string"
+                      },
+                      "points": {
+                        "maxLength": 64,
+                        "type": "string"
+                      },
+                      "priceAmount": {
+                        "maxLength": 32,
+                        "type": "string"
+                      },
+                      "recommended": {
+                        "type": "boolean"
+                      },
+                      "recurrenceCycle": {
+                        "maxLength": 32,
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "tags": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "maxItems": 50,
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "packageId",
+                      "packageGroupId",
+                      "planId",
+                      "name",
+                      "description",
+                      "planName",
+                      "planRank",
+                      "priceAmount",
+                      "originalPriceAmount",
+                      "currencyCode",
+                      "durationDays",
+                      "points",
+                      "giftQuotaPoints",
+                      "recurrenceCycle",
+                      "recommended",
+                      "tags"
+                    ],
+                    "type": "object"
+                  },
+                  "maxItems": 100,
+                  "type": "array"
+                }
+              },
+              "required": [
+                "items"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "item"
+          ],
+          "type": "object"
+        }
+      },
+      "route": "/admin/upstream/suppliers",
+      "route_scope": "admin",
+      "sdk_api_prefix": "/backend/v3/api",
+      "sdk_client": "SdkworkBackendClient",
+      "sdk_domain": "intelligence",
+      "sdk_family": "cloudrouter-backend-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/supplierRechargeService.ts",
+      "tag": "ai",
+      "write_tables": []
+    },
+    {
+      "api_method": "POST",
+      "api_path": "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/coupons/redeem",
+      "api_surface": "backend",
+      "file_targets": [],
+      "idempotency_required": true,
+      "if_match_required": false,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/supplierRechargeService.ts#redeemUpstreamSupplierRechargeCoupon@/admin/upstream/suppliers",
+      "kind": "create",
+      "module": "pc-admin-upstream",
+      "openapi_exposed": true,
+      "operation": "redeemUpstreamSupplierRechargeCoupon",
+      "operation_id": "upstreamSuppliers.recharge.coupons.redeem",
+      "path_params": [
+        "supplierId"
+      ],
+      "query_parameters": [],
+      "query_parameters_declared": false,
+      "read_sources": [
+        "ai_upstream_supplier",
+        "ai_upstream_account",
+        "ai_upstream_account_credential"
+      ],
+      "request_body_required": null,
+      "request_id_header": false,
+      "request_schema": {
+        "name": "RedeemUpstreamSupplierRechargeCouponRequest",
+        "schema": {
+          "additionalProperties": false,
+          "name": "RedeemUpstreamSupplierRechargeCouponRequest",
+          "properties": {
+            "cityCode": {
+              "maxLength": 64,
+              "nullable": true,
+              "type": "string"
+            },
+            "couponCode": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          },
+          "required": [
+            "couponCode"
+          ],
+          "type": "object"
+        }
+      },
+      "response_schema": {
+        "name": "UpstreamSupplierRechargeCouponRedeemResponse",
+        "schema": {
+          "additionalProperties": false,
+          "name": "UpstreamSupplierRechargeCouponRedeemResponse",
+          "properties": {
+            "item": {
+              "additionalProperties": false,
+              "name": "UpstreamRechargeCouponRedemption",
+              "properties": {
+                "benefit": {
+                  "additionalProperties": false,
+                  "name": "UpstreamRechargeCouponBenefit",
+                  "properties": {
+                    "currencyCode": {
+                      "maxLength": 10,
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "dailyQuota": {
+                      "maxLength": 64,
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "durationDays": {
+                      "maxLength": 32,
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "format": "date-time",
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "grantAmount": {
+                      "maxLength": 64,
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "grantPoints": {
+                      "maxLength": 64,
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "token_bank_credit",
+                        "points_credit",
+                        "cash_credit",
+                        "subscription"
+                      ],
+                      "type": "string"
+                    },
+                    "packageId": {
+                      "maxLength": 128,
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "period": {
+                      "maxLength": 32,
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "productId": {
+                      "maxLength": 128,
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "skuId": {
+                      "maxLength": 128,
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "startsAt": {
+                      "format": "date-time",
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "subscriptionId": {
+                      "maxLength": 128,
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "targetAsset": {
+                      "maxLength": 64,
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "totalQuota": {
+                      "maxLength": 64,
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ],
+                  "type": "object"
+                },
+                "orderId": {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                "orderNo": {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                "replayed": {
+                  "type": "boolean"
+                },
+                "status": {
+                  "maxLength": 32,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "orderId",
+                "orderNo",
+                "status",
+                "replayed",
+                "benefit"
+              ],
+              "type": "object"
             }
           },
           "required": [
@@ -41857,24 +42434,24 @@
   "summary": {
     "api_method_counts": {
       "DELETE": 25,
-      "GET": 137,
+      "GET": 139,
       "PATCH": 24,
-      "POST": 71,
+      "POST": 73,
       "PUT": 17
     },
     "api_surface_counts": {
       "app": 83,
-      "backend": 191
+      "backend": 195
     },
-    "operation_count": 274,
+    "operation_count": 278,
     "route_scope_counts": {
-      "admin": 191,
+      "admin": 195,
       "console": 39,
       "public": 44
     },
     "sdk_client_counts": {
       "SdkworkAppClient": 83,
-      "SdkworkBackendClient": 191
+      "SdkworkBackendClient": 195
     }
   }
 }

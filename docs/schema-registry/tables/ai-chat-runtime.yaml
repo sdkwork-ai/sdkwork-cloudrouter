@@ -727,6 +727,53 @@ tables:
     - created_at
     - id
 
+- table: ai_runtime_invocation_detail
+  domain: ai
+  profile: user_runtime_entity
+  compliance_level: L2
+  system_of_record: true
+  write_owner: router-service
+  api_surfaces:
+  - app
+  - worker
+  columns:
+    invocation_id:
+      type: int64
+      constraints: PRIMARY KEY
+    tenant_id:
+      type: int64
+      constraints: NOT NULL
+    organization_id:
+      type: int64
+      constraints: "NOT NULL DEFAULT 0"
+    user_id:
+      type: int64
+      constraints: NOT NULL
+    request_json:
+      type: json
+      constraints: "NOT NULL DEFAULT '{}'::jsonb"
+    response_json: json
+    usage_json: json
+    metadata:
+      type: json
+      constraints: "NOT NULL DEFAULT '{}'::jsonb"
+    created_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at:
+      type: instant
+      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+  check_constraints:
+  - name: ck_ai_runtime_invocation_detail_scope
+    expression: tenant_id > 0 AND organization_id >= 0 AND user_id > 0
+  indexes:
+  - name: idx_ai_runtime_invocation_detail_scope
+    columns:
+    - tenant_id
+    - organization_id
+    - user_id
+    - invocation_id
+
 - table: ai_chat_context_snapshot
   domain: ai
   profile: user_entity

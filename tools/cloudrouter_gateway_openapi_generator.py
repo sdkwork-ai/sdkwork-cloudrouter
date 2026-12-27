@@ -4649,6 +4649,43 @@ class CloudRouterGatewayOpenApiGenerator:
                     parameters=[self._path_param("order_id", "Recharge order identifier returned by the create call.")],
                 )
             },
+            "/v1/recharge/coupons/redeem": {
+                "post": self._recharge_operation(
+                    "rechargeRedeemCoupon",
+                    "Redeem a relay coupon code",
+                    "Redeems a coupon code for the calling API key owner and returns the delivered benefit.",
+                    "OpenAiRechargeCouponRedemptionEnvelope",
+                    request_schema="OpenAiRechargeCouponRedeemRequest",
+                    success_status="201",
+                )
+            },
+            "/v1/recharge/subscriptions/plans": {
+                "get": self._recharge_operation(
+                    "rechargeListSubscriptionPlans",
+                    "List relay subscription plans",
+                    "Returns the purchasable subscription packages for the calling API key owner.",
+                    "OpenAiRechargeSubscriptionPlanListEnvelope",
+                )
+            },
+            "/v1/recharge/subscriptions/orders": {
+                "post": self._recharge_operation(
+                    "rechargeCreateSubscriptionOrder",
+                    "Create a relay subscription order",
+                    "Creates a subscription purchase order for the calling API key owner and returns the cashier link and QR payload.",
+                    "OpenAiRechargeSubscriptionOrderEnvelope",
+                    request_schema="OpenAiRechargeSubscriptionOrderCreateRequest",
+                    success_status="201",
+                )
+            },
+            "/v1/recharge/subscriptions/orders/{order_id}": {
+                "get": self._recharge_operation(
+                    "rechargeRetrieveSubscriptionOrder",
+                    "Retrieve a relay subscription order",
+                    "Returns the current status of one subscription order owned by the calling API key.",
+                    "OpenAiRechargeSubscriptionOrderEnvelope",
+                    parameters=[self._path_param("order_id", "Subscription order identifier returned by the create call.")],
+                )
+            },
         }
 
     def _recharge_operation(
@@ -4834,6 +4871,148 @@ class CloudRouterGatewayOpenApiGenerator:
                 "properties": {
                     "code": {"type": "integer", "format": "int32", "enum": [0], "description": "SDKWork success code; always 0."},
                     "data": {"$ref": "#/components/schemas/OpenAiRechargeOrder"},
+                    "traceId": {"type": "string", "description": "Server trace identifier."},
+                },
+            },
+            "OpenAiRechargeCouponRedeemRequest": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["couponCode"],
+                "properties": {
+                    "couponCode": {"type": "string", "description": "Coupon redemption code."},
+                    "cityCode": {"type": "string", "nullable": True, "description": "Current city code for city-restricted wallet coupons."},
+                    "idempotencyKey": {"type": "string", "nullable": True, "description": "Caller-side idempotency key scoped to the API key owner."},
+                },
+            },
+            "OpenAiRechargeCouponBenefit": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["kind"],
+                "properties": {
+                    "kind": {"type": "string", "enum": ["token_bank_credit", "points_credit", "cash_credit", "subscription"], "description": "Benefit kind delivered by the coupon."},
+                    "targetAsset": {"type": "string", "nullable": True, "description": "Target asset for an account-value benefit."},
+                    "grantAmount": {"type": "string", "nullable": True, "description": "Token Bank or cash grant amount."},
+                    "grantPoints": {"type": "string", "nullable": True, "description": "Membership points granted."},
+                    "currencyCode": {"type": "string", "nullable": True, "description": "Currency code of a cash grant."},
+                    "productId": {"type": "string", "nullable": True, "description": "Subscription product id."},
+                    "skuId": {"type": "string", "nullable": True, "description": "Subscription SKU id."},
+                    "packageId": {"type": "string", "nullable": True, "description": "Membership package id."},
+                    "period": {"type": "string", "nullable": True, "description": "Subscription billing period."},
+                    "durationDays": {"type": "string", "nullable": True, "description": "Subscription duration in days."},
+                    "dailyQuota": {"type": "string", "nullable": True, "description": "Subscription daily quota."},
+                    "totalQuota": {"type": "string", "nullable": True, "description": "Subscription total quota."},
+                    "subscriptionId": {"type": "string", "nullable": True, "description": "Created membership subscription id."},
+                    "startsAt": {"type": "string", "format": "date-time", "nullable": True, "description": "Subscription start time (RFC 3339)."},
+                    "expiresAt": {"type": "string", "format": "date-time", "nullable": True, "description": "Subscription expiry time (RFC 3339)."},
+                },
+            },
+            "OpenAiRechargeCouponRedemption": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["orderId", "orderNo", "status", "replayed", "benefit"],
+                "properties": {
+                    "orderId": {"type": "string", "description": "Relay coupon-redemption order identifier."},
+                    "orderNo": {"type": "string", "description": "Relay coupon-redemption order number."},
+                    "status": {"type": "string", "description": "Fulfillment status of the coupon redemption."},
+                    "replayed": {"type": "boolean", "description": "Whether the idempotency key replayed an existing order."},
+                    "benefit": {"$ref": "#/components/schemas/OpenAiRechargeCouponBenefit"},
+                },
+            },
+            "OpenAiRechargeCouponRedemptionEnvelope": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["code", "data", "traceId"],
+                "properties": {
+                    "code": {"type": "integer", "format": "int32", "enum": [0], "description": "SDKWork success code; always 0."},
+                    "data": {"$ref": "#/components/schemas/OpenAiRechargeCouponRedemption"},
+                    "traceId": {"type": "string", "description": "Server trace identifier."},
+                },
+            },
+            "OpenAiRechargeSubscriptionPlan": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["packageId", "packageGroupId", "planId", "name", "description", "planName", "planRank", "priceAmount", "originalPriceAmount", "currencyCode", "durationDays", "points", "giftQuotaPoints", "recurrenceCycle", "recommended", "tags"],
+                "properties": {
+                    "packageId": {"type": "string", "description": "Relay subscription package identifier."},
+                    "packageGroupId": {"type": "string", "description": "Catalog package group identifier."},
+                    "planId": {"type": "string", "description": "Catalog plan identifier."},
+                    "name": {"type": "string", "description": "Package display name."},
+                    "description": {"type": "string", "nullable": True, "description": "Package description."},
+                    "planName": {"type": "string", "nullable": True, "description": "Plan tier display name."},
+                    "planRank": {"type": "string", "description": "Plan rank as a decimal string."},
+                    "priceAmount": {"type": "string", "description": "Price in major units as a decimal string."},
+                    "originalPriceAmount": {"type": "string", "nullable": True, "description": "Original price in major units as a decimal string."},
+                    "currencyCode": {"type": "string", "description": "ISO-4217 currency code of the price."},
+                    "durationDays": {"type": "string", "description": "Billing duration in days."},
+                    "points": {"type": "string", "description": "Membership points included with the package."},
+                    "giftQuotaPoints": {"type": "string", "description": "Gifted platform AI quota points."},
+                    "recurrenceCycle": {"type": "string", "nullable": True, "description": "Billing recurrence cycle."},
+                    "recommended": {"type": "boolean", "description": "Whether the package is recommended."},
+                    "tags": {"type": "array", "items": {"type": "string"}, "description": "Free-form catalog tags."},
+                },
+            },
+            "OpenAiRechargeSubscriptionPlanList": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["items"],
+                "properties": {
+                    "items": {"type": "array", "items": {"$ref": "#/components/schemas/OpenAiRechargeSubscriptionPlan"}, "description": "Purchasable subscription packages in relay display order."},
+                },
+            },
+            "OpenAiRechargeSubscriptionPlanListEnvelope": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["code", "data", "traceId"],
+                "properties": {
+                    "code": {"type": "integer", "format": "int32", "enum": [0], "description": "SDKWork success code; always 0."},
+                    "data": {"$ref": "#/components/schemas/OpenAiRechargeSubscriptionPlanList"},
+                    "traceId": {"type": "string", "description": "Server trace identifier."},
+                },
+            },
+            "OpenAiRechargeSubscriptionOrderCreateRequest": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["packageId"],
+                "properties": {
+                    "packageId": {"type": "string", "description": "Relay subscription package identifier."},
+                    "action": {"type": "string", "nullable": True, "description": "Membership action (`purchase`, `renew`, `upgrade`, or `add_seats`); defaults to `purchase`."},
+                    "quantity": {"type": "string", "nullable": True, "description": "Seat quantity as a decimal string; defaults to 1."},
+                    "paymentMethod": {"type": "string", "nullable": True, "description": "Relay payment method key; omit to let the relay choose its default."},
+                    "paymentProduct": {"type": "string", "nullable": True, "description": "Relay payment product; defaults to `mobile_cashier_h5`."},
+                    "idempotencyKey": {"type": "string", "nullable": True, "description": "Caller-side idempotency key scoped to the API key owner."},
+                },
+            },
+            "OpenAiRechargeSubscriptionOrder": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["orderId", "orderNo", "outTradeNo", "action", "packageId", "packageName", "amount", "currencyCode", "durationDays", "quantity", "status", "nextAction", "cashierUrl", "qrCodePayload", "expiresAt", "paidAt", "createdAt"],
+                "properties": {
+                    "orderId": {"type": "string", "description": "Relay subscription order identifier."},
+                    "orderNo": {"type": "string", "description": "Relay subscription order number."},
+                    "outTradeNo": {"type": "string", "description": "Out-trade number used for payment reconciliation."},
+                    "action": {"type": "string", "description": "Membership action submitted for the order."},
+                    "packageId": {"type": "string", "description": "Purchased package identifier."},
+                    "packageName": {"type": "string", "description": "Purchased package display name."},
+                    "amount": {"type": "string", "description": "Payable amount in major units as a decimal string."},
+                    "currencyCode": {"type": "string", "description": "ISO-4217 currency code of `amount`."},
+                    "durationDays": {"type": "string", "description": "Billing duration in days."},
+                    "quantity": {"type": "string", "description": "Seat quantity."},
+                    "status": {"type": "string", "description": "Order status (`pending`, `paid`, `failed`, `cancelled`)."},
+                    "nextAction": {"type": "string", "description": "Next action to render (`scan_qr`, `cashier`, `redirect`, `none`)."},
+                    "cashierUrl": {"type": "string", "description": "Cashier deep link when the relay produced one."},
+                    "qrCodePayload": {"type": "string", "description": "QR payload when the relay produced one."},
+                    "expiresAt": {"type": "string", "format": "date-time", "description": "Payment expiry (RFC 3339)."},
+                    "paidAt": {"type": "string", "format": "date-time", "nullable": True, "description": "Payment time (RFC 3339); null while unpaid."},
+                    "createdAt": {"type": "string", "format": "date-time", "description": "Order creation time (RFC 3339)."},
+                },
+            },
+            "OpenAiRechargeSubscriptionOrderEnvelope": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["code", "data", "traceId"],
+                "properties": {
+                    "code": {"type": "integer", "format": "int32", "enum": [0], "description": "SDKWork success code; always 0."},
+                    "data": {"$ref": "#/components/schemas/OpenAiRechargeSubscriptionOrder"},
                     "traceId": {"type": "string", "description": "Server trace identifier."},
                 },
             },

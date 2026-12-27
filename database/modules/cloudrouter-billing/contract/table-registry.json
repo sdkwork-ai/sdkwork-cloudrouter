@@ -59,6 +59,14 @@
       "system_of_record": true
     },
     {
+      "table_name": "cloudrouter_rating_decision_detail",
+      "owner": "cloudrouter-rating-service",
+      "compliance_level": "L3",
+      "lifecycle_status": "active",
+      "profile": "ledger_source_fact",
+      "system_of_record": true
+    },
+    {
       "table_name": "cloudrouter_usage_measurement",
       "owner": "cloudrouter-metering-service",
       "compliance_level": "L3",

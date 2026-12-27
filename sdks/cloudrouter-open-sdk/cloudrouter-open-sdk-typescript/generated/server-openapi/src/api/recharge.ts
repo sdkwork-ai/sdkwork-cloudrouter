@@ -1,6 +1,50 @@
 import { aiApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
-import type { OpenAiRechargeOrderCreateRequest, OpenAiRechargeBalance, OpenAiRechargeOptions, OpenAiRechargeOrder } from '../types';
+import type { OpenAiRechargeCouponRedeemRequest, OpenAiRechargeOrderCreateRequest, OpenAiRechargeSubscriptionOrderCreateRequest, OpenAiRechargeBalance, OpenAiRechargeCouponRedemption, OpenAiRechargeOptions, OpenAiRechargeOrder, OpenAiRechargeSubscriptionOrder, OpenAiRechargeSubscriptionPlanList } from '../types';
+export class RechargeSubscriptionsPlansApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** List relay subscription plans */
+  async list(requestOptions?: ApiRequestOptions): Promise<OpenAiRechargeSubscriptionPlanList> {
+    return this.client.request<OpenAiRechargeSubscriptionPlanList>(aiApiPath(`/recharge/subscriptions/plans`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  }
+}
+
+export class RechargeSubscriptionsOrdersApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** Create a relay subscription order */
+  async create(body: OpenAiRechargeSubscriptionOrderCreateRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiRechargeSubscriptionOrder> {
+    return this.client.request<OpenAiRechargeSubscriptionOrder>(aiApiPath(`/recharge/subscriptions/orders`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  }
+
+/** Retrieve a relay subscription order */
+  async retrieve(orderId: string, requestOptions?: ApiRequestOptions): Promise<OpenAiRechargeSubscriptionOrder> {
+    return this.client.request<OpenAiRechargeSubscriptionOrder>(aiApiPath(`/recharge/subscriptions/orders/${serializePathParameter(orderId, { name: 'order_id', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any });
+  }
+}
+
+export class RechargeSubscriptionsApi {
+  public readonly orders: RechargeSubscriptionsOrdersApi;
+  public readonly plans: RechargeSubscriptionsPlansApi;
+
+  constructor(client: HttpClient) {
+    this.orders = new RechargeSubscriptionsOrdersApi(client);
+    this.plans = new RechargeSubscriptionsPlansApi(client);
+  }
+
+}
+
 export class RechargeOrdersApi {
   private client: HttpClient;
 
@@ -34,6 +78,29 @@ export class RechargeOptionsApi {
   }
 }
 
+export class RechargeCouponsRedeemApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** Redeem a relay coupon code */
+  async create(body: OpenAiRechargeCouponRedeemRequest, requestOptions?: ApiRequestOptions): Promise<OpenAiRechargeCouponRedemption> {
+    return this.client.request<OpenAiRechargeCouponRedemption>(aiApiPath(`/recharge/coupons/redeem`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json' });
+  }
+}
+
+export class RechargeCouponsApi {
+  public readonly redeem: RechargeCouponsRedeemApi;
+
+  constructor(client: HttpClient) {
+    this.redeem = new RechargeCouponsRedeemApi(client);
+  }
+
+}
+
 export class RechargeBalanceApi {
   private client: HttpClient;
 
@@ -50,13 +117,17 @@ export class RechargeBalanceApi {
 
 export class RechargeApi {
   public readonly balance: RechargeBalanceApi;
+  public readonly coupons: RechargeCouponsApi;
   public readonly options: RechargeOptionsApi;
   public readonly orders: RechargeOrdersApi;
+  public readonly subscriptions: RechargeSubscriptionsApi;
 
   constructor(client: HttpClient) {
     this.balance = new RechargeBalanceApi(client);
+    this.coupons = new RechargeCouponsApi(client);
     this.options = new RechargeOptionsApi(client);
     this.orders = new RechargeOrdersApi(client);
+    this.subscriptions = new RechargeSubscriptionsApi(client);
   }
 
 }

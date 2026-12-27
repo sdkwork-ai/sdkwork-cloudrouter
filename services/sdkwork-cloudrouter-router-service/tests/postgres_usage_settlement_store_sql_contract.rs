@@ -17,14 +17,15 @@ fn assert_sql_contains(sql: &str, expected: &str) {
 #[test]
 fn usage_settlement_locks_pending_usage_facts_in_one_transaction() {
     for expected in [
-        "FROM ai_metering_usage",
-        "($1 <= 0 OR tenant_id = $1)",
-        "($2 <= 0 OR organization_id = $2)",
-        "settlement_status = $3",
-        "settlement_status = $4",
-        "settled_at < now() - interval '5 minutes'",
-        "ORDER BY COALESCE(occurred_at, CURRENT_TIMESTAMP), id",
-        "FOR UPDATE SKIP LOCKED",
+        "FROM ai_metering_usage u",
+        "LEFT JOIN ai_metering_usage_detail detail",
+        "($1 <= 0 OR u.tenant_id = $1)",
+        "($2 <= 0 OR u.organization_id = $2)",
+        "u.settlement_status = $3",
+        "u.settlement_status = $4",
+        "u.settled_at < now() - interval '5 minutes'",
+        "ORDER BY COALESCE(u.occurred_at, CURRENT_TIMESTAMP), u.id",
+        "FOR UPDATE OF u SKIP LOCKED",
     ] {
         assert_sql_contains(POSTGRES_USAGE_SETTLEMENT_STORE, expected);
     }

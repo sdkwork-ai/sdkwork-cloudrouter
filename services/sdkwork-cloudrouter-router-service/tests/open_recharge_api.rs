@@ -17,9 +17,11 @@ use std::sync::{Arc, Mutex};
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use sdkwork_cloudrouter_router_service::api::{
-    open_recharge_router, GatewayBalanceStore, GatewayTokenBankBalance, OpenRechargeCatalog,
-    OpenRechargeFuture, OpenRechargeOrderCommand, OpenRechargeStore, OpenRechargeStoreError,
-    OpenRechargeSubject, RechargeOption, RechargeOrder,
+    open_recharge_router, CouponRedeemedBenefit, CouponRedemptionResult, GatewayBalanceStore,
+    GatewayTokenBankBalance, OpenCouponRedeemCommand, OpenRechargeCatalog, OpenRechargeFuture,
+    OpenRechargeOrderCommand, OpenRechargeStore, OpenRechargeStoreError, OpenRechargeSubject,
+    OpenSubscriptionOrderCommand, RechargeOption, RechargeOrder, SubscriptionOrder,
+    SubscriptionPlanItem, SubscriptionPlanList,
 };
 use sdkwork_cloudrouter_router_service::application::ApiKeySecretHasher;
 use sdkwork_cloudrouter_router_service::domain::{
@@ -50,6 +52,14 @@ struct MockStoreState {
     last_order_lookup: Option<String>,
     create_error: Option<OpenRechargeStoreError>,
     order: Option<RechargeOrder>,
+    coupon_calls: usize,
+    last_coupon_command: Option<OpenCouponRedeemCommand>,
+    subscription_plan_calls: usize,
+    subscription_create_calls: usize,
+    subscription_retrieve_calls: usize,
+    last_subscription_command: Option<OpenSubscriptionOrderCommand>,
+    last_subscription_order_lookup: Option<String>,
+    subscription_order: Option<SubscriptionOrder>,
 }
 
 impl MockStore {
@@ -142,6 +152,61 @@ impl OpenRechargeStore for MockStore {
             Ok(order)
         })
     }
+
+    fn redeem_coupon<'a>(
+        &'a self,
+        command: OpenCouponRedeemCommand,
+    ) -> OpenRechargeFuture<'a, CouponRedemptionResult> {
+        Box::pin(async move {
+            let mut state = self.state.lock().expect("store lock");
+            state.coupon_calls += 1;
+            state.last_subject = Some(command.subject.clone());
+            state.last_coupon_command = Some(command);
+            Ok(sample_coupon_redemption())
+        })
+    }
+
+    fn list_subscription_plans<'a>(
+        &'a self,
+        subject: &'a OpenRechargeSubject,
+    ) -> OpenRechargeFuture<'a, SubscriptionPlanList> {
+        Box::pin(async move {
+            let mut state = self.state.lock().expect("store lock");
+            state.subscription_plan_calls += 1;
+            state.last_subject = Some(subject.clone());
+            Ok(sample_subscription_plans())
+        })
+    }
+
+    fn create_subscription_order<'a>(
+        &'a self,
+        command: OpenSubscriptionOrderCommand,
+    ) -> OpenRechargeFuture<'a, SubscriptionOrder> {
+        Box::pin(async move {
+            let mut state = self.state.lock().expect("store lock");
+            state.subscription_create_calls += 1;
+            state.last_subject = Some(command.subject.clone());
+            state.last_subscription_command = Some(command);
+            Ok(sample_subscription_order())
+        })
+    }
+
+    fn retrieve_subscription_order<'a>(
+        &'a self,
+        subject: &'a OpenRechargeSubject,
+        order_id: &'a str,
+    ) -> OpenRechargeFuture<'a, Option<SubscriptionOrder>> {
+        Box::pin(async move {
+            let order = {
+                let mut state = self.state.lock().expect("store lock");
+                state.subscription_retrieve_calls += 1;
+                state.last_subject = Some(subject.clone());
+                state.last_subscription_order_lookup = Some(order_id.to_owned());
+                state.subscription_order.clone()
+            };
+            Ok(order)
+        })
+    }
 }
 
 /// Balance store that records the wallet lookup it received.
@@ -228,6 +293,65 @@ fn sample_order() -> RechargeOrder {
         next_action: "cashier".to_owned(),
         cashier_url: "https://cashier.example/pay/RC0001".to_owned(),
         qr_code_payload: "https://cashier.example/pay/RC0001".to_owned(),
+        expires_at: "2026-11-29T11:00:00Z".to_owned(),
+        paid_at: None,
+        created_at: "2026-11-29T10:30:00Z".to_owned(),
+    }
+}
+
+fn sample_coupon_redemption() -> CouponRedemptionResult {
+    CouponRedemptionResult {
+        order_id: "order-coupon-1".to_owned(),
+        order_no: "CP0001".to_owned(),
+        status: "fulfilled".to_owned(),
+        replayed: false,
+        benefit: CouponRedeemedBenefit {
+            kind: "points_credit".to_owned(),
+            grant_points: Some("500".to_owned()),
+            ..CouponRedeemedBenefit::default()
+        },
+    }
+}
+
+fn sample_subscription_plans() -> SubscriptionPlanList {
+    SubscriptionPlanList {
+        items: vec![SubscriptionPlanItem {
+            package_id: "101".to_owned(),
+            package_group_id: "10".to_owned(),
+            plan_id: "plan-1".to_owned(),
+            name: "Pro Monthly".to_owned(),
+            description: None,
+            plan_name: Some("Pro".to_owned()),
+            plan_rank: "1".to_owned(),
+            price_amount: "29.00".to_owned(),
+            original_price_amount: None,
+            currency_code: "CNY".to_owned(),
+            duration_days: "30".to_owned(),
+            points: "1000".to_owned(),
+            gift_quota_points: "0".to_owned(),
+            recurrence_cycle: Some("month".to_owned()),
+            recommended: true,
+            tags: vec!["pro".to_owned()],
+        }],
+    }
+}
+
+fn sample_subscription_order() -> SubscriptionOrder {
+    SubscriptionOrder {
+        order_id: "MB0001".to_owned(),
+        order_no: "MB0001".to_owned(),
+        out_trade_no: "MEMBERSHIP0001".to_owned(),
+        action: "purchase".to_owned(),
+        package_id: "101".to_owned(),
+        package_name: "Pro Monthly".to_owned(),
+        amount: "29.00".to_owned(),
+        currency_code: "CNY".to_owned(),
+        duration_days: "30".to_owned(),
+        quantity: "1".to_owned(),
+        status: "pending".to_owned(),
+        next_action: "cashier".to_owned(),
+        cashier_url: "https://cashier.example/pay/MB0001".to_owned(),
+        qr_code_payload: "https://cashier.example/pay/MB0001".to_owned(),
         expires_at: "2026-11-29T11:00:00Z".to_owned(),
         paid_at: None,
         created_at: "2026-11-29T10:30:00Z".to_owned(),
@@ -650,6 +774,200 @@ async fn relay_catalog_is_scoped_to_the_api_key_owner() {
     assert_eq!(TENANT_ID.to_string(), subject.tenant_id);
     assert_eq!(Some(ORGANIZATION_ID.to_string()), subject.organization_id);
     assert_eq!(OWNER_USER_ID.to_string(), subject.user_id);
+}
+
+#[tokio::test]
+async fn relay_coupon_redemption_is_bound_to_the_key_owner_and_validates_input() {
+    let harness = relay_harness(Arc::new(MockStore::default()));
+
+    let response = harness
+        .router
+        .clone()
+        .oneshot(
+            authorized_json(
+                "POST",
+                "/v1/recharge/coupons/redeem",
+                r#"{"couponCode":" WELCOME ","cityCode":"310000"}"#,
+            )
+            .with_spoofed_identity_headers(999_999, 888_888),
+        )
+        .await
+        .expect("response");
+    assert_eq!(StatusCode::CREATED, response.status());
+    let payload = json_body(response).await;
+    assert_eq!("CP0001", payload["data"]["orderNo"]);
+    assert_eq!("fulfilled", payload["data"]["status"]);
+    assert_eq!("points_credit", payload["data"]["benefit"]["kind"]);
+    assert_eq!("500", payload["data"]["benefit"]["grantPoints"]);
+
+    {
+        let state = harness.store.state.lock().expect("store lock");
+        assert_eq!(1, state.coupon_calls);
+        let command = state.last_coupon_command.as_ref().expect("coupon command");
+        assert_eq!(TENANT_ID.to_string(), command.subject.tenant_id);
+        assert_eq!(Some(ORGANIZATION_ID.to_string()), command.subject.organization_id);
+        assert_eq!(OWNER_USER_ID.to_string(), command.subject.user_id);
+        assert_eq!("WELCOME", command.coupon_code);
+        assert_eq!(Some("310000"), command.city_code.as_deref());
+    }
+
+    let invalid_harness = relay_harness(Arc::new(MockStore::default()));
+    let response = invalid_harness
+        .router
+        .clone()
+        .oneshot(authorized_json(
+            "POST",
+            "/v1/recharge/coupons/redeem",
+            r#"{"couponCode":"   "}"#,
+        ))
+        .await
+        .expect("response");
+    assert_problem_json(&response, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(0, invalid_harness.store.state.lock().expect("store lock").coupon_calls);
+
+    let smuggled = relay_harness(Arc::new(MockStore::default()));
+    let response = smuggled
+        .router
+        .clone()
+        .oneshot(authorized_json(
+            "POST",
+            "/v1/recharge/coupons/redeem",
+            r#"{"couponCode":"WELCOME","tenantId":"999"}"#,
+        ))
+        .await
+        .expect("response");
+    assert_problem_json(&response, StatusCode::BAD_REQUEST);
+    assert_eq!(0, smuggled.store.state.lock().expect("store lock").coupon_calls);
+}
+
+#[tokio::test]
+async fn relay_subscription_catalog_and_orders_are_scoped_to_the_key_owner() {
+    let harness = relay_harness(Arc::new(MockStore::default()));
+
+    let response = harness
+        .router
+        .clone()
+        .oneshot(authorized("GET", "/v1/recharge/subscriptions/plans"))
+        .await
+        .expect("response");
+    assert_eq!(StatusCode::OK, response.status());
+    let payload = json_body(response).await;
+    assert_eq!("101", payload["data"]["items"][0]["packageId"]);
+    assert_eq!("Pro Monthly", payload["data"]["items"][0]["name"]);
+
+    let response = harness
+        .router
+        .clone()
+        .oneshot(authorized_json(
+            "POST",
+            "/v1/recharge/subscriptions/orders",
+            r#"{"packageId":"101","action":"purchase","quantity":"2","paymentMethod":"alipay","idempotencyKey":"sub-1"}"#,
+        ))
+        .await
+        .expect("response");
+    assert_eq!(StatusCode::CREATED, response.status());
+    let payload = json_body(response).await;
+    assert_eq!("MB0001", payload["data"]["orderId"]);
+    assert_eq!("Pro Monthly", payload["data"]["packageName"]);
+    assert_eq!("pending", payload["data"]["status"]);
+
+    {
+        let state = harness.store.state.lock().expect("store lock");
+        assert_eq!(1, state.subscription_plan_calls);
+        assert_eq!(1, state.subscription_create_calls);
+        let command = state
+            .last_subscription_command
+            .as_ref()
+            .expect("subscription command");
+        assert_eq!(TENANT_ID.to_string(), command.subject.tenant_id);
+        assert_eq!(Some(ORGANIZATION_ID.to_string()), command.subject.organization_id);
+        assert_eq!(OWNER_USER_ID.to_string(), command.subject.user_id);
+        assert_eq!("101", command.package_id);
+        assert_eq!(Some("purchase"), command.action.as_deref());
+        assert_eq!(Some(2), command.quantity);
+        assert_eq!(Some("alipay"), command.payment_method.as_deref());
+        assert_eq!(Some("sub-1"), command.idempotency_key.as_deref());
+    }
+
+    {
+        let mut state = harness.store.state.lock().expect("store lock");
+        state.subscription_order = Some(sample_subscription_order());
+    }
+    let response = harness
+        .router
+        .clone()
+        .oneshot(authorized(
+            "GET",
+            "/v1/recharge/subscriptions/orders/MB0001",
+        ))
+        .await
+        .expect("response");
+    assert_eq!(StatusCode::OK, response.status());
+    let payload = json_body(response).await;
+    assert_eq!("MB0001", payload["data"]["orderId"]);
+    assert_eq!("Pro Monthly", payload["data"]["packageName"]);
+    assert_eq!(
+        Some("MB0001"),
+        harness
+            .store
+            .state
+            .lock()
+            .expect("store lock")
+            .last_subscription_order_lookup
+            .as_deref()
+    );
+
+    let missing = relay_harness(Arc::new(MockStore::default()));
+    let response = missing
+        .router
+        .clone()
+        .oneshot(authorized(
+            "GET",
+            "/v1/recharge/subscriptions/orders/MB-404",
+        ))
+        .await
+        .expect("response");
+    assert_problem_json(&response, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn relay_subscription_order_validation_rejects_bad_quantity_and_smuggled_identity() {
+    for (body, expected) in [
+        (
+            r#"{"packageId":"101","quantity":"0"}"#,
+            StatusCode::UNPROCESSABLE_ENTITY,
+        ),
+        (
+            r#"{"packageId":"101","ownerUserId":"999"}"#,
+            StatusCode::BAD_REQUEST,
+        ),
+        (
+            r#"{"packageId":"  "}"#,
+            StatusCode::UNPROCESSABLE_ENTITY,
+        ),
+    ] {
+        let harness = relay_harness(Arc::new(MockStore::default()));
+        let response = harness
+            .router
+            .clone()
+            .oneshot(authorized_json(
+                "POST",
+                "/v1/recharge/subscriptions/orders",
+                body,
+            ))
+            .await
+            .expect("response");
+        assert_problem_json(&response, expected);
+        assert_eq!(
+            0,
+            harness
+                .store
+                .state
+                .lock()
+                .expect("store lock")
+                .subscription_create_calls
+        );
+    }
 }
 
 /// Adds the retired identity projection headers a client might try to use.

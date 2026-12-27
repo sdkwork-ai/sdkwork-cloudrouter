@@ -41,7 +41,7 @@
     "provider": "default",
     "hooks": []
   },
-  "materializedTableCount": 8,
+  "materializedTableCount": 9,
   "materializedTables": [
     "cloudrouter_account_rate_card",
     "cloudrouter_catalog_generation",
@@ -50,6 +50,7 @@
     "cloudrouter_pricing_plan",
     "cloudrouter_pricing_rule",
     "cloudrouter_rating_decision",
+    "cloudrouter_rating_decision_detail",
     "cloudrouter_usage_measurement"
   ]
 }

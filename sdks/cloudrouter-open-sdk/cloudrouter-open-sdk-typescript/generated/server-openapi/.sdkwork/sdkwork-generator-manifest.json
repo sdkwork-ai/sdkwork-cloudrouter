@@ -228,7 +228,7 @@
     },
     {
       "path": "src/api/recharge.ts",
-      "sha256": "45761239dff34cf564c9b3c784061ae05a1f141c5630f21db5d92ef7ffb3e3f1"
+      "sha256": "12b523176623d73e92b4e5c15643a7318a7e5943c1490cb68c514fa3b7f6483a"
     },
     {
       "path": "src/api/responses-google.ts",
@@ -892,7 +892,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "757bea741ae3a168fb82c156ebb38cb827850314c6af84678ff943d8b9821960"
+      "sha256": "5cfe7a518cbe0b3d9fd781d7c158a4d1371aee8018ea351b624912052ba9e615"
     },
     {
       "path": "src/types/jimeng-video-generation-request.ts",
@@ -1507,6 +1507,18 @@
       "sha256": "f071b01421b2c0da31be3127c3110e00f51a86d27952c78fc600a96686abdda7"
     },
     {
+      "path": "src/types/open-ai-recharge-coupon-benefit.ts",
+      "sha256": "6358b7664963ee21aaf720053a515b1e5b882c834af4b642df028f3a04b94851"
+    },
+    {
+      "path": "src/types/open-ai-recharge-coupon-redeem-request.ts",
+      "sha256": "d029163bdf8f1cfd41199b0cbb2b90f863c350a0bd01a39587f18046893e71f7"
+    },
+    {
+      "path": "src/types/open-ai-recharge-coupon-redemption.ts",
+      "sha256": "2cd031dd3817d585f948ab4c1bfea70bbc10fdde2c42259a9b5fd8c72ef732de"
+    },
+    {
       "path": "src/types/open-ai-recharge-option.ts",
       "sha256": "e1cc16a3babaf28ac7d308eefab5d91dbe066ae795c459d04d7433847e2c2ee7"
     },
@@ -1521,6 +1533,22 @@
     {
       "path": "src/types/open-ai-recharge-order.ts",
       "sha256": "bc291da5f9673a8466239c77485ce4b0481a45f715b877700e886f08a8e282a8"
+    },
+    {
+      "path": "src/types/open-ai-recharge-subscription-order-create-request.ts",
+      "sha256": "d373d36896696073df4af35e8fcd3f04e488ab97711941e0b7176f69f3b769f8"
+    },
+    {
+      "path": "src/types/open-ai-recharge-subscription-order.ts",
+      "sha256": "98c39646d74f69ac49598b0fc2752b838b0a36d41b6ddd97da24b17ec87dbc84"
+    },
+    {
+      "path": "src/types/open-ai-recharge-subscription-plan-list.ts",
+      "sha256": "0f747a578feeb30f33d2139a40bad7cc7df2401c532c6538fbf09005e0f62d43"
+    },
+    {
+      "path": "src/types/open-ai-recharge-subscription-plan.ts",
+      "sha256": "2f91780a588c03ec2e7ce775cb04f3c183d96111581fa3bc2fac652c3f098e0a"
     },
     {
       "path": "src/types/open-ai-response-compact-request.ts",

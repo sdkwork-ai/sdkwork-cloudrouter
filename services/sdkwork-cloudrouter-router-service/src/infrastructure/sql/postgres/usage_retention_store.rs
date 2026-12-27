@@ -74,6 +74,30 @@ impl UsageRetentionStore for PostgresUsageRetentionStore {
 
             let mut deleted_usage_facts: i64 = 0;
             loop {
+                sqlx::query(
+                    r#"
+                    DELETE FROM ai_metering_usage_detail
+                    WHERE usage_id IN (
+                        SELECT id FROM ai_metering_usage
+                        WHERE retention_until IS NOT NULL
+                          AND retention_until <= now()
+                          AND settlement_status = 2
+                          AND legal_hold = false
+                          AND ($1 <= 0 OR tenant_id = $1)
+                          AND ($2 <= 0 OR organization_id = $2)
+                        LIMIT $4
+                    )
+                    "#,
+                )
+                .bind(command.tenant_id)
+                .bind(command.organization_id)
+                .bind(command.retention_days)
+                .bind(RETENTION_BATCH_SIZE)
+                .execute(&self.pool)
+                .await
+                .map_err(|error| {
+                    store_error("failed to delete expired usage detail rows", error)
+                })?;
                 let usage_result = sqlx::query(
                     r#"
                     DELETE FROM ai_metering_usage
@@ -137,6 +161,35 @@ impl UsageRetentionStore for PostgresUsageRetentionStore {
                 }
             }
             loop {
+                sqlx::query(
+                    r#"
+                    DELETE FROM ai_metering_request_trace_detail
+                    WHERE request_trace_id IN (
+                        SELECT t2.id FROM ai_metering_request_trace t2
+                        WHERE t2.retention_until IS NOT NULL
+                          AND t2.retention_until <= now()
+                          AND t2.legal_hold = false
+                          AND NOT EXISTS (
+                              SELECT 1 FROM ai_metering_usage u
+                              WHERE u.tenant_id = t2.tenant_id
+                                AND u.organization_id = t2.organization_id
+                                AND u.request_id = t2.request_id
+                          )
+                          AND ($1 <= 0 OR t2.tenant_id = $1)
+                          AND ($2 <= 0 OR t2.organization_id = $2)
+                        LIMIT $4
+                    )
+                    "#,
+                )
+                .bind(command.tenant_id)
+                .bind(command.organization_id)
+                .bind(command.retention_days)
+                .bind(RETENTION_BATCH_SIZE)
+                .execute(&self.pool)
+                .await
+                .map_err(|error| {
+                    store_error("failed to delete expired request trace detail rows", error)
+                })?;
                 let trace_result = sqlx::query(
                     r#"
                     DELETE FROM ai_metering_request_trace t

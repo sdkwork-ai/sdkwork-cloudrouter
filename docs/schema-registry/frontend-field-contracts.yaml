@@ -8987,6 +8987,207 @@ frontend_operations:
         required: [item]
         type: object
     query_parameters: []
+  - route: /admin/upstream/suppliers
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/supplierRechargeService.ts
+    operation: redeemUpstreamSupplierRechargeCoupon
+    operation_id: upstreamSuppliers.recharge.coupons.redeem
+    kind: create
+    api_surface: backend
+    api_method: POST
+    api_path: /backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/coupons/redeem
+    sdk_domain: ai
+    read_sources:
+      - ai_upstream_supplier
+      - ai_upstream_account
+      - ai_upstream_account_credential
+    response_schema:
+      name: UpstreamSupplierRechargeCouponRedeemResponse
+      schema:
+        additionalProperties: false
+        name: UpstreamSupplierRechargeCouponRedeemResponse
+        properties:
+          item:
+            additionalProperties: false
+            name: UpstreamRechargeCouponRedemption
+            properties:
+              benefit:
+                additionalProperties: false
+                name: UpstreamRechargeCouponBenefit
+                properties:
+                  kind: { enum: [token_bank_credit, points_credit, cash_credit, subscription], type: string }
+                  targetAsset: { maxLength: 64, nullable: true, type: string }
+                  grantAmount: { maxLength: 64, nullable: true, type: string }
+                  grantPoints: { maxLength: 64, nullable: true, type: string }
+                  currencyCode: { maxLength: 10, nullable: true, type: string }
+                  productId: { maxLength: 128, nullable: true, type: string }
+                  skuId: { maxLength: 128, nullable: true, type: string }
+                  packageId: { maxLength: 128, nullable: true, type: string }
+                  period: { maxLength: 32, nullable: true, type: string }
+                  durationDays: { maxLength: 32, nullable: true, type: string }
+                  dailyQuota: { maxLength: 64, nullable: true, type: string }
+                  totalQuota: { maxLength: 64, nullable: true, type: string }
+                  subscriptionId: { maxLength: 128, nullable: true, type: string }
+                  startsAt: { format: date-time, nullable: true, type: string }
+                  expiresAt: { format: date-time, nullable: true, type: string }
+                required: [kind]
+                type: object
+              orderId: { maxLength: 128, type: string }
+              orderNo: { maxLength: 128, type: string }
+              replayed: { type: boolean }
+              status: { maxLength: 32, type: string }
+            required: [orderId, orderNo, status, replayed, benefit]
+            type: object
+        required: [item]
+        type: object
+    request_schema:
+      name: RedeemUpstreamSupplierRechargeCouponRequest
+      schema:
+        additionalProperties: false
+        name: RedeemUpstreamSupplierRechargeCouponRequest
+        properties:
+          couponCode: { maxLength: 128, type: string }
+          cityCode: { maxLength: 64, nullable: true, type: string }
+        required: [couponCode]
+        type: object
+    idempotency_required: true
+  - route: /admin/upstream/suppliers
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/supplierRechargeService.ts
+    operation: listUpstreamSupplierRechargeSubscriptionPlans
+    operation_id: upstreamSuppliers.recharge.subscriptions.plans.retrieve
+    kind: read
+    api_surface: backend
+    api_method: GET
+    api_path: /backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/subscriptions/plans
+    sdk_domain: ai
+    read_sources:
+      - ai_upstream_supplier
+      - ai_upstream_account
+      - ai_upstream_account_credential
+    response_schema:
+      name: UpstreamSupplierRechargeSubscriptionPlansResponse
+      schema:
+        additionalProperties: false
+        name: UpstreamSupplierRechargeSubscriptionPlansResponse
+        properties:
+          item:
+            additionalProperties: false
+            name: UpstreamRechargeSubscriptionPlans
+            properties:
+              items:
+                items:
+                  additionalProperties: false
+                  name: UpstreamRechargeSubscriptionPlan
+                  properties:
+                    packageId: { maxLength: 128, type: string }
+                    packageGroupId: { maxLength: 128, type: string }
+                    planId: { maxLength: 128, type: string }
+                    name: { maxLength: 200, type: string }
+                    description: { maxLength: 2000, nullable: true, type: string }
+                    planName: { maxLength: 200, nullable: true, type: string }
+                    planRank: { maxLength: 32, type: string }
+                    priceAmount: { maxLength: 32, type: string }
+                    originalPriceAmount: { maxLength: 32, nullable: true, type: string }
+                    currencyCode: { maxLength: 10, type: string }
+                    durationDays: { maxLength: 32, type: string }
+                    points: { maxLength: 64, type: string }
+                    giftQuotaPoints: { maxLength: 64, type: string }
+                    recurrenceCycle: { maxLength: 32, nullable: true, type: string }
+                    recommended: { type: boolean }
+                    tags:
+                      items: { type: string }
+                      maxItems: 50
+                      type: array
+                  required: [packageId, packageGroupId, planId, name, description, planName, planRank, priceAmount, originalPriceAmount, currencyCode, durationDays, points, giftQuotaPoints, recurrenceCycle, recommended, tags]
+                  type: object
+                maxItems: 100
+                type: array
+            required: [items]
+            type: object
+        required: [item]
+        type: object
+    query_parameters: []
+  - route: /admin/upstream/suppliers
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/supplierRechargeService.ts
+    operation: createUpstreamSupplierRechargeSubscriptionOrder
+    operation_id: upstreamSuppliers.recharge.subscriptions.orders.create
+    kind: create
+    api_surface: backend
+    api_method: POST
+    api_path: /backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/subscriptions/orders
+    sdk_domain: ai
+    read_sources:
+      - ai_upstream_supplier
+      - ai_upstream_account
+      - ai_upstream_account_credential
+    response_schema:
+      name: UpstreamSupplierRechargeSubscriptionOrderResponse
+      schema:
+        additionalProperties: false
+        name: UpstreamSupplierRechargeSubscriptionOrderResponse
+        properties:
+          item:
+            additionalProperties: false
+            name: UpstreamRechargeSubscriptionOrder
+            properties:
+              orderId: { maxLength: 128, type: string }
+              orderNo: { maxLength: 128, type: string }
+              outTradeNo: { maxLength: 128, type: string }
+              action: { maxLength: 32, type: string }
+              packageId: { maxLength: 128, type: string }
+              packageName: { maxLength: 200, type: string }
+              amount: { maxLength: 32, type: string }
+              currencyCode: { maxLength: 10, type: string }
+              durationDays: { maxLength: 32, type: string }
+              quantity: { maxLength: 32, type: string }
+              status: { maxLength: 32, type: string }
+              nextAction: { maxLength: 32, type: string }
+              cashierUrl: { maxLength: 2048, type: string }
+              qrCodePayload: { maxLength: 4096, type: string }
+              expiresAt: { format: date-time, type: string }
+              paidAt: { format: date-time, nullable: true, type: string }
+              createdAt: { format: date-time, type: string }
+            required: [orderId, orderNo, outTradeNo, action, packageId, packageName, amount, currencyCode, durationDays, quantity, status, nextAction, cashierUrl, qrCodePayload, expiresAt, paidAt, createdAt]
+            type: object
+        required: [item]
+        type: object
+    request_schema:
+      name: CreateUpstreamSupplierRechargeSubscriptionOrderRequest
+      schema:
+        additionalProperties: false
+        name: CreateUpstreamSupplierRechargeSubscriptionOrderRequest
+        properties:
+          packageId: { maxLength: 128, type: string }
+          action: { maxLength: 32, nullable: true, type: string }
+          quantity: { maxLength: 16, nullable: true, type: string }
+          paymentMethod: { maxLength: 64, nullable: true, type: string }
+          paymentProduct: { maxLength: 64, nullable: true, type: string }
+        required: [packageId]
+        type: object
+    idempotency_required: true
+  - route: /admin/upstream/suppliers
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/supplierRechargeService.ts
+    operation: getUpstreamSupplierRechargeSubscriptionOrder
+    operation_id: upstreamSuppliers.recharge.subscriptions.orders.retrieve
+    kind: read
+    api_surface: backend
+    api_method: GET
+    api_path: /backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/subscriptions/orders/{orderId}
+    sdk_domain: ai
+    read_sources:
+      - ai_upstream_supplier
+      - ai_upstream_account
+      - ai_upstream_account_credential
+    response_schema:
+      name: UpstreamSupplierRechargeSubscriptionOrderItemResponse
+      schema:
+        additionalProperties: false
+        name: UpstreamSupplierRechargeSubscriptionOrderItemResponse
+        properties:
+          item:
+            $ref: '#/components/schemas/UpstreamRechargeSubscriptionOrder'
+        required: [item]
+        type: object
+    query_parameters: []
   - route: /admin/upstream
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts
     operation: updateUpstreamSupplier

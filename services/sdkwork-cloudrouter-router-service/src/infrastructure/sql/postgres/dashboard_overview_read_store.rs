@@ -245,7 +245,7 @@ WITH billable_usage AS (
         c.organization_id,
         c.user_id,
         COALESCE(
-            NULLIF(d.pricing_snapshot #>> '{resource,requestedModel}', ''),
+            NULLIF(d.requested_model, ''),
             COALESCE(m.catalog_key, '')
         ) AS model,
         COALESCE(m.catalog_key, '') AS catalog_key,

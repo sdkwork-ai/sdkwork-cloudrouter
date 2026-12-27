@@ -112,6 +112,7 @@ export type { CreateUpstreamAccountGroupTagRequest } from './create-upstream-acc
 export type { CreateUpstreamAccountMembershipInput } from './create-upstream-account-membership-input';
 export type { CreateUpstreamAccountRequest } from './create-upstream-account-request';
 export type { CreateUpstreamSupplierRechargeOrderRequest } from './create-upstream-supplier-recharge-order-request';
+export type { CreateUpstreamSupplierRechargeSubscriptionOrderRequest } from './create-upstream-supplier-recharge-subscription-order-request';
 export type { CreateUpstreamSupplierRequest } from './create-upstream-supplier-request';
 
 export type { DataCenterAudit } from './data-center-audit';
@@ -206,6 +207,8 @@ export type { RechargePackagePage } from './recharge-package-page';
 
 export type { RechargeSettingsUpdateRequest } from './recharge-settings-update-request';
 
+export type { RedeemUpstreamSupplierRechargeCouponRequest } from './redeem-upstream-supplier-recharge-coupon-request';
+
 export type { ReplaceUpstreamAccountGroupMembersRequest } from './replace-upstream-account-group-members-request';
 export type { ReplaceUpstreamAccountGroupResourcePricesRequest } from './replace-upstream-account-group-resource-prices-request';
 export type { ReplaceUpstreamAccountGroupResourcesRequest } from './replace-upstream-account-group-resources-request';
@@ -274,8 +277,13 @@ export type { UpstreamAccountVerification } from './upstream-account-verificatio
 export type { UpstreamAccountVerificationResponse } from './upstream-account-verification-response';
 
 export type { UpstreamRechargeBalance } from './upstream-recharge-balance';
+export type { UpstreamRechargeCouponBenefit } from './upstream-recharge-coupon-benefit';
+export type { UpstreamRechargeCouponRedemption } from './upstream-recharge-coupon-redemption';
 export type { UpstreamRechargeOption } from './upstream-recharge-option';
 export type { UpstreamRechargeOrder } from './upstream-recharge-order';
+export type { UpstreamRechargeSubscriptionOrder } from './upstream-recharge-subscription-order';
+export type { UpstreamRechargeSubscriptionPlan } from './upstream-recharge-subscription-plan';
+export type { UpstreamRechargeSubscriptionPlans } from './upstream-recharge-subscription-plans';
 export type { UpstreamResourceCatalogItem } from './upstream-resource-catalog-item';
 export type { UpstreamResourceCatalogResponse } from './upstream-resource-catalog-response';
 
@@ -300,10 +308,14 @@ export type { UpstreamSupplierInitializationResponse } from './upstream-supplier
 export type { UpstreamSupplierItemResponse } from './upstream-supplier-item-response';
 export type { UpstreamSupplierListResponse } from './upstream-supplier-list-response';
 export type { UpstreamSupplierModelListEntry } from './upstream-supplier-model-list-entry';
+export type { UpstreamSupplierRechargeCouponRedeemResponse } from './upstream-supplier-recharge-coupon-redeem-response';
 export type { UpstreamSupplierRechargeOrderItemResponse } from './upstream-supplier-recharge-order-item-response';
 export type { UpstreamSupplierRechargeOrderResponse } from './upstream-supplier-recharge-order-response';
 export type { UpstreamSupplierRechargeOverview } from './upstream-supplier-recharge-overview';
 export type { UpstreamSupplierRechargeOverviewResponse } from './upstream-supplier-recharge-overview-response';
+export type { UpstreamSupplierRechargeSubscriptionOrderItemResponse } from './upstream-supplier-recharge-subscription-order-item-response';
+export type { UpstreamSupplierRechargeSubscriptionOrderResponse } from './upstream-supplier-recharge-subscription-order-response';
+export type { UpstreamSupplierRechargeSubscriptionPlansResponse } from './upstream-supplier-recharge-subscription-plans-response';
 export type { UpstreamSupplierResourceCollection } from './upstream-supplier-resource-collection';
 export type { UpstreamSupplierResourceCollectionResponse } from './upstream-supplier-resource-collection-response';
 export type { UpstreamSupplierResourceListResponse } from './upstream-supplier-resource-list-response';

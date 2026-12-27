@@ -20,8 +20,9 @@ use axum::{Json, Router};
 use sdkwork_cloudrouter_router_service::api::admin_sql_subject::RequiredAdminSqlScopedSubject;
 use sdkwork_cloudrouter_router_service::ports::AdminUpstreamSupplierItem;
 use sdkwork_cloudrouter_upstream_recharge::{
-    normalize_origin, RechargeBalance, RechargeClientError, RechargeConnection, RechargeOptions,
-    RechargeOrder, RechargeOrderRequest,
+    normalize_origin, CouponRedeemRequest, RechargeBalance, RechargeClientError,
+    RechargeConnection, RechargeOptions, RechargeOrder, RechargeOrderRequest,
+    SubscriptionOrderRequest,
 };
 use sdkwork_utils_rust::SdkWorkResultCode;
 use serde::{Deserialize, Serialize};
@@ -51,6 +52,22 @@ pub(super) fn routes() -> Router<UpstreamState> {
             "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/orders/{orderId}",
             get(retrieve_recharge_order),
         )
+        .route(
+            "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/coupons/redeem",
+            post(redeem_recharge_coupon),
+        )
+        .route(
+            "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/subscriptions/plans",
+            get(list_recharge_subscription_plans),
+        )
+        .route(
+            "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/subscriptions/orders",
+            post(create_recharge_subscription_order),
+        )
+        .route(
+            "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/subscriptions/orders/{orderId}",
+            get(retrieve_recharge_subscription_order),
+        )
 }
 
 #[derive(Debug, Deserialize)]
@@ -59,6 +76,23 @@ struct CreateRechargeOrderRequest {
     package_id: Option<String>,
     amount: Option<String>,
     payment_method: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct RedeemRechargeCouponRequest {
+    coupon_code: Option<String>,
+    city_code: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct CreateRechargeSubscriptionOrderRequest {
+    package_id: Option<String>,
+    action: Option<String>,
+    quantity: Option<String>,
+    payment_method: Option<String>,
+    payment_product: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -283,6 +317,240 @@ async fn retrieve_recharge_order(
     };
     match state.recharge.retrieve_order(&connection, &order_id).await {
         Ok(order) => item_response(StatusCode::OK, recharge_order(order)),
+        Err(error) => recharge_client_error(error),
+    }
+}
+
+async fn redeem_recharge_coupon(
+    State(state): State<UpstreamState>,
+    RequiredAdminSqlScopedSubject(scoped): RequiredAdminSqlScopedSubject,
+    Path(supplier_id): Path<String>,
+    headers: HeaderMap,
+    payload: Result<Json<RedeemRechargeCouponRequest>, JsonRejection>,
+) -> Response {
+    let scoped = subject(scoped);
+    let supplier_id = match parse_id(supplier_id, "supplierId") {
+        Ok(value) => value,
+        Err(response) => return response.into_response(),
+    };
+    let payload = match decode_json(payload) {
+        Ok(payload) => payload,
+        Err(response) => return response.into_response(),
+    };
+    let coupon_code = match required_text(
+        payload.coupon_code.unwrap_or_default(),
+        "couponCode",
+        MAX_ORDER_ID_LENGTH,
+    ) {
+        Ok(value) => value,
+        Err(problem) => return problem.into_response(),
+    };
+    let city_code = match optional_trimmed(payload.city_code, "cityCode", MAX_PAYMENT_METHOD_LENGTH) {
+        Ok(value) => value,
+        Err(problem) => return problem.into_response(),
+    };
+    let binding = match state
+        .store
+        .load_supplier_recharge_binding(scoped.clone(), supplier_id)
+        .await
+    {
+        Ok(Some(binding)) => binding,
+        Ok(None) => {
+            let supplier = match state.store.get_supplier(scoped, supplier_id).await {
+                Ok(Some(item)) => item,
+                Ok(None) => return not_found("upstream supplier"),
+                Err(error) => return domain_error(error),
+            };
+            return recharge_binding_missing(&supplier);
+        }
+        Err(error) => return domain_error(error),
+    };
+    let connection = match recharge_connection(&binding.base_url, &binding.api_key) {
+        Ok(connection) => connection,
+        Err(error) => return recharge_client_error(error),
+    };
+    let idempotency_key = idempotency_key(&headers);
+    match state
+        .recharge
+        .redeem_coupon(
+            &connection,
+            CouponRedeemRequest {
+                coupon_code,
+                city_code,
+                idempotency_key,
+            },
+        )
+        .await
+    {
+        Ok(result) => item_response(StatusCode::CREATED, result),
+        Err(error) => recharge_client_error(error),
+    }
+}
+
+async fn list_recharge_subscription_plans(
+    State(state): State<UpstreamState>,
+    RequiredAdminSqlScopedSubject(scoped): RequiredAdminSqlScopedSubject,
+    Path(supplier_id): Path<String>,
+) -> Response {
+    let scoped = subject(scoped);
+    let supplier_id = match parse_id(supplier_id, "supplierId") {
+        Ok(value) => value,
+        Err(response) => return response.into_response(),
+    };
+    let binding = match state
+        .store
+        .load_supplier_recharge_binding(scoped.clone(), supplier_id)
+        .await
+    {
+        Ok(Some(binding)) => binding,
+        Ok(None) => {
+            let supplier = match state.store.get_supplier(scoped, supplier_id).await {
+                Ok(Some(item)) => item,
+                Ok(None) => return not_found("upstream supplier"),
+                Err(error) => return domain_error(error),
+            };
+            return recharge_binding_missing(&supplier);
+        }
+        Err(error) => return domain_error(error),
+    };
+    let connection = match recharge_connection(&binding.base_url, &binding.api_key) {
+        Ok(connection) => connection,
+        Err(error) => return recharge_client_error(error),
+    };
+    match state.recharge.list_subscription_plans(&connection).await {
+        Ok(plans) => item_response(StatusCode::OK, plans),
+        Err(error) => recharge_client_error(error),
+    }
+}
+
+async fn create_recharge_subscription_order(
+    State(state): State<UpstreamState>,
+    RequiredAdminSqlScopedSubject(scoped): RequiredAdminSqlScopedSubject,
+    Path(supplier_id): Path<String>,
+    headers: HeaderMap,
+    payload: Result<Json<CreateRechargeSubscriptionOrderRequest>, JsonRejection>,
+) -> Response {
+    let scoped = subject(scoped);
+    let supplier_id = match parse_id(supplier_id, "supplierId") {
+        Ok(value) => value,
+        Err(response) => return response.into_response(),
+    };
+    let payload = match decode_json(payload) {
+        Ok(payload) => payload,
+        Err(response) => return response.into_response(),
+    };
+    let package_id = match required_text(
+        payload.package_id.unwrap_or_default(),
+        "packageId",
+        MAX_PACKAGE_ID_LENGTH,
+    ) {
+        Ok(value) => value,
+        Err(problem) => return problem.into_response(),
+    };
+    let action = match optional_trimmed(payload.action, "action", MAX_PAYMENT_METHOD_LENGTH) {
+        Ok(value) => value,
+        Err(problem) => return problem.into_response(),
+    };
+    let quantity = match optional_trimmed(payload.quantity, "quantity", MAX_AMOUNT_LENGTH) {
+        Ok(value) => value,
+        Err(problem) => return problem.into_response(),
+    };
+    let payment_method = match optional_trimmed(
+        payload.payment_method,
+        "paymentMethod",
+        MAX_PAYMENT_METHOD_LENGTH,
+    ) {
+        Ok(value) => value,
+        Err(problem) => return problem.into_response(),
+    };
+    let payment_product = match optional_trimmed(
+        payload.payment_product,
+        "paymentProduct",
+        MAX_PAYMENT_METHOD_LENGTH,
+    ) {
+        Ok(value) => value,
+        Err(problem) => return problem.into_response(),
+    };
+    let binding = match state
+        .store
+        .load_supplier_recharge_binding(scoped.clone(), supplier_id)
+        .await
+    {
+        Ok(Some(binding)) => binding,
+        Ok(None) => {
+            let supplier = match state.store.get_supplier(scoped, supplier_id).await {
+                Ok(Some(item)) => item,
+                Ok(None) => return not_found("upstream supplier"),
+                Err(error) => return domain_error(error),
+            };
+            return recharge_binding_missing(&supplier);
+        }
+        Err(error) => return domain_error(error),
+    };
+    let connection = match recharge_connection(&binding.base_url, &binding.api_key) {
+        Ok(connection) => connection,
+        Err(error) => return recharge_client_error(error),
+    };
+    match state
+        .recharge
+        .create_subscription_order(
+            &connection,
+            SubscriptionOrderRequest {
+                package_id,
+                action,
+                quantity,
+                payment_method,
+                payment_product,
+                idempotency_key: idempotency_key(&headers),
+            },
+        )
+        .await
+    {
+        Ok(order) => item_response(StatusCode::CREATED, order),
+        Err(error) => recharge_client_error(error),
+    }
+}
+
+async fn retrieve_recharge_subscription_order(
+    State(state): State<UpstreamState>,
+    RequiredAdminSqlScopedSubject(scoped): RequiredAdminSqlScopedSubject,
+    Path((supplier_id, order_id)): Path<(String, String)>,
+) -> Response {
+    let scoped = subject(scoped);
+    let supplier_id = match parse_id(supplier_id, "supplierId") {
+        Ok(value) => value,
+        Err(response) => return response.into_response(),
+    };
+    let order_id = match required_text(order_id, "orderId", MAX_ORDER_ID_LENGTH) {
+        Ok(value) => value,
+        Err(problem) => return problem.into_response(),
+    };
+    let binding = match state
+        .store
+        .load_supplier_recharge_binding(scoped.clone(), supplier_id)
+        .await
+    {
+        Ok(Some(binding)) => binding,
+        Ok(None) => {
+            let supplier = match state.store.get_supplier(scoped, supplier_id).await {
+                Ok(Some(item)) => item,
+                Ok(None) => return not_found("upstream supplier"),
+                Err(error) => return domain_error(error),
+            };
+            return recharge_binding_missing(&supplier);
+        }
+        Err(error) => return domain_error(error),
+    };
+    let connection = match recharge_connection(&binding.base_url, &binding.api_key) {
+        Ok(connection) => connection,
+        Err(error) => return recharge_client_error(error),
+    };
+    match state
+        .recharge
+        .retrieve_subscription_order(&connection, &order_id)
+        .await
+    {
+        Ok(order) => item_response(StatusCode::OK, order),
         Err(error) => recharge_client_error(error),
     }
 }

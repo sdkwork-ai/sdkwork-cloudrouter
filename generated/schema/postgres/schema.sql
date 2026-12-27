@@ -1,6 +1,6 @@
 -- Generated from docs/schema-registry/sdkwork-cloudrouter.tables.yaml.
 -- Registry version: 0.5.0.
--- Registry SHA-256: 4f953fb45ceeb517ff0f073927380c9fa35639c79bd32464b8cc1eaffbdba907.
+-- Registry SHA-256: 21a145d5366209b66bef94d8323cebc8b2ab966521e95caf8917190301722e04.
 -- Dialect: postgres.
 -- Materialize: python -B -m tools.schema_compiler --dialect postgres --materialize.
 -- Do not edit by hand; update Schema Registry and regenerate.
@@ -680,6 +680,20 @@ CREATE INDEX IF NOT EXISTS idx_ai_metering_request_trace_tenant_status_started O
 CREATE INDEX IF NOT EXISTS idx_ai_metering_request_trace_user_status_started ON ai_metering_request_trace (tenant_id, organization_id, user_id, status, started_at, id);
 CREATE INDEX IF NOT EXISTS idx_ai_metering_request_trace_retention ON ai_metering_request_trace (retention_until, id);
 
+CREATE TABLE IF NOT EXISTS ai_metering_request_trace_detail (
+    request_trace_id BIGINT NOT NULL PRIMARY KEY,
+    tenant_id BIGINT NOT NULL,
+    organization_id BIGINT NOT NULL DEFAULT 0,
+    usage_attribution_snapshot JSONB,
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ck_ai_metering_request_trace_detail_tenant_scope CHECK (tenant_id > 0 AND organization_id >= 0),
+    CONSTRAINT ck_ai_metering_request_trace_detail_scope CHECK (tenant_id > 0 AND organization_id >= 0)
+);
+
+CREATE INDEX IF NOT EXISTS idx_ai_metering_request_trace_detail_scope ON ai_metering_request_trace_detail (tenant_id, organization_id, request_trace_id);
+
 CREATE TABLE IF NOT EXISTS ai_metering_usage (
     id BIGINT NOT NULL PRIMARY KEY,
     uuid VARCHAR(64) NOT NULL,
@@ -746,6 +760,7 @@ CREATE TABLE IF NOT EXISTS ai_metering_usage (
     billing_tier VARCHAR(64),
     billable_quantity NUMERIC(38, 12) NOT NULL,
     billable_unit INTEGER,
+    unit_size NUMERIC(38, 12),
     prompt_tokens BIGINT,
     completion_tokens BIGINT,
     cached_tokens BIGINT,
@@ -812,6 +827,21 @@ CREATE INDEX IF NOT EXISTS idx_ai_metering_usage_pricing_plan_occurred ON ai_met
 CREATE INDEX IF NOT EXISTS idx_ai_metering_usage_meter_occurred ON ai_metering_usage (tenant_id, organization_id, billing_meter_code, occurred_at, id);
 CREATE INDEX IF NOT EXISTS idx_ai_metering_usage_settlement_status ON ai_metering_usage (tenant_id, organization_id, settlement_status, occurred_at, id);
 CREATE INDEX IF NOT EXISTS idx_ai_metering_usage_retention ON ai_metering_usage (retention_until, id);
+
+CREATE TABLE IF NOT EXISTS ai_metering_usage_detail (
+    usage_id BIGINT NOT NULL PRIMARY KEY,
+    tenant_id BIGINT NOT NULL,
+    organization_id BIGINT NOT NULL DEFAULT 0,
+    pricing_snapshot JSONB,
+    usage_attribution_snapshot JSONB,
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ck_ai_metering_usage_detail_tenant_scope CHECK (tenant_id > 0 AND organization_id >= 0),
+    CONSTRAINT ck_ai_metering_usage_detail_scope CHECK (tenant_id > 0 AND organization_id >= 0)
+);
+
+CREATE INDEX IF NOT EXISTS idx_ai_metering_usage_detail_scope ON ai_metering_usage_detail (tenant_id, organization_id, usage_id);
 
 CREATE TABLE IF NOT EXISTS ai_metering_usage_ledger_link (
     id BIGINT NOT NULL PRIMARY KEY,
@@ -1114,6 +1144,22 @@ CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_runtime_artifact_scope_id ON ai_runtime_
 CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_runtime_artifact_scope_uuid ON ai_runtime_artifact (tenant_id, organization_id, user_id, uuid);
 CREATE INDEX IF NOT EXISTS idx_ai_runtime_artifact_invocation_created ON ai_runtime_artifact (tenant_id, organization_id, user_id, runtime_invocation_id, created_at, id);
 CREATE INDEX IF NOT EXISTS idx_ai_runtime_artifact_user_created ON ai_runtime_artifact (tenant_id, organization_id, user_id, created_at, id);
+
+CREATE TABLE IF NOT EXISTS ai_runtime_invocation_detail (
+    invocation_id BIGINT NOT NULL PRIMARY KEY,
+    tenant_id BIGINT NOT NULL,
+    organization_id BIGINT NOT NULL DEFAULT 0,
+    user_id BIGINT NOT NULL,
+    request_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+    response_json JSONB,
+    usage_json JSONB,
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ck_ai_runtime_invocation_detail_scope CHECK (tenant_id > 0 AND organization_id >= 0 AND user_id > 0)
+);
+
+CREATE INDEX IF NOT EXISTS idx_ai_runtime_invocation_detail_scope ON ai_runtime_invocation_detail (tenant_id, organization_id, user_id, invocation_id);
 
 CREATE TABLE IF NOT EXISTS ai_runtime_invocation_event (
     id BIGINT NOT NULL PRIMARY KEY,
@@ -2043,6 +2089,9 @@ CREATE TABLE IF NOT EXISTS cloudrouter_rating_decision (
     currency_code VARCHAR(10),
     billing_components JSONB NOT NULL,
     pricing_snapshot JSONB NOT NULL,
+    requested_model VARCHAR(256),
+    provider_native_model VARCHAR(256),
+    sale_multiplier NUMERIC(38, 12),
     pricing_layer VARCHAR(32),
     decided_at TIMESTAMPTZ NOT NULL,
     CONSTRAINT ck_cloudrouter_rating_decision_tenant_scope CHECK (tenant_id > 0 AND organization_id >= 0),
@@ -2167,6 +2216,20 @@ CREATE UNIQUE INDEX IF NOT EXISTS uk_cloudrouter_group_resource_price_uuid ON cl
 CREATE UNIQUE INDEX IF NOT EXISTS uk_cloudrouter_group_resource_price_scope_id ON cloudrouter_group_resource_price (tenant_id, organization_id, id) WHERE deleted_at IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS uk_cloudrouter_group_resource_price_target ON cloudrouter_group_resource_price (tenant_id, organization_id, account_group_id, catalog_key, operation_code, meter_code, region_code, provider_code) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_cloudrouter_group_resource_price_resolve ON cloudrouter_group_resource_price (tenant_id, organization_id, account_group_id, resource_type, catalog_key, meter_code, status, effective_from, id);
+
+CREATE TABLE IF NOT EXISTS cloudrouter_rating_decision_detail (
+    decision_id BIGINT NOT NULL PRIMARY KEY,
+    tenant_id BIGINT NOT NULL,
+    organization_id BIGINT NOT NULL DEFAULT 0,
+    pricing_snapshot JSONB NOT NULL,
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ck_cloudrouter_rating_decision_detail_tenant_scope CHECK (tenant_id > 0 AND organization_id >= 0),
+    CONSTRAINT ck_cloudrouter_rating_decision_detail_scope CHECK (tenant_id > 0 AND organization_id >= 0)
+);
+
+CREATE INDEX IF NOT EXISTS idx_cloudrouter_rating_decision_detail_scope ON cloudrouter_rating_decision_detail (tenant_id, organization_id, decision_id);
 
 CREATE TABLE IF NOT EXISTS commerce_payment_operation_attempt (
     id TEXT NOT NULL PRIMARY KEY,

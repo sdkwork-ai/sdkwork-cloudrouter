@@ -402,6 +402,10 @@ SELECT
 FROM page_order p
 JOIN ai_metering_request_trace t
   ON t.id = p.id
+LEFT JOIN ai_metering_request_trace_detail trace_detail
+  ON trace_detail.request_trace_id = t.id
+ AND trace_detail.tenant_id = t.tenant_id
+ AND trace_detail.organization_id = t.organization_id
 LEFT JOIN usage_by_request u
   ON u.request_id = t.request_id
  AND u.organization_id = t.organization_id
@@ -466,7 +470,15 @@ const SUMMARIZE_ADMIN_RECORD_LOGS: &str = r#"
     -- 700 and 900. `COALESCE` alone is the correct predicate: it still resolves
     -- rows whose authorization organization is NULL, because those fall back to
     -- their own `organization_id`.
-    SELECT t.*
+    SELECT
+        t.id,
+        t.tenant_id,
+        t.organization_id,
+        t.authorization_organization_id,
+        t.user_id,
+        t.request_id,
+        t.started_at,
+        t.seat_attribution_status
     FROM ai_metering_request_trace t
     LEFT JOIN iam_user iu
       ON iu.tenant_id = CAST(t.tenant_id AS TEXT)

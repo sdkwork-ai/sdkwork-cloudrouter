@@ -123,7 +123,7 @@ impl AppRuntimeStore for PostgresAppRuntimeStore {
         invocation_id: String,
     ) -> AppRuntimeFuture<'a, Option<AppRuntimeInvocationExecution>> {
         Box::pin(async move {
-            load_invocation_row_by_uuid(&self.pool, subject, &invocation_id)
+            load_invocation_execution_row_by_uuid(&self.pool, subject, &invocation_id)
                 .await?
                 .map(row_to_invocation_execution)
                 .transpose()
@@ -143,6 +143,7 @@ impl AppRuntimeStore for PostgresAppRuntimeStore {
             })?;
             let invocation_no =
                 next_invocation_no_in_tx(&mut tx, command.subject, &command).await?;
+            let invocation_id = next_cloud_runtime_id("ai_runtime_invocation")?;
             sqlx::query(
                 r#"
                 INSERT INTO ai_runtime_invocation (
@@ -211,7 +212,7 @@ impl AppRuntimeStore for PostgresAppRuntimeStore {
             .bind(&command.requested_at)
             .bind(&request_json)
             .bind(&metadata)
-            .bind(next_cloud_runtime_id("ai_runtime_invocation")?)
+            .bind(invocation_id)
             .execute(&mut *tx)
             .await
             .map_err(|error| {
@@ -224,6 +225,24 @@ impl AppRuntimeStore for PostgresAppRuntimeStore {
                     sql_error(error)
                 }
             })?;
+            sqlx::query(
+                r#"
+                INSERT INTO ai_runtime_invocation_detail
+                    (invocation_id, tenant_id, organization_id, user_id,
+                     request_json, metadata, created_at, updated_at)
+                VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb,
+                        CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                "#,
+            )
+            .bind(invocation_id)
+            .bind(command.subject.tenant_id)
+            .bind(command.subject.organization_id)
+            .bind(command.subject.user_id)
+            .bind(&request_json)
+            .bind(&metadata)
+            .execute(&mut *tx)
+            .await
+            .map_err(sql_error)?;
             tx.commit().await.map_err(|error| {
                 DomainError::new(format!("failed to commit runtime transaction: {error}"))
             })?;
@@ -242,7 +261,10 @@ impl AppRuntimeStore for PostgresAppRuntimeStore {
             let response_json = json_string(&command.response_json, "runtime response json")?;
             let usage_json = json_string(&command.usage_json, "runtime usage json")?;
             let metadata = json_string(&command.metadata, "runtime metadata")?;
-            let result = sqlx::query(
+            let mut tx = self.pool.begin().await.map_err(|error| {
+                DomainError::new(format!("failed to begin runtime transaction: {error}"))
+            })?;
+            let persisted_invocation_id = sqlx::query_scalar::<_, i64>(
                 r#"
                 UPDATE ai_runtime_invocation
                 SET status = $1,
@@ -265,6 +287,7 @@ impl AppRuntimeStore for PostgresAppRuntimeStore {
                   AND organization_id = $18
                   AND user_id = $19
                   AND uuid = $20
+                RETURNING id
                 "#,
             )
             .bind(&command.status)
@@ -287,12 +310,40 @@ impl AppRuntimeStore for PostgresAppRuntimeStore {
             .bind(command.subject.organization_id)
             .bind(command.subject.user_id)
             .bind(&command.invocation_id)
-            .execute(&self.pool)
+            .fetch_optional(&mut *tx)
             .await
             .map_err(sql_error)?;
-            if result.rows_affected() == 0 {
+            let Some(invocation_id) = persisted_invocation_id else {
                 return Err(DomainError::not_found("runtime invocation was not found"));
-            }
+            };
+            sqlx::query(
+                r#"
+                INSERT INTO ai_runtime_invocation_detail
+                    (invocation_id, tenant_id, organization_id, user_id,
+                     request_json, response_json, usage_json, metadata,
+                     created_at, updated_at)
+                VALUES ($1, $2, $3, $4, '{}'::jsonb, $5::jsonb, $6::jsonb, $7::jsonb,
+                        CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                ON CONFLICT (invocation_id) DO UPDATE SET
+                    response_json = excluded.response_json,
+                    usage_json = excluded.usage_json,
+                    metadata = excluded.metadata,
+                    updated_at = CURRENT_TIMESTAMP
+                "#,
+            )
+            .bind(invocation_id)
+            .bind(command.subject.tenant_id)
+            .bind(command.subject.organization_id)
+            .bind(command.subject.user_id)
+            .bind(&response_json)
+            .bind(&usage_json)
+            .bind(&metadata)
+            .execute(&mut *tx)
+            .await
+            .map_err(sql_error)?;
+            tx.commit().await.map_err(|error| {
+                DomainError::new(format!("failed to commit runtime transaction: {error}"))
+            })?;
             self.get_invocation(command.subject, command.invocation_id)
                 .await?
                 .ok_or_else(|| DomainError::not_found("runtime invocation was not found"))
@@ -890,6 +941,22 @@ async fn load_invocation_row_by_uuid(
         .map_err(sql_error)
 }
 
+async fn load_invocation_execution_row_by_uuid(
+    pool: &PgPool,
+    subject: AppRuntimeSubject,
+    invocation_id: &str,
+) -> DomainResult<Option<sqlx::postgres::PgRow>> {
+    let sql = invocation_execution_select_sql();
+    sqlx::query(sqlx::AssertSqlSafe(sql))
+        .bind(subject.tenant_id)
+        .bind(subject.organization_id)
+        .bind(subject.user_id)
+        .bind(invocation_id)
+        .fetch_optional(pool)
+        .await
+        .map_err(sql_error)
+}
+
 async fn load_invocation_row_by_uuid_for_update_in_tx(
     tx: &mut Transaction<'_, Postgres>,
     subject: AppRuntimeSubject,
@@ -1215,8 +1282,6 @@ fn invocation_select_sql(extra: &'static str) -> String {
             error_type,
             error_code,
             error_message_masked,
-            request_json::text AS request_json,
-            metadata::text AS metadata,
             CAST(created_at AS TEXT) AS created_at,
             CAST(TRUNC(EXTRACT(EPOCH FROM created_at) * 1000000) AS BIGINT) AS cursor_created_at_micros,
             id AS cursor_id
@@ -1227,6 +1292,67 @@ fn invocation_select_sql(extra: &'static str) -> String {
         {extra}
         "#
     )
+}
+
+fn invocation_execution_select_sql() -> String {
+    r#"
+        SELECT
+            i.id,
+            i.uuid,
+            i.conversation_id,
+            i.chat_turn_id,
+            i.chat_item_id,
+            i.agent_session_id,
+            i.agent_run_id,
+            i.agent_run_step_id,
+            i.invocation_no,
+            i.invocation_type,
+            i.runtime,
+            i.endpoint,
+            i.attempt_no,
+            i.status,
+            i.request_id,
+            i.trace_id,
+            i.provider_response_id,
+            i.provider_session_id,
+            i.provider_conversation_id,
+            i.provider_step_id,
+            i.model,
+            i.provider,
+            i.tool_name,
+            i.tool_call_id,
+            i.cwd,
+            i.sandbox_policy,
+            i.approval_policy,
+            i.permission_mode,
+            i.streaming,
+            CAST(i.started_at AS TEXT) AS started_at,
+            CAST(i.completed_at AS TEXT) AS completed_at,
+            i.latency_ms,
+            i.ttft_ms,
+            i.exit_code,
+            i.finish_reason,
+            i.error_type,
+            i.error_code,
+            i.error_message_masked,
+            d.request_json::text AS request_json,
+            d.metadata::text AS metadata,
+            CAST(i.created_at AS TEXT) AS created_at,
+            CAST(TRUNC(EXTRACT(EPOCH FROM i.created_at) * 1000000) AS BIGINT) AS cursor_created_at_micros,
+            i.id AS cursor_id
+        FROM ai_runtime_invocation i
+        LEFT JOIN ai_runtime_invocation_detail d
+          ON d.invocation_id = i.id
+         AND d.tenant_id = i.tenant_id
+         AND d.organization_id = i.organization_id
+         AND d.user_id = i.user_id
+        WHERE i.tenant_id = $1
+          AND i.organization_id = $2
+          AND i.user_id = $3
+          AND i.uuid = $4
+        LIMIT 1
+        "#
+    .to_owned()
 }
 
 fn row_to_invocation(row: sqlx::postgres::PgRow) -> DomainResult<AppRuntimeInvocationItem> {

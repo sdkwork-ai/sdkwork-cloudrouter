@@ -23,6 +23,10 @@ SELECT
     t.id AS cursor_id,
     __ATTRIBUTION_PROJECTION__
 FROM ai_metering_request_trace t
+LEFT JOIN ai_metering_request_trace_detail trace_detail
+  ON trace_detail.request_trace_id = t.id
+ AND trace_detail.tenant_id = t.tenant_id
+ AND trace_detail.organization_id = t.organization_id
 WHERE t.status = 1
   AND t.tenant_id = $1
   AND COALESCE(t.authorization_organization_id, t.organization_id) = $2

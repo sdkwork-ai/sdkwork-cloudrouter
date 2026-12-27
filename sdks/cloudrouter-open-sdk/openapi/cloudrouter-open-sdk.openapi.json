@@ -14293,6 +14293,192 @@
         ],
         "type": "object"
       },
+      "OpenAiRechargeCouponBenefit": {
+        "additionalProperties": false,
+        "description": "OpenAI-compatible open ai recharge coupon benefit schema exposed by Cloud Router.",
+        "properties": {
+          "currencyCode": {
+            "description": "Currency code of a cash grant.",
+            "nullable": true,
+            "type": "string"
+          },
+          "dailyQuota": {
+            "description": "Subscription daily quota.",
+            "nullable": true,
+            "type": "string"
+          },
+          "durationDays": {
+            "description": "Subscription duration in days.",
+            "nullable": true,
+            "type": "string"
+          },
+          "expiresAt": {
+            "description": "Subscription expiry time (RFC 3339).",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "grantAmount": {
+            "description": "Token Bank or cash grant amount.",
+            "nullable": true,
+            "type": "string"
+          },
+          "grantPoints": {
+            "description": "Membership points granted.",
+            "nullable": true,
+            "type": "string"
+          },
+          "kind": {
+            "description": "Benefit kind delivered by the coupon.",
+            "enum": [
+              "token_bank_credit",
+              "points_credit",
+              "cash_credit",
+              "subscription"
+            ],
+            "type": "string"
+          },
+          "packageId": {
+            "description": "Membership package id.",
+            "nullable": true,
+            "type": "string"
+          },
+          "period": {
+            "description": "Subscription billing period.",
+            "nullable": true,
+            "type": "string"
+          },
+          "productId": {
+            "description": "Subscription product id.",
+            "nullable": true,
+            "type": "string"
+          },
+          "skuId": {
+            "description": "Subscription SKU id.",
+            "nullable": true,
+            "type": "string"
+          },
+          "startsAt": {
+            "description": "Subscription start time (RFC 3339).",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "subscriptionId": {
+            "description": "Created membership subscription id.",
+            "nullable": true,
+            "type": "string"
+          },
+          "targetAsset": {
+            "description": "Target asset for an account-value benefit.",
+            "nullable": true,
+            "type": "string"
+          },
+          "totalQuota": {
+            "description": "Subscription total quota.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      "OpenAiRechargeCouponRedeemRequest": {
+        "additionalProperties": false,
+        "description": "OpenAI-compatible open ai recharge coupon redeem request schema exposed by Cloud Router.",
+        "properties": {
+          "cityCode": {
+            "description": "Current city code for city-restricted wallet coupons.",
+            "nullable": true,
+            "type": "string"
+          },
+          "couponCode": {
+            "description": "Coupon redemption code.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "Caller-side idempotency key scoped to the API key owner.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "couponCode"
+        ],
+        "type": "object"
+      },
+      "OpenAiRechargeCouponRedemption": {
+        "additionalProperties": false,
+        "description": "OpenAI-compatible open ai recharge coupon redemption schema exposed by Cloud Router.",
+        "properties": {
+          "benefit": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OpenAiRechargeCouponBenefit"
+              }
+            ],
+            "description": "Benefit field on the open ai recharge coupon redemption, using the open ai recharge coupon benefit module."
+          },
+          "orderId": {
+            "description": "Relay coupon-redemption order identifier.",
+            "type": "string"
+          },
+          "orderNo": {
+            "description": "Relay coupon-redemption order number.",
+            "type": "string"
+          },
+          "replayed": {
+            "description": "Whether the idempotency key replayed an existing order.",
+            "type": "boolean"
+          },
+          "status": {
+            "description": "Fulfillment status of the coupon redemption.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "orderId",
+          "orderNo",
+          "status",
+          "replayed",
+          "benefit"
+        ],
+        "type": "object"
+      },
+      "OpenAiRechargeCouponRedemptionEnvelope": {
+        "additionalProperties": false,
+        "description": "OpenAI-compatible open ai recharge coupon redemption envelope schema exposed by Cloud Router.",
+        "properties": {
+          "code": {
+            "description": "SDKWork success code; always 0.",
+            "enum": [
+              0
+            ],
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OpenAiRechargeCouponRedemption"
+              }
+            ],
+            "description": "Data field on the open ai recharge coupon redemption envelope, using the open ai recharge coupon redemption module."
+          },
+          "traceId": {
+            "description": "Server trace identifier.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "traceId"
+        ],
+        "type": "object"
+      },
       "OpenAiRechargeOption": {
         "additionalProperties": false,
         "description": "OpenAI-compatible open ai recharge option schema exposed by Cloud Router.",
@@ -14553,6 +14739,321 @@
               }
             ],
             "description": "Data field on the open ai recharge order envelope, using the open ai recharge order module."
+          },
+          "traceId": {
+            "description": "Server trace identifier.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "traceId"
+        ],
+        "type": "object"
+      },
+      "OpenAiRechargeSubscriptionOrder": {
+        "additionalProperties": false,
+        "description": "OpenAI-compatible open ai recharge subscription order schema exposed by Cloud Router.",
+        "properties": {
+          "action": {
+            "description": "Membership action submitted for the order.",
+            "type": "string"
+          },
+          "amount": {
+            "description": "Payable amount in major units as a decimal string.",
+            "type": "string"
+          },
+          "cashierUrl": {
+            "description": "Cashier deep link when the relay produced one.",
+            "type": "string"
+          },
+          "createdAt": {
+            "description": "Order creation time (RFC 3339).",
+            "format": "date-time",
+            "type": "string"
+          },
+          "currencyCode": {
+            "description": "ISO-4217 currency code of `amount`.",
+            "type": "string"
+          },
+          "durationDays": {
+            "description": "Billing duration in days.",
+            "type": "string"
+          },
+          "expiresAt": {
+            "description": "Payment expiry (RFC 3339).",
+            "format": "date-time",
+            "type": "string"
+          },
+          "nextAction": {
+            "description": "Next action to render (`scan_qr`, `cashier`, `redirect`, `none`).",
+            "type": "string"
+          },
+          "orderId": {
+            "description": "Relay subscription order identifier.",
+            "type": "string"
+          },
+          "orderNo": {
+            "description": "Relay subscription order number.",
+            "type": "string"
+          },
+          "outTradeNo": {
+            "description": "Out-trade number used for payment reconciliation.",
+            "type": "string"
+          },
+          "packageId": {
+            "description": "Purchased package identifier.",
+            "type": "string"
+          },
+          "packageName": {
+            "description": "Purchased package display name.",
+            "type": "string"
+          },
+          "paidAt": {
+            "description": "Payment time (RFC 3339); null while unpaid.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "qrCodePayload": {
+            "description": "QR payload when the relay produced one.",
+            "type": "string"
+          },
+          "quantity": {
+            "description": "Seat quantity.",
+            "type": "string"
+          },
+          "status": {
+            "description": "Order status (`pending`, `paid`, `failed`, `cancelled`).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "orderId",
+          "orderNo",
+          "outTradeNo",
+          "action",
+          "packageId",
+          "packageName",
+          "amount",
+          "currencyCode",
+          "durationDays",
+          "quantity",
+          "status",
+          "nextAction",
+          "cashierUrl",
+          "qrCodePayload",
+          "expiresAt",
+          "paidAt",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "OpenAiRechargeSubscriptionOrderCreateRequest": {
+        "additionalProperties": false,
+        "description": "OpenAI-compatible open ai recharge subscription order create request schema exposed by Cloud Router.",
+        "properties": {
+          "action": {
+            "description": "Membership action (`purchase`, `renew`, `upgrade`, or `add_seats`); defaults to `purchase`.",
+            "nullable": true,
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "Caller-side idempotency key scoped to the API key owner.",
+            "nullable": true,
+            "type": "string"
+          },
+          "packageId": {
+            "description": "Relay subscription package identifier.",
+            "type": "string"
+          },
+          "paymentMethod": {
+            "description": "Relay payment method key; omit to let the relay choose its default.",
+            "nullable": true,
+            "type": "string"
+          },
+          "paymentProduct": {
+            "description": "Relay payment product; defaults to `mobile_cashier_h5`.",
+            "nullable": true,
+            "type": "string"
+          },
+          "quantity": {
+            "description": "Seat quantity as a decimal string; defaults to 1.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "packageId"
+        ],
+        "type": "object"
+      },
+      "OpenAiRechargeSubscriptionOrderEnvelope": {
+        "additionalProperties": false,
+        "description": "OpenAI-compatible open ai recharge subscription order envelope schema exposed by Cloud Router.",
+        "properties": {
+          "code": {
+            "description": "SDKWork success code; always 0.",
+            "enum": [
+              0
+            ],
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OpenAiRechargeSubscriptionOrder"
+              }
+            ],
+            "description": "Data field on the open ai recharge subscription order envelope, using the open ai recharge subscription order module."
+          },
+          "traceId": {
+            "description": "Server trace identifier.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "traceId"
+        ],
+        "type": "object"
+      },
+      "OpenAiRechargeSubscriptionPlan": {
+        "additionalProperties": false,
+        "description": "OpenAI-compatible open ai recharge subscription plan schema exposed by Cloud Router.",
+        "properties": {
+          "currencyCode": {
+            "description": "ISO-4217 currency code of the price.",
+            "type": "string"
+          },
+          "description": {
+            "description": "Package description.",
+            "nullable": true,
+            "type": "string"
+          },
+          "durationDays": {
+            "description": "Billing duration in days.",
+            "type": "string"
+          },
+          "giftQuotaPoints": {
+            "description": "Gifted platform AI quota points.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Package display name.",
+            "type": "string"
+          },
+          "originalPriceAmount": {
+            "description": "Original price in major units as a decimal string.",
+            "nullable": true,
+            "type": "string"
+          },
+          "packageGroupId": {
+            "description": "Catalog package group identifier.",
+            "type": "string"
+          },
+          "packageId": {
+            "description": "Relay subscription package identifier.",
+            "type": "string"
+          },
+          "planId": {
+            "description": "Catalog plan identifier.",
+            "type": "string"
+          },
+          "planName": {
+            "description": "Plan tier display name.",
+            "nullable": true,
+            "type": "string"
+          },
+          "planRank": {
+            "description": "Plan rank as a decimal string.",
+            "type": "string"
+          },
+          "points": {
+            "description": "Membership points included with the package.",
+            "type": "string"
+          },
+          "priceAmount": {
+            "description": "Price in major units as a decimal string.",
+            "type": "string"
+          },
+          "recommended": {
+            "description": "Whether the package is recommended.",
+            "type": "boolean"
+          },
+          "recurrenceCycle": {
+            "description": "Billing recurrence cycle.",
+            "nullable": true,
+            "type": "string"
+          },
+          "tags": {
+            "description": "Free-form catalog tags.",
+            "items": {
+              "description": "String variant used as tags items.",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "packageId",
+          "packageGroupId",
+          "planId",
+          "name",
+          "description",
+          "planName",
+          "planRank",
+          "priceAmount",
+          "originalPriceAmount",
+          "currencyCode",
+          "durationDays",
+          "points",
+          "giftQuotaPoints",
+          "recurrenceCycle",
+          "recommended",
+          "tags"
+        ],
+        "type": "object"
+      },
+      "OpenAiRechargeSubscriptionPlanList": {
+        "additionalProperties": false,
+        "description": "OpenAI-compatible open ai recharge subscription plan list schema exposed by Cloud Router.",
+        "properties": {
+          "items": {
+            "description": "Purchasable subscription packages in relay display order.",
+            "items": {
+              "$ref": "#/components/schemas/OpenAiRechargeSubscriptionPlan"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "OpenAiRechargeSubscriptionPlanListEnvelope": {
+        "additionalProperties": false,
+        "description": "OpenAI-compatible open ai recharge subscription plan list envelope schema exposed by Cloud Router.",
+        "properties": {
+          "code": {
+            "description": "SDKWork success code; always 0.",
+            "enum": [
+              0
+            ],
+            "format": "int32",
+            "type": "integer"
+          },
+          "data": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OpenAiRechargeSubscriptionPlanList"
+              }
+            ],
+            "description": "Data field on the open ai recharge subscription plan list envelope, using the open ai recharge subscription plan list module."
           },
           "traceId": {
             "description": "Server trace identifier.",
@@ -61874,6 +62375,204 @@
         "x-sdkwork-external-protocol-id": "openai-v1"
       }
     },
+    "/v1/recharge/coupons/redeem": {
+      "post": {
+        "description": "Redeems a coupon code for the calling API key owner and returns the delivered benefit.",
+        "operationId": "rechargeRedeemCoupon",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenAiRechargeCouponRedeemRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for the recharge redeem coupon operation.",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenAiRechargeCouponRedemptionEnvelope"
+                }
+              }
+            },
+            "description": "Recharge response."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "402": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "408": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "501": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "504": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Redeem a relay coupon code",
+        "tags": [
+          "Recharge"
+        ],
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "gateway-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-external-protocol-id": "openai-v1"
+      }
+    },
     "/v1/recharge/options": {
       "get": {
         "description": "Returns the recharge package catalog and custom-amount bounds for the calling API key owner.",
@@ -62442,6 +63141,588 @@
           }
         ],
         "summary": "Retrieve a relay recharge order",
+        "tags": [
+          "Recharge"
+        ],
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "gateway-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-external-protocol-id": "openai-v1"
+      }
+    },
+    "/v1/recharge/subscriptions/orders": {
+      "post": {
+        "description": "Creates a subscription purchase order for the calling API key owner and returns the cashier link and QR payload.",
+        "operationId": "rechargeCreateSubscriptionOrder",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenAiRechargeSubscriptionOrderCreateRequest"
+              }
+            }
+          },
+          "description": "Typed request payload for the recharge create subscription order operation.",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenAiRechargeSubscriptionOrderEnvelope"
+                }
+              }
+            },
+            "description": "Recharge response."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "402": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "408": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "501": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "504": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Create a relay subscription order",
+        "tags": [
+          "Recharge"
+        ],
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "gateway-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-external-protocol-id": "openai-v1"
+      }
+    },
+    "/v1/recharge/subscriptions/orders/{order_id}": {
+      "get": {
+        "description": "Returns the current status of one subscription order owned by the calling API key.",
+        "operationId": "rechargeRetrieveSubscriptionOrder",
+        "parameters": [
+          {
+            "description": "Subscription order identifier returned by the create call.",
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenAiRechargeSubscriptionOrderEnvelope"
+                }
+              }
+            },
+            "description": "Recharge response."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "402": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "408": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "501": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "504": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Retrieve a relay subscription order",
+        "tags": [
+          "Recharge"
+        ],
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.ai",
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-api-surface": "gateway-api",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-open-api",
+        "x-sdkwork-auth-mode": "api-key-or-dual-token",
+        "x-sdkwork-required-surface": "organizationMember",
+        "x-sdkwork-wire-protocol": "external",
+        "x-sdkwork-external-protocol-id": "openai-v1"
+      }
+    },
+    "/v1/recharge/subscriptions/plans": {
+      "get": {
+        "description": "Returns the purchasable subscription packages for the calling API key owner.",
+        "operationId": "rechargeListSubscriptionPlans",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenAiRechargeSubscriptionPlanListEnvelope"
+                }
+              }
+            },
+            "description": "Recharge response."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "402": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "408": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "501": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          },
+          "504": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Recharge request failed; the body is an RFC 7807 problem detail."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List relay subscription plans",
         "tags": [
           "Recharge"
         ],

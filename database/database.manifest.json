@@ -50,7 +50,7 @@
     "provider": "default",
     "hooks": []
   },
-  "materializedTableCount": 61,
+  "materializedTableCount": 64,
   "materializedTables": [
     "ai_account_group_tag",
     "ai_chat_context_snapshot",
@@ -67,7 +67,9 @@
     "ai_config_version",
     "ai_metering_async_task",
     "ai_metering_request_trace",
+    "ai_metering_request_trace_detail",
     "ai_metering_usage",
+    "ai_metering_usage_detail",
     "ai_metering_usage_ledger_link",
     "ai_model_access_policy",
     "ai_model_mapping_rule",
@@ -78,6 +80,7 @@
     "ai_routing_decision_log",
     "ai_runtime_artifact",
     "ai_runtime_invocation",
+    "ai_runtime_invocation_detail",
     "ai_runtime_invocation_event",
     "ai_runtime_usage_link",
     "ai_upstream_account",

@@ -24,15 +24,31 @@
 use std::sync::Arc;
 
 use sdkwork_cloudrouter_router_service::api::{
-    OpenRechargeCatalog, OpenRechargeFuture, OpenRechargeOrderCommand, OpenRechargeStore,
-    OpenRechargeStoreError, OpenRechargeSubject, RechargeOption, RechargeOrder,
+    CouponRedeemedBenefit, CouponRedemptionResult, OpenCouponRedeemCommand, OpenRechargeCatalog,
+    OpenRechargeFuture, OpenRechargeOrderCommand, OpenRechargeStore, OpenRechargeStoreError,
+    OpenRechargeSubject, OpenSubscriptionOrderCommand, RechargeOption, RechargeOrder,
+    SubscriptionOrder, SubscriptionPlanItem, SubscriptionPlanList,
 };
 use sdkwork_cloudrouter_upstream_recharge::MAX_RECHARGE_AMOUNT;
-use sdkwork_contract_service::CommerceMoney;
-use sdkwork_order_repository_sqlx::PostgresCommerceRechargeStore;
+use sdkwork_contract_service::{
+    CommerceMoney, CommerceServiceError, CommerceServiceErrorKind,
+};
+use sdkwork_membership_repository_sqlx::{
+    AppMembershipListQuery, AppMembershipSubject, PostgresCommerceMembershipStore,
+};
+use sdkwork_order_integration_account::StoreAccountPointsCreditAdapter;
+use sdkwork_order_integration_membership::membership_purchase_fulfillment_port_from_postgres_pool;
+use sdkwork_order_integration_promotion::PromotionCouponRedemptionAdapter;
+use sdkwork_order_repository_sqlx::{
+    PostgresCommerceMembershipOrderStore, PostgresCommerceRechargeStore,
+};
 use sdkwork_order_service::{
+    default_fulfill_account_value_order_command, redeem_coupon_and_fulfill_order,
     AccountValueAssetCode, AccountValueOrderSubject, CheckoutStatusQuery,
-    CreateAccountRechargeOrderCommand, RechargePackageListQuery, RechargeSettingsQuery,
+    CouponFulfilledBenefit, CouponFulfillmentError, CouponRedemptionPort,
+    CouponRedemptionRequest, CreateAccountRechargeOrderCommand,
+    CreateCouponRechargeOrderCommand, CreateMembershipOrderCommand, RechargePackageListQuery,
+    RechargeSettingsQuery,
 };
 use sdkwork_utils_rust::{add_minutes, format_datetime, now, uuid};
 
@@ -53,6 +69,7 @@ const MICRO_UNITS_PER_CREDIT: i64 = 1_000_000;
 /// SQLx-backed relay recharge store over the federated commerce pool.
 #[derive(Clone)]
 pub struct PostgresOpenRechargeStore {
+    pool: sqlx::PgPool,
     commerce: Arc<PostgresCommerceRechargeStore>,
 }
 
@@ -60,7 +77,8 @@ impl PostgresOpenRechargeStore {
     /// Builds the store over the shared commerce pool.
     pub fn new(pool: sqlx::PgPool) -> Self {
         Self {
-            commerce: Arc::new(PostgresCommerceRechargeStore::new(pool)),
+            commerce: Arc::new(PostgresCommerceRechargeStore::new(pool.clone())),
+            pool,
         }
     }
 
@@ -331,6 +349,517 @@ impl OpenRechargeStore for PostgresOpenRechargeStore {
                 created_at: snapshot.created_at,
             }))
         })
+    }
+
+    fn redeem_coupon<'a>(
+        &'a self,
+        command: OpenCouponRedeemCommand,
+    ) -> OpenRechargeFuture<'a, CouponRedemptionResult> {
+        Box::pin(async move {
+            let subject = command.subject;
+            let coupon_code = command.coupon_code.trim().to_owned();
+            if coupon_code.is_empty() {
+                return Err(PostgresOpenRechargeStore::validation(
+                    "couponCode is required",
+                ));
+            }
+            let idempotency_key = command
+                .idempotency_key
+                .filter(|value| !value.trim().is_empty())
+                .unwrap_or_else(|| format!("relay-coupon-{}", uuid().replace('-', "")));
+            let request_no = format!("relay-coupon-{}", uuid().replace('-', ""));
+            if let Some(existing) = self
+                .commerce
+                .load_account_value_order_by_idempotency(
+                    &subject.tenant_id,
+                    subject.organization_id.as_deref(),
+                    &subject.user_id,
+                    &idempotency_key,
+                )
+                .await
+                .map_err(|error| map_commerce_error("failed to load the coupon order", &error))?
+            {
+                if existing.subject != AccountValueOrderSubject::CouponRecharge {
+                    return Err(OpenRechargeStoreError::Conflict(
+                        "idempotency key is already used by a different order subject".to_owned(),
+                    ));
+                }
+                let fulfill_command = default_fulfill_account_value_order_command(
+                    AccountValueOrderSubject::CouponRecharge,
+                    &subject.tenant_id,
+                    subject.organization_id.as_deref(),
+                    &subject.user_id,
+                    &existing.order_id,
+                    &request_no,
+                )
+                .map_err(|error| map_commerce_error("invalid coupon fulfillment", &error))?;
+                let context = self
+                    .commerce
+                    .load_account_value_fulfillment_context(&fulfill_command)
+                    .await
+                    .map_err(|error| map_commerce_error("failed to load the coupon order", &error))?
+                    .ok_or_else(|| {
+                        OpenRechargeStoreError::NotFound("coupon redemption order was not found".to_owned())
+                    })?;
+                if context.coupon_code.as_deref().map(str::trim) != Some(coupon_code.as_str()) {
+                    return Err(OpenRechargeStoreError::Conflict(
+                        "idempotency key was replayed with a different coupon code".to_owned(),
+                    ));
+                }
+                return self
+                    .fulfill_coupon_order(&subject, fulfill_command)
+                    .await;
+            }
+            let promotion = PromotionCouponRedemptionAdapter::from_postgres_pool(self.pool.clone());
+            let preview = promotion
+                .preview_coupon(CouponRedemptionRequest {
+                    city_code: command
+                        .city_code
+                        .as_deref()
+                        .map(str::trim)
+                        .filter(|value| !value.is_empty())
+                        .map(str::to_owned),
+                    tenant_id: subject.tenant_id.clone(),
+                    organization_id: subject.organization_id.clone(),
+                    owner_user_id: subject.user_id.clone(),
+                    coupon_code: coupon_code.clone(),
+                    order_id: request_no.clone(),
+                    request_no: request_no.clone(),
+                    idempotency_key: format!("coupon-redemption:preview:{idempotency_key}"),
+                })
+                .await
+                .map_err(|error| map_commerce_error("coupon preview failed", &error))?;
+            if !preview.accepted {
+                return Err(OpenRechargeStoreError::Conflict(
+                    "coupon redemption preview was rejected".to_owned(),
+                ));
+            }
+            let benefit = preview.benefit;
+            let target_asset = benefit.target_asset();
+            let grant_amount = benefit.grant_amount();
+            let currency_code = benefit
+                .cash_currency_code()
+                .map(str::to_owned)
+                .unwrap_or_else(|| "CNY".to_owned());
+            let token = uuid().replace('-', "");
+            let order_id = format!("order-{token}");
+            let order_item_id = format!("order-item-{token}");
+            let order_no = format!("CP{}", &token[..24.min(token.len())]);
+            let out_trade_no = format!("COUPON{}", &token[..24.min(token.len())]);
+            let zero = CommerceMoney::new("0")
+                .map_err(|error| store_error("invalid zero amount", error))?;
+            let mut order_command = CreateCouponRechargeOrderCommand::new_with_benefit(
+                &subject.tenant_id,
+                subject.organization_id.as_deref(),
+                &subject.user_id,
+                target_asset,
+                zero,
+                &currency_code,
+                &order_id,
+                &order_item_id,
+                &order_no,
+                &out_trade_no,
+                &coupon_code,
+                &idempotency_key,
+                false,
+                benefit,
+            )
+            .map_err(|error| map_commerce_error("invalid coupon order", &error))?;
+            order_command.grant_amount = grant_amount;
+            order_command.city_code = command
+                .city_code
+                .as_deref()
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .map(str::to_uppercase);
+            let created = self
+                .commerce
+                .create_coupon_recharge_order(order_command)
+                .await
+                .map_err(|error| map_commerce_error("failed to create the coupon order", &error))?;
+            let fulfill_command = default_fulfill_account_value_order_command(
+                AccountValueOrderSubject::CouponRecharge,
+                &subject.tenant_id,
+                subject.organization_id.as_deref(),
+                &subject.user_id,
+                &created.order_id,
+                &request_no,
+            )
+            .map_err(|error| map_commerce_error("invalid coupon fulfillment", &error))?;
+            self.fulfill_coupon_order(&subject, fulfill_command).await
+        })
+    }
+
+    fn list_subscription_plans<'a>(
+        &'a self,
+        subject: &'a OpenRechargeSubject,
+    ) -> OpenRechargeFuture<'a, SubscriptionPlanList> {
+        Box::pin(async move {
+            let tenant_id = subject.tenant_id.parse::<i64>().map_err(|_| {
+                OpenRechargeStoreError::Unavailable(
+                    "relay subscription catalog requires a numeric tenant id".to_owned(),
+                )
+            })?;
+            let organization_id = subject
+                .organization_id
+                .as_deref()
+                .and_then(|value| value.parse::<i64>().ok())
+                .unwrap_or(0);
+            let user_id = subject.user_id.parse::<i64>().map_err(|_| {
+                OpenRechargeStoreError::Unavailable(
+                    "relay subscription catalog requires a numeric user id".to_owned(),
+                )
+            })?;
+            let membership = PostgresCommerceMembershipStore::new(self.pool.clone());
+            let page = membership
+                .load_packages(
+                    Some(AppMembershipSubject {
+                        tenant_id,
+                        organization_id,
+                        user_id,
+                    }),
+                    None,
+                    None,
+                    AppMembershipListQuery {
+                        page: Some(1),
+                        page_size: Some(100),
+                        cursor: None,
+                        category: Some("token".to_owned()),
+                        audience: Some("personal".to_owned()),
+                    },
+                )
+                .await
+                .map_err(|error| map_commerce_error("failed to load subscription plans", &error))?;
+            let items = page
+                .items
+                .into_iter()
+                .map(|item| SubscriptionPlanItem {
+                    package_id: item.id.to_string(),
+                    package_group_id: item.package_group_id,
+                    plan_id: item.plan_id,
+                    name: item.name,
+                    description: item.description,
+                    plan_name: item.plan_name,
+                    plan_rank: item.plan_rank.to_string(),
+                    price_amount: item.price,
+                    original_price_amount: item.original_price,
+                    currency_code: "CNY".to_owned(),
+                    duration_days: item.duration_days.to_string(),
+                    points: item.point_amount.to_string(),
+                    gift_quota_points: item.gift_quota_points.to_string(),
+                    recurrence_cycle: item.recurrence_cycle,
+                    recommended: item.recommended,
+                    tags: item.tags,
+                })
+                .collect();
+            Ok(SubscriptionPlanList { items })
+        })
+    }
+
+    fn create_subscription_order<'a>(
+        &'a self,
+        command: OpenSubscriptionOrderCommand,
+    ) -> OpenRechargeFuture<'a, SubscriptionOrder> {
+        Box::pin(async move {
+            let subject = command.subject;
+            let action = command
+                .action
+                .unwrap_or_else(|| "purchase".to_owned())
+                .trim()
+                .to_ascii_lowercase();
+            let product = command
+                .payment_product
+                .unwrap_or_else(|| "mobile_cashier_h5".to_owned())
+                .trim()
+                .to_ascii_lowercase();
+            let default_method = if product == "alipay_native" {
+                "alipay"
+            } else {
+                "wechat_pay"
+            };
+            let method = command
+                .payment_method
+                .unwrap_or_else(|| default_method.to_owned())
+                .trim()
+                .to_ascii_lowercase();
+            let requested_at = sdkwork_order_service::canonical_now_timestamp();
+            let expire_at = sdkwork_order_service::canonical_timestamp_after_seconds(
+                sdkwork_order_service::payment_expire_seconds(),
+            );
+            let order_id = uuid();
+            let order_item_id = uuid();
+            let token = uuid().replace('-', "");
+            let order_no = format!("MB{}", &token[..24.min(token.len())]);
+            let out_trade_no = format!("MEMBERSHIP{}", &token[..24.min(token.len())]);
+            let idempotency_key = command
+                .idempotency_key
+                .filter(|value| !value.trim().is_empty())
+                .unwrap_or_else(|| format!("relay-subscription-{}", uuid().replace('-', "")));
+            let quantity = command.quantity.unwrap_or(1);
+            let mut order_command = CreateMembershipOrderCommand::new(
+                &subject.tenant_id,
+                subject.organization_id.as_deref(),
+                &subject.user_id,
+                &command.package_id,
+                &action,
+                &method,
+                &product,
+                &order_id,
+                &order_item_id,
+                &order_no,
+                &out_trade_no,
+                &requested_at,
+                &expire_at,
+                &idempotency_key,
+                None,
+                Some("relay_open_api"),
+                None,
+                None,
+                quantity,
+            )
+            .map_err(|error| map_commerce_error("invalid subscription order", &error))?;
+            if matches!(action.as_str(), "renew" | "upgrade") && command.quantity.is_none() {
+                order_command = order_command.with_omitted_quantity();
+            }
+            let store = PostgresCommerceMembershipOrderStore::new(self.pool.clone());
+            let outcome = store
+                .create_membership_order(order_command)
+                .await
+                .map_err(|error| map_commerce_error("failed to create the subscription order", &error))?;
+            let status = normalize_status(&outcome.status);
+            let cashier_url = outcome.cashier_url;
+            Ok(SubscriptionOrder {
+                order_id: outcome.order_no.clone(),
+                order_no: outcome.order_no,
+                out_trade_no: outcome.out_trade_no,
+                action: outcome.action,
+                package_id: outcome.package_id,
+                package_name: outcome.package_name,
+                amount: minor_to_major(outcome.amount.as_str()),
+                currency_code: outcome.currency_code,
+                duration_days: outcome.duration_days.to_string(),
+                quantity: outcome.quantity.to_string(),
+                next_action: if status == "pending" {
+                    "cashier".to_owned()
+                } else {
+                    "none".to_owned()
+                },
+                status,
+                qr_code_payload: cashier_url.clone(),
+                cashier_url,
+                expires_at: outcome.expires_at,
+                paid_at: None,
+                created_at: requested_at,
+            })
+        })
+    }
+
+    fn retrieve_subscription_order<'a>(
+        &'a self,
+        subject: &'a OpenRechargeSubject,
+        order_id: &'a str,
+    ) -> OpenRechargeFuture<'a, Option<SubscriptionOrder>> {
+        Box::pin(async move {
+            let query = CheckoutStatusQuery::new(
+                &subject.tenant_id,
+                subject.organization_id.as_deref(),
+                &subject.user_id,
+                order_id,
+            )
+            .map_err(|error| store_error("subscription order query rejected", error))?;
+            let snapshot = self
+                .commerce
+                .load_checkout_status(query)
+                .await
+                .map_err(|error| store_error("failed to load the subscription order", error))?;
+            let Some(snapshot) = snapshot else {
+                return Ok(None);
+            };
+            let order_store = PostgresCommerceMembershipOrderStore::new(self.pool.clone());
+            let metadata = order_store
+                .load_membership_order_by_order_no(
+                    &subject.tenant_id,
+                    subject.organization_id.as_deref(),
+                    &subject.user_id,
+                    order_id,
+                )
+                .await
+                .map_err(|error| {
+                    store_error("failed to load the subscription order metadata", error)
+                })?;
+            let Some(metadata) = metadata else {
+                return Ok(None);
+            };
+            let status = normalize_status(&snapshot.status);
+            Ok(Some(SubscriptionOrder {
+                order_id: snapshot.order_no.clone(),
+                order_no: snapshot.order_no.clone(),
+                out_trade_no: if metadata.out_trade_no.trim().is_empty() {
+                    snapshot.out_trade_no
+                } else {
+                    metadata.out_trade_no
+                },
+                action: metadata.action,
+                package_id: metadata.package_id,
+                package_name: metadata.package_name,
+                amount: minor_to_major(snapshot.amount.as_str()),
+                currency_code: snapshot.currency_code,
+                duration_days: metadata.duration_days.to_string(),
+                quantity: metadata.quantity.to_string(),
+                next_action: if status == "pending" {
+                    "cashier".to_owned()
+                } else {
+                    "none".to_owned()
+                },
+                status,
+                qr_code_payload: snapshot.qr_code_payload,
+                cashier_url: if snapshot.cashier_url.trim().is_empty() {
+                    metadata.cashier_url
+                } else {
+                    snapshot.cashier_url
+                },
+                expires_at: if metadata.expires_at.trim().is_empty() {
+                    snapshot.expires_at
+                } else {
+                    metadata.expires_at
+                },
+                paid_at: Some(snapshot.paid_at).filter(|value| !value.trim().is_empty()),
+                created_at: snapshot.created_at,
+            }))
+        })
+    }
+}
+
+impl PostgresOpenRechargeStore {
+    async fn fulfill_coupon_order(
+        &self,
+        subject: &OpenRechargeSubject,
+        fulfill_command: sdkwork_order_service::FulfillAccountValueOrderCommand,
+    ) -> Result<CouponRedemptionResult, OpenRechargeStoreError> {
+        let promotion = PromotionCouponRedemptionAdapter::from_postgres_pool(self.pool.clone());
+        let ledger = StoreAccountPointsCreditAdapter::postgres(self.pool.clone());
+        let membership = membership_purchase_fulfillment_port_from_postgres_pool(self.pool.clone());
+        match redeem_coupon_and_fulfill_order(
+            self.commerce.as_ref(),
+            &promotion,
+            &ledger,
+            membership.as_ref(),
+            fulfill_command.clone(),
+        )
+        .await
+        {
+            Ok(outcome) => Ok(CouponRedemptionResult {
+                order_id: outcome.order_id,
+                order_no: outcome.order_no,
+                status: outcome.fulfillment_status,
+                replayed: outcome.replayed,
+                benefit: map_coupon_benefit(outcome.benefit),
+            }),
+            Err(error) => {
+                if let CouponFulfillmentError::BenefitDelivery(inner) = &error {
+                    let _ = self
+                        .commerce
+                        .mark_coupon_redemption_fulfillment_failed(
+                            &subject.tenant_id,
+                            subject.organization_id.as_deref(),
+                            &subject.user_id,
+                            &fulfill_command.order_id,
+                            inner.message(),
+                        )
+                        .await;
+                }
+                Err(map_coupon_fulfillment_error(&error))
+            }
+        }
+    }
+}
+
+fn map_coupon_benefit(benefit: CouponFulfilledBenefit) -> CouponRedeemedBenefit {
+    match benefit {
+        CouponFulfilledBenefit::TokenBankCredit { grant_amount } => CouponRedeemedBenefit {
+            kind: "token_bank_credit".to_owned(),
+            target_asset: Some("token_bank".to_owned()),
+            grant_amount: Some(grant_amount.as_str().to_owned()),
+            ..CouponRedeemedBenefit::default()
+        },
+        CouponFulfilledBenefit::PointsCredit { grant_amount } => CouponRedeemedBenefit {
+            kind: "points_credit".to_owned(),
+            grant_points: Some(grant_amount.as_str().to_owned()),
+            ..CouponRedeemedBenefit::default()
+        },
+        CouponFulfilledBenefit::CashCredit {
+            grant_amount,
+            currency_code,
+        } => CouponRedeemedBenefit {
+            kind: "cash_credit".to_owned(),
+            grant_amount: Some(grant_amount.as_str().to_owned()),
+            currency_code: Some(currency_code),
+            ..CouponRedeemedBenefit::default()
+        },
+        CouponFulfilledBenefit::Subscription {
+            product_id,
+            sku_id,
+            package_id,
+            period,
+            duration_days,
+            daily_quota,
+            total_quota,
+            subscription_id,
+            starts_at,
+            expires_at,
+        } => CouponRedeemedBenefit {
+            kind: "subscription".to_owned(),
+            product_id: Some(product_id),
+            sku_id: Some(sku_id),
+            package_id: Some(package_id.to_string()),
+            period: Some(period),
+            duration_days: Some(duration_days.to_string()),
+            daily_quota: Some(daily_quota.to_string()),
+            total_quota: Some(total_quota.to_string()),
+            subscription_id: Some(subscription_id),
+            starts_at: Some(starts_at),
+            expires_at: Some(expires_at),
+            ..CouponRedeemedBenefit::default()
+        },
+    }
+}
+
+fn map_coupon_fulfillment_error(error: &CouponFulfillmentError) -> OpenRechargeStoreError {
+    match error {
+        CouponFulfillmentError::BenefitDelivery(inner) => {
+            OpenRechargeStoreError::Unavailable(format!(
+                "coupon benefit delivery failed: {}",
+                inner.message()
+            ))
+        }
+        CouponFulfillmentError::BeforeRedemption(inner) => {
+            map_commerce_error("coupon redemption failed", inner)
+        }
+    }
+}
+
+fn map_commerce_error(prefix: &str, error: &CommerceServiceError) -> OpenRechargeStoreError {
+    match error.kind() {
+        CommerceServiceErrorKind::NotFound => {
+            OpenRechargeStoreError::NotFound(error.message().to_owned())
+        }
+        CommerceServiceErrorKind::Validation
+        | CommerceServiceErrorKind::InvalidState
+        | CommerceServiceErrorKind::UnsupportedCapability
+        | CommerceServiceErrorKind::InsufficientBalance => {
+            OpenRechargeStoreError::Validation(error.message().to_owned())
+        }
+        CommerceServiceErrorKind::Conflict | CommerceServiceErrorKind::Locked => {
+            OpenRechargeStoreError::Conflict(error.message().to_owned())
+        }
+        CommerceServiceErrorKind::Unauthenticated
+        | CommerceServiceErrorKind::Unauthorized
+        | CommerceServiceErrorKind::ProviderUnavailable
+        | CommerceServiceErrorKind::Transport
+        | CommerceServiceErrorKind::Storage
+        | CommerceServiceErrorKind::Unknown => {
+            OpenRechargeStoreError::Unavailable(format!("{prefix}: {error:?}"))
+        }
     }
 }
 

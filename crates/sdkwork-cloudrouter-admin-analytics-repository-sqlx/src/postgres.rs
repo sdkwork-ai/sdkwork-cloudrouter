@@ -67,8 +67,7 @@ SELECT
         'unknown'
     ) AS owner_name_snapshot,
     COALESCE(
-        NULLIF(d.pricing_snapshot -> 'resource' ->> 'requestedModel', ''),
-        NULLIF(d.pricing_snapshot -> 'model' ->> 'model', ''),
+        NULLIF(d.requested_model, ''),
         NULLIF(m.catalog_key, ''),
         'unknown'
     ) AS model,
@@ -1269,8 +1268,8 @@ mod tests {
     }
 
     #[test]
-    fn billable_usage_projection_resolves_nested_pricing_snapshot() {
-        assert!(BILLABLE_USAGE_SELECT.contains("-> 'resource' ->> 'requestedModel'"));
-        assert!(BILLABLE_USAGE_SELECT.contains("-> 'model' ->> 'model'"));
+    fn billable_usage_projection_uses_scalar_rating_decision_model() {
+        assert!(BILLABLE_USAGE_SELECT.contains("NULLIF(d.requested_model, '')"));
+        assert!(!BILLABLE_USAGE_SELECT.contains("pricing_snapshot"));
     }
 }

@@ -240,30 +240,34 @@ async fn load_settleable_usage_facts(
     let rows = sqlx::query(
         r#"
         SELECT
-            CAST(id AS TEXT) AS id,
-            CAST(tenant_id AS TEXT) AS tenant_id,
-            CAST(organization_id AS TEXT) AS organization_id,
-            CAST(COALESCE(user_id, owner_id, 0) AS TEXT) AS user_id,
-            CAST(COALESCE(owner_type, 1) AS BIGINT) AS usage_owner_type,
-            request_id,
-            billing_meter_code,
-            CAST(COALESCE(NULLIF(CAST(customer_charge_amount AS TEXT), ''), '0') AS TEXT) AS amount,
-            COALESCE(NULLIF(currency, ''), 'USD') AS currency,
-            CAST(octet_length(CAST(COALESCE(pricing_snapshot, '{}'::jsonb) AS TEXT)) AS TEXT) AS pricing_snapshot_bytes,
-            CAST(EXTRACT(EPOCH FROM COALESCE(occurred_at, CURRENT_TIMESTAMP)) AS BIGINT) AS occurred_at_epoch
-        FROM ai_metering_usage
-        WHERE ($1 <= 0 OR tenant_id = $1)
-          AND ($2 <= 0 OR organization_id = $2)
+            CAST(u.id AS TEXT) AS id,
+            CAST(u.tenant_id AS TEXT) AS tenant_id,
+            CAST(u.organization_id AS TEXT) AS organization_id,
+            CAST(COALESCE(u.user_id, u.owner_id, 0) AS TEXT) AS user_id,
+            CAST(COALESCE(u.owner_type, 1) AS BIGINT) AS usage_owner_type,
+            u.request_id,
+            u.billing_meter_code,
+            CAST(COALESCE(NULLIF(CAST(u.customer_charge_amount AS TEXT), ''), '0') AS TEXT) AS amount,
+            COALESCE(NULLIF(u.currency, ''), 'USD') AS currency,
+            CAST(octet_length(CAST(COALESCE(detail.pricing_snapshot, '{}'::jsonb) AS TEXT)) AS TEXT) AS pricing_snapshot_bytes,
+            CAST(EXTRACT(EPOCH FROM COALESCE(u.occurred_at, CURRENT_TIMESTAMP)) AS BIGINT) AS occurred_at_epoch
+        FROM ai_metering_usage u
+        LEFT JOIN ai_metering_usage_detail detail
+          ON detail.usage_id = u.id
+         AND detail.tenant_id = u.tenant_id
+         AND detail.organization_id = u.organization_id
+        WHERE ($1 <= 0 OR u.tenant_id = $1)
+          AND ($2 <= 0 OR u.organization_id = $2)
           AND (
-              settlement_status = $3
+              u.settlement_status = $3
               OR (
-                  settlement_status = $4
-                  AND (settled_at IS NULL OR settled_at < now() - interval '5 minutes')
+                  u.settlement_status = $4
+                  AND (u.settled_at IS NULL OR u.settled_at < now() - interval '5 minutes')
               )
           )
-        ORDER BY COALESCE(occurred_at, CURRENT_TIMESTAMP), id
+        ORDER BY COALESCE(u.occurred_at, CURRENT_TIMESTAMP), u.id
         LIMIT $5
-        FOR UPDATE SKIP LOCKED
+        FOR UPDATE OF u SKIP LOCKED
         "#,
     )
     .bind(command.tenant_id)

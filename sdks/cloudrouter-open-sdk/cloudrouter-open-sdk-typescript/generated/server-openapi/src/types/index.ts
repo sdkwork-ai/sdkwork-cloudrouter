@@ -285,11 +285,21 @@ export type { OpenAiRealtimeTranslationSessionCreateRequest } from './open-ai-re
 export type { OpenAiReasoningConfig } from './open-ai-reasoning-config';
 export type { OpenAiRechargeBalance } from './open-ai-recharge-balance';
 
+export type { OpenAiRechargeCouponBenefit } from './open-ai-recharge-coupon-benefit';
+export type { OpenAiRechargeCouponRedeemRequest } from './open-ai-recharge-coupon-redeem-request';
+export type { OpenAiRechargeCouponRedemption } from './open-ai-recharge-coupon-redemption';
+
 export type { OpenAiRechargeOption } from './open-ai-recharge-option';
 export type { OpenAiRechargeOptions } from './open-ai-recharge-options';
 
 export type { OpenAiRechargeOrder } from './open-ai-recharge-order';
 export type { OpenAiRechargeOrderCreateRequest } from './open-ai-recharge-order-create-request';
+
+export type { OpenAiRechargeSubscriptionOrder } from './open-ai-recharge-subscription-order';
+export type { OpenAiRechargeSubscriptionOrderCreateRequest } from './open-ai-recharge-subscription-order-create-request';
+
+export type { OpenAiRechargeSubscriptionPlan } from './open-ai-recharge-subscription-plan';
+export type { OpenAiRechargeSubscriptionPlanList } from './open-ai-recharge-subscription-plan-list';
 
 export type { OpenAiResponse } from './open-ai-response';
 export type { OpenAiResponseCompactRequest } from './open-ai-response-compact-request';

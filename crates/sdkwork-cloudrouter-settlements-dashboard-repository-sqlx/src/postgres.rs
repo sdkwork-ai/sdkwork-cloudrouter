@@ -32,8 +32,7 @@ SELECT
     COALESCE((m.dimensions_json ->> 'audioSeconds')::numeric, 0)
         + COALESCE((m.dimensions_json ->> 'videoSeconds')::numeric, 0) AS duration_seconds,
     COALESCE(
-        NULLIF(d.pricing_snapshot #>> '{resource,requestedModel}', ''),
-        NULLIF(d.pricing_snapshot #>> '{model,model}', ''),
+        NULLIF(d.requested_model, ''),
         NULLIF(m.catalog_key, ''),
         '-'
     ) AS model,

@@ -52,7 +52,7 @@
     },
     {
       "path": "src/api/ai.ts",
-      "sha256": "142cc01e4c19f0a3a08bea26a708a0726d901beb32b14250be54fad899010620"
+      "sha256": "90b167f7f4fa2deedf83d7d395c4b5441daf843fb90c6f85bbc89d296c731e68"
     },
     {
       "path": "src/api/base.ts",
@@ -555,6 +555,10 @@
       "sha256": "9df7779eb1dee717864216ac1a652fe89e66674690f587cb0cc0801085d91cf9"
     },
     {
+      "path": "src/types/create-upstream-supplier-recharge-subscription-order-request.ts",
+      "sha256": "6e71367dd2cf7031da24976ab965360bb77c9776832fedb5400abaf852885867"
+    },
+    {
       "path": "src/types/create-upstream-supplier-request.ts",
       "sha256": "9215f7fad65e241d8fb398fcc42c52bb9d15211bf252d6d6589a5cbe67f2b9d4"
     },
@@ -632,7 +636,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "a29e0455ae62125768aa0c69fa9149f95d1fcdb2658b3f2e6f80131451d8d44d"
+      "sha256": "b811ea8b2d48af803b8aa8c6babac705dd07abd4c65a4861afc1b9137f97e662"
     },
     {
       "path": "src/types/initialize-default-upstream-accounts-request.ts",
@@ -865,6 +869,10 @@
     {
       "path": "src/types/recharge-settings-update-request.ts",
       "sha256": "6b181df8d6c3ac68476451a1e045565c36fafdbb01f23f57e75a1996afea1413"
+    },
+    {
+      "path": "src/types/redeem-upstream-supplier-recharge-coupon-request.ts",
+      "sha256": "d0b1feef4c9c927be75c784f46e5431d4ea9f8c8d1551d9b4dacb4f3550a3aa2"
     },
     {
       "path": "src/types/replace-upstream-account-group-members-request.ts",
@@ -1119,12 +1127,32 @@
       "sha256": "7d11ea0026ad43fbe948b9a7f41c1d9a4167427b383aa6d10190aea71be5387e"
     },
     {
+      "path": "src/types/upstream-recharge-coupon-benefit.ts",
+      "sha256": "46f9a109923133b5621fdd01857b9c7a8a258791b09d80f08fde4fb836d131b8"
+    },
+    {
+      "path": "src/types/upstream-recharge-coupon-redemption.ts",
+      "sha256": "7b9ddd1655b5b4cb40ebd939c7f8fc4bc32d59120b88996b8de0cb02fda2f096"
+    },
+    {
       "path": "src/types/upstream-recharge-option.ts",
       "sha256": "bebad5ee802544bf7d3b1fe21735c82a0e9bddd5770946cdce886e94baa4daed"
     },
     {
       "path": "src/types/upstream-recharge-order.ts",
       "sha256": "dbc47a67c2691d516a0e4bdb0456caf2a1fd65548f1d2e6cdc53b61b875caa4c"
+    },
+    {
+      "path": "src/types/upstream-recharge-subscription-order.ts",
+      "sha256": "612d1c54e3130f7b557b5ffafacf7c8ea1d0760c5a0c7464fc2eacf3a119634d"
+    },
+    {
+      "path": "src/types/upstream-recharge-subscription-plan.ts",
+      "sha256": "fd0486c16666906b5e06313affeb732ffd6ac6a7bfc735903c7e7cd02bd180ea"
+    },
+    {
+      "path": "src/types/upstream-recharge-subscription-plans.ts",
+      "sha256": "f3316d7284869a2cd23283d2011b7f0f0391ca555deb1192aff048ac51a8b9bc"
     },
     {
       "path": "src/types/upstream-resource-catalog-item.ts",
@@ -1215,6 +1243,10 @@
       "sha256": "b8bdf02be3a32b62ab722cbcd4f825babc4e72188c95081f797c4bbc8f8df5e3"
     },
     {
+      "path": "src/types/upstream-supplier-recharge-coupon-redeem-response.ts",
+      "sha256": "435fc658f6b2576f3e9b11d101e8e37f32322da2e076777ff10c46418cbb167e"
+    },
+    {
       "path": "src/types/upstream-supplier-recharge-order-item-response.ts",
       "sha256": "e01460e2799c614de41396a16d6a2b70d798f3c9803588f95d83d66818f56b31"
     },
@@ -1229,6 +1261,18 @@
     {
       "path": "src/types/upstream-supplier-recharge-overview.ts",
       "sha256": "f3cf43c961bc53995e7aeae443be11fa9ab9be44e60c0b3a09ccb522d3f67a1b"
+    },
+    {
+      "path": "src/types/upstream-supplier-recharge-subscription-order-item-response.ts",
+      "sha256": "3cf0e5bc74f42ac450482ac7268a489351e8ed1eb0d1235c0a0998373152a20d"
+    },
+    {
+      "path": "src/types/upstream-supplier-recharge-subscription-order-response.ts",
+      "sha256": "8eb553427fdc411e12f9deab3db87ded6298e53e489961ad09663586caba914e"
+    },
+    {
+      "path": "src/types/upstream-supplier-recharge-subscription-plans-response.ts",
+      "sha256": "792cf97ca92861b921c1e02523899ef1ea1b5a61bda63ae3004586178ab3a74a"
     },
     {
       "path": "src/types/upstream-supplier-resource-collection-response.ts",

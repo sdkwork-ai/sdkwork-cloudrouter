@@ -3646,6 +3646,79 @@ tables:
       - /console/dashboard
       - /console/gateway
       - /console/usage
+  - name: ai_metering_request_trace_detail
+    domain: ai
+    profile: event_log
+    compliance_level: L2
+    write_owner: router-service
+    system_of_record: true
+    tenant_scope: tenant_required
+    soft_delete_policy: null
+    columns:
+      request_trace_id:
+        type: int64
+        required: true
+        postgres_type: BIGINT
+        constraints: NOT NULL PRIMARY KEY
+      tenant_id:
+        type: int64
+        required: true
+        postgres_type: BIGINT
+        constraints: NOT NULL
+      organization_id:
+        type: int64
+        required: true
+        postgres_type: BIGINT
+        constraints: NOT NULL DEFAULT 0
+      usage_attribution_snapshot:
+        type: json
+        required: false
+        postgres_type: JSONB
+        constraints: ''
+      metadata:
+        type: json
+        required: true
+        postgres_type: JSONB
+        constraints: NOT NULL DEFAULT '{}'::jsonb
+      created_at:
+        type: instant
+        required: true
+        postgres_type: TIMESTAMPTZ
+        constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+      updated_at:
+        type: instant
+        required: true
+        postgres_type: TIMESTAMPTZ
+        constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    constraints:
+      - name: pk_ai_metering_request_trace_detail
+        type: primary_key
+        columns:
+          - request_trace_id
+      - name: ck_ai_metering_request_trace_detail_tenant_scope
+        type: check
+        columns:
+          - tenant_id
+          - organization_id
+        expression: tenant_id > 0 AND organization_id >= 0
+      - name: ck_ai_metering_request_trace_detail_scope
+        type: check
+        columns: []
+        expression: tenant_id > 0 AND organization_id >= 0
+    indexes:
+      - name: idx_ai_metering_request_trace_detail_scope
+        columns:
+          - tenant_id
+          - organization_id
+          - request_trace_id
+        unique: false
+        where: null
+    source_tables: []
+    source_refs: []
+    projection_policy: null
+    lifecycle: null
+    semantic_contracts: null
+    frontend_routes: []
   - name: ai_metering_usage
     domain: ai
     profile: ledger_source_fact
@@ -3979,6 +4052,11 @@ tables:
         type: int32
         required: false
         postgres_type: INTEGER
+        constraints: ''
+      unit_size:
+        type: decimal
+        required: false
+        postgres_type: NUMERIC(38, 12)
         constraints: ''
       prompt_tokens:
         type: int64
@@ -4463,6 +4541,84 @@ tables:
       - /console/dashboard
       - /console/usage
       - /playground
+  - name: ai_metering_usage_detail
+    domain: ai
+    profile: ledger_source_fact
+    compliance_level: L3
+    write_owner: router-service
+    system_of_record: true
+    tenant_scope: tenant_required
+    soft_delete_policy: null
+    columns:
+      usage_id:
+        type: int64
+        required: true
+        postgres_type: BIGINT
+        constraints: NOT NULL PRIMARY KEY
+      tenant_id:
+        type: int64
+        required: true
+        postgres_type: BIGINT
+        constraints: NOT NULL
+      organization_id:
+        type: int64
+        required: true
+        postgres_type: BIGINT
+        constraints: NOT NULL DEFAULT 0
+      pricing_snapshot:
+        type: json
+        required: false
+        postgres_type: JSONB
+        constraints: ''
+      usage_attribution_snapshot:
+        type: json
+        required: false
+        postgres_type: JSONB
+        constraints: ''
+      metadata:
+        type: json
+        required: true
+        postgres_type: JSONB
+        constraints: NOT NULL DEFAULT '{}'::jsonb
+      created_at:
+        type: instant
+        required: true
+        postgres_type: TIMESTAMPTZ
+        constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+      updated_at:
+        type: instant
+        required: true
+        postgres_type: TIMESTAMPTZ
+        constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    constraints:
+      - name: pk_ai_metering_usage_detail
+        type: primary_key
+        columns:
+          - usage_id
+      - name: ck_ai_metering_usage_detail_tenant_scope
+        type: check
+        columns:
+          - tenant_id
+          - organization_id
+        expression: tenant_id > 0 AND organization_id >= 0
+      - name: ck_ai_metering_usage_detail_scope
+        type: check
+        columns: []
+        expression: tenant_id > 0 AND organization_id >= 0
+    indexes:
+      - name: idx_ai_metering_usage_detail_scope
+        columns:
+          - tenant_id
+          - organization_id
+          - usage_id
+        unique: false
+        where: null
+    source_tables: []
+    source_refs: []
+    projection_policy: null
+    lifecycle: null
+    semantic_contracts: null
+    frontend_routes: []
   - name: ai_metering_usage_ledger_link
     domain: ai
     profile: relation_entity
@@ -6593,6 +6749,89 @@ tables:
     semantic_contracts: null
     frontend_routes:
       - /playground
+  - name: ai_runtime_invocation_detail
+    domain: ai
+    profile: user_runtime_entity
+    compliance_level: L2
+    write_owner: router-service
+    system_of_record: true
+    tenant_scope: null
+    soft_delete_policy: null
+    columns:
+      invocation_id:
+        type: int64
+        required: true
+        postgres_type: BIGINT
+        constraints: NOT NULL PRIMARY KEY
+      tenant_id:
+        type: int64
+        required: true
+        postgres_type: BIGINT
+        constraints: NOT NULL
+      organization_id:
+        type: int64
+        required: true
+        postgres_type: BIGINT
+        constraints: NOT NULL DEFAULT 0
+      user_id:
+        type: int64
+        required: true
+        postgres_type: BIGINT
+        constraints: NOT NULL
+      request_json:
+        type: json
+        required: true
+        postgres_type: JSONB
+        constraints: NOT NULL DEFAULT '{}'::jsonb
+      response_json:
+        type: json
+        required: false
+        postgres_type: JSONB
+        constraints: ''
+      usage_json:
+        type: json
+        required: false
+        postgres_type: JSONB
+        constraints: ''
+      metadata:
+        type: json
+        required: true
+        postgres_type: JSONB
+        constraints: NOT NULL DEFAULT '{}'::jsonb
+      created_at:
+        type: instant
+        required: true
+        postgres_type: TIMESTAMPTZ
+        constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+      updated_at:
+        type: instant
+        required: true
+        postgres_type: TIMESTAMPTZ
+        constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+    constraints:
+      - name: pk_ai_runtime_invocation_detail
+        type: primary_key
+        columns:
+          - invocation_id
+      - name: ck_ai_runtime_invocation_detail_scope
+        type: check
+        columns: []
+        expression: tenant_id > 0 AND organization_id >= 0 AND user_id > 0
+    indexes:
+      - name: idx_ai_runtime_invocation_detail_scope
+        columns:
+          - tenant_id
+          - organization_id
+          - user_id
+          - invocation_id
+        unique: false
+        where: null
+    source_tables: []
+    source_refs: []
+    projection_policy: null
+    lifecycle: null
+    semantic_contracts: null
+    frontend_routes: []
   - name: ai_runtime_invocation_event
     domain: ai
     profile: user_entity

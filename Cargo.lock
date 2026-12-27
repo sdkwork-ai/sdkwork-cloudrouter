@@ -5784,6 +5784,10 @@ dependencies = [
  "sdkwork-cloudrouter-router-service",
  "sdkwork-cloudrouter-upstream-recharge",
  "sdkwork-contract-service",
+ "sdkwork-membership-repository-sqlx",
+ "sdkwork-order-integration-account",
+ "sdkwork-order-integration-membership",
+ "sdkwork-order-integration-promotion",
  "sdkwork-order-repository-sqlx",
  "sdkwork-order-service",
  "sdkwork-utils-rust",
@@ -7920,6 +7924,7 @@ dependencies = [
  "sdkwork-contract-service",
  "sdkwork-database-sqlx",
  "sdkwork-order-service",
+ "sqlx",
 ]
 
 [[package]]

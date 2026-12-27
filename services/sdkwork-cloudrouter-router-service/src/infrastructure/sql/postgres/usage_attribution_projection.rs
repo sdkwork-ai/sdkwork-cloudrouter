@@ -72,9 +72,9 @@ pub(crate) fn attribution_projection(alias: &str) -> String {
     projection.push(format!(
         "COALESCE({alias}.seat_attribution_status, 'legacy_unresolved') AS attribution_seat_status"
     ));
-    projection.push(format!(
-        "{alias}.usage_attribution_snapshot AS attribution_snapshot"
-    ));
+    projection.push(
+        "trace_detail.usage_attribution_snapshot AS attribution_snapshot".to_owned(),
+    );
     projection.join(",\n            ")
 }
 
@@ -176,7 +176,7 @@ mod tests {
             "t.membership_seat_no AS attribution_membership_seat_no",
             "t.membership_subscription_status AS attribution_membership_subscription_status",
             "t.attribution_resolved_at_epoch_millis",
-            "t.usage_attribution_snapshot AS attribution_snapshot",
+            "trace_detail.usage_attribution_snapshot AS attribution_snapshot",
             "COALESCE(t.usage_attribution_status, 'legacy_unresolved')",
             "COALESCE(t.seat_attribution_status, 'legacy_unresolved')",
         ] {

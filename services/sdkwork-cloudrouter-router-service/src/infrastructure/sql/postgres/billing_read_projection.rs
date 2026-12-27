@@ -13,14 +13,12 @@ SELECT
     m.catalog_key,
     COALESCE(NULLIF(trace_snapshot.requested_model_catalog_key, ''), m.catalog_key) AS requested_model_catalog_key,
     COALESCE(
-        NULLIF(d.pricing_snapshot #>> '{resource,requestedModel}', ''),
-        NULLIF(d.pricing_snapshot #>> '{model,model}', ''),
+        NULLIF(d.requested_model, ''),
         NULLIF(trace_snapshot.requested_model, ''),
         NULLIF(m.catalog_key, '')
     ) AS model,
     COALESCE(
-        NULLIF(d.pricing_snapshot #>> '{resource,providerNativeModel}', ''),
-        NULLIF(d.pricing_snapshot #>> '{model,providerNativeModel}', ''),
+        NULLIF(d.provider_native_model, ''),
         NULLIF(trace_snapshot.provider_native_model, ''),
         NULLIF(trace_snapshot.provider_model, '')
     ) AS provider_native_model,
@@ -34,11 +32,7 @@ SELECT
     c.debit_points AS debit_points,
     c.original_currency_amount AS original_currency_amount,
     c.original_currency_code AS original_currency_code,
-    COALESCE(
-        NULLIF(d.pricing_snapshot #>> '{pricing,saleMultiplier}', '')::numeric,
-        NULLIF(d.pricing_snapshot #>> '{multipliers,sale}', '')::numeric,
-        1
-    ) AS rate_multiplier,
+    COALESCE(d.sale_multiplier, 1) AS rate_multiplier,
     -- Persisted `base_*_unit_price` follows the legacy ai_metering_usage
     -- semantics: the customer unit price BEFORE the sale multiplier is placed
     -- in the input/output/cache-read column by billing-meter role so the
@@ -133,11 +127,7 @@ SELECT
     COALESCE(legacy.base_input_unit_price, 0),
     COALESCE(legacy.base_output_unit_price, 0),
     COALESCE(legacy.cache_read_unit_price, 0),
-    COALESCE(
-        NULLIF(legacy.pricing_snapshot #>> '{pricing,unitSize}', '')::numeric,
-        NULLIF(legacy.pricing_snapshot #>> '{unitPrice,unitSize}', '')::numeric,
-        1000000
-    ),
+    COALESCE(NULLIF(legacy.unit_size, 0), 1000000),
     legacy.occurred_at
 FROM ai_metering_usage legacy
 WHERE legacy.status = 1
@@ -263,14 +253,7 @@ mod tests {
                 .contains("COALESCE(NULLIF(d.unit_size, 0), 1000000) AS unit_size"),
             "new-track billable_usage must treat a stored zero unit_size as the 1M default"
         );
-        for expected in [
-            "NULLIF(legacy.pricing_snapshot #>> '{pricing,unitSize}', '')::numeric",
-            "NULLIF(legacy.pricing_snapshot #>> '{unitPrice,unitSize}', '')::numeric",
-        ] {
-            assert!(
-                BILLABLE_USAGE_SELECT.contains(expected),
-                "legacy billable_usage must read unit_size from the persisted pricing snapshot ({expected})"
-            );
-        }
+        assert!(BILLABLE_USAGE_SELECT.contains("legacy.unit_size"),
+            "legacy billable_usage must read unit_size from the scalar usage column");
     }
 }

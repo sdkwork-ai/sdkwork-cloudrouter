@@ -9,8 +9,8 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use sdkwork_cloudrouter_upstream_recharge::{
-    normalize_origin, HttpUpstreamRechargeClient, RechargeConnection, RechargeOrderRequest,
-    UpstreamRechargeClient,
+    normalize_origin, CouponRedeemRequest, HttpUpstreamRechargeClient, RechargeConnection,
+    RechargeOrderRequest, SubscriptionOrderRequest, UpstreamRechargeClient,
 };
 use serde_json::{json, Value};
 
@@ -114,6 +114,109 @@ async fn retrieve_order(
     envelope(order_payload(&order_id, "paid"))
 }
 
+async fn redeem_coupon(
+    State(relay): State<Arc<MockRelay>>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> Response {
+    if !authorized(&relay, &headers) {
+        return unauthorized();
+    }
+    assert_eq!(body["couponCode"], "WELCOME");
+    assert_eq!(body["cityCode"], "310000");
+    assert_eq!(body["idempotencyKey"], "coupon-1");
+    envelope(json!({
+        "orderId": "order-coupon-1",
+        "orderNo": "CP0001",
+        "status": "fulfilled",
+        "replayed": false,
+        "benefit": {
+            "kind": "token_bank_credit",
+            "targetAsset": "token_bank",
+            "grantAmount": "1000000"
+        }
+    }))
+}
+
+async fn list_subscription_plans(
+    State(relay): State<Arc<MockRelay>>,
+    headers: HeaderMap,
+) -> Response {
+    if !authorized(&relay, &headers) {
+        return unauthorized();
+    }
+    envelope(json!({
+        "items": [
+            {
+                "packageId": "101",
+                "packageGroupId": "10",
+                "planId": "plan-1",
+                "name": "Pro Monthly",
+                "description": null,
+                "planName": "Pro",
+                "planRank": "1",
+                "priceAmount": "29.00",
+                "originalPriceAmount": null,
+                "currencyCode": "CNY",
+                "durationDays": "30",
+                "points": "1000",
+                "giftQuotaPoints": "0",
+                "recurrenceCycle": "month",
+                "recommended": true,
+                "tags": ["pro"]
+            }
+        ]
+    }))
+}
+
+async fn create_subscription_order(
+    State(relay): State<Arc<MockRelay>>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> Response {
+    if !authorized(&relay, &headers) {
+        return unauthorized();
+    }
+    assert_eq!(body["packageId"], "101");
+    assert_eq!(body["action"], "purchase");
+    assert_eq!(body["quantity"], "2");
+    assert_eq!(body["idempotencyKey"], "subscription-1");
+    envelope(subscription_order_payload("MB0001", "pending"))
+}
+
+async fn retrieve_subscription_order(
+    State(relay): State<Arc<MockRelay>>,
+    headers: HeaderMap,
+    axum::extract::Path(order_id): axum::extract::Path<String>,
+) -> Response {
+    if !authorized(&relay, &headers) {
+        return unauthorized();
+    }
+    envelope(subscription_order_payload(&order_id, "paid"))
+}
+
+fn subscription_order_payload(order_id: &str, status: &str) -> Value {
+    json!({
+        "orderId": order_id,
+        "orderNo": order_id,
+        "outTradeNo": format!("MEMBERSHIP{order_id}"),
+        "action": "purchase",
+        "packageId": "101",
+        "packageName": "Pro Monthly",
+        "amount": "29.00",
+        "currencyCode": "CNY",
+        "durationDays": "30",
+        "quantity": "2",
+        "status": status,
+        "nextAction": if status == "paid" { "none" } else { "cashier" },
+        "cashierUrl": "https://cashier.example.com/MB0001",
+        "qrCodePayload": "https://cashier.example.com/MB0001",
+        "expiresAt": "2026-11-28T01:42:45Z",
+        "paidAt": if status == "paid" { "2026-11-28T01:20:00Z" } else { "" },
+        "createdAt": "2026-11-28T01:12:45Z"
+    })
+}
+
 fn order_payload(order_id: &str, status: &str) -> Value {
     json!({
         "orderId": order_id,
@@ -141,6 +244,19 @@ async fn spawn_relay(expected_key: &str) -> String {
         .route("/v1/recharge/options", get(options))
         .route("/v1/recharge/orders", post(create_order))
         .route("/v1/recharge/orders/{order_id}", get(retrieve_order))
+        .route("/v1/recharge/coupons/redeem", post(redeem_coupon))
+        .route(
+            "/v1/recharge/subscriptions/plans",
+            get(list_subscription_plans),
+        )
+        .route(
+            "/v1/recharge/subscriptions/orders",
+            post(create_subscription_order),
+        )
+        .route(
+            "/v1/recharge/subscriptions/orders/{order_id}",
+            get(retrieve_subscription_order),
+        )
         .with_state(relay);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
@@ -193,6 +309,52 @@ async fn client_reads_balance_options_and_creates_orders_with_the_api_key() {
         .expect("order status");
     assert_eq!(paid.status, "paid");
     assert_eq!(paid.next_action, "none");
+
+    let coupon = client
+        .redeem_coupon(
+            &connection,
+            CouponRedeemRequest {
+                coupon_code: " WELCOME ".to_owned(),
+                city_code: Some("310000".to_owned()),
+                idempotency_key: Some("coupon-1".to_owned()),
+            },
+        )
+        .await
+        .expect("coupon redemption");
+    assert_eq!(coupon.order_no, "CP0001");
+    assert_eq!(coupon.benefit.kind, "token_bank_credit");
+    assert_eq!(coupon.benefit.grant_amount.as_deref(), Some("1000000"));
+
+    let plans = client
+        .list_subscription_plans(&connection)
+        .await
+        .expect("subscription plans");
+    assert_eq!(plans.items.len(), 1);
+    assert_eq!(plans.items[0].package_id, "101");
+
+    let subscription = client
+        .create_subscription_order(
+            &connection,
+            SubscriptionOrderRequest {
+                package_id: " 101 ".to_owned(),
+                action: Some("PURCHASE".to_owned()),
+                quantity: Some("2".to_owned()),
+                payment_method: None,
+                payment_product: None,
+                idempotency_key: Some("subscription-1".to_owned()),
+            },
+        )
+        .await
+        .expect("subscription order");
+    assert_eq!(subscription.order_id, "MB0001");
+    assert_eq!(subscription.package_name, "Pro Monthly");
+
+    let paid_subscription = client
+        .retrieve_subscription_order(&connection, "MB0001")
+        .await
+        .expect("subscription status");
+    assert_eq!(paid_subscription.status, "paid");
+    assert_eq!(paid_subscription.next_action, "none");
 }
 
 #[tokio::test]

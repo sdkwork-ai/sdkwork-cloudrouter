@@ -28,8 +28,7 @@ SELECT
     ) AS owner_name_snapshot,
     COALESCE(NULLIF(trace_snapshot.api_key_name_snapshot, ''), '') AS api_key_name_snapshot,
     COALESCE(
-        NULLIF(d.pricing_snapshot #>> '{resource,requestedModel}', ''),
-        NULLIF(d.pricing_snapshot #>> '{model,model}', ''),
+        NULLIF(d.requested_model, ''),
         NULLIF(m.catalog_key, ''),
         '-'
     ) AS model,
@@ -172,7 +171,28 @@ const LOAD_RECENT_USAGE: &str = r#"
     -- first made the page pay for a full tenant-window sort; the newest 200
     -- traces ordered by the `(tenant, org, status, started_at DESC)` index are
     -- a superset of the ten latest distinct requests.
-    SELECT t.*
+    SELECT
+        t.id,
+        t.uuid,
+        t.tenant_id,
+        t.organization_id,
+        t.user_id,
+        t.request_id,
+        t.owner_name_snapshot,
+        t.api_key_name_snapshot,
+        t.provider_model,
+        t.requested_model,
+        t.catalog_key,
+        t.model,
+        t.modality,
+        t.http_status,
+        t.error_type,
+        t.provider_error_code,
+        t.prompt_tokens,
+        t.completion_tokens,
+        t.request_count,
+        t.started_at,
+        t.created_at
     FROM ai_metering_request_trace t
     WHERE t.status = 1
       AND t.tenant_id = $1

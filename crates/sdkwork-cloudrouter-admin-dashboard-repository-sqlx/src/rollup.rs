@@ -51,8 +51,7 @@ JOIN (SELECT id, tenant_id, organization_id, catalog_key, modality,
             WHERE tenant_id = $1 AND organization_id = $2) measurement
       WHERE status = 1) m
   ON m.tenant_id = d.tenant_id AND m.organization_id = d.organization_id AND m.id = d.measurement_id
-LEFT JOIN LATERAL (SELECT pricing_snapshot -> 'resource' ->> 'requestedModel'
-                       AS model FROM (SELECT d.pricing_snapshot) pricing) p ON TRUE
+LEFT JOIN LATERAL (SELECT NULLIF(d.requested_model, '') AS model) p ON TRUE
 LEFT JOIN LATERAL (SELECT trace.owner_name_snapshot FROM ai_metering_request_trace trace
                    WHERE trace.status = 1 AND trace.tenant_id = c.tenant_id AND trace.organization_id = c.organization_id
                      AND trace.request_id = c.request_id
@@ -93,7 +92,12 @@ SELECT t.id, t.uuid, t.tenant_id, t.organization_id, t.user_id, t.request_id, t.
        CAST(COALESCE(t.completion_tokens, 0) AS TEXT) AS completion_tokens,
        COALESCE(CAST(t.started_at, t.created_at) AS TEXT) AS started_at_text,
        ((t.http_status IS NOT NULL AND t.http_status >= 400) OR t.error_type IS NOT NULL OR NULLIF(t.provider_error_code, '') IS NOT NULL) AS failed
-FROM (SELECT * FROM ai_metering_request_trace
+FROM (SELECT
+          id, uuid, tenant_id, organization_id, user_id, request_id, started_at, created_at,
+          owner_name_snapshot, api_key_name_snapshot, model, catalog_key, provider_model,
+          requested_model, prompt_tokens, completion_tokens, http_status, error_type,
+          provider_error_code
+      FROM ai_metering_request_trace
       WHERE status = 1 AND tenant_id = $1 AND organization_id = $2
         AND started_at >= LEAST(now() - interval '90 days', (date_trunc('minute', now()) AT TIME ZONE 'UTC') - interval '30 days')
         AND started_at <= date_trunc('minute', now()) + interval '1 minute'

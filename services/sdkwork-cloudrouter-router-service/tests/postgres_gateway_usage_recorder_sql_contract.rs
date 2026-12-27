@@ -184,10 +184,10 @@ fn gateway_trace_upsert_placeholder_order_matches_all_postgres_bindings() {
         "async fn usage_fact_is_frozen(",
     );
     assert_eq!(
-        (1..=67).collect::<std::collections::BTreeSet<_>>(),
+        (1..=71).collect::<std::collections::BTreeSet<_>>(),
         numbered_placeholders(postgres_sql, '$')
     );
-    assert_eq!(67, postgres_bindings.matches(".bind(").count());
+    assert_eq!(76, postgres_bindings.matches(".bind(").count());
     assert_sql_contains(
         postgres_sql,
         "$28, to_timestamp($29::double precision / 1000.0), to_timestamp($30::double precision / 1000.0), $31",
@@ -207,15 +207,15 @@ fn gateway_usage_upsert_placeholder_order_matches_all_postgres_bindings() {
         "async fn upsert_billing_ledger(",
     );
     assert_eq!(
-        (1..=74).collect::<std::collections::BTreeSet<_>>(),
+        (1..=79).collect::<std::collections::BTreeSet<_>>(),
         numbered_placeholders(postgres_sql, '$')
     );
-    assert_eq!(74, postgres_bindings.matches(".bind(").count());
+    assert_eq!(84, postgres_bindings.matches(".bind(").count());
     assert_sql_contains(
         postgres_sql,
         "$44, $45, $46::jsonb, to_timestamp($47::double precision / 1000.0), $48, $49, $50",
     );
-    assert_sql_contains(postgres_sql, "$73, $74::jsonb)");
+    assert_sql_contains(postgres_sql, "$73, $74::jsonb, $75, $76, $77, $78, $79::numeric)");
     // The usage fact persists the billing owner's display-name snapshot in
     // `owner_name_snapshot` (column + VALUES slot + ON CONFLICT projection);
     // dropping any of the three halves breaks the bind/placeholder contract.
@@ -284,7 +284,7 @@ fn gateway_attribution_columns_are_projected_by_the_conflict_update_branch() {
             "enterprise_order_id, enterprise_order_no, seat_id, seat_name_snapshot",
             "usage_attribution_status, seat_attribution_status, attribution_reason_code",
             "commerce_order_id, commerce_subscription_id, commerce_payment_id, billing_wallet_id",
-            "usage_attribution_schema_version, usage_attribution_snapshot)",
+            "usage_attribution_schema_version, usage_attribution_snapshot",
             snapshot_placeholder,
         ] {
             assert_sql_contains(sql, expected);
@@ -318,7 +318,7 @@ fn billing_ledger_placeholder_order_matches_all_postgres_bindings() {
         (
             "const UPSERT_RATING_DECISION: &str = r#\"",
             "const UPSERT_CHARGE_LINE",
-            43,
+            46,
         ),
         (
             "const UPSERT_CHARGE_LINE: &str = r#\"",
@@ -348,7 +348,7 @@ fn billing_ledger_placeholder_order_matches_all_postgres_bindings() {
         "async fn upsert_billing_ledger(",
         "fn ledger_product_code(",
     );
-    assert_eq!(122, bindings.matches(".bind(").count());
+    assert_eq!(130, bindings.matches(".bind(").count());
 }
 
 #[test]
@@ -958,9 +958,9 @@ fn gateway_usage_fact_placeholders_are_sequential_without_gaps_or_duplicates() {
     }
 
     assert_eq!(
-        (1..=74).collect::<Vec<_>>(),
+        (1..=79).collect::<Vec<_>>(),
         seen,
-        "UPSERT_USAGE_FACT placeholders must appear as $1..$74 in ascending order"
+        "UPSERT_USAGE_FACT placeholders must appear as $1..$79 in ascending order"
     );
     let distinct = seen
         .iter()
@@ -972,7 +972,7 @@ fn gateway_usage_fact_placeholders_are_sequential_without_gaps_or_duplicates() {
         "UPSERT_USAGE_FACT must not repeat a placeholder ordinal: {seen:?}"
     );
     assert_eq!(
-        Some(74),
+        Some(79),
         distinct.iter().next_back().copied(),
         "UPSERT_USAGE_FACT must reach the last bound parameter"
     );

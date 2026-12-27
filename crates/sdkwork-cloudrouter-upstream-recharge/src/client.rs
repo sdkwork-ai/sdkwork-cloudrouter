@@ -4,12 +4,14 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use serde::de::DeserializeOwned;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use url::Url;
 
 use crate::contract::{validate_amount, MAX_RECHARGE_AMOUNT};
 pub use crate::contract::{
-    RechargeBalance, RechargeOption, RechargeOptions, RechargeOrder, RechargeOrderRequest,
+    CouponRedeemRequest, CouponRedeemedBenefit, CouponRedemptionResult, RechargeBalance,
+    RechargeOption, RechargeOptions, RechargeOrder, RechargeOrderRequest, SubscriptionOrder,
+    SubscriptionOrderRequest, SubscriptionPlanItem, SubscriptionPlanList,
 };
 use crate::error::RechargeClientError;
 
@@ -187,6 +189,33 @@ pub trait UpstreamRechargeClient: Send + Sync {
         connection: &RechargeConnection,
         order_id: &str,
     ) -> Result<RechargeOrder, RechargeClientError>;
+
+    /// Redeems a coupon code for the API key owner on the relay.
+    async fn redeem_coupon(
+        &self,
+        connection: &RechargeConnection,
+        request: CouponRedeemRequest,
+    ) -> Result<CouponRedemptionResult, RechargeClientError>;
+
+    /// Reads the relay's purchasable subscription packages.
+    async fn list_subscription_plans(
+        &self,
+        connection: &RechargeConnection,
+    ) -> Result<SubscriptionPlanList, RechargeClientError>;
+
+    /// Creates a subscription purchase order on the relay.
+    async fn create_subscription_order(
+        &self,
+        connection: &RechargeConnection,
+        request: SubscriptionOrderRequest,
+    ) -> Result<SubscriptionOrder, RechargeClientError>;
+
+    /// Reads one subscription order from the relay.
+    async fn retrieve_subscription_order(
+        &self,
+        connection: &RechargeConnection,
+        order_id: &str,
+    ) -> Result<SubscriptionOrder, RechargeClientError>;
 }
 
 /// `reqwest`-backed client used by the management API.
@@ -224,7 +253,7 @@ impl HttpUpstreamRechargeClient {
         method: reqwest::Method,
         connection: &RechargeConnection,
         suffix: &str,
-        body: Option<&RechargeOrderRequest>,
+        body: Option<&[u8]>,
     ) -> Result<T, RechargeClientError> {
         let url = Self::url(connection, suffix);
         let mut request = self
@@ -234,16 +263,9 @@ impl HttpUpstreamRechargeClient {
             .header(reqwest::header::ACCEPT, "application/json")
             .timeout(connection.timeout);
         if let Some(body) = body {
-            // The workspace `reqwest` build intentionally omits the `json`
-            // feature, so the body is encoded here and sent as a byte payload.
-            let encoded = serde_json::to_vec(body).map_err(|error| {
-                RechargeClientError::InvalidConnection(format!(
-                    "failed to encode the recharge request: {error}"
-                ))
-            })?;
             request = request
                 .header(reqwest::header::CONTENT_TYPE, "application/json")
-                .body(encoded);
+                .body(body.to_vec());
         }
         let response = request.send().await.map_err(|error| {
             if error.is_timeout() {
@@ -301,6 +323,14 @@ impl HttpUpstreamRechargeClient {
         serde_json::from_value(data).map_err(|error| {
             RechargeClientError::InvalidResponse(format!(
                 "data does not match the contract: {error}"
+            ))
+        })
+    }
+
+    fn encode_body<B: Serialize + ?Sized>(body: &B) -> Result<Vec<u8>, RechargeClientError> {
+        serde_json::to_vec(body).map_err(|error| {
+            RechargeClientError::InvalidConnection(format!(
+                "failed to encode the relay request: {error}"
             ))
         })
     }
@@ -388,11 +418,12 @@ impl UpstreamRechargeClient for HttpUpstreamRechargeClient {
         let request = request
             .normalized()
             .map_err(|error| RechargeClientError::InvalidConnection(error.to_string()))?;
+        let body = Self::encode_body(&request)?;
         self.execute(
             reqwest::Method::POST,
             connection,
             "/v1/recharge/orders",
-            Some(&request),
+            Some(&body),
         )
         .await
     }
@@ -409,6 +440,71 @@ impl UpstreamRechargeClient for HttpUpstreamRechargeClient {
             ));
         }
         let suffix = format!("/v1/recharge/orders/{order_id}");
+        self.execute(reqwest::Method::GET, connection, &suffix, None)
+            .await
+    }
+
+    async fn redeem_coupon(
+        &self,
+        connection: &RechargeConnection,
+        request: CouponRedeemRequest,
+    ) -> Result<CouponRedemptionResult, RechargeClientError> {
+        let request = request
+            .normalized()
+            .map_err(|error| RechargeClientError::InvalidConnection(error.to_string()))?;
+        let body = Self::encode_body(&request)?;
+        self.execute(
+            reqwest::Method::POST,
+            connection,
+            "/v1/recharge/coupons/redeem",
+            Some(&body),
+        )
+        .await
+    }
+
+    async fn list_subscription_plans(
+        &self,
+        connection: &RechargeConnection,
+    ) -> Result<SubscriptionPlanList, RechargeClientError> {
+        self.execute(
+            reqwest::Method::GET,
+            connection,
+            "/v1/recharge/subscriptions/plans",
+            None,
+        )
+        .await
+    }
+
+    async fn create_subscription_order(
+        &self,
+        connection: &RechargeConnection,
+        request: SubscriptionOrderRequest,
+    ) -> Result<SubscriptionOrder, RechargeClientError> {
+        let request = request
+            .normalized()
+            .map_err(|error| RechargeClientError::InvalidConnection(error.to_string()))?;
+        let body = Self::encode_body(&request)?;
+        self.execute(
+            reqwest::Method::POST,
+            connection,
+            "/v1/recharge/subscriptions/orders",
+            Some(&body),
+        )
+        .await
+    }
+
+    async fn retrieve_subscription_order(
+        &self,
+        connection: &RechargeConnection,
+        order_id: &str,
+    ) -> Result<SubscriptionOrder, RechargeClientError> {
+        let order_id = order_id.trim();
+        if order_id.is_empty() {
+            return Err(RechargeClientError::InvalidConnection(
+                "order id must not be empty".to_owned(),
+            ));
+        }
+        let suffix = format!("/v1/recharge/subscriptions/orders/{order_id}");
         self.execute(reqwest::Method::GET, connection, &suffix, None)
             .await
     }

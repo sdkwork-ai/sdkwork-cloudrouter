@@ -123,7 +123,23 @@
       "system_of_record": true
     },
     {
+      "table_name": "ai_metering_request_trace_detail",
+      "owner": "router-service",
+      "compliance_level": "L2",
+      "lifecycle_status": "active",
+      "profile": "event_log",
+      "system_of_record": true
+    },
+    {
       "table_name": "ai_metering_usage",
+      "owner": "router-service",
+      "compliance_level": "L3",
+      "lifecycle_status": "active",
+      "profile": "ledger_source_fact",
+      "system_of_record": true
+    },
+    {
+      "table_name": "ai_metering_usage_detail",
       "owner": "router-service",
       "compliance_level": "L3",
       "lifecycle_status": "active",
@@ -208,6 +224,14 @@
       "compliance_level": "L2",
       "lifecycle_status": "active",
       "profile": "user_entity",
+      "system_of_record": true
+    },
+    {
+      "table_name": "ai_runtime_invocation_detail",
+      "owner": "router-service",
+      "compliance_level": "L2",
+      "lifecycle_status": "active",
+      "profile": "user_runtime_entity",
       "system_of_record": true
     },
     {
