@@ -267,6 +267,7 @@ async fn cancel_refund(
     match service
         .cancel_refund(RuntimeCancelRefundCommand {
             tenant_id: subject.tenant_id.to_string(),
+            organization_id: subject.organization_id.to_string(),
             refund_id,
             reason: request.reason,
             idempotency_key,
@@ -312,6 +313,7 @@ async fn create_refund(
     match service
         .create_refund(RuntimeCreateRefundCommand {
             tenant_id: subject.tenant_id.to_string(),
+            organization_id: subject.organization_id.to_string(),
             payment_intent_id: request.payment_intent_id,
             merchant_refund_no: request.merchant_refund_no,
             amount: request.amount.value,
@@ -370,7 +372,7 @@ async fn create_payment_intent(
     match service
         .create_payment_intent(RuntimeCreatePaymentIntentCommand {
             tenant_id: subject.tenant_id.to_string(),
-            organization_id: Some(subject.organization_id.to_string()),
+            organization_id: subject.organization_id.to_string(),
             owner_user_id: subject.user_id.to_string(),
             merchant_order_no: request.merchant_order_no,
             amount: request.amount.value,
@@ -426,6 +428,7 @@ async fn confirm_payment_intent(
     match service
         .confirm_payment_intent(RuntimeConfirmPaymentIntentCommand {
             tenant_id: subject.tenant_id.to_string(),
+            organization_id: subject.organization_id.to_string(),
             payment_intent_id,
             idempotency_key,
             requested_at: current_timestamp_string(),
@@ -469,6 +472,7 @@ async fn capture_payment_intent(
     match service
         .capture_payment_intent(RuntimeCapturePaymentIntentCommand {
             tenant_id: subject.tenant_id.to_string(),
+            organization_id: subject.organization_id.to_string(),
             payment_intent_id,
             amount: request.amount.map(|amount| amount.value),
             final_capture: request.final_capture.unwrap_or(true),
@@ -514,6 +518,7 @@ async fn cancel_payment_intent(
     match service
         .cancel_payment_intent(RuntimeCancelPaymentIntentCommand {
             tenant_id: subject.tenant_id.to_string(),
+            organization_id: subject.organization_id.to_string(),
             payment_intent_id,
             reason: request.reason,
             idempotency_key,

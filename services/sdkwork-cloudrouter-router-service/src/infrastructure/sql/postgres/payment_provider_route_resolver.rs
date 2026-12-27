@@ -121,9 +121,12 @@ impl PaymentProviderRouteResolver for PostgresPaymentProviderRouteResolver {
         decision: PaymentRouteDecisionRecord,
     ) -> PaymentProviderRouteResolverFuture<'_, Arc<dyn PaymentProviderAdapter>> {
         Box::pin(async move {
-            let organization_id = decision.organization_id.as_deref().ok_or_else(|| {
-                DomainError::new("persisted payment route organization_id is required")
-            })?;
+            let organization_id = decision.organization_id.as_str();
+            if organization_id.trim().is_empty() {
+                return Err(DomainError::new(
+                    "persisted payment route organization_id is required",
+                ));
+            }
             let provider_account_id = decision.provider_account_id.as_deref().ok_or_else(|| {
                 DomainError::new("persisted payment route provider_account_id is required")
             })?;

@@ -9,7 +9,7 @@
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, RwLock};
 use std::time::{Duration, Instant};
 
 use crate::application::AuthenticatedApiKeyContext;
@@ -51,7 +51,7 @@ struct CacheEntry {
 /// 换取实现简单与确定性行为）。
 pub struct CachedBillingSubjectResolver {
     inner: Arc<dyn BillingSubjectResolver>,
-    cache: Mutex<HashMap<(i64, i64, i64), CacheEntry>>,
+    cache: RwLock<HashMap<(i64, i64, i64), CacheEntry>>,
     ttl: Duration,
     max_entries: usize,
     metrics: BillingSubjectCacheMetrics,
@@ -61,7 +61,7 @@ impl CachedBillingSubjectResolver {
     pub fn new(inner: Arc<dyn BillingSubjectResolver>) -> Self {
         Self {
             inner,
-            cache: Mutex::new(HashMap::new()),
+            cache: RwLock::new(HashMap::new()),
             ttl: DEFAULT_TTL,
             max_entries: DEFAULT_MAX_ENTRIES,
             metrics: BillingSubjectCacheMetrics::default(),
@@ -75,7 +75,7 @@ impl CachedBillingSubjectResolver {
     ) -> Self {
         Self {
             inner,
-            cache: Mutex::new(HashMap::new()),
+            cache: RwLock::new(HashMap::new()),
             ttl,
             max_entries: max_entries.max(1),
             metrics: BillingSubjectCacheMetrics::default(),
@@ -89,7 +89,7 @@ impl CachedBillingSubjectResolver {
     /// 立即失效指定主体（tenant + organization + user）的缓存。
     pub fn invalidate(&self, tenant_id: i64, organization_id: i64, user_id: i64) {
         self.cache
-            .lock()
+            .write()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .remove(&(tenant_id, organization_id, user_id));
     }
@@ -98,9 +98,23 @@ impl CachedBillingSubjectResolver {
         &self,
         key: (i64, i64, i64),
     ) -> Option<Result<ResolvedBillingSubject, BillingSubjectError>> {
+        // Hit path takes only a shared read lock; concurrent API traffic for
+        // already-resolved subjects therefore never serializes on one global
+        // mutex. Expired entries are cleaned up lazily under the write lock.
+        {
+            let cache = self
+                .cache
+                .read()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            if let Some(entry) = cache.get(&key) {
+                if entry.expires_at > Instant::now() {
+                    return Some(entry.value.clone());
+                }
+            }
+        }
         let mut cache = self
             .cache
-            .lock()
+            .write()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         match cache.get(&key) {
             Some(entry) if entry.expires_at > Instant::now() => Some(entry.value.clone()),
@@ -118,7 +132,7 @@ impl CachedBillingSubjectResolver {
     ) {
         let mut cache = self
             .cache
-            .lock()
+            .write()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         if cache.len() >= self.max_entries {
             let now = Instant::now();

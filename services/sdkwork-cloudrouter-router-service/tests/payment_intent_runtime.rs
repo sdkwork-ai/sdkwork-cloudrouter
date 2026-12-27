@@ -115,6 +115,7 @@ async fn confirm_payment_intent_records_provider_operation_attempt() {
     let error = service
         .confirm_payment_intent(RuntimeConfirmPaymentIntentCommand {
             tenant_id: "100001".to_owned(),
+            organization_id: "100".to_owned(),
             payment_intent_id: intent.id.clone(),
             idempotency_key: "idem-confirm-1003".to_owned(),
             requested_at: "2026-05-29T00:00:00Z".to_owned(),
@@ -154,6 +155,7 @@ async fn capture_and_cancel_payment_intent_record_provider_operation_attempts() 
     let capture = service
         .capture_payment_intent(RuntimeCapturePaymentIntentCommand {
             tenant_id: "100001".to_owned(),
+            organization_id: "100".to_owned(),
             payment_intent_id: intent.id.clone(),
             amount: Some("20.00".to_owned()),
             final_capture: true,
@@ -165,6 +167,7 @@ async fn capture_and_cancel_payment_intent_record_provider_operation_attempts() 
     let cancel = service
         .cancel_payment_intent(RuntimeCancelPaymentIntentCommand {
             tenant_id: "100001".to_owned(),
+            organization_id: "100".to_owned(),
             payment_intent_id: intent.id.clone(),
             reason: Some("customer_cancelled".to_owned()),
             idempotency_key: "idem-cancel-1004".to_owned(),
@@ -719,7 +722,7 @@ fn create_command(
 ) -> RuntimeCreatePaymentIntentCommand {
     RuntimeCreatePaymentIntentCommand {
         tenant_id: "100001".to_owned(),
-        organization_id: Some("org-1".to_owned()),
+        organization_id: "100".to_owned(),
         owner_user_id: "1".to_owned(),
         merchant_order_no: merchant_order_no.to_owned(),
         amount: "88.50".to_owned(),
@@ -734,4 +737,58 @@ fn create_command(
         idempotency_key: idempotency_key.to_owned(),
         requested_at: "2026-05-29T00:00:00Z".to_owned(),
     }
+}
+
+#[tokio::test]
+async fn payment_intent_reads_and_writes_are_isolated_by_exact_organization_scope() {
+    let store = InMemoryPaymentIntentRuntimeStore::default();
+    let service = PaymentIntentRuntimeService::new(
+        &store,
+        default_payment_provider_registry(),
+        &TestUuidGenerator { prefix: "pay" },
+    );
+    let mut org_a = create_command("idem-scope-shared", "order-scope-shared", "stripe");
+    org_a.organization_id = "100".to_owned();
+    let mut org_b = org_a.clone();
+    org_b.organization_id = "200".to_owned();
+
+    let first = service.create_payment_intent(org_a).await.unwrap().intent;
+    let second = service.create_payment_intent(org_b).await.unwrap().intent;
+    assert_ne!(
+        first.id, second.id,
+        "the same idempotency key in two organizations must not collapse into one payment"
+    );
+    assert_eq!("100", first.organization_id);
+    assert_eq!("200", second.organization_id);
+
+    let cross_org = service
+        .confirm_payment_intent(RuntimeConfirmPaymentIntentCommand {
+            tenant_id: "100001".to_owned(),
+            organization_id: "200".to_owned(),
+            payment_intent_id: first.id.clone(),
+            idempotency_key: "idem-scope-cross".to_owned(),
+            requested_at: "2026-05-29T00:00:00Z".to_owned(),
+        })
+        .await
+        .unwrap_err();
+    assert!(
+        cross_org.is_not_found(),
+        "a payment intent must not be readable or writable from another organization: {cross_org}"
+    );
+    assert_eq!(
+        1,
+        store
+            .payment_intents()
+            .iter()
+            .filter(|intent| intent.organization_id == "100")
+            .count()
+    );
+    assert_eq!(
+        1,
+        store
+            .payment_intents()
+            .iter()
+            .filter(|intent| intent.organization_id == "200")
+            .count()
+    );
 }

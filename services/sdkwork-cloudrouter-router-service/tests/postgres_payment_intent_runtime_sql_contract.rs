@@ -24,14 +24,22 @@ fn assert_sql_not_contains(sql: &str, unexpected: &str) {
 }
 
 #[test]
-fn payment_intent_runtime_loads_by_tenant_scoped_idempotency_and_id() {
+fn payment_intent_runtime_loads_by_owner_scoped_idempotency_and_id() {
     for expected in [
         "FROM commerce_payment_intent",
-        "WHERE tenant_id = $1 AND idempotency_key = $2",
-        "WHERE tenant_id = $1 AND id = $2",
+        "WHERE tenant_id = $1 AND organization_id = $2 AND idempotency_key = $3",
+        "WHERE tenant_id = $1 AND organization_id = $2 AND id = $3",
         "LIMIT 1",
     ] {
         assert_sql_contains(POSTGRES_PAYMENT_INTENT_RUNTIME_STORE, expected);
+    }
+    for unexpected in [
+        "organization_id_cell",
+        ".or(Some(\"0\"))",
+        "WHERE tenant_id = $1 AND idempotency_key = $2",
+        "WHERE tenant_id = $1 AND id = $2",
+    ] {
+        assert_sql_not_contains(POSTGRES_PAYMENT_INTENT_RUNTIME_STORE, unexpected);
     }
 }
 
@@ -83,9 +91,9 @@ fn payment_intent_runtime_records_and_finishes_provider_operation_attempts() {
     for expected in [
         "INSERT INTO commerce_payment_operation_attempt",
         "(id, tenant_id, organization_id, operation_no, supplier_code, provider_account_id, account_id, operation_code, sdkwork_resource_type, sdkwork_resource_id, idempotency_key, request_digest, response_digest, native_request_id, native_trade_id, native_refund_id, http_status, provider_error_code, provider_error_message, retryable, status, started_at, completed_at, created_at)",
-        "UPDATE commerce_payment_operation_attempt SET status = $1, response_digest = $2, provider_error_code = $3, provider_error_message = $4, completed_at = $5::timestamptz WHERE id = $6",
+        "UPDATE commerce_payment_operation_attempt SET status = $1, response_digest = $2, provider_error_code = $3, provider_error_message = $4, completed_at = $5::timestamptz WHERE id = $6 AND tenant_id = $7 AND organization_id = $8",
         "FROM commerce_payment_operation_attempt",
-        "WHERE id = $1",
+        "WHERE id = $1 AND tenant_id = $2 AND organization_id = $3",
     ] {
         assert_sql_contains(POSTGRES_PAYMENT_INTENT_RUNTIME_STORE, expected);
     }
@@ -103,10 +111,18 @@ fn payment_refund_runtime_writes_refund_attempt_event_and_operation_contract() {
         "INSERT INTO commerce_refund_item",
         "(id, tenant_id, organization_id, refund_id, order_item_id, quantity, refund_amount, tax_refund_amount, shipping_refund_amount, created_at)",
         "FROM commerce_refund_item",
+        "WHERE tenant_id = $1 AND organization_id = $2 AND refund_id = $3",
         "UPDATE commerce_refund_attempt SET status = $1",
+        "AND tenant_id = $7 AND organization_id = $8",
         "UPDATE commerce_refund SET status = $1",
+        "WHERE id = $3 AND tenant_id = $4 AND organization_id = $5",
         "INSERT INTO commerce_refund_event",
         "(id, tenant_id, organization_id, event_no, refund_id, event_type, from_status, to_status, actor_type, reason, idempotency_key, created_at)",
+        "WHERE r.tenant_id = $1 AND r.organization_id = $2 AND r.idempotency_key = $3 LIMIT 1",
+        "WHERE r.tenant_id = $1 AND r.organization_id = $2 AND r.id = $3 LIMIT 1",
+        "i.organization_id = r.organization_id",
+        "a.organization_id = r.organization_id",
+        "WHERE r.id = $1 AND r.tenant_id = $2 AND r.organization_id = $3",
         "\"create_refund\" => Ok(crate::application::PaymentAdapterOperation::CreateRefund)",
         "\"cancel_refund\" => Ok(crate::application::PaymentAdapterOperation::CancelRefund)",
     ] {
@@ -123,13 +139,15 @@ fn payment_intent_and_refund_inserts_are_atomic_idempotent_and_cap_guarded() {
         "if inserted_rows == 0",
         // Cumulative refund-cap reservation: one transaction row-locks the
         // intent, re-reads the active refund sum, and rolls back on reject.
-        "UPDATE commerce_payment_intent SET version = version + 1, updated_at = $4",
+        "UPDATE commerce_payment_intent SET version = version + 1, updated_at = $5",
+        "WHERE tenant_id = $1 AND organization_id = $2 AND id = $3",
         "AND status NOT IN ('failed', 'canceled')",
         "SELECT SUM(active.amount) FROM commerce_refund active",
+        "WHERE active.tenant_id = $1 AND active.organization_id = $2",
         // The just-inserted row of THIS refund is visible to the
         // same-statement subquery, so it must be excluded by id — otherwise
         // the amount counts twice and full refunds are always rejected.
-        "AND active.id <> $5",
+        "AND active.id <> $6",
         // Federated refund status domain (`submitted/processing/succeeded`);
         // a new refund is inserted as `submitted`, so it must count toward the
         // cap immediately.

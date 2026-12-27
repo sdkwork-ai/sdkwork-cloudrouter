@@ -1,6 +1,7 @@
 use std::future::Future;
 use std::pin::Pin;
 
+use super::payment_intent_runtime::validate_organization_scope;
 use crate::application::{
     EntityUuidGenerator, PaymentAdapterOperation, PaymentCancelRefundRequest,
     PaymentCreateRefundRequest, PaymentIntentRuntimeRecord, PaymentIntentRuntimeStore,
@@ -38,6 +39,9 @@ impl PaymentRefundStatus {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RuntimeCreateRefundCommand {
     pub tenant_id: String,
+    /// Verified payment-owner organization scope: `"0"` for a `TENANT` login
+    /// and the positive organization id for an `ORGANIZATION` login.
+    pub organization_id: String,
     pub payment_intent_id: String,
     pub merchant_refund_no: String,
     pub amount: String,
@@ -60,6 +64,7 @@ pub struct RuntimeCreateRefundItemCommand {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RuntimeCancelRefundCommand {
     pub tenant_id: String,
+    pub organization_id: String,
     pub refund_id: String,
     pub reason: Option<String>,
     pub idempotency_key: String,
@@ -70,7 +75,7 @@ pub struct RuntimeCancelRefundCommand {
 pub struct PaymentRefundRuntimeRecord {
     pub id: String,
     pub tenant_id: String,
-    pub organization_id: Option<String>,
+    pub organization_id: String,
     pub payment_intent_id: String,
     pub payment_attempt_id: String,
     pub merchant_refund_no: String,
@@ -89,7 +94,7 @@ pub struct PaymentRefundRuntimeRecord {
 pub struct PaymentRefundItemRecord {
     pub id: String,
     pub tenant_id: String,
-    pub organization_id: Option<String>,
+    pub organization_id: String,
     pub refund_id: String,
     pub order_item_id: String,
     pub quantity: i64,
@@ -103,7 +108,7 @@ pub struct PaymentRefundItemRecord {
 pub struct PaymentRefundAttemptRecord {
     pub id: String,
     pub tenant_id: String,
-    pub organization_id: Option<String>,
+    pub organization_id: String,
     pub refund_attempt_no: String,
     pub refund_id: String,
     pub supplier_code: String,
@@ -126,7 +131,7 @@ pub struct PaymentRefundAttemptRecord {
 pub struct PaymentRefundEventRecord {
     pub id: String,
     pub tenant_id: String,
-    pub organization_id: Option<String>,
+    pub organization_id: String,
     pub refund_id: String,
     pub event_type: String,
     pub from_status: Option<String>,
@@ -142,12 +147,14 @@ pub trait PaymentRefundRuntimeStore: Send + Sync {
     fn load_refund_by_idempotency(
         &self,
         tenant_id: String,
+        organization_id: String,
         idempotency_key: String,
     ) -> PaymentRefundRuntimeStoreFuture<'_, Option<PaymentRefundRuntimeRecord>>;
 
     fn load_refund_by_id(
         &self,
         tenant_id: String,
+        organization_id: String,
         id: String,
     ) -> PaymentRefundRuntimeStoreFuture<'_, Option<PaymentRefundRuntimeRecord>>;
 
@@ -160,6 +167,8 @@ pub trait PaymentRefundRuntimeStore: Send + Sync {
 
     fn finish_refund_attempt(
         &self,
+        tenant_id: String,
+        organization_id: String,
         id: String,
         status: String,
         provider_refund_id: Option<String>,
@@ -170,6 +179,8 @@ pub trait PaymentRefundRuntimeStore: Send + Sync {
 
     fn finish_refund(
         &self,
+        tenant_id: String,
+        organization_id: String,
         id: String,
         status: PaymentRefundStatus,
         updated_at: String,
@@ -219,7 +230,11 @@ where
         validate_create_refund_command(&command)?;
         if let Some(existing) = self
             .store
-            .load_refund_by_idempotency(command.tenant_id.clone(), command.idempotency_key.clone())
+            .load_refund_by_idempotency(
+                command.tenant_id.clone(),
+                command.organization_id.clone(),
+                command.idempotency_key.clone(),
+            )
             .await?
         {
             return Ok(existing);
@@ -227,9 +242,16 @@ where
 
         let intent = self
             .store
-            .load_by_id(command.tenant_id.clone(), command.payment_intent_id.clone())
+            .load_by_id(
+                command.tenant_id.clone(),
+                command.organization_id.clone(),
+                command.payment_intent_id.clone(),
+            )
             .await?
             .ok_or_else(|| DomainError::not_found("payment intent was not found"))?;
+        if intent.organization_id != command.organization_id {
+            return Err(DomainError::not_found("payment intent was not found"));
+        }
         validate_refund_against_intent(&command, &intent)?;
         let adapter = self
             .provider_registry
@@ -292,6 +314,7 @@ where
                     .store
                     .load_refund_by_idempotency(
                         command.tenant_id.clone(),
+                        command.organization_id.clone(),
                         command.idempotency_key.clone(),
                     )
                     .await?;
@@ -326,6 +349,8 @@ where
                 let _ = self
                     .store
                     .finish_operation_attempt(
+                        operation_attempt.tenant_id.clone(),
+                        operation_attempt.organization_id.clone(),
                         operation_attempt.id,
                         "SUCCESS".to_owned(),
                         Some(format!("{outcome:?}")),
@@ -337,6 +362,8 @@ where
                 let _ = self
                     .store
                     .finish_refund_attempt(
+                        refund.tenant_id.clone(),
+                        refund.organization_id.clone(),
                         refund.id.clone(),
                         "PROCESSING".to_owned(),
                         None,
@@ -347,6 +374,8 @@ where
                     .await;
                 self.store
                     .finish_refund(
+                        refund.tenant_id.clone(),
+                        refund.organization_id.clone(),
                         refund.id.clone(),
                         PaymentRefundStatus::Processing,
                         command.requested_at.clone(),
@@ -366,6 +395,8 @@ where
                 let _ = self
                     .store
                     .finish_operation_attempt(
+                        operation_attempt.tenant_id.clone(),
+                        operation_attempt.organization_id.clone(),
                         operation_attempt.id,
                         "FAILED".to_owned(),
                         None,
@@ -377,6 +408,8 @@ where
                 let _ = self
                     .store
                     .finish_refund_attempt(
+                        refund.tenant_id.clone(),
+                        refund.organization_id.clone(),
                         refund.id.clone(),
                         "FAILED".to_owned(),
                         None,
@@ -388,6 +421,8 @@ where
                 let _ = self
                     .store
                     .finish_refund(
+                        refund.tenant_id.clone(),
+                        refund.organization_id.clone(),
                         refund.id.clone(),
                         PaymentRefundStatus::Failed,
                         command.requested_at.clone(),
@@ -413,9 +448,16 @@ where
         validate_cancel_refund_command(&command)?;
         let refund = self
             .store
-            .load_refund_by_id(command.tenant_id.clone(), command.refund_id.clone())
+            .load_refund_by_id(
+                command.tenant_id.clone(),
+                command.organization_id.clone(),
+                command.refund_id.clone(),
+            )
             .await?
             .ok_or_else(|| DomainError::not_found("payment refund was not found"))?;
+        if refund.organization_id != command.organization_id {
+            return Err(DomainError::not_found("payment refund was not found"));
+        }
         if matches!(
             refund.status,
             PaymentRefundStatus::Succeeded
@@ -450,6 +492,8 @@ where
                 let _ = self
                     .store
                     .finish_operation_attempt(
+                        operation_attempt.tenant_id.clone(),
+                        operation_attempt.organization_id.clone(),
                         operation_attempt.id,
                         "SUCCESS".to_owned(),
                         Some(format!("{outcome:?}")),
@@ -460,6 +504,8 @@ where
                     .await?;
                 self.store
                     .finish_refund(
+                        refund.tenant_id.clone(),
+                        refund.organization_id.clone(),
                         refund.id.clone(),
                         PaymentRefundStatus::Canceled,
                         command.requested_at.clone(),
@@ -479,6 +525,8 @@ where
                 let _ = self
                     .store
                     .finish_operation_attempt(
+                        operation_attempt.tenant_id.clone(),
+                        operation_attempt.organization_id.clone(),
                         operation_attempt.id,
                         "FAILED".to_owned(),
                         None,
@@ -490,6 +538,8 @@ where
                 let _ = self
                     .store
                     .finish_refund(
+                        refund.tenant_id.clone(),
+                        refund.organization_id.clone(),
                         refund.id.clone(),
                         refund.status.clone(),
                         command.requested_at.clone(),
@@ -621,6 +671,7 @@ where
 
 fn validate_create_refund_command(command: &RuntimeCreateRefundCommand) -> DomainResult<()> {
     require_non_empty("tenant_id", &command.tenant_id)?;
+    validate_organization_scope(&command.organization_id)?;
     require_non_empty("payment_intent_id", &command.payment_intent_id)?;
     require_non_empty("merchant_refund_no", &command.merchant_refund_no)?;
     require_non_empty("amount", &command.amount)?;
@@ -685,6 +736,7 @@ fn validate_refund_items(
 
 fn validate_cancel_refund_command(command: &RuntimeCancelRefundCommand) -> DomainResult<()> {
     require_non_empty("tenant_id", &command.tenant_id)?;
+    validate_organization_scope(&command.organization_id)?;
     require_non_empty("refund_id", &command.refund_id)?;
     require_non_empty("idempotency_key", &command.idempotency_key)?;
     require_non_empty("requested_at", &command.requested_at)

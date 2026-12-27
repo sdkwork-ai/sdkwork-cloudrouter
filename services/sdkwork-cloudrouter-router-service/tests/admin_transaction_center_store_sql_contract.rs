@@ -33,17 +33,27 @@ fn transaction_center_postgres_provider_json_projection_tolerates_blank_text_col
 }
 
 #[test]
-fn transaction_center_sql_stores_keep_tenant_rows_before_global_seed_fallback() {
+fn transaction_center_sql_stores_bind_exact_tenant_and_organization_scope() {
     let source = POSTGRES_STORE;
     assert!(
-        source.contains("tenant_id IN (CAST(") && source.contains(", '0')"),
-        "postgres transaction center store must query tenant rows plus global seed rows"
+        source.contains("WHERE tenant_id = CAST($1 AS TEXT)"),
+        "postgres transaction center store must bind the verified tenant exactly"
     );
     assert!(
-        source.contains("WHEN tenant_id = CAST(")
-            || source.contains("WHEN c.tenant_id = CAST(")
-            || source.contains("WHEN r.tenant_id = CAST("),
-        "postgres transaction center store must sort tenant rows ahead of global seed rows"
+        source.contains("AND organization_id = CAST($2 AS TEXT)"),
+        "postgres transaction center store must bind the payment-owner organization exactly"
+    );
+    assert!(
+        !source.contains("tenant_id IN (CAST("),
+        "transaction center reads must not widen into the tenant-global/platform tenant"
+    );
+    assert!(
+        !source.contains("OR organization_id = '0'"),
+        "transaction center reads must not widen organization and tenant-global partitions"
+    );
+    assert!(
+        !source.contains("ELSE 1"),
+        "transaction center reads must not merge global seed rows into a tenant-owned result set"
     );
 }
 
@@ -53,9 +63,6 @@ fn transaction_center_sql_provider_writes_never_touch_shared_platform_rows() {
     let start = source
         .find("UPDATE commerce_payment_provider")
         .expect("postgres transaction center store must update payment providers");
-    // The update statement runs until the next SELECT (the post-commit
-    // reload); shared '0' rows are a read-fallback only and must never match
-    // a tenant admin's write.
     let statement = source[start..]
         .split("SELECT")
         .next()
@@ -63,11 +70,15 @@ fn transaction_center_sql_provider_writes_never_touch_shared_platform_rows() {
     assert!(
         !statement.contains("'0')"),
         "payment provider writes must be scoped to the caller's tenant exactly; \
-         the shared '0' platform row is read-fallback only"
+         a shared '0' platform row must never match an admin write"
     );
     assert!(
         statement.contains("WHERE tenant_id = CAST($1 AS TEXT)"),
         "payment provider writes must use an exact tenant predicate"
+    );
+    assert!(
+        statement.contains("AND organization_id = CAST($2 AS TEXT)"),
+        "payment provider writes must use an exact organization predicate"
     );
 }
 

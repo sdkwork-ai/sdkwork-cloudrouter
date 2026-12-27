@@ -4,13 +4,14 @@ use std::pin::Pin;
 
 use serde_json::Value;
 
+use super::payment_intent_runtime::validate_organization_scope;
 use crate::application::EntityUuidGenerator;
 use crate::domain::{major_decimal_to_minor, minor_to_major_decimal, DomainError, DomainResult};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RuntimeImportPaymentStatementCommand {
     pub tenant_id: String,
-    pub organization_id: Option<String>,
+    pub organization_id: String,
     pub statement_no: String,
     pub supplier_code: String,
     pub provider_account_id: Option<String>,
@@ -59,6 +60,7 @@ pub struct RuntimeImportPaymentStatementItemCommand {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RuntimeGeneratePaymentReconciliationItemsCommand {
     pub tenant_id: String,
+    pub organization_id: String,
     pub reconciliation_run_id: String,
     pub statement_id: String,
     pub generated_at: String,
@@ -87,7 +89,7 @@ pub struct RuntimeReconciliationLedgerEntry {
 pub struct PaymentStatementRecord {
     pub id: String,
     pub tenant_id: String,
-    pub organization_id: Option<String>,
+    pub organization_id: String,
     pub statement_no: String,
     pub supplier_code: String,
     pub provider_account_id: Option<String>,
@@ -116,7 +118,7 @@ pub struct PaymentStatementRecord {
 pub struct PaymentStatementItemRecord {
     pub id: String,
     pub tenant_id: String,
-    pub organization_id: Option<String>,
+    pub organization_id: String,
     pub statement_id: String,
     pub supplier_code: String,
     pub provider_account_id: Option<String>,
@@ -172,7 +174,7 @@ impl PaymentReconciliationDifferenceType {
 pub struct PaymentReconciliationItemRecord {
     pub id: String,
     pub tenant_id: String,
-    pub organization_id: Option<String>,
+    pub organization_id: String,
     pub reconciliation_run_id: String,
     pub statement_id: String,
     pub statement_item_id: Option<String>,
@@ -201,7 +203,7 @@ pub struct PaymentReconciliationItemRecord {
 pub struct ReconciliationRunRecord {
     pub id: String,
     pub tenant_id: String,
-    pub organization_id: Option<String>,
+    pub organization_id: String,
     pub run_no: String,
     pub provider_code: Option<String>,
     pub period_start: String,
@@ -215,7 +217,7 @@ pub struct ReconciliationRunRecord {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReconciliationRunClaimCommand {
     pub tenant_id: String,
-    pub organization_id: Option<String>,
+    pub organization_id: String,
     pub limit: i64,
     pub claimed_at: String,
 }
@@ -224,7 +226,7 @@ pub struct ReconciliationRunClaimCommand {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LoadReconciliationStatementCommand {
     pub tenant_id: String,
-    pub organization_id: Option<String>,
+    pub organization_id: String,
     pub provider_code: String,
     pub period_start: String,
     pub period_end: String,
@@ -234,7 +236,7 @@ pub struct LoadReconciliationStatementCommand {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LoadReconciliationLedgerCommand {
     pub tenant_id: String,
-    pub organization_id: Option<String>,
+    pub organization_id: String,
     pub provider_code: Option<String>,
     pub period_start: String,
     pub period_end: String,
@@ -244,6 +246,7 @@ pub struct LoadReconciliationLedgerCommand {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FinishReconciliationRunCommand {
     pub tenant_id: String,
+    pub organization_id: String,
     pub reconciliation_run_id: String,
     /// `succeeded` or `failed`.
     pub status: String,
@@ -265,12 +268,14 @@ pub trait PaymentReconciliationRuntimeStore: Send + Sync {
     fn load_statement_by_idempotency(
         &self,
         tenant_id: String,
+        organization_id: String,
         idempotency_key: String,
     ) -> PaymentReconciliationRuntimeStoreFuture<'_, Option<PaymentStatementRecord>>;
 
     fn load_statement_items(
         &self,
         tenant_id: String,
+        organization_id: String,
         statement_id: String,
     ) -> PaymentReconciliationRuntimeStoreFuture<'_, Vec<PaymentStatementItemRecord>>;
 
@@ -337,6 +342,7 @@ where
             .store
             .load_statement_by_idempotency(
                 command.tenant_id.clone(),
+                command.organization_id.clone(),
                 command.idempotency_key.clone(),
             )
             .await?
@@ -393,8 +399,21 @@ where
         validate_generate_command(&command)?;
         let statement_items = self
             .store
-            .load_statement_items(command.tenant_id.clone(), command.statement_id.clone())
+            .load_statement_items(
+                command.tenant_id.clone(),
+                command.organization_id.clone(),
+                command.statement_id.clone(),
+            )
             .await?;
+        for statement_item in &statement_items {
+            if statement_item.tenant_id != command.tenant_id
+                || statement_item.organization_id != command.organization_id
+            {
+                return Err(DomainError::new(
+                    "payment statement item scope does not match the reconciliation run",
+                ));
+            }
+        }
         let internal_by_key = command
             .internal_items
             .iter()
@@ -593,7 +612,7 @@ where
         Ok(PaymentReconciliationItemRecord {
             id: self.entity_uuid_generator.generate_entity_uuid()?,
             tenant_id: command.tenant_id.clone(),
-            organization_id: None,
+            organization_id: command.organization_id.clone(),
             reconciliation_run_id: command.reconciliation_run_id.clone(),
             statement_id: command.statement_id.clone(),
             statement_item_id: None,
@@ -717,6 +736,7 @@ impl PaymentReconciliationRuntimeStore for InMemoryPaymentReconciliationRuntimeS
     fn load_statement_by_idempotency(
         &self,
         tenant_id: String,
+        organization_id: String,
         idempotency_key: String,
     ) -> PaymentReconciliationRuntimeStoreFuture<'_, Option<PaymentStatementRecord>> {
         let state = self.state.clone();
@@ -727,7 +747,9 @@ impl PaymentReconciliationRuntimeStore for InMemoryPaymentReconciliationRuntimeS
                 .statements
                 .iter()
                 .find(|statement| {
-                    statement.tenant_id == tenant_id && statement.idempotency_key == idempotency_key
+                    statement.tenant_id == tenant_id
+                        && statement.organization_id == organization_id
+                        && statement.idempotency_key == idempotency_key
                 })
                 .cloned())
         })
@@ -736,6 +758,7 @@ impl PaymentReconciliationRuntimeStore for InMemoryPaymentReconciliationRuntimeS
     fn load_statement_items(
         &self,
         tenant_id: String,
+        organization_id: String,
         statement_id: String,
     ) -> PaymentReconciliationRuntimeStoreFuture<'_, Vec<PaymentStatementItemRecord>> {
         let state = self.state.clone();
@@ -745,7 +768,11 @@ impl PaymentReconciliationRuntimeStore for InMemoryPaymentReconciliationRuntimeS
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .statement_items
                 .iter()
-                .filter(|item| item.tenant_id == tenant_id && item.statement_id == statement_id)
+                .filter(|item| {
+                    item.tenant_id == tenant_id
+                        && item.organization_id == organization_id
+                        && item.statement_id == statement_id
+                })
                 .cloned()
                 .collect())
         })
@@ -796,13 +823,10 @@ impl PaymentReconciliationRuntimeStore for InMemoryPaymentReconciliationRuntimeS
                 if claimed.len() as i64 >= command.limit {
                     break;
                 }
-                if run.tenant_id != command.tenant_id {
+                if run.tenant_id != command.tenant_id
+                    || run.organization_id != command.organization_id
+                {
                     continue;
-                }
-                if let Some(organization_id) = command.organization_id.as_deref() {
-                    if run.organization_id.as_deref() != Some(organization_id) {
-                        continue;
-                    }
                 }
                 if run.status != "queued" && run.status != "pending" {
                     continue;
@@ -827,6 +851,7 @@ impl PaymentReconciliationRuntimeStore for InMemoryPaymentReconciliationRuntimeS
                 .iter()
                 .find(|statement| {
                     statement.tenant_id == command.tenant_id
+                        && statement.organization_id == command.organization_id
                         && statement.supplier_code == command.provider_code
                         && statement.period_start == command.period_start
                         && statement.period_end == command.period_end
@@ -866,11 +891,11 @@ impl PaymentReconciliationRuntimeStore for InMemoryPaymentReconciliationRuntimeS
             let mut state = state
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let Some(run) = state
-                .runs
-                .iter_mut()
-                .find(|run| run.id == command.reconciliation_run_id)
-            else {
+            let Some(run) = state.runs.iter_mut().find(|run| {
+                run.id == command.reconciliation_run_id
+                    && run.tenant_id == command.tenant_id
+                    && run.organization_id == command.organization_id
+            }) else {
                 return Err(DomainError::new(format!(
                     "reconciliation run {} not found",
                     command.reconciliation_run_id
@@ -886,6 +911,7 @@ fn validate_import_statement_command(
     command: &RuntimeImportPaymentStatementCommand,
 ) -> DomainResult<()> {
     require_non_empty("tenant_id", &command.tenant_id)?;
+    validate_organization_scope(&command.organization_id)?;
     require_non_empty("statement_no", &command.statement_no)?;
     require_non_empty("supplier_code", &command.supplier_code)?;
     require_non_empty("statement_type", &command.statement_type)?;
@@ -922,6 +948,7 @@ fn validate_generate_command(
     command: &RuntimeGeneratePaymentReconciliationItemsCommand,
 ) -> DomainResult<()> {
     require_non_empty("tenant_id", &command.tenant_id)?;
+    validate_organization_scope(&command.organization_id)?;
     require_non_empty("reconciliation_run_id", &command.reconciliation_run_id)?;
     require_non_empty("statement_id", &command.statement_id)?;
     require_non_empty("generated_at", &command.generated_at)

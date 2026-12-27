@@ -71,6 +71,7 @@ impl PaymentIntentRuntimeStore for InMemoryPaymentIntentRuntimeStore {
     fn load_by_idempotency(
         &self,
         tenant_id: String,
+        organization_id: String,
         idempotency_key: String,
     ) -> PaymentIntentRuntimeStoreFuture<'_, Option<PaymentIntentRuntimeRecord>> {
         let state = self.state.clone();
@@ -81,7 +82,9 @@ impl PaymentIntentRuntimeStore for InMemoryPaymentIntentRuntimeStore {
                 .payment_intents
                 .iter()
                 .find(|intent| {
-                    intent.tenant_id == tenant_id && intent.idempotency_key == idempotency_key
+                    intent.tenant_id == tenant_id
+                        && intent.organization_id == organization_id
+                        && intent.idempotency_key == idempotency_key
                 })
                 .cloned())
         })
@@ -90,6 +93,7 @@ impl PaymentIntentRuntimeStore for InMemoryPaymentIntentRuntimeStore {
     fn load_by_id(
         &self,
         tenant_id: String,
+        organization_id: String,
         id: String,
     ) -> PaymentIntentRuntimeStoreFuture<'_, Option<PaymentIntentRuntimeRecord>> {
         let state = self.state.clone();
@@ -99,7 +103,11 @@ impl PaymentIntentRuntimeStore for InMemoryPaymentIntentRuntimeStore {
                 .unwrap()
                 .payment_intents
                 .iter()
-                .find(|intent| intent.tenant_id == tenant_id && intent.id == id)
+                .find(|intent| {
+                    intent.tenant_id == tenant_id
+                        && intent.organization_id == organization_id
+                        && intent.id == id
+                })
                 .cloned())
         })
     }
@@ -111,7 +119,25 @@ impl PaymentIntentRuntimeStore for InMemoryPaymentIntentRuntimeStore {
     ) -> PaymentIntentRuntimeStoreFuture<'_, PaymentIntentRuntimeRecord> {
         let state = self.state.clone();
         Box::pin(async move {
+            if intent.organization_id.trim().is_empty()
+                || route_decision.tenant_id != intent.tenant_id
+                || route_decision.organization_id != intent.organization_id
+                || route_decision.payment_intent_id != intent.id
+            {
+                return Err(DomainError::new(
+                    "payment route decision scope must match the payment intent",
+                ));
+            }
             let mut state = state.lock().unwrap();
+            if state.payment_intents.iter().any(|existing| {
+                existing.tenant_id == intent.tenant_id
+                    && existing.organization_id == intent.organization_id
+                    && existing.idempotency_key == intent.idempotency_key
+            }) {
+                return Err(DomainError::conflict(
+                    "payment intent idempotency key already exists",
+                ));
+            }
             state.route_decisions.push(route_decision);
             state.payment_intents.push(intent.clone());
             Ok(intent)
@@ -121,6 +147,7 @@ impl PaymentIntentRuntimeStore for InMemoryPaymentIntentRuntimeStore {
     fn record_intent_provider_dispatch(
         &self,
         tenant_id: String,
+        organization_id: String,
         intent_id: String,
         status: PaymentIntentStatus,
         next_action_json: Option<String>,
@@ -132,7 +159,11 @@ impl PaymentIntentRuntimeStore for InMemoryPaymentIntentRuntimeStore {
             let intent = state
                 .payment_intents
                 .iter_mut()
-                .find(|intent| intent.tenant_id == tenant_id && intent.id == intent_id)
+                .find(|intent| {
+                    intent.tenant_id == tenant_id
+                        && intent.organization_id == organization_id
+                        && intent.id == intent_id
+                })
                 .ok_or_else(|| DomainError::not_found("payment intent was not found"))?;
             intent.status = status;
             intent.updated_at = updated_at;
@@ -147,6 +178,11 @@ impl PaymentIntentRuntimeStore for InMemoryPaymentIntentRuntimeStore {
     ) -> PaymentIntentRuntimeStoreFuture<'_, PaymentOperationAttemptRecord> {
         let state = self.state.clone();
         Box::pin(async move {
+            if attempt.organization_id.trim().is_empty() {
+                return Err(DomainError::new(
+                    "payment operation attempt organization scope is required",
+                ));
+            }
             state
                 .lock()
                 .unwrap()
@@ -158,6 +194,8 @@ impl PaymentIntentRuntimeStore for InMemoryPaymentIntentRuntimeStore {
 
     fn finish_operation_attempt(
         &self,
+        tenant_id: String,
+        organization_id: String,
         id: String,
         status: String,
         response_digest: Option<String>,
@@ -171,7 +209,11 @@ impl PaymentIntentRuntimeStore for InMemoryPaymentIntentRuntimeStore {
             let attempt = state
                 .operation_attempts
                 .iter_mut()
-                .find(|attempt| attempt.id == id)
+                .find(|attempt| {
+                    attempt.tenant_id == tenant_id
+                        && attempt.organization_id == organization_id
+                        && attempt.id == id
+                })
                 .ok_or_else(|| DomainError::not_found("payment operation attempt was not found"))?;
             attempt.status = status;
             attempt.response_digest = response_digest;
@@ -187,6 +229,7 @@ impl PaymentRefundRuntimeStore for InMemoryPaymentIntentRuntimeStore {
     fn load_refund_by_idempotency(
         &self,
         tenant_id: String,
+        organization_id: String,
         idempotency_key: String,
     ) -> PaymentRefundRuntimeStoreFuture<'_, Option<PaymentRefundRuntimeRecord>> {
         let state = self.state.clone();
@@ -197,7 +240,9 @@ impl PaymentRefundRuntimeStore for InMemoryPaymentIntentRuntimeStore {
                 .refunds
                 .iter()
                 .find(|refund| {
-                    refund.tenant_id == tenant_id && refund.idempotency_key == idempotency_key
+                    refund.tenant_id == tenant_id
+                        && refund.organization_id == organization_id
+                        && refund.idempotency_key == idempotency_key
                 })
                 .cloned())
         })
@@ -206,6 +251,7 @@ impl PaymentRefundRuntimeStore for InMemoryPaymentIntentRuntimeStore {
     fn load_refund_by_id(
         &self,
         tenant_id: String,
+        organization_id: String,
         id: String,
     ) -> PaymentRefundRuntimeStoreFuture<'_, Option<PaymentRefundRuntimeRecord>> {
         let state = self.state.clone();
@@ -215,7 +261,11 @@ impl PaymentRefundRuntimeStore for InMemoryPaymentIntentRuntimeStore {
                 .unwrap()
                 .refunds
                 .iter()
-                .find(|refund| refund.tenant_id == tenant_id && refund.id == id)
+                .find(|refund| {
+                    refund.tenant_id == tenant_id
+                        && refund.organization_id == organization_id
+                        && refund.id == id
+                })
                 .cloned())
         })
     }
@@ -228,7 +278,35 @@ impl PaymentRefundRuntimeStore for InMemoryPaymentIntentRuntimeStore {
     ) -> PaymentRefundRuntimeStoreFuture<'_, PaymentRefundRuntimeRecord> {
         let state = self.state.clone();
         Box::pin(async move {
+            if refund.organization_id.trim().is_empty()
+                || attempt.tenant_id != refund.tenant_id
+                || attempt.organization_id != refund.organization_id
+                || attempt.refund_id != refund.id
+            {
+                return Err(DomainError::new(
+                    "payment refund attempt scope must match the refund",
+                ));
+            }
+            for item in &items {
+                if item.tenant_id != refund.tenant_id
+                    || item.organization_id != refund.organization_id
+                    || item.refund_id != refund.id
+                {
+                    return Err(DomainError::new(
+                        "payment refund item scope must match the refund",
+                    ));
+                }
+            }
             let mut state = state.lock().unwrap();
+            if state.refunds.iter().any(|existing| {
+                existing.tenant_id == refund.tenant_id
+                    && existing.organization_id == refund.organization_id
+                    && existing.idempotency_key == refund.idempotency_key
+            }) {
+                return Err(DomainError::conflict(
+                    "payment refund idempotency key already exists",
+                ));
+            }
             state.refund_attempts.push(attempt);
             state.refund_items.extend(items);
             state.refunds.push(refund.clone());
@@ -238,6 +316,8 @@ impl PaymentRefundRuntimeStore for InMemoryPaymentIntentRuntimeStore {
 
     fn finish_refund_attempt(
         &self,
+        tenant_id: String,
+        organization_id: String,
         id: String,
         status: String,
         provider_refund_id: Option<String>,
@@ -251,7 +331,11 @@ impl PaymentRefundRuntimeStore for InMemoryPaymentIntentRuntimeStore {
             let attempt = state
                 .refund_attempts
                 .iter_mut()
-                .find(|attempt| attempt.id == id || attempt.refund_id == id)
+                .find(|attempt| {
+                    attempt.tenant_id == tenant_id
+                        && attempt.organization_id == organization_id
+                        && (attempt.id == id || attempt.refund_id == id)
+                })
                 .ok_or_else(|| DomainError::not_found("payment refund attempt was not found"))?;
             attempt.status = status;
             attempt.provider_refund_id = provider_refund_id;
@@ -269,6 +353,8 @@ impl PaymentRefundRuntimeStore for InMemoryPaymentIntentRuntimeStore {
 
     fn finish_refund(
         &self,
+        tenant_id: String,
+        organization_id: String,
         id: String,
         status: PaymentRefundStatus,
         updated_at: String,
@@ -276,11 +362,23 @@ impl PaymentRefundRuntimeStore for InMemoryPaymentIntentRuntimeStore {
     ) -> PaymentRefundRuntimeStoreFuture<'_, PaymentRefundRuntimeRecord> {
         let state = self.state.clone();
         Box::pin(async move {
+            if event.tenant_id != tenant_id
+                || event.organization_id != organization_id
+                || event.refund_id != id
+            {
+                return Err(DomainError::new(
+                    "payment refund event scope must match the refund",
+                ));
+            }
             let mut state = state.lock().unwrap();
             let refund = state
                 .refunds
                 .iter_mut()
-                .find(|refund| refund.id == id)
+                .find(|refund| {
+                    refund.tenant_id == tenant_id
+                        && refund.organization_id == organization_id
+                        && refund.id == id
+                })
                 .ok_or_else(|| DomainError::not_found("payment refund was not found"))?;
             refund.status = status;
             refund.updated_at = updated_at;
@@ -381,6 +479,7 @@ impl PaymentReconciliationRuntimeStore for InMemoryPaymentReconciliationRuntimeS
     fn load_statement_by_idempotency(
         &self,
         tenant_id: String,
+        organization_id: String,
         idempotency_key: String,
     ) -> PaymentReconciliationRuntimeStoreFuture<'_, Option<PaymentStatementRecord>> {
         let state = self.state.clone();
@@ -391,7 +490,9 @@ impl PaymentReconciliationRuntimeStore for InMemoryPaymentReconciliationRuntimeS
                 .statements
                 .iter()
                 .find(|statement| {
-                    statement.tenant_id == tenant_id && statement.idempotency_key == idempotency_key
+                    statement.tenant_id == tenant_id
+                        && statement.organization_id == organization_id
+                        && statement.idempotency_key == idempotency_key
                 })
                 .cloned())
         })
@@ -400,6 +501,7 @@ impl PaymentReconciliationRuntimeStore for InMemoryPaymentReconciliationRuntimeS
     fn load_statement_items(
         &self,
         tenant_id: String,
+        organization_id: String,
         statement_id: String,
     ) -> PaymentReconciliationRuntimeStoreFuture<'_, Vec<PaymentStatementItemRecord>> {
         let state = self.state.clone();
@@ -409,7 +511,11 @@ impl PaymentReconciliationRuntimeStore for InMemoryPaymentReconciliationRuntimeS
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .statement_items
                 .iter()
-                .filter(|item| item.tenant_id == tenant_id && item.statement_id == statement_id)
+                .filter(|item| {
+                    item.tenant_id == tenant_id
+                        && item.organization_id == organization_id
+                        && item.statement_id == statement_id
+                })
                 .cloned()
                 .collect())
         })
@@ -460,13 +566,10 @@ impl PaymentReconciliationRuntimeStore for InMemoryPaymentReconciliationRuntimeS
                 if claimed.len() as i64 >= command.limit {
                     break;
                 }
-                if run.tenant_id != command.tenant_id {
+                if run.tenant_id != command.tenant_id
+                    || run.organization_id != command.organization_id
+                {
                     continue;
-                }
-                if let Some(organization_id) = command.organization_id.as_deref() {
-                    if run.organization_id.as_deref() != Some(organization_id) {
-                        continue;
-                    }
                 }
                 if run.status != "queued" && run.status != "pending" {
                     continue;
@@ -491,6 +594,7 @@ impl PaymentReconciliationRuntimeStore for InMemoryPaymentReconciliationRuntimeS
                 .iter()
                 .find(|statement| {
                     statement.tenant_id == command.tenant_id
+                        && statement.organization_id == command.organization_id
                         && statement.supplier_code == command.provider_code
                         && statement.period_start == command.period_start
                         && statement.period_end == command.period_end
@@ -530,11 +634,11 @@ impl PaymentReconciliationRuntimeStore for InMemoryPaymentReconciliationRuntimeS
             let mut state = state
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let Some(run) = state
-                .runs
-                .iter_mut()
-                .find(|run| run.id == command.reconciliation_run_id)
-            else {
+            let Some(run) = state.runs.iter_mut().find(|run| {
+                run.id == command.reconciliation_run_id
+                    && run.tenant_id == command.tenant_id
+                    && run.organization_id == command.organization_id
+            }) else {
                 return Err(DomainError::new(format!(
                     "reconciliation run {} not found",
                     command.reconciliation_run_id

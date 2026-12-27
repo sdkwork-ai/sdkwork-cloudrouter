@@ -93,6 +93,7 @@ WITH ledger_entries AS (
      AND pa.out_trade_no = e.business_no
     LEFT JOIN commerce_refund r
       ON r.tenant_id = CAST(e.tenant_id AS TEXT)
+     AND r.organization_id = CAST(e.organization_id AS TEXT)
      AND e.business_type = 'refund'
      AND r.id = e.business_no
     LEFT JOIN commerce_order o

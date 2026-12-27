@@ -33,9 +33,12 @@ fn payment_reconciliation_runtime_writes_statement_items_and_differences() {
         "INSERT INTO commerce_payment_reconciliation_item",
         "(id, tenant_id, organization_id, reconciliation_run_id, statement_id, statement_item_id, payment_attempt_id, refund_id, refund_attempt_id, supplier_code, difference_type, match_status, internal_amount, provider_amount, difference_amount, currency_code, internal_status, provider_status, resolution_status, resolution_note, resolved_by, resolved_at, created_at, updated_at)",
         "FROM commerce_payment_statement_item",
-        "WHERE tenant_id = $1 AND statement_id = $2",
+        "WHERE tenant_id = $1 AND organization_id = $2 AND statement_id = $3",
     ] {
         assert_sql_contains(POSTGRES_PAYMENT_RECONCILIATION_RUNTIME_STORE, expected);
+    }
+    for unexpected in ["organization_id_cell", ".or(Some(\"0\"))"] {
+        assert_sql_not_contains(POSTGRES_PAYMENT_RECONCILIATION_RUNTIME_STORE, unexpected);
     }
 }
 
@@ -57,9 +60,11 @@ fn reconciliation_worker_claims_runs_with_skip_locked_and_running_transition() {
 fn reconciliation_worker_matches_imported_parsed_statement_by_period() {
     for expected in [
         "FROM commerce_payment_statement",
-        "AND supplier_code = $2",
-        "AND period_start::timestamptz = $3::timestamptz",
-        "AND period_end::timestamptz = $4::timestamptz",
+        "WHERE tenant_id = $1",
+        "AND organization_id = $2",
+        "AND supplier_code = $3",
+        "AND period_start::timestamptz = $4::timestamptz",
+        "AND period_end::timestamptz = $5::timestamptz",
         "AND parse_status = 'parsed'",
     ] {
         assert_sql_contains(POSTGRES_PAYMENT_RECONCILIATION_RUNTIME_STORE, expected);
@@ -73,7 +78,10 @@ fn reconciliation_worker_loads_payment_and_refund_ledger_in_period() {
         "pa.status IN ('created', 'pending', 'processing', 'succeeded', 'closed')",
         "FROM commerce_refund AS r",
         "JOIN commerce_payment_attempt AS pa2",
-        "ON pa2.id = r.payment_attempt_id AND pa2.deleted_at IS NULL",
+        "pa2.tenant_id = r.tenant_id",
+        "pa2.organization_id = r.organization_id",
+        "pa2.id = r.payment_attempt_id",
+        "pa2.deleted_at IS NULL",
         "r.status IN ('processing', 'succeeded')",
         "AND r.created_at >= $4::timestamptz",
         "AND r.created_at <= $5::timestamptz",
@@ -101,6 +109,8 @@ fn reconciliation_worker_finishes_runs_with_counts_and_integer_minor_total() {
         "total_difference_amount = $6::bigint",
         "version = version + 1",
         "WHERE id = $1",
+        "AND tenant_id = $8",
+        "AND organization_id = $9",
         "run.status, run.currency_code",
     ] {
         assert_sql_contains(POSTGRES_PAYMENT_RECONCILIATION_RUNTIME_STORE, expected);

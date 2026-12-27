@@ -66,15 +66,11 @@ async fn list_payment_providers(
         ) AS item,
         COUNT(*) OVER() AS total
         FROM commerce_payment_provider
-        WHERE tenant_id IN (CAST($1 AS TEXT), '0')
-          AND (organization_id = CAST($2 AS TEXT) OR organization_id = '0')
+        WHERE tenant_id = CAST($1 AS TEXT)
+          AND organization_id = CAST($2 AS TEXT)
           AND (CAST($3 AS TEXT) IS NULL OR status = CAST($3 AS TEXT))
           AND (CAST($4 AS TEXT) IS NULL OR provider_code = CAST($4 AS TEXT))
         ORDER BY
-            CASE
-                WHEN tenant_id = CAST($1 AS TEXT) AND organization_id = CAST($2 AS TEXT) THEN 0
-                ELSE 1
-            END ASC,
             sort_order ASC,
             updated_at DESC NULLS LAST,
             id DESC
@@ -245,8 +241,8 @@ async fn load_payment_provider(
             'updatedAt', updated_at
         ) AS item
         FROM commerce_payment_provider
-        WHERE tenant_id IN (CAST($1 AS TEXT), '0')
-          AND (organization_id = CAST($2 AS TEXT) OR organization_id = '0')
+        WHERE tenant_id = CAST($1 AS TEXT)
+          AND organization_id = CAST($2 AS TEXT)
           AND id = CAST($3 AS TEXT)
           AND deleted_at IS NULL
         LIMIT 1
@@ -272,16 +268,12 @@ async fn list_payment_provider_accounts(
     let payment_provider_accounts_sql = payment_provider_account_json_sql(
         "COUNT(*) OVER() AS total",
         r#"
-        WHERE tenant_id IN (CAST($1 AS TEXT), '0')
-          AND (organization_id = CAST($2 AS TEXT) OR organization_id = '0')
+        WHERE tenant_id = CAST($1 AS TEXT)
+          AND organization_id = CAST($2 AS TEXT)
           AND (CAST($3 AS TEXT) IS NULL OR status = CAST($3 AS TEXT))
           AND (CAST($4 AS TEXT) IS NULL OR provider_code = CAST($4 AS TEXT))
           AND (CAST($5 AS TEXT) IS NULL OR id = CAST($5 AS TEXT) OR account_no = CAST($5 AS TEXT))
         ORDER BY
-            CASE
-                WHEN tenant_id = CAST($1 AS TEXT) AND organization_id = CAST($2 AS TEXT) THEN 0
-                ELSE 1
-            END ASC,
             updated_at DESC NULLS LAST,
             id DESC
         LIMIT $6 OFFSET $7

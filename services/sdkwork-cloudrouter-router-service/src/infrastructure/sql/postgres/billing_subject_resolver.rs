@@ -16,6 +16,7 @@ use sqlx::PgPool;
 use super::team_seat_admission::PostgresTeamSeatAdmissionResolver;
 use super::team_seat_login::PostgresTeamSeatLoginTrigger;
 use crate::application::AuthenticatedApiKeyContext;
+use crate::application::CachedBillingSubjectResolver;
 use crate::application::TeamSeatAdmissionBillingSubjectResolver;
 use crate::application::TeamSeatLoginTriggerBillingSubjectResolver;
 use crate::infrastructure::sql::store_error::redacted_store_error;
@@ -192,10 +193,12 @@ pub async fn billing_subject_resolver_for_pool(
     );
     let seat_admission: std::sync::Arc<dyn TeamSeatAdmissionResolver> =
         std::sync::Arc::new(PostgresTeamSeatAdmissionResolver::new(pool));
-    std::sync::Arc::new(TeamSeatAdmissionBillingSubjectResolver::new(
-        base_with_login_trigger,
-        Some(seat_admission),
-    ))
+    let admitted: std::sync::Arc<dyn BillingSubjectResolver> =
+        std::sync::Arc::new(TeamSeatAdmissionBillingSubjectResolver::new(
+            base_with_login_trigger,
+            Some(seat_admission),
+        ));
+    std::sync::Arc::new(CachedBillingSubjectResolver::new(admitted))
 }
 
 #[cfg(test)]

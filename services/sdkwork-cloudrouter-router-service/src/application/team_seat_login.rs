@@ -441,5 +441,9 @@ mod tests {
         );
         assert!(body.contains("base_with_login_trigger"));
         assert!(body.contains("PostgresTeamSeatLoginTrigger::new("));
+        assert!(
+            body.contains("CachedBillingSubjectResolver::new("),
+            "the resolved organization seat subject must be cached to keep the per-request DB path bounded"
+        );
     }
 }

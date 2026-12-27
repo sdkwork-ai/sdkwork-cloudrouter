@@ -41,7 +41,9 @@ impl PaymentIntentStatus {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RuntimeCreatePaymentIntentCommand {
     pub tenant_id: String,
-    pub organization_id: Option<String>,
+    /// Verified payment-owner organization scope: `"0"` for a `TENANT`
+    /// login and the positive organization id for an `ORGANIZATION` login.
+    pub organization_id: String,
     pub owner_user_id: String,
     pub merchant_order_no: String,
     pub amount: String,
@@ -66,6 +68,7 @@ pub struct RuntimeCreatePaymentIntentCommand {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RuntimeConfirmPaymentIntentCommand {
     pub tenant_id: String,
+    pub organization_id: String,
     pub payment_intent_id: String,
     pub idempotency_key: String,
     pub requested_at: String,
@@ -74,6 +77,7 @@ pub struct RuntimeConfirmPaymentIntentCommand {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RuntimeCapturePaymentIntentCommand {
     pub tenant_id: String,
+    pub organization_id: String,
     pub payment_intent_id: String,
     pub amount: Option<String>,
     pub final_capture: bool,
@@ -84,6 +88,7 @@ pub struct RuntimeCapturePaymentIntentCommand {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RuntimeCancelPaymentIntentCommand {
     pub tenant_id: String,
+    pub organization_id: String,
     pub payment_intent_id: String,
     pub reason: Option<String>,
     pub idempotency_key: String,
@@ -94,7 +99,7 @@ pub struct RuntimeCancelPaymentIntentCommand {
 pub struct PaymentIntentRuntimeRecord {
     pub id: String,
     pub tenant_id: String,
-    pub organization_id: Option<String>,
+    pub organization_id: String,
     pub owner_user_id: String,
     pub merchant_order_no: String,
     pub amount: String,
@@ -130,7 +135,7 @@ pub struct PaymentIntentCreationResult {
 pub struct PaymentRouteDecisionRecord {
     pub id: String,
     pub tenant_id: String,
-    pub organization_id: Option<String>,
+    pub organization_id: String,
     pub payment_intent_id: String,
     pub payment_attempt_id: String,
     pub account_id: String,
@@ -148,7 +153,7 @@ pub struct PaymentRouteDecisionRecord {
 pub struct PaymentOperationAttemptRecord {
     pub id: String,
     pub tenant_id: String,
-    pub organization_id: Option<String>,
+    pub organization_id: String,
     pub operation_no: String,
     pub supplier_code: String,
     pub operation: PaymentAdapterOperation,
@@ -171,12 +176,14 @@ pub trait PaymentIntentRuntimeStore: Send + Sync {
     fn load_by_idempotency(
         &self,
         tenant_id: String,
+        organization_id: String,
         idempotency_key: String,
     ) -> PaymentIntentRuntimeStoreFuture<'_, Option<PaymentIntentRuntimeRecord>>;
 
     fn load_by_id(
         &self,
         tenant_id: String,
+        organization_id: String,
         id: String,
     ) -> PaymentIntentRuntimeStoreFuture<'_, Option<PaymentIntentRuntimeRecord>>;
 
@@ -193,6 +200,7 @@ pub trait PaymentIntentRuntimeStore: Send + Sync {
     fn record_intent_provider_dispatch(
         &self,
         tenant_id: String,
+        organization_id: String,
         intent_id: String,
         status: PaymentIntentStatus,
         next_action_json: Option<String>,
@@ -206,6 +214,8 @@ pub trait PaymentIntentRuntimeStore: Send + Sync {
 
     fn finish_operation_attempt(
         &self,
+        tenant_id: String,
+        organization_id: String,
         id: String,
         status: String,
         response_digest: Option<String>,
@@ -257,7 +267,11 @@ where
 
         if let Some(existing) = self
             .store
-            .load_by_idempotency(command.tenant_id.clone(), command.idempotency_key.clone())
+            .load_by_idempotency(
+                command.tenant_id.clone(),
+                command.organization_id.clone(),
+                command.idempotency_key.clone(),
+            )
             .await?
         {
             return Ok(PaymentIntentCreationResult {
@@ -296,7 +310,7 @@ where
         let route_decision = PaymentRouteDecisionRecord {
             id: route_decision_id,
             tenant_id: command.tenant_id.clone(),
-            organization_id: command.organization_id,
+            organization_id: command.organization_id.clone(),
             payment_intent_id: intent_id,
             payment_attempt_id,
             account_id: format!("{supplier_code}:{payment_method}:{scene}"),
@@ -330,7 +344,11 @@ where
             Err(error) if error.is_conflict() => {
                 let existing = self
                     .store
-                    .load_by_idempotency(command.tenant_id.clone(), command.idempotency_key.clone())
+                    .load_by_idempotency(
+                        command.tenant_id.clone(),
+                        command.organization_id.clone(),
+                        command.idempotency_key.clone(),
+                    )
                     .await?
                     .ok_or(error)?;
                 return Ok(PaymentIntentCreationResult {
@@ -379,6 +397,8 @@ where
                     let _ = self
                         .store
                         .finish_operation_attempt(
+                            intent.tenant_id.clone(),
+                            intent.organization_id.clone(),
                             attempt.id.clone(),
                             "SUCCESS".to_owned(),
                             Some(format!("{outcome:?}")),
@@ -393,6 +413,7 @@ where
                     self.store
                         .record_intent_provider_dispatch(
                             intent.tenant_id.clone(),
+                            intent.organization_id.clone(),
                             intent.id.clone(),
                             PaymentIntentStatus::RequiresAction,
                             Some(outcome.payload.to_string()),
@@ -412,6 +433,8 @@ where
                     let _ = self
                         .store
                         .finish_operation_attempt(
+                            intent.tenant_id.clone(),
+                            intent.organization_id.clone(),
                             attempt.id.clone(),
                             "FAILED".to_owned(),
                             None,
@@ -423,6 +446,7 @@ where
                     self.store
                         .record_intent_provider_dispatch(
                             intent.tenant_id.clone(),
+                            intent.organization_id.clone(),
                             intent.id.clone(),
                             PaymentIntentStatus::Failed,
                             None,
@@ -448,7 +472,11 @@ where
         validate_confirm_command(&command)?;
         let intent = self
             .store
-            .load_by_id(command.tenant_id.clone(), command.payment_intent_id.clone())
+            .load_by_id(
+                command.tenant_id.clone(),
+                command.organization_id.clone(),
+                command.payment_intent_id.clone(),
+            )
             .await?
             .ok_or_else(|| DomainError::not_found("payment intent was not found"))?;
         let adapter = self
@@ -478,6 +506,8 @@ where
                 let _ = self
                     .store
                     .finish_operation_attempt(
+                        attempt.tenant_id.clone(),
+                        attempt.organization_id.clone(),
                         attempt.id.clone(),
                         "SUCCESS".to_owned(),
                         Some(format!("{outcome:?}")),
@@ -492,6 +522,8 @@ where
                 let _ = self
                     .store
                     .finish_operation_attempt(
+                        attempt.tenant_id.clone(),
+                        attempt.organization_id.clone(),
                         attempt.id.clone(),
                         "FAILED".to_owned(),
                         None,
@@ -512,7 +544,11 @@ where
         validate_capture_command(&command)?;
         let intent = self
             .store
-            .load_by_id(command.tenant_id.clone(), command.payment_intent_id.clone())
+            .load_by_id(
+                command.tenant_id.clone(),
+                command.organization_id.clone(),
+                command.payment_intent_id.clone(),
+            )
             .await?
             .ok_or_else(|| DomainError::not_found("payment intent was not found"))?;
         let capture_amount_minor = command
@@ -550,6 +586,8 @@ where
                 let _ = self
                     .store
                     .finish_operation_attempt(
+                        attempt.tenant_id.clone(),
+                        attempt.organization_id.clone(),
                         attempt.id.clone(),
                         "SUCCESS".to_owned(),
                         Some(format!("{outcome:?}")),
@@ -564,6 +602,8 @@ where
                 let _ = self
                     .store
                     .finish_operation_attempt(
+                        attempt.tenant_id.clone(),
+                        attempt.organization_id.clone(),
                         attempt.id.clone(),
                         "FAILED".to_owned(),
                         None,
@@ -584,7 +624,11 @@ where
         validate_cancel_command(&command)?;
         let intent = self
             .store
-            .load_by_id(command.tenant_id.clone(), command.payment_intent_id.clone())
+            .load_by_id(
+                command.tenant_id.clone(),
+                command.organization_id.clone(),
+                command.payment_intent_id.clone(),
+            )
             .await?
             .ok_or_else(|| DomainError::not_found("payment intent was not found"))?;
         let adapter = self
@@ -615,6 +659,8 @@ where
                 let _ = self
                     .store
                     .finish_operation_attempt(
+                        attempt.tenant_id.clone(),
+                        attempt.organization_id.clone(),
                         attempt.id.clone(),
                         "SUCCESS".to_owned(),
                         Some(format!("{outcome:?}")),
@@ -629,6 +675,8 @@ where
                 let _ = self
                     .store
                     .finish_operation_attempt(
+                        attempt.tenant_id.clone(),
+                        attempt.organization_id.clone(),
                         attempt.id.clone(),
                         "FAILED".to_owned(),
                         None,
@@ -727,6 +775,7 @@ fn validate_business_type(business_type: Option<&str>) -> DomainResult<String> {
 
 fn validate_create_command(command: &RuntimeCreatePaymentIntentCommand) -> DomainResult<()> {
     require_non_empty("tenant_id", &command.tenant_id)?;
+    validate_organization_scope(&command.organization_id)?;
     require_non_empty("owner_user_id", &command.owner_user_id)?;
     require_non_empty("merchant_order_no", &command.merchant_order_no)?;
     require_non_empty("amount", &command.amount)?;
@@ -749,6 +798,7 @@ fn validate_create_command(command: &RuntimeCreatePaymentIntentCommand) -> Domai
 
 fn validate_confirm_command(command: &RuntimeConfirmPaymentIntentCommand) -> DomainResult<()> {
     require_non_empty("tenant_id", &command.tenant_id)?;
+    validate_organization_scope(&command.organization_id)?;
     require_non_empty("payment_intent_id", &command.payment_intent_id)?;
     require_non_empty("idempotency_key", &command.idempotency_key)?;
     require_non_empty("requested_at", &command.requested_at)
@@ -756,6 +806,7 @@ fn validate_confirm_command(command: &RuntimeConfirmPaymentIntentCommand) -> Dom
 
 fn validate_capture_command(command: &RuntimeCapturePaymentIntentCommand) -> DomainResult<()> {
     require_non_empty("tenant_id", &command.tenant_id)?;
+    validate_organization_scope(&command.organization_id)?;
     require_non_empty("payment_intent_id", &command.payment_intent_id)?;
     require_non_empty("idempotency_key", &command.idempotency_key)?;
     require_non_empty("requested_at", &command.requested_at)
@@ -763,6 +814,7 @@ fn validate_capture_command(command: &RuntimeCapturePaymentIntentCommand) -> Dom
 
 fn validate_cancel_command(command: &RuntimeCancelPaymentIntentCommand) -> DomainResult<()> {
     require_non_empty("tenant_id", &command.tenant_id)?;
+    validate_organization_scope(&command.organization_id)?;
     require_non_empty("payment_intent_id", &command.payment_intent_id)?;
     require_non_empty("idempotency_key", &command.idempotency_key)?;
     require_non_empty("requested_at", &command.requested_at)
@@ -776,6 +828,22 @@ fn require_non_empty(field: &str, value: &str) -> DomainResult<()> {
     } else {
         Ok(())
     }
+}
+
+/// Payment ownership requires a concrete organization scope: `"0"` for a
+/// `TENANT` login or a canonical positive organization id for an
+/// `ORGANIZATION` login. Absent, wildcard, or non-canonical scopes fail closed.
+pub(crate) fn validate_organization_scope(organization_id: &str) -> DomainResult<()> {
+    let canonical = !organization_id.is_empty()
+        && organization_id == organization_id.trim()
+        && organization_id.bytes().all(|byte| byte.is_ascii_digit())
+        && (organization_id == "0" || !organization_id.starts_with('0'));
+    if !canonical {
+        return Err(DomainError::new(
+            "payment organization_id must be a concrete canonical scope id",
+        ));
+    }
+    Ok(())
 }
 
 fn default_payment_method(supplier_code: &str) -> &'static str {

@@ -28,21 +28,23 @@ impl PaymentIntentRuntimeStore for PostgresPaymentIntentRuntimeStore {
     fn load_by_idempotency(
         &self,
         tenant_id: String,
+        organization_id: String,
         idempotency_key: String,
     ) -> PaymentIntentRuntimeStoreFuture<'_, Option<PaymentIntentRuntimeRecord>> {
         let pool = self.pool.clone();
-        Box::pin(
-            async move { load_intent_by_idempotency(&pool, &tenant_id, &idempotency_key).await },
-        )
+        Box::pin(async move {
+            load_intent_by_idempotency(&pool, &tenant_id, &organization_id, &idempotency_key).await
+        })
     }
 
     fn load_by_id(
         &self,
         tenant_id: String,
+        organization_id: String,
         id: String,
     ) -> PaymentIntentRuntimeStoreFuture<'_, Option<PaymentIntentRuntimeRecord>> {
         let pool = self.pool.clone();
-        Box::pin(async move { load_intent_by_id(&pool, &tenant_id, &id).await })
+        Box::pin(async move { load_intent_by_id(&pool, &tenant_id, &organization_id, &id).await })
     }
 
     fn insert_payment_intent(
@@ -57,6 +59,7 @@ impl PaymentIntentRuntimeStore for PostgresPaymentIntentRuntimeStore {
     fn record_intent_provider_dispatch(
         &self,
         tenant_id: String,
+        organization_id: String,
         intent_id: String,
         status: PaymentIntentStatus,
         next_action_json: Option<String>,
@@ -67,6 +70,7 @@ impl PaymentIntentRuntimeStore for PostgresPaymentIntentRuntimeStore {
             record_intent_provider_dispatch(
                 &pool,
                 &tenant_id,
+                &organization_id,
                 &intent_id,
                 status,
                 next_action_json,
@@ -86,6 +90,8 @@ impl PaymentIntentRuntimeStore for PostgresPaymentIntentRuntimeStore {
 
     fn finish_operation_attempt(
         &self,
+        tenant_id: String,
+        organization_id: String,
         id: String,
         status: String,
         response_digest: Option<String>,
@@ -97,6 +103,8 @@ impl PaymentIntentRuntimeStore for PostgresPaymentIntentRuntimeStore {
         Box::pin(async move {
             finish_operation_attempt(
                 &pool,
+                &tenant_id,
+                &organization_id,
                 &id,
                 &status,
                 response_digest,
@@ -113,21 +121,23 @@ impl PaymentRefundRuntimeStore for PostgresPaymentIntentRuntimeStore {
     fn load_refund_by_idempotency(
         &self,
         tenant_id: String,
+        organization_id: String,
         idempotency_key: String,
     ) -> PaymentRefundRuntimeStoreFuture<'_, Option<PaymentRefundRuntimeRecord>> {
         let pool = self.pool.clone();
-        Box::pin(
-            async move { load_refund_by_idempotency(&pool, &tenant_id, &idempotency_key).await },
-        )
+        Box::pin(async move {
+            load_refund_by_idempotency(&pool, &tenant_id, &organization_id, &idempotency_key).await
+        })
     }
 
     fn load_refund_by_id(
         &self,
         tenant_id: String,
+        organization_id: String,
         id: String,
     ) -> PaymentRefundRuntimeStoreFuture<'_, Option<PaymentRefundRuntimeRecord>> {
         let pool = self.pool.clone();
-        Box::pin(async move { load_refund_by_id(&pool, &tenant_id, &id).await })
+        Box::pin(async move { load_refund_by_id(&pool, &tenant_id, &organization_id, &id).await })
     }
 
     fn insert_refund(
@@ -142,6 +152,8 @@ impl PaymentRefundRuntimeStore for PostgresPaymentIntentRuntimeStore {
 
     fn finish_refund_attempt(
         &self,
+        tenant_id: String,
+        organization_id: String,
         id: String,
         status: String,
         provider_refund_id: Option<String>,
@@ -153,6 +165,8 @@ impl PaymentRefundRuntimeStore for PostgresPaymentIntentRuntimeStore {
         Box::pin(async move {
             finish_refund_attempt(
                 &pool,
+                &tenant_id,
+                &organization_id,
                 &id,
                 &status,
                 provider_refund_id,
@@ -166,21 +180,36 @@ impl PaymentRefundRuntimeStore for PostgresPaymentIntentRuntimeStore {
 
     fn finish_refund(
         &self,
+        tenant_id: String,
+        organization_id: String,
         id: String,
         status: PaymentRefundStatus,
         updated_at: String,
         event: PaymentRefundEventRecord,
     ) -> PaymentRefundRuntimeStoreFuture<'_, PaymentRefundRuntimeRecord> {
         let pool = self.pool.clone();
-        Box::pin(async move { finish_refund(&pool, &id, status, &updated_at, event).await })
+        Box::pin(async move {
+            finish_refund(
+                &pool,
+                &tenant_id,
+                &organization_id,
+                &id,
+                status,
+                &updated_at,
+                event,
+            )
+            .await
+        })
     }
 }
 
 async fn load_intent_by_idempotency(
     pool: &PgPool,
     tenant_id: &str,
+    organization_id: &str,
     idempotency_key: &str,
 ) -> DomainResult<Option<PaymentIntentRuntimeRecord>> {
+    require_organization_scope_id(organization_id)?;
     let row = sqlx::query(
         r#"
         SELECT id, tenant_id, organization_id, owner_user_id, merchant_order_no, subject,
@@ -190,11 +219,13 @@ async fn load_intent_by_idempotency(
                updated_at::text AS updated_at
         FROM commerce_payment_intent
         WHERE tenant_id = $1
-          AND idempotency_key = $2
+          AND organization_id = $2
+          AND idempotency_key = $3
         LIMIT 1
         "#,
     )
     .bind(tenant_id)
+    .bind(organization_id)
     .bind(idempotency_key)
     .fetch_optional(pool)
     .await
@@ -205,8 +236,10 @@ async fn load_intent_by_idempotency(
 async fn load_intent_by_id(
     pool: &PgPool,
     tenant_id: &str,
+    organization_id: &str,
     id: &str,
 ) -> DomainResult<Option<PaymentIntentRuntimeRecord>> {
+    require_organization_scope_id(organization_id)?;
     let row = sqlx::query(
         r#"
         SELECT id, tenant_id, organization_id, owner_user_id, merchant_order_no, subject,
@@ -216,11 +249,13 @@ async fn load_intent_by_id(
                updated_at::text AS updated_at
         FROM commerce_payment_intent
         WHERE tenant_id = $1
-          AND id = $2
+          AND organization_id = $2
+          AND id = $3
         LIMIT 1
         "#,
     )
     .bind(tenant_id)
+    .bind(organization_id)
     .bind(id)
     .fetch_optional(pool)
     .await
@@ -236,16 +271,25 @@ async fn insert_payment_intent(
     // The federated `commerce_payment_intent.amount` is a BIGINT integer minor
     // unit. Convert the API's decimal-major string exactly once here; binding
     // the decimal string and casting in SQL would round 9.99 to 10.
+    require_organization_scope_id(&intent.organization_id)?;
+    require_organization_scope_id(&route_decision.organization_id)?;
+    if route_decision.tenant_id != intent.tenant_id
+        || route_decision.organization_id != intent.organization_id
+    {
+        return Err(DomainError::new(
+            "payment route decision scope must match the payment intent",
+        ));
+    }
     let amount_minor = positive_major_decimal_to_minor(&intent.amount, &intent.currency_code)
         .map_err(money_error)?;
     let mut tx = pool
         .begin()
         .await
         .map_err(|error| store_error("failed to begin payment intent transaction", error))?;
-    // ON CONFLICT DO NOTHING turns the (tenant_id, idempotency_key) arbiter
-    // into an atomic dedupe: a lost insert race is reported as a typed
-    // conflict so the caller can replay the winner's record instead of
-    // double-placing a provider order.
+    // ON CONFLICT DO NOTHING turns the owner-inclusive idempotency arbiter
+    // (tenant_id, organization_id, idempotency_key) into an atomic dedupe: a
+    // lost insert race is reported as a typed conflict so the caller can
+    // replay the winner's record instead of double-placing a provider order.
     // The federated `sdkwork-payment` shape declares `payment_intent_no` as
     // NOT NULL with a tenant-scoped unique index, and CloudRouter never used to
     // set it. The merchant order number is unique per tenant and is the
@@ -263,7 +307,7 @@ async fn insert_payment_intent(
     )
     .bind(&intent.id)
     .bind(&intent.tenant_id)
-    .bind(intent.organization_id.as_deref().or(Some("0")))
+    .bind(&intent.organization_id)
     .bind(&intent.owner_user_id)
     .bind(&intent.merchant_order_no)
     .bind(&intent.merchant_order_no)
@@ -300,7 +344,7 @@ async fn insert_payment_intent(
     )
     .bind(&route_decision.payment_attempt_id)
     .bind(&intent.tenant_id)
-    .bind(intent.organization_id.as_deref().or(Some("0")))
+    .bind(&intent.organization_id)
     .bind(&intent.owner_user_id)
     .bind(&intent.id)
     .bind(&intent.merchant_order_no)
@@ -328,7 +372,7 @@ async fn insert_payment_intent(
     )
     .bind(&route_decision.id)
     .bind(&route_decision.tenant_id)
-    .bind(route_decision.organization_id.as_deref().or(Some("0")))
+    .bind(&route_decision.organization_id)
     .bind(&route_decision.payment_intent_id)
     .bind(&route_decision.payment_attempt_id)
     .bind(&route_decision.account_id)
@@ -356,11 +400,13 @@ async fn insert_payment_intent(
 async fn record_intent_provider_dispatch(
     pool: &PgPool,
     tenant_id: &str,
+    organization_id: &str,
     intent_id: &str,
     status: PaymentIntentStatus,
     next_action_json: Option<String>,
     updated_at: &str,
 ) -> DomainResult<()> {
+    require_organization_scope_id(organization_id)?;
     sqlx::query(
         r#"
         UPDATE commerce_payment_intent
@@ -368,7 +414,8 @@ async fn record_intent_provider_dispatch(
             next_action_json = $2,
             updated_at = $3::timestamptz
         WHERE tenant_id = $4
-          AND id = $5
+          AND organization_id = $5
+          AND id = $6
           AND status NOT IN ('succeeded', 'failed', 'canceled')
         "#,
     )
@@ -376,6 +423,7 @@ async fn record_intent_provider_dispatch(
     .bind(next_action_json.as_deref())
     .bind(updated_at)
     .bind(tenant_id)
+    .bind(organization_id)
     .bind(intent_id)
     .execute(pool)
     .await
@@ -407,6 +455,7 @@ async fn insert_operation_attempt(
     pool: &PgPool,
     attempt: PaymentOperationAttemptRecord,
 ) -> DomainResult<PaymentOperationAttemptRecord> {
+    require_organization_scope_id(&attempt.organization_id)?;
     sqlx::query(
         r#"
         INSERT INTO commerce_payment_operation_attempt
@@ -417,7 +466,7 @@ async fn insert_operation_attempt(
     )
     .bind(&attempt.id)
     .bind(&attempt.tenant_id)
-    .bind(attempt.organization_id.as_deref().or(Some("0")))
+    .bind(&attempt.organization_id)
     .bind(&attempt.operation_no)
     .bind(&attempt.supplier_code)
     .bind(attempt.operation.as_code())
@@ -436,6 +485,8 @@ async fn insert_operation_attempt(
 
 async fn finish_operation_attempt(
     pool: &PgPool,
+    tenant_id: &str,
+    organization_id: &str,
     id: &str,
     status: &str,
     response_digest: Option<String>,
@@ -443,6 +494,7 @@ async fn finish_operation_attempt(
     provider_error_message: Option<String>,
     completed_at: &str,
 ) -> DomainResult<PaymentOperationAttemptRecord> {
+    require_organization_scope_id(organization_id)?;
     sqlx::query(
         r#"
         UPDATE commerce_payment_operation_attempt
@@ -452,6 +504,8 @@ async fn finish_operation_attempt(
             provider_error_message = $4,
             completed_at = $5::timestamptz
         WHERE id = $6
+          AND tenant_id = $7
+          AND organization_id = $8
           AND status NOT IN ('SUCCESS', 'FAILED')
         "#,
     )
@@ -461,6 +515,8 @@ async fn finish_operation_attempt(
     .bind(provider_error_message.as_deref())
     .bind(completed_at)
     .bind(id)
+    .bind(tenant_id)
+    .bind(organization_id)
     .execute(pool)
     .await
     .map_err(|error| store_error("failed to finish payment operation attempt", error))?;
@@ -472,9 +528,13 @@ async fn finish_operation_attempt(
                started_at::text AS started_at, completed_at::text AS completed_at
         FROM commerce_payment_operation_attempt
         WHERE id = $1
+          AND tenant_id = $2
+          AND organization_id = $3
         "#,
     )
     .bind(id)
+    .bind(tenant_id)
+    .bind(organization_id)
     .fetch_one(pool)
     .await
     .map_err(|error| store_error("failed to reload payment operation attempt", error))?;
@@ -502,6 +562,7 @@ macro_rules! refund_federated_projection_sql {
                  SELECT i.id AS payment_intent_id \
                  FROM commerce_payment_intent i \
                  WHERE i.tenant_id = r.tenant_id \
+                   AND i.organization_id = r.organization_id \
                    AND i.id = NULLIF(r.request_no, '') \
                    AND i.deleted_at IS NULL \
                  LIMIT 1 \
@@ -509,7 +570,9 @@ macro_rules! refund_federated_projection_sql {
              LEFT JOIN LATERAL ( \
                  SELECT a.supplier_code \
                  FROM commerce_refund_attempt a \
-                 WHERE a.tenant_id = r.tenant_id AND a.refund_id = r.id \
+                 WHERE a.tenant_id = r.tenant_id \
+                   AND a.organization_id = r.organization_id \
+                   AND a.refund_id = r.id \
                  ORDER BY a.created_at DESC, a.id DESC \
                  LIMIT 1 \
              ) att ON true",
@@ -521,19 +584,22 @@ macro_rules! refund_federated_projection_sql {
 async fn load_refund_by_idempotency(
     pool: &PgPool,
     tenant_id: &str,
+    organization_id: &str,
     idempotency_key: &str,
 ) -> DomainResult<Option<PaymentRefundRuntimeRecord>> {
+    require_organization_scope_id(organization_id)?;
     let row = sqlx::query(refund_federated_projection_sql!(
-        " WHERE r.tenant_id = $1 AND r.idempotency_key = $2 LIMIT 1"
+        " WHERE r.tenant_id = $1 AND r.organization_id = $2 AND r.idempotency_key = $3 LIMIT 1"
     ))
     .bind(tenant_id)
+    .bind(organization_id)
     .bind(idempotency_key)
     .fetch_optional(pool)
     .await
     .map_err(|error| store_error("failed to load payment refund by idempotency", error))?;
     if let Some(row) = row {
         let mut refund = refund_from_row(&row)?;
-        refund.items = load_refund_items(pool, tenant_id, &refund.id).await?;
+        refund.items = load_refund_items(pool, tenant_id, organization_id, &refund.id).await?;
         Ok(Some(refund))
     } else {
         Ok(None)
@@ -543,19 +609,22 @@ async fn load_refund_by_idempotency(
 async fn load_refund_by_id(
     pool: &PgPool,
     tenant_id: &str,
+    organization_id: &str,
     id: &str,
 ) -> DomainResult<Option<PaymentRefundRuntimeRecord>> {
+    require_organization_scope_id(organization_id)?;
     let row = sqlx::query(refund_federated_projection_sql!(
-        " WHERE r.tenant_id = $1 AND r.id = $2 LIMIT 1"
+        " WHERE r.tenant_id = $1 AND r.organization_id = $2 AND r.id = $3 LIMIT 1"
     ))
     .bind(tenant_id)
+    .bind(organization_id)
     .bind(id)
     .fetch_optional(pool)
     .await
     .map_err(|error| store_error("failed to load payment refund by id", error))?;
     if let Some(row) = row {
         let mut refund = refund_from_row(&row)?;
-        refund.items = load_refund_items(pool, tenant_id, &refund.id).await?;
+        refund.items = load_refund_items(pool, tenant_id, organization_id, &refund.id).await?;
         Ok(Some(refund))
     } else {
         Ok(None)
@@ -570,6 +639,27 @@ async fn insert_refund(
 ) -> DomainResult<PaymentRefundRuntimeRecord> {
     // `commerce_refund.amount` is payment-owned BIGINT minor units; the refund
     // attempt/item rows below stay Cloud Router-owned TEXT decimal strings.
+    require_organization_scope_id(&refund.organization_id)?;
+    require_organization_scope_id(&attempt.organization_id)?;
+    if attempt.tenant_id != refund.tenant_id
+        || attempt.organization_id != refund.organization_id
+        || attempt.refund_id != refund.id
+    {
+        return Err(DomainError::new(
+            "payment refund attempt scope must match the refund",
+        ));
+    }
+    for item in &items {
+        require_organization_scope_id(&item.organization_id)?;
+        if item.tenant_id != refund.tenant_id
+            || item.organization_id != refund.organization_id
+            || item.refund_id != refund.id
+        {
+            return Err(DomainError::new(
+                "payment refund item scope must match the refund",
+            ));
+        }
+    }
     let amount_minor = positive_major_decimal_to_minor(&refund.amount, &refund.currency_code)
         .map_err(money_error)?;
     let mut tx = pool
@@ -583,15 +673,19 @@ async fn insert_refund(
     // `request_no` carries the Cloud Router intent id so reads can recover the
     // refund→intent linkage, and `refund_reason_code` carries the reason. A
     // zero-row insert reports a typed conflict so the caller replays the
-    // winner's record instead of double-refunding; the arbiter lookup below
-    // separates an idempotency replay from an unrelated identity collision.
+    // winner's record instead of double-refunding; the owner-scoped arbiter
+    // lookup below separates an idempotency replay from an unrelated identity
+    // collision.
     let inserted_rows = sqlx::query(
         r#"
         INSERT INTO commerce_refund
             (id, tenant_id, organization_id, order_id, payment_attempt_id, refund_no, amount, currency_code, status, refund_reason_code, request_no, idempotency_key, created_at, updated_at)
         VALUES
             ($1, $2, $3,
-             (SELECT i.order_id FROM commerce_payment_intent i WHERE i.tenant_id = $2 AND i.id = $4),
+             (SELECT i.order_id FROM commerce_payment_intent i
+              WHERE i.tenant_id = $2
+                AND i.organization_id = $3
+                AND i.id = $4),
              $5, $6, $7, $8, $9, $10, $4, $11, $12::timestamptz, $13::timestamptz)
         ON CONFLICT (tenant_id, order_id, idempotency_key) WHERE deleted_at IS NULL
         DO NOTHING
@@ -599,7 +693,7 @@ async fn insert_refund(
     )
     .bind(&refund.id)
     .bind(&refund.tenant_id)
-    .bind(refund.organization_id.as_deref().or(Some("0")))
+    .bind(&refund.organization_id)
     .bind(&refund.payment_intent_id)
     .bind(&refund.payment_attempt_id)
     .bind(&refund.merchant_refund_no)
@@ -619,10 +713,13 @@ async fn insert_refund(
             r#"
             SELECT COUNT(*)
             FROM commerce_refund
-            WHERE tenant_id = $1 AND idempotency_key = $2
+            WHERE tenant_id = $1
+              AND organization_id = $2
+              AND idempotency_key = $3
             "#,
         )
         .bind(&refund.tenant_id)
+        .bind(&refund.organization_id)
         .bind(&refund.idempotency_key)
         .fetch_one(&mut *tx)
         .await
@@ -655,26 +752,31 @@ async fn insert_refund(
         r#"
         UPDATE commerce_payment_intent
         SET version = version + 1,
-            updated_at = $4::timestamptz
+            updated_at = $5::timestamptz
         WHERE tenant_id = $1
-          AND id = $2
+          AND organization_id = $2
+          AND id = $3
           AND deleted_at IS NULL
           AND status NOT IN ('failed', 'canceled')
-          AND $3::bigint + COALESCE((
+          AND $4::bigint + COALESCE((
                 SELECT SUM(active.amount)
                 FROM commerce_refund active
                 WHERE active.tenant_id = $1
+                  AND active.organization_id = $2
                   AND active.order_id = (
                       SELECT i.order_id FROM commerce_payment_intent i
-                      WHERE i.tenant_id = $1 AND i.id = $2
+                      WHERE i.tenant_id = $1
+                        AND i.organization_id = $2
+                        AND i.id = $3
                   )
                   AND active.deleted_at IS NULL
-                  AND active.id <> $5
+                  AND active.id <> $6
                   AND active.status IN ('submitted', 'processing', 'succeeded')
               ), 0) <= amount
         "#,
     )
     .bind(&refund.tenant_id)
+    .bind(&refund.organization_id)
     .bind(&refund.payment_intent_id)
     .bind(amount_minor)
     .bind(&refund.updated_at)
@@ -698,7 +800,7 @@ async fn insert_refund(
     )
     .bind(&attempt.id)
     .bind(&attempt.tenant_id)
-    .bind(attempt.organization_id.as_deref().or(Some("0")))
+    .bind(&attempt.organization_id)
     .bind(&attempt.refund_attempt_no)
     .bind(&attempt.refund_id)
     .bind(&attempt.supplier_code)
@@ -729,7 +831,7 @@ async fn insert_refund(
         )
         .bind(&item.id)
         .bind(&item.tenant_id)
-        .bind(item.organization_id.as_deref().or(Some("0")))
+        .bind(&item.organization_id)
         .bind(&item.refund_id)
         .bind(&item.order_item_id)
         .bind(item.quantity)
@@ -750,6 +852,7 @@ async fn insert_refund(
 async fn load_refund_items(
     pool: &PgPool,
     tenant_id: &str,
+    organization_id: &str,
     refund_id: &str,
 ) -> DomainResult<Vec<PaymentRefundItemRecord>> {
     let rows = sqlx::query(
@@ -759,11 +862,13 @@ async fn load_refund_items(
                created_at::text AS created_at
         FROM commerce_refund_item
         WHERE tenant_id = $1
-          AND refund_id = $2
+          AND organization_id = $2
+          AND refund_id = $3
         ORDER BY created_at, id
         "#,
     )
     .bind(tenant_id)
+    .bind(organization_id)
     .bind(refund_id)
     .fetch_all(pool)
     .await
@@ -773,6 +878,8 @@ async fn load_refund_items(
 
 async fn finish_refund_attempt(
     pool: &PgPool,
+    tenant_id: &str,
+    organization_id: &str,
     id: &str,
     status: &str,
     provider_refund_id: Option<String>,
@@ -780,6 +887,7 @@ async fn finish_refund_attempt(
     failure_message: Option<String>,
     finished_at: &str,
 ) -> DomainResult<PaymentRefundAttemptRecord> {
+    require_organization_scope_id(organization_id)?;
     sqlx::query(
         r#"
         UPDATE commerce_refund_attempt
@@ -791,6 +899,8 @@ async fn finish_refund_attempt(
             failed_at = CASE WHEN $1 = 'FAILED' THEN $5::timestamptz ELSE failed_at END,
             updated_at = $5::timestamptz
         WHERE (id = $6 OR refund_id = $6)
+          AND tenant_id = $7
+          AND organization_id = $8
           AND status NOT IN ('SUCCEEDED', 'FAILED')
         "#,
     )
@@ -800,6 +910,8 @@ async fn finish_refund_attempt(
     .bind(failure_message.as_deref())
     .bind(finished_at)
     .bind(id)
+    .bind(tenant_id)
+    .bind(organization_id)
     .execute(pool)
     .await
     .map_err(|error| store_error("failed to finish payment refund attempt", error))?;
@@ -811,12 +923,15 @@ async fn finish_refund_attempt(
                succeeded_at::text AS succeeded_at, failed_at::text AS failed_at,
                created_at::text AS created_at, updated_at::text AS updated_at
         FROM commerce_refund_attempt
-        WHERE id = $1
-           OR refund_id = $1
+        WHERE (id = $1 OR refund_id = $1)
+          AND tenant_id = $2
+          AND organization_id = $3
         LIMIT 1
         "#,
     )
     .bind(id)
+    .bind(tenant_id)
+    .bind(organization_id)
     .fetch_one(pool)
     .await
     .map_err(|error| store_error("failed to reload payment refund attempt", error))?;
@@ -825,11 +940,23 @@ async fn finish_refund_attempt(
 
 async fn finish_refund(
     pool: &PgPool,
+    tenant_id: &str,
+    organization_id: &str,
     id: &str,
     status: PaymentRefundStatus,
     updated_at: &str,
     event: PaymentRefundEventRecord,
 ) -> DomainResult<PaymentRefundRuntimeRecord> {
+    require_organization_scope_id(organization_id)?;
+    require_organization_scope_id(&event.organization_id)?;
+    if event.tenant_id != tenant_id
+        || event.organization_id != organization_id
+        || event.refund_id != id
+    {
+        return Err(DomainError::new(
+            "payment refund event scope must match the refund",
+        ));
+    }
     let mut tx = pool
         .begin()
         .await
@@ -840,12 +967,16 @@ async fn finish_refund(
         SET status = $1,
             updated_at = $2::timestamptz
         WHERE id = $3
+          AND tenant_id = $4
+          AND organization_id = $5
           AND status IN ('submitted', 'processing')
         "#,
     )
     .bind(status.as_str())
     .bind(updated_at)
     .bind(id)
+    .bind(tenant_id)
+    .bind(organization_id)
     .execute(&mut *tx)
     .await
     .map_err(|error| store_error("failed to finish payment refund", error))?;
@@ -859,7 +990,7 @@ async fn finish_refund(
     )
     .bind(&event.id)
     .bind(&event.tenant_id)
-    .bind(event.organization_id.as_deref().or(Some("0")))
+    .bind(&event.organization_id)
     .bind(&event.refund_id)
     .bind(&event.event_type)
     .bind(event.from_status.as_deref())
@@ -869,11 +1000,15 @@ async fn finish_refund(
     .execute(&mut *tx)
     .await
     .map_err(|error| store_error("failed to insert payment refund event", error))?;
-    let row = sqlx::query(refund_federated_projection_sql!(" WHERE r.id = $1"))
-        .bind(id)
-        .fetch_one(&mut *tx)
-        .await
-        .map_err(|error| store_error("failed to reload payment refund", error))?;
+    let row = sqlx::query(refund_federated_projection_sql!(
+        " WHERE r.id = $1 AND r.tenant_id = $2 AND r.organization_id = $3"
+    ))
+    .bind(id)
+    .bind(tenant_id)
+    .bind(organization_id)
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(|error| store_error("failed to reload payment refund", error))?;
     let refund = refund_from_row(&row)?;
     tx.commit().await.map_err(|error| {
         store_error("failed to commit finish payment refund transaction", error)
@@ -899,7 +1034,7 @@ fn intent_from_row(row: &sqlx::postgres::PgRow) -> DomainResult<PaymentIntentRun
     Ok(PaymentIntentRuntimeRecord {
         id: string_cell(row, "id"),
         tenant_id: string_cell(row, "tenant_id"),
-        organization_id: organization_id_cell(row, "organization_id"),
+        organization_id: required_organization_scope_cell(row, "organization_id")?,
         owner_user_id: string_cell(row, "owner_user_id"),
         merchant_order_no: string_cell(row, "merchant_order_no"),
         amount: money_from_row(row, "amount_minor", &currency_code)?,
@@ -936,7 +1071,7 @@ fn refund_from_row(row: &sqlx::postgres::PgRow) -> DomainResult<PaymentRefundRun
     Ok(PaymentRefundRuntimeRecord {
         id: string_cell(row, "id"),
         tenant_id: string_cell(row, "tenant_id"),
-        organization_id: organization_id_cell(row, "organization_id"),
+        organization_id: required_organization_scope_cell(row, "organization_id")?,
         payment_intent_id: string_cell(row, "payment_intent_id"),
         payment_attempt_id: string_cell(row, "payment_attempt_id"),
         merchant_refund_no: string_cell(row, "refund_no"),
@@ -956,7 +1091,7 @@ fn refund_item_from_row(row: &sqlx::postgres::PgRow) -> DomainResult<PaymentRefu
     Ok(PaymentRefundItemRecord {
         id: string_cell(row, "id"),
         tenant_id: string_cell(row, "tenant_id"),
-        organization_id: organization_id_cell(row, "organization_id"),
+        organization_id: required_organization_scope_cell(row, "organization_id")?,
         refund_id: string_cell(row, "refund_id"),
         order_item_id: string_cell(row, "order_item_id"),
         quantity: row
@@ -975,7 +1110,7 @@ fn refund_attempt_from_row(
     Ok(PaymentRefundAttemptRecord {
         id: string_cell(row, "id"),
         tenant_id: string_cell(row, "tenant_id"),
-        organization_id: organization_id_cell(row, "organization_id"),
+        organization_id: required_organization_scope_cell(row, "organization_id")?,
         refund_attempt_no: string_cell(row, "refund_attempt_no"),
         refund_id: string_cell(row, "refund_id"),
         supplier_code: string_cell(row, "supplier_code"),
@@ -1001,7 +1136,7 @@ fn operation_attempt_from_row(
     Ok(PaymentOperationAttemptRecord {
         id: string_cell(row, "id"),
         tenant_id: string_cell(row, "tenant_id"),
-        organization_id: organization_id_cell(row, "organization_id"),
+        organization_id: required_organization_scope_cell(row, "organization_id")?,
         operation_no: string_cell(row, "operation_no"),
         supplier_code: string_cell(row, "supplier_code"),
         operation: operation_from_code(&string_cell(row, "operation_code"))?,
@@ -1058,12 +1193,36 @@ fn optional_string_cell(row: &sqlx::postgres::PgRow, name: &str) -> Option<Strin
     row.try_get::<Option<String>, _>(name).ok().flatten()
 }
 
-/// Reads an `organization_id` cell, normalizing the platform "no organization"
-/// sentinel. `organization_id` is `NOT NULL DEFAULT '0'` (DATABASE_SPEC DB089),
-/// so the in-memory model never carries the invalid `NULL` scope (DB090); rows
-/// written before the constraint converged still read back as the sentinel.
-fn organization_id_cell(row: &sqlx::postgres::PgRow, name: &str) -> Option<String> {
-    optional_string_cell(row, name).or_else(|| Some("0".to_owned()))
+/// Rejects a missing, wildcard, or non-canonical payment owner scope before any
+/// SQL write. `"0"` is the concrete tenant-global sentinel; an organization
+/// login always uses its canonical positive organization id.
+fn require_organization_scope_id(organization_id: &str) -> DomainResult<()> {
+    let canonical = !organization_id.is_empty()
+        && organization_id == organization_id.trim()
+        && organization_id.bytes().all(|byte| byte.is_ascii_digit())
+        && (organization_id == "0" || !organization_id.starts_with('0'));
+    if !canonical {
+        return Err(DomainError::new(
+            "payment organization_id must be a concrete canonical scope id",
+        ));
+    }
+    Ok(())
+}
+
+/// Reads the payment owner `organization_id` cell as a required concrete
+/// string. A missing or `NULL` scope is a storage defect and fails closed
+/// instead of being normalized to the tenant-global sentinel.
+fn required_organization_scope_cell(
+    row: &sqlx::postgres::PgRow,
+    name: &str,
+) -> DomainResult<String> {
+    let value = row
+        .try_get::<String, _>(name)
+        .map_err(|error| store_error("failed to read payment organization scope", error))?;
+    if value.trim().is_empty() {
+        return Err(DomainError::new("payment organization scope must not be empty"));
+    }
+    Ok(value)
 }
 
 fn store_error(message: &str, error: sqlx::Error) -> DomainError {

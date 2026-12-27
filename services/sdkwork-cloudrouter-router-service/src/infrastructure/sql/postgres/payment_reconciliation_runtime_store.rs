@@ -27,21 +27,26 @@ impl PaymentReconciliationRuntimeStore for PostgresPaymentReconciliationRuntimeS
     fn load_statement_by_idempotency(
         &self,
         tenant_id: String,
+        organization_id: String,
         idempotency_key: String,
     ) -> PaymentReconciliationRuntimeStoreFuture<'_, Option<PaymentStatementRecord>> {
         let pool = self.pool.clone();
-        Box::pin(
-            async move { load_statement_by_idempotency(&pool, &tenant_id, &idempotency_key).await },
-        )
+        Box::pin(async move {
+            load_statement_by_idempotency(&pool, &tenant_id, &organization_id, &idempotency_key)
+                .await
+        })
     }
 
     fn load_statement_items(
         &self,
         tenant_id: String,
+        organization_id: String,
         statement_id: String,
     ) -> PaymentReconciliationRuntimeStoreFuture<'_, Vec<PaymentStatementItemRecord>> {
         let pool = self.pool.clone();
-        Box::pin(async move { load_statement_items(&pool, &tenant_id, &statement_id).await })
+        Box::pin(async move {
+            load_statement_items(&pool, &tenant_id, &organization_id, &statement_id).await
+        })
     }
 
     fn insert_statement(
@@ -97,8 +102,10 @@ impl PaymentReconciliationRuntimeStore for PostgresPaymentReconciliationRuntimeS
 async fn load_statement_by_idempotency(
     pool: &PgPool,
     tenant_id: &str,
+    organization_id: &str,
     idempotency_key: &str,
 ) -> DomainResult<Option<PaymentStatementRecord>> {
+    require_organization_scope_id(organization_id)?;
     let row = sqlx::query(
         r#"
         SELECT id, tenant_id, organization_id, statement_no, supplier_code, provider_account_id,
@@ -108,11 +115,13 @@ async fn load_statement_by_idempotency(
                created_at, updated_at
         FROM commerce_payment_statement
         WHERE tenant_id = $1
-          AND idempotency_key = $2
+          AND organization_id = $2
+          AND idempotency_key = $3
         LIMIT 1
         "#,
     )
     .bind(tenant_id)
+    .bind(organization_id)
     .bind(idempotency_key)
     .fetch_optional(pool)
     .await
@@ -123,8 +132,10 @@ async fn load_statement_by_idempotency(
 async fn load_statement_items(
     pool: &PgPool,
     tenant_id: &str,
+    organization_id: &str,
     statement_id: &str,
 ) -> DomainResult<Vec<PaymentStatementItemRecord>> {
+    require_organization_scope_id(organization_id)?;
     let rows = sqlx::query(
         r#"
         SELECT id, tenant_id, organization_id, statement_id, supplier_code, provider_account_id,
@@ -134,11 +145,13 @@ async fn load_statement_items(
                metadata_json, created_at
         FROM commerce_payment_statement_item
         WHERE tenant_id = $1
-          AND statement_id = $2
+          AND organization_id = $2
+          AND statement_id = $3
         ORDER BY row_no, id
         "#,
     )
     .bind(tenant_id)
+    .bind(organization_id)
     .bind(statement_id)
     .fetch_all(pool)
     .await
@@ -151,6 +164,18 @@ async fn insert_statement(
     statement: PaymentStatementRecord,
     items: Vec<PaymentStatementItemRecord>,
 ) -> DomainResult<PaymentStatementRecord> {
+    require_organization_scope_id(&statement.organization_id)?;
+    for item in &items {
+        require_organization_scope_id(&item.organization_id)?;
+        if item.tenant_id != statement.tenant_id
+            || item.organization_id != statement.organization_id
+            || item.statement_id != statement.id
+        {
+            return Err(DomainError::new(
+                "payment statement item scope must match the statement",
+            ));
+        }
+    }
     let mut tx = pool
         .begin()
         .await
@@ -170,7 +195,7 @@ async fn insert_statement(
     )
     .bind(&statement.id)
     .bind(&statement.tenant_id)
-    .bind(statement.organization_id.as_deref().or(Some("0")))
+    .bind(&statement.organization_id)
     .bind(&statement.statement_no)
     .bind(&statement.supplier_code)
     .bind(statement.provider_account_id.as_deref())
@@ -213,7 +238,7 @@ async fn insert_statement(
         )
         .bind(&item.id)
         .bind(&item.tenant_id)
-        .bind(item.organization_id.as_deref().or(Some("0")))
+        .bind(&item.organization_id)
         .bind(&item.statement_id)
         .bind(&item.supplier_code)
         .bind(item.provider_account_id.as_deref())
@@ -248,6 +273,9 @@ async fn insert_reconciliation_items(
     pool: &PgPool,
     items: Vec<PaymentReconciliationItemRecord>,
 ) -> DomainResult<Vec<PaymentReconciliationItemRecord>> {
+    for item in &items {
+        require_organization_scope_id(&item.organization_id)?;
+    }
     let mut tx = pool.begin().await.map_err(|error| {
         store_error("failed to begin payment reconciliation transaction", error)
     })?;
@@ -267,7 +295,7 @@ async fn insert_reconciliation_items(
         )
         .bind(&item.id)
         .bind(&item.tenant_id)
-        .bind(item.organization_id.as_deref().or(Some("0")))
+        .bind(&item.organization_id)
         .bind(&item.reconciliation_run_id)
         .bind(&item.statement_id)
         .bind(item.statement_item_id.as_deref())
@@ -303,7 +331,7 @@ fn statement_from_row(row: &sqlx::postgres::PgRow) -> DomainResult<PaymentStatem
     Ok(PaymentStatementRecord {
         id: string_cell(row, "id"),
         tenant_id: string_cell(row, "tenant_id"),
-        organization_id: organization_id_cell(row, "organization_id"),
+        organization_id: required_organization_scope_cell(row, "organization_id")?,
         statement_no: string_cell(row, "statement_no"),
         supplier_code: string_cell(row, "supplier_code"),
         provider_account_id: optional_string_cell(row, "provider_account_id"),
@@ -340,7 +368,7 @@ fn statement_item_from_row(
     Ok(PaymentStatementItemRecord {
         id: string_cell(row, "id"),
         tenant_id: string_cell(row, "tenant_id"),
-        organization_id: organization_id_cell(row, "organization_id"),
+        organization_id: required_organization_scope_cell(row, "organization_id")?,
         statement_id: string_cell(row, "statement_id"),
         supplier_code: string_cell(row, "supplier_code"),
         provider_account_id: optional_string_cell(row, "provider_account_id"),
@@ -368,6 +396,7 @@ async fn claim_due_reconciliation_runs(
     pool: &PgPool,
     command: ReconciliationRunClaimCommand,
 ) -> DomainResult<Vec<ReconciliationRunRecord>> {
+    require_organization_scope_id(&command.organization_id)?;
     let rows = sqlx::query(
         r#"
         UPDATE commerce_payment_reconciliation_run AS run
@@ -392,7 +421,7 @@ async fn claim_due_reconciliation_runs(
         "#,
     )
     .bind(&command.tenant_id)
-    .bind(command.organization_id.as_deref().or(Some("0")))
+    .bind(&command.organization_id)
     .bind(command.limit)
     .bind(&command.claimed_at)
     .fetch_all(pool)
@@ -405,6 +434,7 @@ async fn load_statement_for_reconciliation_run(
     pool: &PgPool,
     command: LoadReconciliationStatementCommand,
 ) -> DomainResult<Option<PaymentStatementRecord>> {
+    require_organization_scope_id(&command.organization_id)?;
     let row = sqlx::query(
         r#"
         SELECT id, tenant_id, organization_id, statement_no, supplier_code, provider_account_id,
@@ -413,10 +443,11 @@ async fn load_statement_for_reconciliation_run(
                fee_amount, net_amount, downloaded_at, parsed_at, request_no, idempotency_key,
                created_at, updated_at
         FROM commerce_payment_statement
-        WHERE (tenant_id = $1)
-          AND supplier_code = $2
-          AND period_start::timestamptz = $3::timestamptz
-          AND period_end::timestamptz = $4::timestamptz
+        WHERE tenant_id = $1
+          AND organization_id = $2
+          AND supplier_code = $3
+          AND period_start::timestamptz = $4::timestamptz
+          AND period_end::timestamptz = $5::timestamptz
           AND deleted_at IS NULL
           AND parse_status = 'parsed'
         ORDER BY created_at, id
@@ -424,6 +455,7 @@ async fn load_statement_for_reconciliation_run(
         "#,
     )
     .bind(&command.tenant_id)
+    .bind(&command.organization_id)
     .bind(&command.provider_code)
     .bind(&command.period_start)
     .bind(&command.period_end)
@@ -442,6 +474,7 @@ async fn load_reconciliation_ledger_entries(
     pool: &PgPool,
     command: LoadReconciliationLedgerCommand,
 ) -> DomainResult<Vec<RuntimeReconciliationLedgerEntry>> {
+    require_organization_scope_id(&command.organization_id)?;
     let rows = sqlx::query(
         r#"
         SELECT pa.id AS payment_attempt_id,
@@ -485,7 +518,10 @@ async fn load_reconciliation_ledger_entries(
                TO_CHAR(r.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS occurred_at
         FROM commerce_refund AS r
         JOIN commerce_payment_attempt AS pa2
-          ON pa2.id = r.payment_attempt_id AND pa2.deleted_at IS NULL
+          ON pa2.tenant_id = r.tenant_id
+         AND pa2.organization_id = r.organization_id
+         AND pa2.id = r.payment_attempt_id
+         AND pa2.deleted_at IS NULL
         WHERE (r.tenant_id = $1)
           AND r.deleted_at IS NULL
           AND r.status IN ('processing', 'succeeded')
@@ -496,7 +532,7 @@ async fn load_reconciliation_ledger_entries(
         "#,
     )
     .bind(&command.tenant_id)
-    .bind(command.organization_id.as_deref().or(Some("0")))
+    .bind(&command.organization_id)
     .bind(command.provider_code.as_deref())
     .bind(&command.period_start)
     .bind(&command.period_end)
@@ -510,6 +546,7 @@ async fn finish_reconciliation_run(
     pool: &PgPool,
     command: FinishReconciliationRunCommand,
 ) -> DomainResult<()> {
+    require_organization_scope_id(&command.organization_id)?;
     // `commerce_payment_reconciliation_run.total_difference_amount` is a
     // payment-owned BIGINT minor unit.
     let amount_minor = major_decimal_to_minor(
@@ -533,6 +570,8 @@ async fn finish_reconciliation_run(
             version = version + 1,
             updated_at = $7::timestamptz
         WHERE id = $1
+          AND tenant_id = $8
+          AND organization_id = $9
           AND deleted_at IS NULL
         "#,
     )
@@ -543,6 +582,8 @@ async fn finish_reconciliation_run(
     .bind(command.unmatched_count)
     .bind(amount_minor)
     .bind(&command.finished_at)
+    .bind(&command.tenant_id)
+    .bind(&command.organization_id)
     .execute(pool)
     .await
     .map_err(|error| store_error("failed to finish payment reconciliation run", error))?;
@@ -555,7 +596,7 @@ fn reconciliation_run_from_row(
     Ok(ReconciliationRunRecord {
         id: string_cell(row, "id"),
         tenant_id: string_cell(row, "tenant_id"),
-        organization_id: organization_id_cell(row, "organization_id"),
+        organization_id: required_organization_scope_cell(row, "organization_id")?,
         run_no: string_cell(row, "run_no"),
         provider_code: optional_string_cell(row, "provider_code"),
         period_start: string_cell(row, "period_start"),
@@ -598,12 +639,36 @@ fn optional_string_cell(row: &sqlx::postgres::PgRow, name: &str) -> Option<Strin
     row.try_get::<Option<String>, _>(name).ok().flatten()
 }
 
-/// Reads an `organization_id` cell, normalizing the platform "no organization"
-/// sentinel. `organization_id` is `NOT NULL DEFAULT '0'` (DATABASE_SPEC DB089),
-/// so the in-memory model never carries the invalid `NULL` scope (DB090); rows
-/// written before the constraint converged still read back as the sentinel.
-fn organization_id_cell(row: &sqlx::postgres::PgRow, name: &str) -> Option<String> {
-    optional_string_cell(row, name).or_else(|| Some("0".to_owned()))
+/// Rejects a missing, wildcard, or non-canonical payment owner scope before any
+/// SQL write. `"0"` is the concrete tenant-global sentinel; an organization
+/// login always uses its canonical positive organization id.
+fn require_organization_scope_id(organization_id: &str) -> DomainResult<()> {
+    let canonical = !organization_id.is_empty()
+        && organization_id == organization_id.trim()
+        && organization_id.bytes().all(|byte| byte.is_ascii_digit())
+        && (organization_id == "0" || !organization_id.starts_with('0'));
+    if !canonical {
+        return Err(DomainError::new(
+            "payment organization_id must be a concrete canonical scope id",
+        ));
+    }
+    Ok(())
+}
+
+/// Reads the payment owner `organization_id` cell as a required concrete
+/// string. A missing or `NULL` scope is a storage defect and fails closed
+/// instead of being normalized to the tenant-global sentinel.
+fn required_organization_scope_cell(
+    row: &sqlx::postgres::PgRow,
+    name: &str,
+) -> DomainResult<String> {
+    let value = row
+        .try_get::<String, _>(name)
+        .map_err(|error| store_error("failed to read payment organization scope", error))?;
+    if value.trim().is_empty() {
+        return Err(DomainError::new("payment organization scope must not be empty"));
+    }
+    Ok(value)
 }
 
 fn store_error(context: &str, error: sqlx::Error) -> DomainError {

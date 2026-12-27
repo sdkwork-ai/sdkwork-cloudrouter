@@ -174,7 +174,7 @@ async fn insert_intent(pool: &PgPool, intent_id: &str, amount: &str) {
     let intent = PaymentIntentRuntimeRecord {
         id: intent_id.to_owned(),
         tenant_id: TENANT_ID.to_owned(),
-        organization_id: None,
+        organization_id: "0".to_owned(),
         owner_user_id: "user-1".to_owned(),
         merchant_order_no: format!("order-{intent_id}"),
         amount: amount.to_owned(),
@@ -192,7 +192,7 @@ async fn insert_intent(pool: &PgPool, intent_id: &str, amount: &str) {
     let route_decision = PaymentRouteDecisionRecord {
         id: format!("route-{intent_id}"),
         tenant_id: TENANT_ID.to_owned(),
-        organization_id: None,
+        organization_id: "0".to_owned(),
         payment_intent_id: intent_id.to_owned(),
         payment_attempt_id: format!("attempt-{intent_id}"),
         account_id: "account-1".to_owned(),
@@ -220,7 +220,7 @@ fn refund_record(
     PaymentRefundRuntimeRecord {
         id: refund_id.to_owned(),
         tenant_id: TENANT_ID.to_owned(),
-        organization_id: None,
+        organization_id: "0".to_owned(),
         payment_intent_id: intent_id.to_owned(),
         payment_attempt_id: format!("attempt-{intent_id}"),
         merchant_refund_no: format!("refund-no-{refund_id}"),
@@ -240,7 +240,7 @@ fn refund_attempt(refund_id: &str, sequence: usize) -> PaymentRefundAttemptRecor
     PaymentRefundAttemptRecord {
         id: format!("refund-attempt-{refund_id}"),
         tenant_id: TENANT_ID.to_owned(),
-        organization_id: None,
+        organization_id: "0".to_owned(),
         refund_attempt_no: format!("ra-{refund_id}"),
         refund_id: refund_id.to_owned(),
         supplier_code: "stripe".to_owned(),
@@ -264,7 +264,7 @@ fn refund_item(refund_id: &str, sequence: usize) -> PaymentRefundItemRecord {
     PaymentRefundItemRecord {
         id: format!("refund-item-{refund_id}"),
         tenant_id: TENANT_ID.to_owned(),
-        organization_id: None,
+        organization_id: "0".to_owned(),
         refund_id: refund_id.to_owned(),
         order_item_id: format!("item-{sequence}"),
         quantity: 1,
@@ -385,13 +385,15 @@ async fn failed_refunds_release_their_cap_reservation() {
     // back to zero, so a retry of the full amount is accepted again.
     store
         .finish_refund(
+            TENANT_ID.to_owned(),
+            "0".to_owned(),
             "refund-first".to_owned(),
             PaymentRefundStatus::Failed,
             timestamp(120),
             PaymentRefundEventRecord {
                 id: "event-failed".to_owned(),
                 tenant_id: TENANT_ID.to_owned(),
-                organization_id: None,
+                organization_id: "0".to_owned(),
                 refund_id: "refund-first".to_owned(),
                 event_type: "failed".to_owned(),
                 from_status: Some("pending".to_owned()),

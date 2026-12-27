@@ -155,6 +155,8 @@ impl PaymentReconciliationWorker {
                 limit: self.config.batch_size,
                 claimed_at: now.clone(),
             })
+            // The claim binds exact (tenant_id, organization_id): `"0"` is the
+            // concrete TENANT-login partition, never a wildcard across owners.
             .await?;
         outcome.runs_claimed = claimed.len() as i64;
         for run in &claimed {
@@ -180,6 +182,7 @@ impl PaymentReconciliationWorker {
                         .store
                         .finish_reconciliation_run(FinishReconciliationRunCommand {
                             tenant_id: run.tenant_id.clone(),
+                            organization_id: run.organization_id.clone(),
                             reconciliation_run_id: run.id.clone(),
                             status: "failed".to_owned(),
                             matched_count: 0,
@@ -253,6 +256,7 @@ impl PaymentReconciliationWorker {
             self.store
                 .finish_reconciliation_run(FinishReconciliationRunCommand {
                     tenant_id: run.tenant_id.clone(),
+                    organization_id: run.organization_id.clone(),
                     reconciliation_run_id: run.id.clone(),
                     status: "queued".to_owned(),
                     matched_count: 0,
@@ -267,7 +271,11 @@ impl PaymentReconciliationWorker {
         };
         let statement_items = self
             .store
-            .load_statement_items(run.tenant_id.clone(), statement.id.clone())
+            .load_statement_items(
+                run.tenant_id.clone(),
+                run.organization_id.clone(),
+                statement.id.clone(),
+            )
             .await?;
         let ledger_entries = self
             .store
@@ -286,6 +294,7 @@ impl PaymentReconciliationWorker {
         let items = service
             .generate_reconciliation_items(RuntimeGeneratePaymentReconciliationItemsCommand {
                 tenant_id: run.tenant_id.clone(),
+                organization_id: run.organization_id.clone(),
                 reconciliation_run_id: run.id.clone(),
                 statement_id: statement.id.clone(),
                 generated_at: now.to_owned(),
@@ -297,6 +306,7 @@ impl PaymentReconciliationWorker {
         self.store
             .finish_reconciliation_run(FinishReconciliationRunCommand {
                 tenant_id: run.tenant_id.clone(),
+                organization_id: run.organization_id.clone(),
                 reconciliation_run_id: run.id.clone(),
                 status: "succeeded".to_owned(),
                 matched_count,
@@ -371,8 +381,8 @@ fn tenant_scope(tenant_id: i64) -> String {
     }
 }
 
-fn organization_scope(organization_id: i64) -> Option<String> {
-    (organization_id > 0).then(|| organization_id.to_string())
+fn organization_scope(organization_id: i64) -> String {
+    organization_id.max(0).to_string()
 }
 
 fn current_iso_timestamp() -> String {
@@ -435,7 +445,7 @@ mod tests {
         PaymentStatementRecord {
             id: "statement-1".to_owned(),
             tenant_id: tenant_id.to_owned(),
-            organization_id: None,
+            organization_id: "0".to_owned(),
             statement_no: "ST-2026-07".to_owned(),
             supplier_code: "openai".to_owned(),
             provider_account_id: None,
@@ -469,7 +479,7 @@ mod tests {
         PaymentStatementItemRecord {
             id: format!("item-{trade_no}"),
             tenant_id: "10".to_owned(),
-            organization_id: None,
+            organization_id: "0".to_owned(),
             statement_id: statement_id.to_owned(),
             supplier_code: "openai".to_owned(),
             provider_account_id: None,
@@ -520,7 +530,7 @@ mod tests {
         ReconciliationRunRecord {
             id: run_id.to_owned(),
             tenant_id: "10".to_owned(),
-            organization_id: None,
+            organization_id: "0".to_owned(),
             run_no: run_id.to_uppercase(),
             provider_code: provider_code.map(str::to_owned),
             period_start: "2026-08-01T00:00:00Z".to_owned(),
@@ -672,7 +682,7 @@ mod tests {
                 crate::application::PaymentReconciliationItemRecord {
                     id: "a".to_owned(),
                     tenant_id: "10".to_owned(),
-                    organization_id: None,
+                    organization_id: "0".to_owned(),
                     reconciliation_run_id: "run-1".to_owned(),
                     statement_id: "statement-1".to_owned(),
                     statement_item_id: Some("item-1".to_owned()),
@@ -698,7 +708,7 @@ mod tests {
                 crate::application::PaymentReconciliationItemRecord {
                     id: "b".to_owned(),
                     tenant_id: "10".to_owned(),
-                    organization_id: None,
+                    organization_id: "0".to_owned(),
                     reconciliation_run_id: "run-1".to_owned(),
                     statement_id: "statement-1".to_owned(),
                     statement_item_id: None,
