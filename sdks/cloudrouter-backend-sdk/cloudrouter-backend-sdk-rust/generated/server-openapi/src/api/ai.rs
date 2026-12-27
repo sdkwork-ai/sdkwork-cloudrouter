@@ -4,7 +4,7 @@ use crate::api::base::{RequestHeaders};
 use crate::api::paths::backend_path;
 use crate::api::paths::append_query_string;
 use crate::http::{SdkworkError, SdkworkHttpClient};
-use crate::models::{AiCollection, AiCollectionCategory, AiCollectionCategoryCreateRequest, AiCollectionCategoryPage, AiCollectionCategoryUpdateRequest, AiCollectionCreateRequest, AiCollectionItemsReplaceRequest, AiCollectionPage, AiCollectionReleasePage, AiCollectionStatusUpdateRequest, AiCollectionUpdateRequest, CreateUpstreamAccountCredentialRequest, CreateUpstreamAccountGroupRequest, CreateUpstreamAccountGroupTagRequest, CreateUpstreamAccountRequest, CreateUpstreamSupplierRechargeOrderRequest, CreateUpstreamSupplierRequest, ExplainUpstreamAccountGroupRouteRequest, ReactivateUpstreamAccountCredentialRequest, ReplaceUpstreamAccountGroupMembersRequest, ReplaceUpstreamAccountGroupResourcePricesRequest, ReplaceUpstreamAccountGroupResourcesRequest, ReplaceUpstreamAccountResourcesRequest, ReplaceUpstreamSupplierAuthMethodsRequest, ReplaceUpstreamSupplierEndpointsRequest, ReplaceUpstreamSupplierResourcesRequest, UpdateUpstreamAccountGroupRequest, UpdateUpstreamAccountGroupTagRequest, UpdateUpstreamAccountRequest, UpdateUpstreamSupplierRequest, UpstreamAccount, UpstreamAccountCredential, UpstreamAccountCredentialListResponse, UpstreamAccountGroup, UpstreamAccountGroupInitializationPreviewRequest, UpstreamAccountGroupInitializationPreviewResponse, UpstreamAccountGroupListResponse, UpstreamAccountGroupMemberCollection, UpstreamAccountGroupMemberListResponse, UpstreamAccountGroupResourceCollection, UpstreamAccountGroupResourceListResponse, UpstreamAccountGroupResourcePriceCollection, UpstreamAccountGroupResourcePriceListResponse, UpstreamAccountGroupRouteExplanation, UpstreamAccountGroupTagListResponse, UpstreamAccountGroupTagsCreateResult, UpstreamAccountGroupTagsUpdateResult, UpstreamAccountListResponse, UpstreamAccountResourceCollection, UpstreamAccountResourceListResponse, UpstreamAccountVerification, UpstreamRechargeOrder, UpstreamResourceCatalogResponse, UpstreamSupplier, UpstreamSupplierAuthMethodCollection, UpstreamSupplierAuthMethodListResponse, UpstreamSupplierEndpointCollection, UpstreamSupplierEndpointListResponse, UpstreamSupplierListResponse, UpstreamSupplierRechargeOverview, UpstreamSupplierResourceCollection, UpstreamSupplierResourceListResponse, VerifyUpstreamAccountRequest};
+use crate::models::{AiCollection, AiCollectionCategory, AiCollectionCategoryCreateRequest, AiCollectionCategoryPage, AiCollectionCategoryUpdateRequest, AiCollectionCreateRequest, AiCollectionItemsReplaceRequest, AiCollectionPage, AiCollectionReleasePage, AiCollectionStatusUpdateRequest, AiCollectionUpdateRequest, CreateUpstreamAccountCredentialRequest, CreateUpstreamAccountGroupRequest, CreateUpstreamAccountGroupTagRequest, CreateUpstreamAccountRequest, CreateUpstreamSupplierRechargeOrderRequest, CreateUpstreamSupplierRequest, DefaultUpstreamAccountsInitialization, DiscoverUpstreamAccountModelsRequest, DiscoverUpstreamAccountModelsResponse, ExplainUpstreamAccountGroupRouteRequest, InitializeDefaultUpstreamAccountsRequest, InitializeOfficialUpstreamAccountGroupsRequest, OfficialUpstreamAccountGroupsInitialization, ReactivateUpstreamAccountCredentialRequest, ReplaceUpstreamAccountGroupMembersRequest, ReplaceUpstreamAccountGroupResourcePricesRequest, ReplaceUpstreamAccountGroupResourcesRequest, ReplaceUpstreamAccountResourcesRequest, ReplaceUpstreamSupplierAuthMethodsRequest, ReplaceUpstreamSupplierEndpointsRequest, ReplaceUpstreamSupplierResourcesRequest, UpdateUpstreamAccountGroupRequest, UpdateUpstreamAccountGroupTagRequest, UpdateUpstreamAccountRequest, UpdateUpstreamSupplierRequest, UpstreamAccount, UpstreamAccountCredential, UpstreamAccountCredentialListResponse, UpstreamAccountCredentialSecret, UpstreamAccountGroup, UpstreamAccountGroupInitializationPreviewRequest, UpstreamAccountGroupInitializationPreviewResponse, UpstreamAccountGroupListResponse, UpstreamAccountGroupMemberCollection, UpstreamAccountGroupMemberListResponse, UpstreamAccountGroupResourceCollection, UpstreamAccountGroupResourceListResponse, UpstreamAccountGroupResourcePriceCollection, UpstreamAccountGroupResourcePriceListResponse, UpstreamAccountGroupRouteExplanation, UpstreamAccountGroupTagListResponse, UpstreamAccountGroupTagsCreateResult, UpstreamAccountGroupTagsUpdateResult, UpstreamAccountListResponse, UpstreamAccountResourceCollection, UpstreamAccountResourceListResponse, UpstreamAccountVerification, UpstreamRechargeOrder, UpstreamResourceCatalogResponse, UpstreamSupplier, UpstreamSupplierAuthMethodCollection, UpstreamSupplierAuthMethodListResponse, UpstreamSupplierEndpointCollection, UpstreamSupplierEndpointListResponse, UpstreamSupplierInitialization, UpstreamSupplierListResponse, UpstreamSupplierRechargeOverview, UpstreamSupplierResourceCollection, UpstreamSupplierResourceListResponse, VerifyUpstreamAccountRequest};
 
 #[derive(Clone)]
 pub struct AiApi {
@@ -189,6 +189,12 @@ impl AiApi {
         self.client.post(&path, Some(body), None, None, Some("application/json")).await
     }
 
+    /// Initialize official upstream account groups
+    pub async fn upstream_account_groups_initialize_official(&self, body: &InitializeOfficialUpstreamAccountGroupsRequest) -> Result<OfficialUpstreamAccountGroupsInitialization, SdkworkError> {
+        let path = backend_path(&"/ai/upstream_account_groups/initialize_official".to_string());
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
+    }
+
     /// Delete upstream account group
     pub async fn upstream_account_groups_delete(&self, account_group_id: &str, if_match: &str) -> Result<(), SdkworkError> {
         let path = backend_path(&format!("/ai/upstream_account_groups/{}", serialize_path_parameter(account_group_id, PathParameterSpec::new("accountGroupId", "simple", false))));
@@ -302,6 +308,18 @@ impl AiApi {
         self.client.post(&path, Some(body), None, headers.as_ref(), Some("application/json")).await
     }
 
+    /// Discover upstream account models
+    pub async fn upstream_accounts_discover_models(&self, body: &DiscoverUpstreamAccountModelsRequest) -> Result<DiscoverUpstreamAccountModelsResponse, SdkworkError> {
+        let path = backend_path(&"/ai/upstream_accounts/discover_models".to_string());
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
+    }
+
+    /// Initialize default upstream accounts
+    pub async fn upstream_accounts_initialize_defaults(&self, body: &InitializeDefaultUpstreamAccountsRequest) -> Result<DefaultUpstreamAccountsInitialization, SdkworkError> {
+        let path = backend_path(&"/ai/upstream_accounts/initialize_defaults".to_string());
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
+    }
+
     /// Delete upstream account
     pub async fn upstream_accounts_delete(&self, account_id: &str, if_match: &str) -> Result<(), SdkworkError> {
         let path = backend_path(&format!("/ai/upstream_accounts/{}", serialize_path_parameter(account_id, PathParameterSpec::new("accountId", "simple", false))));
@@ -373,6 +391,12 @@ impl AiApi {
         self.client.post(&path, Some(body), None, headers.as_ref(), Some("application/json")).await
     }
 
+    /// Reveal upstream account credential secret
+    pub async fn upstream_accounts_credentials_secrets_retrieve(&self, account_id: &str, credential_id: &str) -> Result<UpstreamAccountCredentialSecret, SdkworkError> {
+        let path = backend_path(&format!("/ai/upstream_accounts/{}/credentials/{}/secret", serialize_path_parameter(account_id, PathParameterSpec::new("accountId", "simple", false)), serialize_path_parameter(credential_id, PathParameterSpec::new("credentialId", "simple", false))));
+        self.client.get(&path, None, None).await
+    }
+
     /// List upstream account resources
     pub async fn upstream_accounts_resources_list(&self, account_id: &str) -> Result<UpstreamAccountResourceListResponse, SdkworkError> {
         let path = backend_path(&format!("/ai/upstream_accounts/{}/resources", serialize_path_parameter(account_id, PathParameterSpec::new("accountId", "simple", false))));
@@ -404,11 +428,13 @@ impl AiApi {
     }
 
     /// List upstream suppliers
-    pub async fn upstream_suppliers_list(&self, page: Option<i64>, page_size: Option<i64>, q: Option<&str>) -> Result<UpstreamSupplierListResponse, SdkworkError> {
+    pub async fn upstream_suppliers_list(&self, page: Option<i64>, page_size: Option<i64>, q: Option<&str>, vendor_code: Option<&str>, supplier_type: Option<&str>) -> Result<UpstreamSupplierListResponse, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("page", page, "form", true, false, None),
             QueryParameterSpec::new("page_size", page_size, "form", true, false, None),
             QueryParameterSpec::new("q", q, "form", true, false, None),
+            QueryParameterSpec::new("vendor_code", vendor_code, "form", true, false, None),
+            QueryParameterSpec::new("supplier_type", supplier_type, "form", true, false, None),
         ]);
         let path = append_query_string(backend_path(&"/ai/upstream_suppliers".to_string()), &query);
         self.client.get(&path, None, None).await
@@ -424,6 +450,12 @@ impl AiApi {
             &[],
         );
         self.client.post(&path, Some(body), None, headers.as_ref(), Some("application/json")).await
+    }
+
+    /// Initialize upstream suppliers
+    pub async fn upstream_suppliers_initialize(&self) -> Result<UpstreamSupplierInitialization, SdkworkError> {
+        let path = backend_path(&"/ai/upstream_suppliers/initialize".to_string());
+        self.client.post(&path, Option::<&serde_json::Value>::None, None, None, None).await
     }
 
     /// Delete upstream supplier

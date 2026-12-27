@@ -1076,6 +1076,10 @@ tables:
     runtime: string(128)
     runtime_invocation_id: string(128)
     usage_link_id: string(64)
+    membership_subscription_id: string(64)
+    membership_seat_assignment_id: string(64)
+    membership_seat_no: int64
+    membership_subscription_status: string(32)
   required_columns:
   - user_id
   - conversation_id
@@ -1141,7 +1145,18 @@ tables:
     expression: role IN ('system', 'developer', 'user', 'assistant', 'tool') AND direction
       IN ('input', 'output', 'internal') AND length(trim(message_kind)) > 0 AND status
       IN ('pending', 'running', 'streaming', 'completed', 'failed', 'cancelled', 'deleted')
+  - name: ck_ai_chat_message_membership_seat
+    expression: (membership_seat_no IS NULL OR membership_seat_no > 0) AND (membership_subscription_status
+      IS NULL OR length(trim(membership_subscription_status)) BETWEEN 1 AND 32) AND
+      (membership_seat_assignment_id IS NULL OR membership_subscription_id IS NOT
+      NULL)
   indexes:
+  - name: idx_ai_chat_message_membership_seat
+    columns:
+    - tenant_id
+    - organization_id
+    - membership_seat_assignment_id
+    - id
   - name: idx_ai_chat_message_turn_status
     columns:
     - tenant_id
@@ -2011,6 +2026,10 @@ tables:
     commerce_subscription_id: string(64)
     commerce_payment_id: string(64)
     billing_wallet_id: string(64)
+    membership_subscription_id: string(64)
+    membership_seat_assignment_id: string(64)
+    membership_seat_no: int64
+    membership_subscription_status: string(32)
     usage_attribution_schema_version: string(16)
     usage_attribution_snapshot: json
     attempt_no: int32
@@ -2096,6 +2115,11 @@ tables:
       IS NULL OR seat_allocation_method IN ('manual', 'department_auto', 'department_login'))
       AND (seat_allocation_method <> 'manual' OR seat_policy_id IS NULL) AND (seat_allocation_method
       NOT IN ('department_auto', 'department_login') OR seat_policy_id IS NOT NULL)
+  - name: ck_ai_metering_request_trace_membership_seat
+    expression: (membership_seat_no IS NULL OR membership_seat_no > 0) AND (membership_subscription_status
+      IS NULL OR length(trim(membership_subscription_status)) BETWEEN 1 AND 32) AND
+      (membership_seat_assignment_id IS NULL OR membership_subscription_id IS NOT
+      NULL)
   - name: ck_ai_metering_request_trace_attempt
     expression: attempt_no >= 1
   - name: ck_ai_metering_request_trace_http_status
@@ -2147,6 +2171,12 @@ tables:
     columns:
     - tenant_id
     - billing_wallet_id
+    - started_at
+    - id
+  - name: idx_ai_metering_request_trace_membership_seat
+    columns:
+    - tenant_id
+    - membership_seat_assignment_id
     - started_at
     - id
   - name: idx_ai_metering_request_trace_tenant_trace
@@ -2275,6 +2305,10 @@ tables:
     commerce_subscription_id: string(64)
     commerce_payment_id: string(64)
     billing_wallet_id: string(64)
+    membership_subscription_id: string(64)
+    membership_seat_assignment_id: string(64)
+    membership_seat_no: int64
+    membership_subscription_status: string(32)
     usage_attribution_schema_version: string(16)
     usage_attribution_snapshot: json
     decision_log_id: int64
@@ -2406,6 +2440,11 @@ tables:
       IS NULL OR seat_allocation_method IN ('manual', 'department_auto', 'department_login'))
       AND (seat_allocation_method <> 'manual' OR seat_policy_id IS NULL) AND (seat_allocation_method
       NOT IN ('department_auto', 'department_login') OR seat_policy_id IS NOT NULL)
+  - name: ck_ai_metering_usage_membership_seat
+    expression: (membership_seat_no IS NULL OR membership_seat_no > 0) AND (membership_subscription_status
+      IS NULL OR length(trim(membership_subscription_status)) BETWEEN 1 AND 32) AND
+      (membership_seat_assignment_id IS NULL OR membership_subscription_id IS NOT
+      NULL)
   - name: ck_ai_metering_usage_currency
     expression: length(trim(currency)) BETWEEN 3 AND 10
   indexes:
@@ -2450,6 +2489,12 @@ tables:
     columns:
     - tenant_id
     - billing_wallet_id
+    - occurred_at
+    - id
+  - name: idx_ai_metering_usage_membership_seat
+    columns:
+    - tenant_id
+    - membership_seat_assignment_id
     - occurred_at
     - id
   - name: idx_ai_metering_usage_settlement_claim

@@ -21,6 +21,7 @@ use sdkwork_web_core::WebRequestContext;
 use serde::{Deserialize, Serialize};
 
 const MAX_USAGE_LOGS_KEYWORD_LEN: usize = 128;
+const MAX_USAGE_LOGS_SEAT_ID_LEN: usize = 64;
 const MAX_USAGE_LOGS_RANGE_DAYS: i64 = 1096;
 const DEFAULT_USAGE_LOGS_PAGE_SIZE: i64 = 20;
 const MAX_USAGE_LOGS_PAGE_SIZE: i64 = 200;
@@ -49,6 +50,7 @@ struct AppUsageLogsQuery {
     status: Option<String>,
     start_time: Option<String>,
     end_time: Option<String>,
+    membership_seat_assignment_id: Option<String>,
 }
 
 /// Opaque base64url cursor payload (PAGINATION_SPEC §3: clients never parse
@@ -219,6 +221,16 @@ fn validate_usage_logs_query(
     }
 
     let status = normalize_usage_logs_status(query.status)?;
+    let membership_seat_assignment_id =
+        normalize_usage_logs_query_string(query.membership_seat_assignment_id);
+    if membership_seat_assignment_id.as_ref().is_some_and(|value| {
+        value.chars().count() > MAX_USAGE_LOGS_SEAT_ID_LEN
+            || !value.bytes().all(|byte| (0x20..=0x7e).contains(&byte))
+    }) {
+        return Err(UsageLogsQueryValidationError::new(format!(
+            "usage logs membership_seat_assignment_id must be visible ASCII and at most {MAX_USAGE_LOGS_SEAT_ID_LEN} characters"
+        )));
+    }
     let start_time = normalize_usage_logs_query_string(query.start_time);
     let end_time = normalize_usage_logs_query_string(query.end_time);
     let parsed_start = start_time
@@ -255,6 +267,7 @@ fn validate_usage_logs_query(
             end_time: parsed_end
                 .as_ref()
                 .map(format_usage_logs_timestamp_for_query),
+            membership_seat_assignment_id,
         },
     })
 }

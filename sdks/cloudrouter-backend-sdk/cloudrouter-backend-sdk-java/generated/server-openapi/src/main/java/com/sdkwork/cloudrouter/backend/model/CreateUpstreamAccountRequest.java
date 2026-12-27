@@ -12,6 +12,7 @@ public class CreateUpstreamAccountRequest {
     private String defaultBaseUrl;
     private Integer environment;
     private String externalAccountId;
+    private List<CreateUpstreamAccountMembershipInput> memberships;
     private Boolean mockEnabled;
     private String preferredEndpointId;
     private List<LlmProtocolConfig> protocols;
@@ -93,6 +94,14 @@ public class CreateUpstreamAccountRequest {
 
     public void setExternalAccountId(String externalAccountId) {
         this.externalAccountId = externalAccountId;
+    }
+
+    public List<CreateUpstreamAccountMembershipInput> getMemberships() {
+        return this.memberships;
+    }
+
+    public void setMemberships(List<CreateUpstreamAccountMembershipInput> memberships) {
+        this.memberships = memberships;
     }
 
     public Boolean getMockEnabled() {

@@ -52,7 +52,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/app/api/AiApi.kt",
-      "sha256": "812b0b10cde0e81474560bf610075215fcbda3b280ed9aa372ffff2e1e159279"
+      "sha256": "83ada8c0c72cc18f637b0bf493f601dbd17d63bd242f59d15802571b956bc1ba"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/app/api/Api.kt",
@@ -576,7 +576,7 @@
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/app/UsageLogItem.kt",
-      "sha256": "26ec8466f0698a644ff065c84f8190d7796fe686e1064ab706328321bf821b7c"
+      "sha256": "00eb40244d171d637ed9c6cb092ecdcb4dc6b2a3371bcc3b8e820042f72377dd"
     },
     {
       "path": "src/main/kotlin/com/sdkwork/cloudrouter/app/UsageLogsListResult.kt",

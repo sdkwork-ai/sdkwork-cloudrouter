@@ -324,7 +324,7 @@ class SystemApi {
   }
 
   /// List logs
-  Future<RecordsListResult?> recordsList([String? cursor, int? pageSize, String? user, String? token, String? model, String? seatId, String? enterpriseOrderId]) async {
+  Future<RecordsListResult?> recordsList([String? cursor, int? pageSize, String? user, String? token, String? model, String? seatId, String? enterpriseOrderId, String? membershipSeatAssignmentId]) async {
     final query = buildQueryString([
       QueryParameterSpec('cursor', cursor, 'form', true, false, null),
       QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
@@ -332,7 +332,8 @@ class SystemApi {
       QueryParameterSpec('token', token, 'form', true, false, null),
       QueryParameterSpec('model', model, 'form', true, false, null),
       QueryParameterSpec('seat_id', seatId, 'form', true, false, null),
-      QueryParameterSpec('enterprise_order_id', enterpriseOrderId, 'form', true, false, null)
+      QueryParameterSpec('enterprise_order_id', enterpriseOrderId, 'form', true, false, null),
+      QueryParameterSpec('membership_seat_assignment_id', membershipSeatAssignmentId, 'form', true, false, null)
     ]);
     final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/system/records'), query));
     return (() {
@@ -342,11 +343,12 @@ class SystemApi {
   }
 
   /// List seat summary
-  Future<RecordsSummaryRetrieveResult?> recordsSummaryRetrieve(String seatId, [String? user, String? enterpriseOrderId]) async {
+  Future<RecordsSummaryRetrieveResult?> recordsSummaryRetrieve([String? user, String? seatId, String? enterpriseOrderId, String? membershipSeatAssignmentId]) async {
     final query = buildQueryString([
       QueryParameterSpec('user', user, 'form', true, false, null),
       QueryParameterSpec('seat_id', seatId, 'form', true, false, null),
-      QueryParameterSpec('enterprise_order_id', enterpriseOrderId, 'form', true, false, null)
+      QueryParameterSpec('enterprise_order_id', enterpriseOrderId, 'form', true, false, null),
+      QueryParameterSpec('membership_seat_assignment_id', membershipSeatAssignmentId, 'form', true, false, null)
     ]);
     final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/system/records/summary'), query));
     return (() {
@@ -421,6 +423,64 @@ class SystemApi {
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : ServiceNodesStatusUpdateResult.fromJson(map);
+    })();
+  }
+
+  /// List instances
+  Future<ServiceRegistryListResult?> serviceRegistryList([String? service, String? q, int? page, int? pageSize]) async {
+    final query = buildQueryString([
+      QueryParameterSpec('service', service, 'form', true, false, null),
+      QueryParameterSpec('q', q, 'form', true, false, null),
+      QueryParameterSpec('page', page, 'form', true, false, null),
+      QueryParameterSpec('page_size', pageSize, 'form', true, false, null)
+    ]);
+    final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/system/service_registry/instances'), query));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : ServiceRegistryListResult.fromJson(map);
+    })();
+  }
+
+  /// Register instance
+  Future<ServiceRegistryInstancesCreateResult?> serviceRegistryInstancesCreate(AdminRegistryRegisterRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.post(ApiPaths.backendPath('/system/service_registry/instances'), body: payload, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : ServiceRegistryInstancesCreateResult.fromJson(map);
+    })();
+  }
+
+  /// Deregister instance
+  Future<void> serviceRegistryInstancesDelete(String serviceName, String instanceId) async {
+    await _client.delete(ApiPaths.backendPath('/system/service_registry/instances/${serializePathParameter(serviceName, const PathParameterSpec('serviceName', 'simple', false))}/${serializePathParameter(instanceId, const PathParameterSpec('instanceId', 'simple', false))}'));
+  }
+
+  /// Renew instance
+  Future<ServiceRegistryInstancesRenewUpdateResult?> serviceRegistryInstancesRenewUpdate(String serviceName, String instanceId, AdminRegistryRenewRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.put(ApiPaths.backendPath('/system/service_registry/instances/${serializePathParameter(serviceName, const PathParameterSpec('serviceName', 'simple', false))}/${serializePathParameter(instanceId, const PathParameterSpec('instanceId', 'simple', false))}/renew'), body: payload, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : ServiceRegistryInstancesRenewUpdateResult.fromJson(map);
+    })();
+  }
+
+  /// List services
+  Future<ServiceRegistryServicesRetrieveResult?> serviceRegistryRetrieve() async {
+    final response = await _client.get(ApiPaths.backendPath('/system/service_registry/services'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : ServiceRegistryServicesRetrieveResult.fromJson(map);
+    })();
+  }
+
+  /// Discover service
+  Future<ServiceRegistryDiscoverRetrieveResult?> serviceRegistryDiscoverRetrieve(String serviceName) async {
+    final response = await _client.get(ApiPaths.backendPath('/system/service_registry/services/${serializePathParameter(serviceName, const PathParameterSpec('serviceName', 'simple', false))}/discover'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : ServiceRegistryDiscoverRetrieveResult.fromJson(map);
     })();
   }
 

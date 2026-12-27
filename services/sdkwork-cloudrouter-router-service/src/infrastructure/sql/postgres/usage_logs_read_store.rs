@@ -36,6 +36,7 @@ WHERE t.status = 1
   AND ($5::text IS NULL OR t.started_at <= $5::timestamptz)
   AND ($6::bigint IS NULL
        OR (t.started_at, t.id) < (TIMESTAMPTZ 'epoch' + ($6::bigint * INTERVAL '1 microsecond'), $7::bigint))
+  AND ($9::text IS NULL OR t.membership_seat_assignment_id = $9)
 ORDER BY t.started_at DESC NULLS LAST, t.id DESC
 LIMIT $8
 "#;
@@ -194,6 +195,7 @@ AND (
         AND t.id < $10::bigint
     )
 )
+AND ($14::text IS NULL OR t.membership_seat_assignment_id = $14)
 ORDER BY t.started_at DESC NULLS LAST, t.id DESC
 LIMIT $8
 "#;
@@ -258,6 +260,7 @@ impl UsageLogsReadStore for PostgresUsageLogsReadStore {
                         .bind(scan_cursor.map(|cursor| cursor.0))
                         .bind(scan_cursor.map(|cursor| cursor.1))
                         .bind(CANDIDATE_BATCH)
+                        .bind(query.membership_seat_assignment_id.as_deref())
                         .fetch_all(&self.pool)
                         .await
                         .map_err(sql_error)?;
@@ -299,6 +302,7 @@ impl UsageLogsReadStore for PostgresUsageLogsReadStore {
                     .bind(locale)
                     .bind(&selected_ids)
                     .bind(&selected_keys)
+                    .bind(query.membership_seat_assignment_id.as_deref())
                     .fetch_all(&self.pool)
                     .await
                     .map_err(sql_error)?;
@@ -379,7 +383,12 @@ async fn enrich_with_points_per_unit(
 }
 
 fn row_to_usage_log(row: sqlx::postgres::PgRow) -> Result<UsageLogItem, DomainError> {
+    let attribution = map_attribution(&row)?;
     Ok(UsageLogItem {
+        membership_subscription_id: attribution.membership_subscription_id.clone(),
+        membership_seat_assignment_id: attribution.membership_seat_assignment_id.clone(),
+        membership_seat_no: attribution.membership_seat_no.clone(),
+        membership_subscription_status: attribution.membership_subscription_status.clone(),
         id: string_cell(&row, "id"),
         gateway_request_id: string_cell(&row, "request_id"),
         time: string_cell(&row, "started_at"),
@@ -456,7 +465,7 @@ fn row_to_usage_log(row: sqlx::postgres::PgRow) -> Result<UsageLogItem, DomainEr
         reasoning_effort: string_cell(&row, "reasoning_effort"),
         ip: string_cell(&row, "client_ip_masked"),
         user_agent: string_cell(&row, "user_agent"),
-        attribution: map_attribution(&row)?,
+        attribution,
     })
 }
 

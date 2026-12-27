@@ -193,35 +193,29 @@ tables:
         columns: *id003
         unique: true
         where: deleted_at IS NULL AND BTRIM(resource_key) <> ''
-      - name: uq_pricing_rate_scope_reference
+      - name: uq_pricing_default_region_scope_reference
         columns:
           - tenant_id
           - organization_id
           - id
         unique: true
         where: null
-      - name: uq_pricing_rate_scope_book_reference
+      - name: idx_pricing_default_region_catalog_key
         columns:
           - tenant_id
           - organization_id
-          - id
-          - price_book_id
-        unique: true
-        where: null
-      - name: idx_pricing_rate_resolve
-        columns:
-          - tenant_id
-          - organization_id
+          - vendor_code
           - catalog_key
-          - product_code
-          - operation_code
-          - meter_code
-          - provider_code
-          - region_code
-          - billability
-          - status
-          - priority
-          - effective_from
+          - default_region_code
+          - id
+        unique: false
+        where: null
+      - name: idx_pricing_default_region_resource_key
+        columns:
+          - tenant_id
+          - organization_id
+          - resource_key
+          - default_region_code
           - id
         unique: false
         where: null

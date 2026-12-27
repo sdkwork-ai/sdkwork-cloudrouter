@@ -12,7 +12,7 @@
   "generatedFiles": [
     {
       "path": "api/ai.go",
-      "sha256": "6a05e8b4d96d6ddf5623453f5c77ecaa43c570363872a8f66107008cdf83926a"
+      "sha256": "f2f654cee9dc4a3f15198159e736d1587d1e6f06f45c4c3fcf79c2de37cbda62"
     },
     {
       "path": "api/base.go",
@@ -52,7 +52,7 @@
     },
     {
       "path": "api/system.go",
-      "sha256": "190a160885c3cfda51da16aa6ba04077ac6b51d932a47d3e62643f89e9cdf9f3"
+      "sha256": "b5a332d4dfeeaff8a4741e01bd7c620635c99286cdab5f14c65ac6874b39e06c"
     },
     {
       "path": "bin/publish-core.mjs",
@@ -256,7 +256,7 @@
     },
     {
       "path": "types/admin_record_log_item.go",
-      "sha256": "012bc5c3b86ff9351a374de5f9e21f4b3d1c23568b54572e750e13747a699484"
+      "sha256": "05d576bc7d5ee283eca0ad3f36d1e387a53aede3f7116a107092c9bfdd8b00dc"
     },
     {
       "path": "types/admin_record_page.go",
@@ -293,6 +293,30 @@
     {
       "path": "types/admin_referral_strategy.go",
       "sha256": "36b3335c5ddf203398d3878a93c0628c8cf228ba02e07028b65bcd89d467ed22"
+    },
+    {
+      "path": "types/admin_registry_discover_response.go",
+      "sha256": "cef3a0d910d779bc3a0d6f1a132bb555246080e1ee636ea42530c858856f53cb"
+    },
+    {
+      "path": "types/admin_registry_instance_page.go",
+      "sha256": "7de481ff163ccd94e50308d0281bdb71f078591a91229f47073fc1e561810072"
+    },
+    {
+      "path": "types/admin_registry_register_request.go",
+      "sha256": "d23bce98cdf3f7f8fdf3db91f49fe30b68689df616c0e6f6227262fd21501571"
+    },
+    {
+      "path": "types/admin_registry_registration.go",
+      "sha256": "2f47a7687ab00faffa35efac20d63806f281b80370be3166f8a11c2340119921"
+    },
+    {
+      "path": "types/admin_registry_renew_request.go",
+      "sha256": "f5c925c807b53e636e46d0c5e11f98cae5dda076ab9798ff106bf7fa860a2e44"
+    },
+    {
+      "path": "types/admin_registry_services_response.go",
+      "sha256": "97aa2f7d21f417a79d383fbdcc603a79ca8d7beb218cda263c12ba34c4b9ffb1"
     },
     {
       "path": "types/admin_runtime_region_settings_response.go",
@@ -591,8 +615,12 @@
       "sha256": "87d5881b9c042976a1152d74d4f12202d763f840542f21c6b2c3aea58495eebc"
     },
     {
+      "path": "types/create_upstream_account_membership_input.go",
+      "sha256": "a7659ed3362a0006b45c266d042f67eb11b76b6044b0ed5014192ac7e661fd16"
+    },
+    {
       "path": "types/create_upstream_account_request.go",
-      "sha256": "a43f2e431246cd5fe413e043122f427c4dc6c3b06c9d21d85706071aea4404c7"
+      "sha256": "bf13f636022725d9e0c083b2261bd9be4145038759810d0438fd2ad64777d38a"
     },
     {
       "path": "types/create_upstream_supplier_recharge_order_request.go",
@@ -679,6 +707,22 @@
       "sha256": "e536f06d42a184453401aa12d1c3781faddbab810df3b7eead7f9fc3fa61fc6a"
     },
     {
+      "path": "types/default_upstream_account_initialization_item.go",
+      "sha256": "5abe3a84e85a3bfc2c45f050165f2f03469d85f7de1f095f830da85e62c7001e"
+    },
+    {
+      "path": "types/default_upstream_accounts_initialization.go",
+      "sha256": "d8e764bbbe9590bd7e6a8563c9e61ad109e93ed0fe3879571720a7c138f86642"
+    },
+    {
+      "path": "types/discover_upstream_account_models_request.go",
+      "sha256": "4cdc57bf8a3c4f1c0f635f79398d182117a8b4ed42c60545895496e24ca0861c"
+    },
+    {
+      "path": "types/discover_upstream_account_models_response.go",
+      "sha256": "5c11481768e31a69328dbdc6edf199811da12bf9906a41c4b61f53833f68c4b4"
+    },
+    {
       "path": "types/doc.go",
       "sha256": "6b3f7c820b6cc117b07fbea21e509e0497f91aaae4d5d6d992ff6b7f645a2db4"
     },
@@ -725,6 +769,22 @@
     {
       "path": "types/gc_jobs_list_result.go",
       "sha256": "197fc6c676af47312a4fd9f4f19002e43cda65e0e35e53b84d332fd529ca1076"
+    },
+    {
+      "path": "types/initialize_default_upstream_accounts_request.go",
+      "sha256": "924768c8a008ba34f5b96a1e4c5ecd265080c7399b44496c87eae3d5c0b220b4"
+    },
+    {
+      "path": "types/initialize_default_upstream_accounts_response.go",
+      "sha256": "4426c7261cf6a5650ef6b3e0a5026966e356eb5ed9625269973d158dca7b6629"
+    },
+    {
+      "path": "types/initialize_official_upstream_account_groups_request.go",
+      "sha256": "8e7172cc9ede7d3a92f0a2842fed8d5fac264ce21e21045b3690fa1ce955410b"
+    },
+    {
+      "path": "types/initialize_official_upstream_account_groups_response.go",
+      "sha256": "6d4f999496588db2965adf68aa325b512662968e3a74afb90c3c1a62475b90eb"
     },
     {
       "path": "types/installation_status_response.go",
@@ -897,6 +957,14 @@
     {
       "path": "types/official_rates_refresh_result.go",
       "sha256": "8b8a4b5adb439fad26e7b3731d1c88dea95a055ac7c5b2d4e2f562286e774051"
+    },
+    {
+      "path": "types/official_upstream_account_group_plan_item.go",
+      "sha256": "ee53fc893a7ba4ba57fedac257fa1e4d6eb5ae6e65f80a88330a29842b3222dc"
+    },
+    {
+      "path": "types/official_upstream_account_groups_initialization.go",
+      "sha256": "3e2933806922c7d4220df08113bbd9d55fee0d631b67dd1985469a93a1eb937e"
     },
     {
       "path": "types/oss_quotas_create_result.go",
@@ -1207,6 +1275,26 @@
       "sha256": "ef7dd1eb21703fb63b6142cf4073f83aa4a098510ea5f370f1908d9e3ad31805"
     },
     {
+      "path": "types/service_registry_discover_retrieve_result.go",
+      "sha256": "7370f5c94cc4760974eca270b31fa692923535d313cb7d44682add990e33e9fa"
+    },
+    {
+      "path": "types/service_registry_instances_create_result.go",
+      "sha256": "16fb96a17aa82120d644ed665cb024e3aae2ead722529f29ee8c0fb31053d4bc"
+    },
+    {
+      "path": "types/service_registry_instances_renew_update_result.go",
+      "sha256": "692ad0877b672451a7dee879cf60634392da0899f3dae694d931ccbc656a7781"
+    },
+    {
+      "path": "types/service_registry_list_result.go",
+      "sha256": "36d1f60607b82fe1bec7cb4bb59d2bc514c45ad21876d05ea50b8e2ab467080b"
+    },
+    {
+      "path": "types/service_registry_services_retrieve_result.go",
+      "sha256": "ab9fcb9fdbc49573d3bfafb1769aec5022eb87bf060105c69213fa1297f7b1ed"
+    },
+    {
       "path": "types/settings_retrieve_result.go",
       "sha256": "0cc7ea4277453a3f0d5e3bb7019dd730406898c090638cbef4939bc6b095c232"
     },
@@ -1244,7 +1332,7 @@
     },
     {
       "path": "types/update_upstream_account_request.go",
-      "sha256": "7de6373c8ea53ac663037de73892b761f1d4acd545282eb7b5ae266d0159e607"
+      "sha256": "3e5421f13f67cb278af6cf7afb5d7e27e72e8f6653b46c8b6e071b72db5d0ea1"
     },
     {
       "path": "types/update_upstream_supplier_request.go",
@@ -1257,6 +1345,14 @@
     {
       "path": "types/upstream_account_credential_list_response.go",
       "sha256": "ffd372b496c49b14884c943a3f8851f4f5d9c6989c190179d9f48c71146e3617"
+    },
+    {
+      "path": "types/upstream_account_credential_secret_item_response.go",
+      "sha256": "7f38e63fb8187e9776eb521520ab73ca196625c96ed180353a1e49a3f2d6c224"
+    },
+    {
+      "path": "types/upstream_account_credential_secret.go",
+      "sha256": "6ba17c00f16086fd64ab3645eea174481b81d7e091b11078c52ff7b146028207"
     },
     {
       "path": "types/upstream_account_credential.go",
@@ -1296,7 +1392,7 @@
     },
     {
       "path": "types/upstream_account_group_member_input.go",
-      "sha256": "d2cc1c1f0569659057305044e52c6d6739d4bf5100ab232ee9e5cec962ad14ac"
+      "sha256": "812321bbe7910ad2daaacc09c939d0c8cdef50e56b34d03b33b3ce2e2bc9b486"
     },
     {
       "path": "types/upstream_account_group_member_list_response.go",
@@ -1304,7 +1400,7 @@
     },
     {
       "path": "types/upstream_account_group_member.go",
-      "sha256": "58cf4ef7d30c4ac71dcbacce0526f06e093c4b0c4d6c8c96f716ea2142af3ebd"
+      "sha256": "55c4369c1b33f7e98c18f59160543beba8a50ab690dc723fa06b2218a849a326"
     },
     {
       "path": "types/upstream_account_group_model_list_entry.go",
@@ -1387,6 +1483,10 @@
       "sha256": "c220b7454dc2781b1c7542cd4d10ba88596ba760b099d1be333cfb34d706159b"
     },
     {
+      "path": "types/upstream_account_groups_initialize_official_result.go",
+      "sha256": "b38fad82933ee58f4d1e709f84ed4e4fa479aadf1bf15e207d936e7b84d1f3dc"
+    },
+    {
       "path": "types/upstream_account_groups_list_result.go",
       "sha256": "c2b30f29cf8ba270d2fa9012e55a1f0c5845206ec28305b151323b6017bd6227"
     },
@@ -1452,7 +1552,7 @@
     },
     {
       "path": "types/upstream_account.go",
-      "sha256": "aaf704f70a7c83d6e66c1e996a7f83ab1f74c9fbff07f572ef2bb58cef2892a7"
+      "sha256": "a1bafdc6045f07e6430718e2fabb30b82c9874c7fa3e5d219e664c32ca21eb4e"
     },
     {
       "path": "types/upstream_accounts_create_result.go",
@@ -1469,6 +1569,18 @@
     {
       "path": "types/upstream_accounts_credentials_reactivate_result.go",
       "sha256": "126ee9fe0d42e2feb80e47808e47523260e1f139d4b3d9eedda2c35b36e94c24"
+    },
+    {
+      "path": "types/upstream_accounts_credentials_secrets_retrieve_result.go",
+      "sha256": "5d27cebacfc9bada0067df50d62f6404c3d016a7dde1792f72f47a5882e98dca"
+    },
+    {
+      "path": "types/upstream_accounts_discover_models_result.go",
+      "sha256": "8ec5b309c145508834e6dee83265218dcb9b99d12bf1f816388d7c75867c56ce"
+    },
+    {
+      "path": "types/upstream_accounts_initialize_defaults_result.go",
+      "sha256": "11e5b25b6224e972b3c64da03b2134c0049e7462337cf4bdd453d11599cb9190"
     },
     {
       "path": "types/upstream_accounts_list_result.go",
@@ -1579,6 +1691,14 @@
       "sha256": "04c4a93e04e0edd180cee1afe60f9e6f57ab72f3f5370d847aa8b0938e67f7d0"
     },
     {
+      "path": "types/upstream_supplier_initialization_response.go",
+      "sha256": "700548d3974c393be7e48170f07262fd146d3d88b0f345be5e5c734808dfcae7"
+    },
+    {
+      "path": "types/upstream_supplier_initialization.go",
+      "sha256": "12b862cbb62a8b7ce3abb76618e32b140b0de813190ff7b6b8b62d5e5154d18d"
+    },
+    {
       "path": "types/upstream_supplier_item_response.go",
       "sha256": "c451b2b546fe0bef8a0a5708817983db5e544f300ff2b3bcfe196cd2641dbc2d"
     },
@@ -1643,6 +1763,10 @@
       "sha256": "ab5ea116bbf8c6c309bb31e92cd9d0578d5b803c74cb4592fa3316f7796f2653"
     },
     {
+      "path": "types/upstream_suppliers_initialize_result.go",
+      "sha256": "dbb23daf63656015dca7852846bf3d80fdb0a8e25310917aaf92d3c9c8502d00"
+    },
+    {
       "path": "types/upstream_suppliers_list_result.go",
       "sha256": "cc7880c4d0c0ec2e559104f49f2c06e8fcb07955e02d228940bd51b90e5bf33c"
     },
@@ -1676,7 +1800,7 @@
     },
     {
       "path": "types/usage_attribution_view.go",
-      "sha256": "cdfa6ee79869d863d4547408ca8f3bef9a680580a224f565787542f39fb17efc"
+      "sha256": "b9121961d07f2ecff177730b6533dd320eaf956b29f9f270961467022c500379"
     },
     {
       "path": "types/verify_upstream_account_request.go",

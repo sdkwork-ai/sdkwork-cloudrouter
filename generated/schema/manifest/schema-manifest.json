@@ -2983,6 +2983,26 @@
           "name": "usage_link_id",
           "source": "explicit",
           "type": "string(64)"
+        },
+        {
+          "name": "membership_subscription_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "membership_seat_assignment_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "membership_seat_no",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "membership_subscription_status",
+          "source": "explicit",
+          "type": "string(32)"
         }
       ],
       "common_columns": [
@@ -3062,6 +3082,16 @@
       "frontend_routes": [],
       "generated_by_this_project": true,
       "indexes": [
+        {
+          "columns": [
+            "tenant_id",
+            "organization_id",
+            "membership_seat_assignment_id",
+            "id"
+          ],
+          "name": "idx_ai_chat_message_membership_seat",
+          "unique": false
+        },
         {
           "columns": [
             "tenant_id",
@@ -5809,6 +5839,26 @@
           "type": "string(64)"
         },
         {
+          "name": "membership_subscription_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "membership_seat_assignment_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "membership_seat_no",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "membership_subscription_status",
+          "source": "explicit",
+          "type": "string(32)"
+        },
+        {
           "name": "usage_attribution_schema_version",
           "source": "explicit",
           "type": "string(16)"
@@ -6216,6 +6266,16 @@
         {
           "columns": [
             "tenant_id",
+            "membership_seat_assignment_id",
+            "started_at",
+            "id"
+          ],
+          "name": "idx_ai_metering_request_trace_membership_seat",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
             "organization_id",
             "trace_id"
           ],
@@ -6551,6 +6611,26 @@
           "name": "billing_wallet_id",
           "source": "explicit",
           "type": "string(64)"
+        },
+        {
+          "name": "membership_subscription_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "membership_seat_assignment_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
+          "name": "membership_seat_no",
+          "source": "explicit",
+          "type": "int64"
+        },
+        {
+          "name": "membership_subscription_status",
+          "source": "explicit",
+          "type": "string(32)"
         },
         {
           "name": "usage_attribution_schema_version",
@@ -7043,6 +7123,16 @@
             "id"
           ],
           "name": "idx_ai_metering_usage_wallet",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "membership_seat_assignment_id",
+            "occurred_at",
+            "id"
+          ],
+          "name": "idx_ai_metering_usage_membership_seat",
           "unique": false
         },
         {

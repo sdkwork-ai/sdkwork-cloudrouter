@@ -793,6 +793,21 @@ components:
         usage_link_id:
           type: string
           maxLength: 64
+        membership_subscription_id:
+          type: string
+          maxLength: 64
+        membership_seat_assignment_id:
+          type: string
+          maxLength: 64
+        membership_seat_no:
+          type: string
+          format: int64
+          pattern: ^-?[0-9]+$
+          x-sdkwork-int64-string: true
+          x-sdkwork-rust-type: i64
+        membership_subscription_status:
+          type: string
+          maxLength: 32
     AiChatTurnRecord:
       type: object
       x-table: ai_chat_turn
@@ -1725,6 +1740,21 @@ components:
         billing_wallet_id:
           type: string
           maxLength: 64
+        membership_subscription_id:
+          type: string
+          maxLength: 64
+        membership_seat_assignment_id:
+          type: string
+          maxLength: 64
+        membership_seat_no:
+          type: string
+          format: int64
+          pattern: ^-?[0-9]+$
+          x-sdkwork-int64-string: true
+          x-sdkwork-rust-type: i64
+        membership_subscription_status:
+          type: string
+          maxLength: 32
         usage_attribution_schema_version:
           type: string
           maxLength: 16
@@ -2125,6 +2155,21 @@ components:
         billing_wallet_id:
           type: string
           maxLength: 64
+        membership_subscription_id:
+          type: string
+          maxLength: 64
+        membership_seat_assignment_id:
+          type: string
+          maxLength: 64
+        membership_seat_no:
+          type: string
+          format: int64
+          pattern: ^-?[0-9]+$
+          x-sdkwork-int64-string: true
+          x-sdkwork-rust-type: i64
+        membership_subscription_status:
+          type: string
+          maxLength: 32
         usage_attribution_schema_version:
           type: string
           maxLength: 16

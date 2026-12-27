@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Optional, List, Dict, Any
 
 if TYPE_CHECKING:
+    from .create_upstream_account_membership_input import CreateUpstreamAccountMembershipInput
     from .llm_protocol_config import LlmProtocolConfig
 
 
@@ -16,6 +17,7 @@ class UpdateUpstreamAccountRequest:
     default_base_url: Optional[str] = None
     environment: Optional[int] = None
     external_account_id: Optional[str] = None
+    memberships: Optional[List[CreateUpstreamAccountMembershipInput]] = None
     mock_enabled: Optional[bool] = None
     preferred_endpoint_id: Optional[str] = None
     protocols: Optional[List[LlmProtocolConfig]] = None

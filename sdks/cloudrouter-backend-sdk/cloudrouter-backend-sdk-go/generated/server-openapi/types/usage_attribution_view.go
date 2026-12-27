@@ -13,6 +13,10 @@ type UsageAttributionView struct {
 	CommerceSubscriptionId string `json:"commerceSubscriptionId"`
 	EnterpriseOrderId string `json:"enterpriseOrderId"`
 	EnterpriseOrderNo string `json:"enterpriseOrderNo"`
+	MembershipSeatAssignmentId string `json:"membershipSeatAssignmentId"`
+	MembershipSeatNo string `json:"membershipSeatNo"`
+	MembershipSubscriptionId string `json:"membershipSubscriptionId"`
+	MembershipSubscriptionStatus string `json:"membershipSubscriptionStatus"`
 	ReasonCode string `json:"reasonCode"`
 	ResolvedAtEpochMillis string `json:"resolvedAtEpochMillis"`
 	SeatAllocationMethod string `json:"seatAllocationMethod"`

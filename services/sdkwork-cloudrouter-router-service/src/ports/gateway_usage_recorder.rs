@@ -134,13 +134,18 @@ pub struct GatewayUsageAttribution {
     pub commerce_subscription_id: Option<String>,
     pub commerce_payment_id: Option<String>,
     pub billing_wallet_id: Option<String>,
-    /// Membership-owned commercial team-seat evidence. These fields are part of
-    /// the immutable attribution snapshot only; they never replace the IAM
-    /// enterprise-seat attribution (`seat_id`) and add no public DTO fields.
+    /// Membership-owned commercial team-seat evidence captured from the
+    /// verified membership seat admission. `membership_seat_no` and
+    /// `membership_subscription_status` are additive scalars persisted with
+    /// the attribution; replay keeps the first captured evidence.
     #[serde(default)]
     pub membership_subscription_id: Option<String>,
     #[serde(default)]
     pub membership_seat_assignment_id: Option<String>,
+    #[serde(default)]
+    pub membership_seat_no: Option<i64>,
+    #[serde(default)]
+    pub membership_subscription_status: Option<String>,
 }
 
 impl GatewayUsageAttribution {
@@ -173,6 +178,8 @@ impl GatewayUsageAttribution {
             billing_wallet_id: None,
             membership_subscription_id: None,
             membership_seat_assignment_id: None,
+            membership_seat_no: None,
+            membership_subscription_status: None,
         }
     }
 
@@ -205,6 +212,8 @@ impl GatewayUsageAttribution {
             billing_wallet_id: None,
             membership_subscription_id: None,
             membership_seat_assignment_id: None,
+            membership_seat_no: None,
+            membership_subscription_status: None,
         }
     }
 
@@ -217,6 +226,12 @@ impl GatewayUsageAttribution {
         }
         if self.membership_seat_assignment_id.is_none() {
             self.membership_seat_assignment_id = Some(admission.seat_assignment_id.clone());
+        }
+        if self.membership_seat_no.is_none() {
+            self.membership_seat_no = Some(admission.seat_no);
+        }
+        if self.membership_subscription_status.is_none() {
+            self.membership_subscription_status = Some(admission.subscription_status.clone());
         }
         if self.commerce_subscription_id.is_none() {
             self.commerce_subscription_id = Some(admission.subscription_id.clone());
@@ -265,8 +280,16 @@ impl GatewayUsageAttribution {
                 self.membership_seat_assignment_id.as_deref(),
                 64,
             ),
+            (
+                "membership_subscription_status",
+                self.membership_subscription_status.as_deref(),
+                32,
+            ),
         ] {
             validate_optional_snapshot_text(field, value, max_characters)?;
+        }
+        if let Some(value) = self.membership_seat_no {
+            positive_i64("membership_seat_no", value)?;
         }
         for (field, value, max_characters) in [
             (
@@ -398,6 +421,8 @@ impl Default for GatewayUsageAttribution {
             billing_wallet_id: None,
             membership_subscription_id: None,
             membership_seat_assignment_id: None,
+            membership_seat_no: None,
+            membership_subscription_status: None,
         }
     }
 }

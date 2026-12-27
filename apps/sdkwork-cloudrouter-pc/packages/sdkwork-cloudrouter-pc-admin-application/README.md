@@ -86,6 +86,24 @@ Both taxonomies render through the shared
   account may be bound by several applications with different login rules. IAM
   reads it from the binding when the H5 runtime app starts a login and enforces
   the tenant policy as the outer gate.
+- **Channel probes and one-click integration test** — the official-account
+  drawer offers `检测公众号` (IAM `resourceAccounts.verifications.create` via the
+  dual-token backend API) alongside the existing mini-program login probe
+  (`resourceAccounts.miniProgramLoginChecks.create`). The drawer also offers
+  `一键测试`: it first exchanges the application for a short-lived application
+  access credential through the standard app-api endpoint
+  `POST /app/v3/api/iam/app_access_tokens` (`iam.appAccessTokens.create`,
+  `APP_ACCESS_TOKEN_SPEC.md` §8), which supports both admin-created and
+  user-owned applications, then uses the returned `authToken` + `accessToken`
+  pair through isolated generated-SDK clients to run: complete local binding
+  validation (app kind, provider/AppID agreement, activation, authorization,
+  domain, official-account login policy), official-account probe, mini-program
+  probe, and a payment check (registered payment application identity, confirmed
+  active merchant bindings, environment/product agreement and
+  `providerAccounts.test` connectivity for every bound provider account). The
+  payment drawer exposes the same payment-only test as `一键测试支付`. The
+  report shows per-step pass/fail/skipped verdicts and never includes raw token
+  values.
 - **App-kind matrix** — `services/application-integration-requirements.ts` maps
   every Deploy `appKind` (H5, PC, WeChat/Douyin mini program, Flutter, iOS,
   Android, HarmonyOS, desktop, API, legacy web) to the channel and payment

@@ -19,6 +19,10 @@ class UsageAttributionView:
     commerce_subscription_id: Optional[str] = None
     enterprise_order_id: Optional[str] = None
     enterprise_order_no: Optional[str] = None
+    membership_seat_assignment_id: Optional[str] = None
+    membership_seat_no: Optional[str] = None
+    membership_subscription_id: Optional[str] = None
+    membership_subscription_status: Optional[str] = None
     reason_code: Optional[str] = None
     resolved_at_epoch_millis: Optional[str] = None
     seat_allocation_method: Optional[str] = None

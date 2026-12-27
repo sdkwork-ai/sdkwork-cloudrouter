@@ -2322,6 +2322,24 @@ function resetCloudRouterSdkClientCaches(): void {
   feedsOpenClient = null;
 }
 
+/**
+ * Creates an isolated dual-token manager for a short-lived application
+ * credential (for example the pair returned by IAM `appAccessTokens.create`).
+ *
+ * The returned manager never reads or mutates the portal's global TokenManager,
+ * so a diagnostic call made with an application credential cannot leak into or
+ * replace the signed-in operator's session.
+ */
+export function createCloudRouterDualTokenManager(tokens: {
+  accessToken: string;
+  authToken: string;
+}): AuthTokenManager {
+  return createTokenManager({
+    accessToken: tokens.accessToken,
+    authToken: tokens.authToken,
+  });
+}
+
 export function getCloudRouterGlobalTokenManager(): AuthTokenManager {
   if (!cloudRouterGlobalTokenManager) {
     cloudRouterGlobalTokenManager = createTokenManager();

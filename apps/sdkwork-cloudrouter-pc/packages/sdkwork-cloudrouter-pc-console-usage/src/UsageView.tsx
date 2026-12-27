@@ -38,6 +38,7 @@ type UsageLogQueryState = {
   cursor?: string;
   pageSize: number;
   searchQuery: string;
+  membershipSeatAssignmentId: string;
   status: UsageLogStatus;
   startTime: string;
   endTime: string;
@@ -46,6 +47,7 @@ type UsageLogQueryState = {
 const defaultUsageLogQuery: UsageLogQueryState = {
   pageSize: DEFAULT_PAGE_SIZE,
   searchQuery: '',
+  membershipSeatAssignmentId: '',
   status: 'all',
   startTime: '',
   endTime: '',
@@ -72,11 +74,15 @@ function buildUsageLogQuery(query: UsageLogQueryState): UsageLogListParams {
     pageSize: query.pageSize,
   };
   const searchQuery = query.searchQuery.trim();
+  const membershipSeatAssignmentId = query.membershipSeatAssignmentId.trim();
   const startTime = query.startTime.trim();
   const endTime = query.endTime.trim();
 
   if (searchQuery) {
     params.q = searchQuery;
+  }
+  if (membershipSeatAssignmentId) {
+    params.membershipSeatAssignmentId = membershipSeatAssignmentId;
   }
   if (query.status !== 'all') {
     params.status = query.status;
@@ -407,6 +413,19 @@ export function UsageView() {
           />
         </div>
 
+        <div className="relative w-full md:w-auto flex-1 min-w-[180px]">
+          <input
+            type="text"
+            value={draftQuery.membershipSeatAssignmentId}
+            onChange={(event) => updateDraftQuery({ membershipSeatAssignmentId: event.target.value })}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') void applyFilters();
+            }}
+            placeholder={t('console.usage.seatPlaceholder', 'Seat assignment id')}
+            className="w-full bg-slate-50 dark:bg-[#1e1e1e] border border-slate-200 dark:border-white/10 px-3 py-2 rounded-lg text-sm focus:outline-none focus:border-lobster-500 focus:ring-2 focus:ring-lobster-500/15 text-slate-800 dark:text-white transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500"
+          />
+        </div>
+
         <div className="relative w-full md:w-auto min-w-[140px]">
           <Layers className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
           <select
@@ -472,6 +491,7 @@ export function UsageView() {
                   <th className="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">{t('console.usage.table.time', 'Time')}</th>
                   <th className="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">{t('console.usage.table.key', 'Key')}</th>
                   <th className="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">{t('console.usage.table.group', 'Group')}</th>
+                  <th className="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">{t('console.usage.table.seat', 'Seat')}</th>
                   <th className="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">{t('console.usage.table.status', 'Status')}</th>
                   <th className="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">{t('console.usage.table.type', 'Type')}</th>
                   <th className="px-4 py-3 font-semibold text-[11px] uppercase tracking-wider">{t('console.usage.table.model', 'Model')}</th>
@@ -489,7 +509,7 @@ export function UsageView() {
                 {usageLogs.length === 0 ? (
                   <BusinessStateTableRow
                     kind="empty"
-                    colSpan={14}
+                    colSpan={15}
                     title={t('console.usage.emptyTitle', '未找到使用日志')}
                     description={t('console.usage.emptyDescription', 'The usage logs API returned an empty page for the current query.')}
                     onRetry={() => void loadUsageLogs()}
@@ -534,6 +554,21 @@ export function UsageView() {
                           >
                             {log.group}
                           </span>
+                        </td>
+                        {/* Seat */}
+                        <td className="px-4 py-3 align-middle">
+                          {log.membershipSeatAssignmentId ? (
+                            <span
+                              title={`${log.membershipSeatAssignmentId} (${log.membershipSubscriptionStatus || '-'})`}
+                              className="inline-block max-w-[180px] truncate text-[11px] px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-400 border border-sky-200 dark:border-sky-500/20"
+                            >
+                              {log.membershipSeatNo ? `#${log.membershipSeatNo}` : '-'}
+                              {' · '}
+                              {log.membershipSeatAssignmentId}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400 dark:text-slate-500">—</span>
+                          )}
                         </td>
                         {/* Status */}
                         <td className="px-4 py-3 align-middle">
@@ -636,12 +671,25 @@ export function UsageView() {
                       {/* 展开详情行 */}
                       {expanded && (
                         <tr className="bg-slate-50/80 dark:bg-[#1c1c1c]">
-                          <td colSpan={14} className="p-0 border-t border-b border-slate-200 dark:border-white/5">
+                          <td colSpan={15} className="p-0 border-t border-b border-slate-200 dark:border-white/5">
                             <div className="py-4 px-5">
                               <div className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-3 text-xs">
                                 {/* Request ID */}
                                 <div className="text-right font-medium text-slate-500 dark:text-slate-400 self-center">{t('console.usage.detail.requestId', 'Request ID')}</div>
                                 <div className="font-mono text-[11px] text-slate-600 dark:text-slate-300 self-center">{log.gatewayRequestId}</div>
+
+                                {/* Membership seat */}
+                                <div className="text-right font-medium text-slate-500 dark:text-slate-400 self-center">{t('console.usage.detail.seat', 'Membership seat')}</div>
+                                <div className="font-mono text-[11px] text-slate-600 dark:text-slate-300 self-center">
+                                  {log.membershipSeatAssignmentId
+                                    ? [
+                                        log.membershipSeatNo ? `#${log.membershipSeatNo}` : '',
+                                        log.membershipSeatAssignmentId,
+                                        log.membershipSubscriptionId,
+                                        log.membershipSubscriptionStatus,
+                                      ].filter(Boolean).join(' · ')
+                                    : '—'}
+                                </div>
 
                                 {/* Cache tokens */}
                                 <div className="text-right font-medium text-slate-500 dark:text-slate-400 self-center">{t('console.usage.detail.cacheTokens', 'Cache tokens')}</div>

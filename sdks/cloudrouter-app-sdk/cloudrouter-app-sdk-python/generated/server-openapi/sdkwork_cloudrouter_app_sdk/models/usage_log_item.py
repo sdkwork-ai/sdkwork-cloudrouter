@@ -39,5 +39,9 @@ class UsageLogItem:
     type: str
     unit_size: str
     user_agent: str
+    membership_seat_assignment_id: Optional[str] = None
+    membership_seat_no: Optional[str] = None
+    membership_subscription_id: Optional[str] = None
+    membership_subscription_status: Optional[str] = None
     original_currency_amount: Optional[str] = None
     original_currency_code: Optional[str] = None

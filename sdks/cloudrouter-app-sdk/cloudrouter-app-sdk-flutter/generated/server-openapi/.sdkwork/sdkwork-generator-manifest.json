@@ -36,7 +36,7 @@
     },
     {
       "path": "lib/src/api/ai.dart",
-      "sha256": "2f9d889cf2de56f3bbff447a80547a11941d55f748a79dda770ce91053c89d96"
+      "sha256": "f9b8cfc2d4980d11f77ed558f4d9b9559d9b30be42029f07bc1a4913d9334828"
     },
     {
       "path": "lib/src/api/api.dart",
@@ -72,7 +72,7 @@
     },
     {
       "path": "lib/src/models.dart",
-      "sha256": "196037ebe5b47aedd136418c52e83a8473e76cc16136482c1ce8bbbc9881e157"
+      "sha256": "4c5b91712553142348247e2712aaaf5721d0d95f444bb752f4c599b3abd6c414"
     },
     {
       "path": "LICENSE",

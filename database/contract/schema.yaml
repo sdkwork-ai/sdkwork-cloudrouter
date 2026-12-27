@@ -10,6 +10,143 @@ engines:
 table_prefix: ai_
 source_registry: docs/schema-registry/sdkwork-cloudrouter.tables.yaml
 tables:
+  - name: ai_account_group_tag
+    domain: ai
+    profile: tenant_entity
+    compliance_level: L2
+    write_owner: ai-routing-service
+    system_of_record: true
+    tenant_scope: tenant_with_global_fallback
+    soft_delete_policy: active_unique
+    columns:
+      id:
+        type: int64
+        required: true
+        postgres_type: BIGINT
+        constraints: NOT NULL PRIMARY KEY
+      uuid:
+        type: string(64)
+        required: true
+        postgres_type: VARCHAR(64)
+        constraints: NOT NULL
+      tenant_id:
+        type: int64
+        required: true
+        postgres_type: BIGINT
+        constraints: NOT NULL DEFAULT 0
+      organization_id:
+        type: int64
+        required: true
+        postgres_type: BIGINT
+        constraints: NOT NULL DEFAULT 0
+      data_scope:
+        type: int32
+        required: true
+        postgres_type: INTEGER
+        constraints: NOT NULL DEFAULT 0
+      status:
+        type: int32
+        required: true
+        postgres_type: INTEGER
+        constraints: NOT NULL DEFAULT 1
+      created_at:
+        type: instant
+        required: true
+        postgres_type: TIMESTAMPTZ
+        constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+      updated_at:
+        type: instant
+        required: true
+        postgres_type: TIMESTAMPTZ
+        constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+      version:
+        type: int64
+        required: true
+        postgres_type: BIGINT
+        constraints: NOT NULL DEFAULT 0
+      deleted_at:
+        type: instant
+        required: false
+        postgres_type: TIMESTAMPTZ
+        constraints: ''
+      deleted_by:
+        type: int64
+        required: false
+        postgres_type: BIGINT
+        constraints: ''
+      metadata:
+        type: json
+        required: true
+        postgres_type: JSONB
+        constraints: NOT NULL DEFAULT '{}'::jsonb
+      tag_code:
+        type: string(64)
+        required: true
+        postgres_type: VARCHAR(64)
+        constraints: NOT NULL
+      label_i18n:
+        type: json
+        required: true
+        postgres_type: JSONB
+        constraints: NOT NULL DEFAULT '{}'::jsonb
+      color_token:
+        type: string(32)
+        required: true
+        postgres_type: VARCHAR(32)
+        constraints: NOT NULL DEFAULT 'slate'
+      sort_order:
+        type: int32
+        required: true
+        postgres_type: INTEGER
+        constraints: NOT NULL DEFAULT 100
+      system:
+        type: bool
+        required: true
+        postgres_type: BOOLEAN
+        constraints: NOT NULL DEFAULT FALSE
+    constraints:
+      - name: pk_ai_account_group_tag
+        type: primary_key
+        columns:
+          - id
+      - name: ck_ai_account_group_tag_tenant_scope
+        type: check
+        columns:
+          - tenant_id
+          - organization_id
+        expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
+      - name: uk_ai_account_group_tag_code
+        type: unique
+        columns: &id001
+          - tenant_id
+          - organization_id
+          - tag_code
+        where: deleted_at IS NULL
+      - name: ck_ai_account_group_tag_code
+        type: check
+        columns: []
+        expression: tag_code ~ '^[a-z][a-z0-9_]{0,63}$' AND sort_order >= 0
+    indexes:
+      - name: uk_ai_account_group_tag_code
+        columns: *id001
+        unique: true
+        where: deleted_at IS NULL
+      - name: idx_ai_account_group_tag_status
+        columns:
+          - tenant_id
+          - organization_id
+          - status
+          - sort_order
+          - id
+        unique: false
+        where: deleted_at IS NULL
+    source_tables: []
+    source_refs: []
+    projection_policy: null
+    lifecycle: null
+    semantic_contracts: null
+    frontend_routes:
+      - /admin/upstream
   - name: ai_chat_context_snapshot
     domain: ai
     profile: user_entity
@@ -157,7 +294,7 @@ tables:
         expression: tenant_id > 0 AND organization_id >= 0
       - name: uk_ai_chat_context_snapshot_scope_id
         type: unique
-        columns: &id001
+        columns: &id002
           - tenant_id
           - organization_id
           - user_id
@@ -165,7 +302,7 @@ tables:
         where: null
       - name: uk_ai_chat_context_snapshot_scope_uuid
         type: unique
-        columns: &id002
+        columns: &id003
           - tenant_id
           - organization_id
           - user_id
@@ -173,7 +310,7 @@ tables:
         where: null
       - name: uk_ai_chat_context_snapshot_scope_turn_no
         type: unique
-        columns: &id003
+        columns: &id004
           - tenant_id
           - organization_id
           - user_id
@@ -225,15 +362,15 @@ tables:
           0
     indexes:
       - name: uk_ai_chat_context_snapshot_scope_id
-        columns: *id001
-        unique: true
-        where: null
-      - name: uk_ai_chat_context_snapshot_scope_uuid
         columns: *id002
         unique: true
         where: null
-      - name: uk_ai_chat_context_snapshot_scope_turn_no
+      - name: uk_ai_chat_context_snapshot_scope_uuid
         columns: *id003
+        unique: true
+        where: null
+      - name: uk_ai_chat_context_snapshot_scope_turn_no
+        columns: *id004
         unique: true
         where: null
       - name: idx_ai_chat_context_snapshot_conversation_created
@@ -448,7 +585,7 @@ tables:
         expression: tenant_id > 0 AND organization_id >= 0
       - name: uk_ai_chat_conversation_scope_id
         type: unique
-        columns: &id004
+        columns: &id005
           - tenant_id
           - organization_id
           - user_id
@@ -456,7 +593,7 @@ tables:
         where: null
       - name: uk_ai_chat_conversation_scope_uuid
         type: unique
-        columns: &id005
+        columns: &id006
           - tenant_id
           - organization_id
           - user_id
@@ -464,7 +601,7 @@ tables:
         where: null
       - name: uk_ai_chat_conversation_scope_code
         type: unique
-        columns: &id006
+        columns: &id007
           - tenant_id
           - organization_id
           - user_id
@@ -493,15 +630,15 @@ tables:
         expression: currency IS NULL OR length(trim(currency)) BETWEEN 3 AND 10
     indexes:
       - name: uk_ai_chat_conversation_scope_id
-        columns: *id004
-        unique: true
-        where: null
-      - name: uk_ai_chat_conversation_scope_uuid
         columns: *id005
         unique: true
         where: null
-      - name: uk_ai_chat_conversation_scope_code
+      - name: uk_ai_chat_conversation_scope_uuid
         columns: *id006
+        unique: true
+        where: null
+      - name: uk_ai_chat_conversation_scope_code
+        columns: *id007
         unique: true
         where: null
       - name: idx_ai_chat_conversation_user_status_updated
@@ -648,7 +785,7 @@ tables:
         expression: tenant_id > 0 AND organization_id >= 0
       - name: uk_ai_chat_item_scope_id
         type: unique
-        columns: &id007
+        columns: &id008
           - tenant_id
           - organization_id
           - user_id
@@ -656,7 +793,7 @@ tables:
         where: null
       - name: uk_ai_chat_item_scope_uuid
         type: unique
-        columns: &id008
+        columns: &id009
           - tenant_id
           - organization_id
           - user_id
@@ -664,7 +801,7 @@ tables:
         where: null
       - name: uk_ai_chat_item_scope_turn_id
         type: unique
-        columns: &id009
+        columns: &id010
           - tenant_id
           - organization_id
           - user_id
@@ -674,7 +811,7 @@ tables:
         where: null
       - name: uk_ai_chat_item_scope_conversation_sequence
         type: unique
-        columns: &id010
+        columns: &id011
           - tenant_id
           - organization_id
           - user_id
@@ -713,19 +850,19 @@ tables:
           'failed', 'cancelled', 'deleted')
     indexes:
       - name: uk_ai_chat_item_scope_id
-        columns: *id007
-        unique: true
-        where: null
-      - name: uk_ai_chat_item_scope_uuid
         columns: *id008
         unique: true
         where: null
-      - name: uk_ai_chat_item_scope_turn_id
+      - name: uk_ai_chat_item_scope_uuid
         columns: *id009
         unique: true
         where: null
-      - name: uk_ai_chat_item_scope_conversation_sequence
+      - name: uk_ai_chat_item_scope_turn_id
         columns: *id010
+        unique: true
+        where: null
+      - name: uk_ai_chat_item_scope_conversation_sequence
+        columns: *id011
         unique: true
         where: null
       - name: idx_ai_chat_item_turn_direction_status
@@ -872,6 +1009,26 @@ tables:
         required: false
         postgres_type: VARCHAR(64)
         constraints: ''
+      membership_subscription_id:
+        type: string(64)
+        required: false
+        postgres_type: VARCHAR(64)
+        constraints: ''
+      membership_seat_assignment_id:
+        type: string(64)
+        required: false
+        postgres_type: VARCHAR(64)
+        constraints: ''
+      membership_seat_no:
+        type: int64
+        required: false
+        postgres_type: BIGINT
+        constraints: ''
+      membership_subscription_status:
+        type: string(32)
+        required: false
+        postgres_type: VARCHAR(32)
+        constraints: ''
     constraints:
       - name: pk_ai_chat_message
         type: primary_key
@@ -885,7 +1042,7 @@ tables:
         expression: tenant_id > 0 AND organization_id >= 0
       - name: uk_ai_chat_message_scope_id
         type: unique
-        columns: &id011
+        columns: &id012
           - tenant_id
           - organization_id
           - user_id
@@ -893,7 +1050,7 @@ tables:
         where: null
       - name: uk_ai_chat_message_scope_uuid
         type: unique
-        columns: &id012
+        columns: &id013
           - tenant_id
           - organization_id
           - user_id
@@ -901,7 +1058,7 @@ tables:
         where: null
       - name: uk_ai_chat_message_scope_item_id
         type: unique
-        columns: &id013
+        columns: &id014
           - tenant_id
           - organization_id
           - user_id
@@ -910,7 +1067,7 @@ tables:
         where: null
       - name: uk_ai_chat_message_scope_conversation_no
         type: unique
-        columns: &id014
+        columns: &id015
           - tenant_id
           - organization_id
           - user_id
@@ -949,22 +1106,36 @@ tables:
         expression: role IN ('system', 'developer', 'user', 'assistant', 'tool') AND direction IN ('input', 'output', 'internal')
           AND length(trim(message_kind)) > 0 AND status IN ('pending', 'running', 'streaming', 'completed', 'failed', 'cancelled',
           'deleted')
+      - name: ck_ai_chat_message_membership_seat
+        type: check
+        columns: []
+        expression: (membership_seat_no IS NULL OR membership_seat_no > 0) AND (membership_subscription_status IS NULL OR
+          length(trim(membership_subscription_status)) BETWEEN 1 AND 32) AND (membership_seat_assignment_id IS NULL OR membership_subscription_id
+          IS NOT NULL)
     indexes:
       - name: uk_ai_chat_message_scope_id
-        columns: *id011
-        unique: true
-        where: null
-      - name: uk_ai_chat_message_scope_uuid
         columns: *id012
         unique: true
         where: null
-      - name: uk_ai_chat_message_scope_item_id
+      - name: uk_ai_chat_message_scope_uuid
         columns: *id013
         unique: true
         where: null
-      - name: uk_ai_chat_message_scope_conversation_no
+      - name: uk_ai_chat_message_scope_item_id
         columns: *id014
         unique: true
+        where: null
+      - name: uk_ai_chat_message_scope_conversation_no
+        columns: *id015
+        unique: true
+        where: null
+      - name: idx_ai_chat_message_membership_seat
+        columns:
+          - tenant_id
+          - organization_id
+          - membership_seat_assignment_id
+          - id
+        unique: false
         where: null
       - name: idx_ai_chat_message_turn_status
         columns:
@@ -1078,7 +1249,7 @@ tables:
         expression: tenant_id > 0 AND organization_id >= 0
       - name: uk_ai_chat_message_part_scope_id
         type: unique
-        columns: &id015
+        columns: &id016
           - tenant_id
           - organization_id
           - user_id
@@ -1086,7 +1257,7 @@ tables:
         where: null
       - name: uk_ai_chat_message_part_scope_uuid
         type: unique
-        columns: &id016
+        columns: &id017
           - tenant_id
           - organization_id
           - user_id
@@ -1094,7 +1265,7 @@ tables:
         where: null
       - name: uk_ai_chat_message_part_scope_message_no
         type: unique
-        columns: &id017
+        columns: &id018
           - tenant_id
           - organization_id
           - user_id
@@ -1127,15 +1298,15 @@ tables:
         expression: part_no > 0 AND length(trim(part_type)) > 0 AND (text_content IS NOT NULL OR json_content IS NOT NULL)
     indexes:
       - name: uk_ai_chat_message_part_scope_id
-        columns: *id015
-        unique: true
-        where: null
-      - name: uk_ai_chat_message_part_scope_uuid
         columns: *id016
         unique: true
         where: null
-      - name: uk_ai_chat_message_part_scope_message_no
+      - name: uk_ai_chat_message_part_scope_uuid
         columns: *id017
+        unique: true
+        where: null
+      - name: uk_ai_chat_message_part_scope_message_no
+        columns: *id018
         unique: true
         where: null
       - name: idx_ai_chat_message_part_item
@@ -1317,7 +1488,7 @@ tables:
         expression: tenant_id > 0 AND organization_id >= 0
       - name: uk_ai_chat_turn_scope_id
         type: unique
-        columns: &id018
+        columns: &id019
           - tenant_id
           - organization_id
           - user_id
@@ -1325,7 +1496,7 @@ tables:
         where: null
       - name: uk_ai_chat_turn_scope_uuid
         type: unique
-        columns: &id019
+        columns: &id020
           - tenant_id
           - organization_id
           - user_id
@@ -1333,7 +1504,7 @@ tables:
         where: null
       - name: uk_ai_chat_turn_scope_conversation_id
         type: unique
-        columns: &id020
+        columns: &id021
           - tenant_id
           - organization_id
           - user_id
@@ -1342,7 +1513,7 @@ tables:
         where: null
       - name: uk_ai_chat_turn_scope_conversation_no
         type: unique
-        columns: &id021
+        columns: &id022
           - tenant_id
           - organization_id
           - user_id
@@ -1383,19 +1554,19 @@ tables:
         expression: currency IS NULL OR length(trim(currency)) BETWEEN 3 AND 10
     indexes:
       - name: uk_ai_chat_turn_scope_id
-        columns: *id018
-        unique: true
-        where: null
-      - name: uk_ai_chat_turn_scope_uuid
         columns: *id019
         unique: true
         where: null
-      - name: uk_ai_chat_turn_scope_conversation_id
+      - name: uk_ai_chat_turn_scope_uuid
         columns: *id020
         unique: true
         where: null
-      - name: uk_ai_chat_turn_scope_conversation_no
+      - name: uk_ai_chat_turn_scope_conversation_id
         columns: *id021
+        unique: true
+        where: null
+      - name: uk_ai_chat_turn_scope_conversation_no
+        columns: *id022
         unique: true
         where: null
       - name: idx_ai_chat_turn_conversation_created
@@ -1603,7 +1774,7 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_ai_collection_scope_key
         type: unique
-        columns: &id022
+        columns: &id023
           - tenant_id
           - organization_id
           - collection_key
@@ -1643,7 +1814,7 @@ tables:
         expression: jsonb_typeof(screenshot_refs) = 'array'
     indexes:
       - name: uk_ai_collection_scope_key
-        columns: *id022
+        columns: *id023
         unique: true
         where: null
       - name: idx_ai_collection_scope_kind_status
@@ -1801,7 +1972,7 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_ai_collection_category_scope_code
         type: unique
-        columns: &id023
+        columns: &id024
           - tenant_id
           - organization_id
           - collection_kind
@@ -1829,7 +2000,7 @@ tables:
         expression: length(trim(name)) > 0 AND sort_order >= 0 AND (parent_id IS NULL OR parent_id > 0)
     indexes:
       - name: uk_ai_collection_category_scope_code
-        columns: *id023
+        columns: *id024
         unique: true
         where: null
       - name: idx_ai_collection_category_scope_kind
@@ -1988,7 +2159,7 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_ai_collection_item_capability
         type: unique
-        columns: &id024
+        columns: &id025
           - collection_id
           - capability_type
           - capability_key
@@ -2020,7 +2191,7 @@ tables:
         expression: jsonb_typeof(config) = 'object'
     indexes:
       - name: uk_ai_collection_item_capability
-        columns: *id024
+        columns: *id025
         unique: true
         where: null
       - name: idx_ai_collection_item_order
@@ -2168,7 +2339,7 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_ai_collection_release_order
         type: unique
-        columns: &id025
+        columns: &id026
           - collection_id
           - release_no
         where: null
@@ -2190,7 +2361,7 @@ tables:
         expression: jsonb_typeof(item_snapshot) = 'array'
     indexes:
       - name: uk_ai_collection_release_order
-        columns: *id025
+        columns: *id026
         unique: true
         where: null
       - name: idx_ai_collection_release_published
@@ -2347,12 +2518,12 @@ tables:
         expression: tenant_id > 0 AND organization_id >= 0
       - name: uk_ai_config_change_event_uuid
         type: unique
-        columns: &id026
+        columns: &id027
           - uuid
         where: null
     indexes:
       - name: uk_ai_config_change_event_uuid
-        columns: *id026
+        columns: *id027
         unique: true
         where: null
       - name: idx_ai_config_change_event_pending
@@ -2535,23 +2706,23 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_ai_config_version_uuid
         type: unique
-        columns: &id027
+        columns: &id028
           - uuid
         where: null
       - name: uk_ai_config_version_scope
         type: unique
-        columns: &id028
+        columns: &id029
           - tenant_id
           - organization_id
           - config_scope
         where: null
     indexes:
       - name: uk_ai_config_version_uuid
-        columns: *id027
+        columns: *id028
         unique: true
         where: null
       - name: uk_ai_config_version_scope
-        columns: *id028
+        columns: *id029
         unique: true
         where: null
       - name: idx_ai_config_version_scope_updated
@@ -2739,12 +2910,12 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_ai_metering_async_task_uuid
         type: unique
-        columns: &id029
+        columns: &id030
           - uuid
         where: null
       - name: uk_ai_metering_async_task_upstream
         type: unique
-        columns: &id030
+        columns: &id031
           - tenant_id
           - organization_id
           - task_kind
@@ -2752,7 +2923,7 @@ tables:
         where: null
       - name: uk_ai_metering_async_task_billing_request
         type: unique
-        columns: &id031
+        columns: &id032
           - tenant_id
           - organization_id
           - billing_request_id
@@ -2771,15 +2942,15 @@ tables:
         expression: attempts >= 0
     indexes:
       - name: uk_ai_metering_async_task_uuid
-        columns: *id029
-        unique: true
-        where: deleted_at IS NULL
-      - name: uk_ai_metering_async_task_upstream
         columns: *id030
         unique: true
         where: deleted_at IS NULL
-      - name: uk_ai_metering_async_task_billing_request
+      - name: uk_ai_metering_async_task_upstream
         columns: *id031
+        unique: true
+        where: deleted_at IS NULL
+      - name: uk_ai_metering_async_task_billing_request
+        columns: *id032
         unique: true
         where: deleted_at IS NULL
       - name: idx_ai_metering_async_task_due
@@ -2981,6 +3152,26 @@ tables:
         type: string(64)
         required: false
         postgres_type: VARCHAR(64)
+        constraints: ''
+      membership_subscription_id:
+        type: string(64)
+        required: false
+        postgres_type: VARCHAR(64)
+        constraints: ''
+      membership_seat_assignment_id:
+        type: string(64)
+        required: false
+        postgres_type: VARCHAR(64)
+        constraints: ''
+      membership_seat_no:
+        type: int64
+        required: false
+        postgres_type: BIGINT
+        constraints: ''
+      membership_subscription_status:
+        type: string(32)
+        required: false
+        postgres_type: VARCHAR(32)
         constraints: ''
       usage_attribution_schema_version:
         type: string(16)
@@ -3235,7 +3426,7 @@ tables:
         expression: tenant_id > 0 AND organization_id >= 0
       - name: uk_ai_metering_request_trace_request_attempt
         type: unique
-        columns: &id032
+        columns: &id033
           - tenant_id
           - organization_id
           - request_id
@@ -3260,6 +3451,12 @@ tables:
           (seat_allocation_method IS NULL OR seat_allocation_method IN ('manual', 'department_auto', 'department_login'))
           AND (seat_allocation_method <> 'manual' OR seat_policy_id IS NULL) AND (seat_allocation_method NOT IN ('department_auto',
           'department_login') OR seat_policy_id IS NOT NULL)
+      - name: ck_ai_metering_request_trace_membership_seat
+        type: check
+        columns: []
+        expression: (membership_seat_no IS NULL OR membership_seat_no > 0) AND (membership_subscription_status IS NULL OR
+          length(trim(membership_subscription_status)) BETWEEN 1 AND 32) AND (membership_seat_assignment_id IS NULL OR membership_subscription_id
+          IS NOT NULL)
       - name: ck_ai_metering_request_trace_attempt
         type: check
         columns: []
@@ -3276,7 +3473,7 @@ tables:
           >= 0) AND (total_tokens IS NULL OR total_tokens >= 0)
     indexes:
       - name: uk_ai_metering_request_trace_request_attempt
-        columns: *id032
+        columns: *id033
         unique: true
         where: null
       - name: idx_ai_metering_request_trace_attribution_user
@@ -3332,6 +3529,14 @@ tables:
         columns:
           - tenant_id
           - billing_wallet_id
+          - started_at
+          - id
+        unique: false
+        where: null
+      - name: idx_ai_metering_request_trace_membership_seat
+        columns:
+          - tenant_id
+          - membership_seat_assignment_id
           - started_at
           - id
         unique: false
@@ -3624,6 +3829,26 @@ tables:
         type: string(64)
         required: false
         postgres_type: VARCHAR(64)
+        constraints: ''
+      membership_subscription_id:
+        type: string(64)
+        required: false
+        postgres_type: VARCHAR(64)
+        constraints: ''
+      membership_seat_assignment_id:
+        type: string(64)
+        required: false
+        postgres_type: VARCHAR(64)
+        constraints: ''
+      membership_seat_no:
+        type: int64
+        required: false
+        postgres_type: BIGINT
+        constraints: ''
+      membership_subscription_status:
+        type: string(32)
+        required: false
+        postgres_type: VARCHAR(32)
         constraints: ''
       usage_attribution_schema_version:
         type: string(16)
@@ -3958,21 +4183,21 @@ tables:
         expression: tenant_id > 0 AND organization_id >= 0
       - name: uk_ai_metering_usage_scope_id
         type: unique
-        columns: &id033
+        columns: &id034
           - tenant_id
           - organization_id
           - id
         where: null
       - name: uk_ai_metering_usage_idempotency
         type: unique
-        columns: &id034
+        columns: &id035
           - tenant_id
           - organization_id
           - idempotency_key
         where: null
       - name: uk_ai_metering_usage_request
         type: unique
-        columns: &id035
+        columns: &id036
           - tenant_id
           - organization_id
           - request_id
@@ -4011,21 +4236,27 @@ tables:
           (seat_allocation_method IS NULL OR seat_allocation_method IN ('manual', 'department_auto', 'department_login'))
           AND (seat_allocation_method <> 'manual' OR seat_policy_id IS NULL) AND (seat_allocation_method NOT IN ('department_auto',
           'department_login') OR seat_policy_id IS NOT NULL)
+      - name: ck_ai_metering_usage_membership_seat
+        type: check
+        columns: []
+        expression: (membership_seat_no IS NULL OR membership_seat_no > 0) AND (membership_subscription_status IS NULL OR
+          length(trim(membership_subscription_status)) BETWEEN 1 AND 32) AND (membership_seat_assignment_id IS NULL OR membership_subscription_id
+          IS NOT NULL)
       - name: ck_ai_metering_usage_currency
         type: check
         columns: []
         expression: length(trim(currency)) BETWEEN 3 AND 10
     indexes:
       - name: uk_ai_metering_usage_scope_id
-        columns: *id033
-        unique: true
-        where: null
-      - name: uk_ai_metering_usage_idempotency
         columns: *id034
         unique: true
         where: null
-      - name: uk_ai_metering_usage_request
+      - name: uk_ai_metering_usage_idempotency
         columns: *id035
+        unique: true
+        where: null
+      - name: uk_ai_metering_usage_request
+        columns: *id036
         unique: true
         where: null
       - name: idx_ai_metering_usage_attribution_user
@@ -4081,6 +4312,14 @@ tables:
         columns:
           - tenant_id
           - billing_wallet_id
+          - occurred_at
+          - id
+        unique: false
+        where: null
+      - name: idx_ai_metering_usage_membership_seat
+        columns:
+          - tenant_id
+          - membership_seat_assignment_id
           - occurred_at
           - id
         unique: false
@@ -4224,6 +4463,185 @@ tables:
       - /console/dashboard
       - /console/usage
       - /playground
+  - name: ai_metering_usage_ledger_link
+    domain: ai
+    profile: relation_entity
+    compliance_level: L3
+    write_owner: router-service
+    system_of_record: true
+    tenant_scope: tenant_with_global_fallback
+    soft_delete_policy: full_lifecycle_unique
+    columns:
+      id:
+        type: int64
+        required: true
+        postgres_type: BIGINT
+        constraints: NOT NULL PRIMARY KEY
+      uuid:
+        type: string(64)
+        required: true
+        postgres_type: VARCHAR(64)
+        constraints: NOT NULL
+      tenant_id:
+        type: int64
+        required: true
+        postgres_type: BIGINT
+        constraints: NOT NULL DEFAULT 0
+      organization_id:
+        type: int64
+        required: true
+        postgres_type: BIGINT
+        constraints: NOT NULL DEFAULT 0
+      data_scope:
+        type: int32
+        required: true
+        postgres_type: INTEGER
+        constraints: NOT NULL DEFAULT 0
+      status:
+        type: int32
+        required: true
+        postgres_type: INTEGER
+        constraints: NOT NULL DEFAULT 1
+      created_at:
+        type: instant
+        required: true
+        postgres_type: TIMESTAMPTZ
+        constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+      updated_at:
+        type: instant
+        required: true
+        postgres_type: TIMESTAMPTZ
+        constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
+      version:
+        type: int64
+        required: true
+        postgres_type: BIGINT
+        constraints: NOT NULL DEFAULT 0
+      deleted_at:
+        type: instant
+        required: false
+        postgres_type: TIMESTAMPTZ
+        constraints: ''
+      deleted_by:
+        type: int64
+        required: false
+        postgres_type: BIGINT
+        constraints: ''
+      metadata:
+        type: json
+        required: true
+        postgres_type: JSONB
+        constraints: NOT NULL DEFAULT '{}'::jsonb
+      usage_id:
+        type: int64
+        required: true
+        postgres_type: BIGINT
+        constraints: NOT NULL
+      settlement_id:
+        type: int64
+        required: true
+        postgres_type: BIGINT
+        constraints: NOT NULL
+      request_id:
+        type: string(128)
+        required: true
+        postgres_type: VARCHAR(128)
+        constraints: NOT NULL
+      ledger_entry_id:
+        type: string(64)
+        required: true
+        postgres_type: VARCHAR(64)
+        constraints: NOT NULL
+      ledger_account_id:
+        type: string(64)
+        required: true
+        postgres_type: VARCHAR(64)
+        constraints: NOT NULL
+      transaction_no:
+        type: string(128)
+        required: true
+        postgres_type: VARCHAR(128)
+        constraints: NOT NULL
+      relation_type:
+        type: string(16)
+        required: true
+        postgres_type: VARCHAR(16)
+        constraints: NOT NULL
+    constraints:
+      - name: pk_ai_metering_usage_ledger_link
+        type: primary_key
+        columns:
+          - id
+      - name: ck_ai_metering_usage_ledger_link_tenant_scope
+        type: check
+        columns:
+          - tenant_id
+          - organization_id
+        expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
+      - name: uk_ai_metering_usage_ledger_link_uuid
+        type: unique
+        columns: &id037
+          - uuid
+        where: null
+      - name: uk_ai_metering_usage_ledger_link_scope
+        type: unique
+        columns: &id038
+          - tenant_id
+          - organization_id
+          - usage_id
+          - ledger_entry_id
+          - relation_type
+        where: null
+      - name: ck_ai_metering_usage_ledger_link_relation
+        type: check
+        columns: []
+        expression: relation_type IN ('charge', 'adjustment', 'recovery')
+    indexes:
+      - name: uk_ai_metering_usage_ledger_link_uuid
+        columns: *id037
+        unique: true
+        where: null
+      - name: uk_ai_metering_usage_ledger_link_scope
+        columns: *id038
+        unique: true
+        where: null
+      - name: idx_ai_metering_usage_ledger_link_entry
+        columns:
+          - tenant_id
+          - ledger_entry_id
+          - usage_id
+        unique: false
+        where: null
+      - name: idx_ai_metering_usage_ledger_link_usage
+        columns:
+          - tenant_id
+          - organization_id
+          - usage_id
+          - relation_type
+        unique: false
+        where: null
+      - name: idx_ai_metering_usage_ledger_link_request
+        columns:
+          - tenant_id
+          - organization_id
+          - request_id
+          - relation_type
+        unique: false
+        where: null
+      - name: idx_ai_metering_usage_ledger_link_settlement
+        columns:
+          - tenant_id
+          - organization_id
+          - settlement_id
+          - usage_id
+        unique: false
+        where: null
+    source_tables: []
+    source_refs: []
+    projection_policy: null
+    lifecycle: null
+    semantic_contracts: null
+    frontend_routes: []
   - name: ai_model_access_policy
     domain: ai
     profile: tenant_entity
@@ -4351,12 +4769,12 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_ai_model_access_policy_uuid
         type: unique
-        columns: &id036
+        columns: &id039
           - uuid
         where: null
       - name: uk_ai_model_access_policy_scope_rule
         type: unique
-        columns: &id037
+        columns: &id040
           - tenant_id
           - organization_id
           - scope_type
@@ -4375,11 +4793,11 @@ tables:
         expression: effect IN ('allow', 'deny') AND priority >= 0
     indexes:
       - name: uk_ai_model_access_policy_uuid
-        columns: *id036
+        columns: *id039
         unique: true
         where: deleted_at IS NULL
       - name: uk_ai_model_access_policy_scope_rule
-        columns: *id037
+        columns: *id040
         unique: true
         where: deleted_at IS NULL
       - name: idx_ai_model_access_policy_scope_status
@@ -4518,12 +4936,12 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_ai_model_mapping_rule_uuid
         type: unique
-        columns: &id038
+        columns: &id041
           - uuid
         where: null
     indexes:
       - name: uk_ai_model_mapping_rule_uuid
-        columns: *id038
+        columns: *id041
         unique: true
         where: deleted_at IS NULL
       - name: idx_ai_model_mapping_rule_source_vendor
@@ -4684,12 +5102,12 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_ai_model_mapping_rule_binding_uuid
         type: unique
-        columns: &id039
+        columns: &id042
           - uuid
         where: null
       - name: uk_ai_model_mapping_rule_binding_target
         type: unique
-        columns: &id040
+        columns: &id043
           - tenant_id
           - organization_id
           - rule_id
@@ -4699,11 +5117,11 @@ tables:
         where: null
     indexes:
       - name: uk_ai_model_mapping_rule_binding_uuid
-        columns: *id039
+        columns: *id042
         unique: true
         where: deleted_at IS NULL
       - name: uk_ai_model_mapping_rule_binding_target
-        columns: *id040
+        columns: *id043
         unique: true
         where: deleted_at IS NULL
       - name: idx_ai_model_mapping_rule_binding_rule_lookup
@@ -4900,12 +5318,12 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_ai_model_mapping_rule_item_uuid
         type: unique
-        columns: &id041
+        columns: &id044
           - uuid
         where: null
     indexes:
       - name: uk_ai_model_mapping_rule_item_uuid
-        columns: *id041
+        columns: *id044
         unique: true
         where: deleted_at IS NULL
       - name: idx_ai_model_mapping_rule_item_rule_lookup
@@ -5143,7 +5561,7 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_ai_quota_policy_tenant_subject
         type: unique
-        columns: &id042
+        columns: &id045
           - tenant_id
           - organization_id
           - subject_type
@@ -5153,7 +5571,7 @@ tables:
         where: null
     indexes:
       - name: uk_ai_quota_policy_tenant_subject
-        columns: *id042
+        columns: *id045
         unique: true
         where: deleted_at IS NULL
       - name: idx_ai_quota_policy_subject_ref
@@ -5334,12 +5752,12 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_ai_resource_binding_uuid
         type: unique
-        columns: &id043
+        columns: &id046
           - uuid
         where: null
       - name: uk_ai_resource_binding_scope_resource
         type: unique
-        columns: &id044
+        columns: &id047
           - tenant_id
           - organization_id
           - binding_scope
@@ -5364,11 +5782,11 @@ tables:
         expression: (NULLIF(resource_code, '') IS NOT NULL) <> (NULLIF(resource_group_code, '') IS NOT NULL)
     indexes:
       - name: uk_ai_resource_binding_uuid
-        columns: *id043
+        columns: *id046
         unique: true
         where: null
       - name: uk_ai_resource_binding_scope_resource
-        columns: *id044
+        columns: *id047
         unique: true
         where: null
       - name: idx_ai_resource_binding_scope_status
@@ -5546,14 +5964,14 @@ tables:
         expression: tenant_id > 0 AND organization_id >= 0
       - name: uk_ai_routing_decision_log_request
         type: unique
-        columns: &id045
+        columns: &id048
           - tenant_id
           - organization_id
           - request_id
         where: null
     indexes:
       - name: uk_ai_routing_decision_log_request
-        columns: *id045
+        columns: *id048
         unique: true
         where: null
       - name: idx_ai_routing_decision_tenant_model_created
@@ -5765,7 +6183,7 @@ tables:
         expression: tenant_id > 0 AND organization_id >= 0
       - name: uk_ai_runtime_artifact_scope_id
         type: unique
-        columns: &id046
+        columns: &id049
           - tenant_id
           - organization_id
           - user_id
@@ -5773,7 +6191,7 @@ tables:
         where: null
       - name: uk_ai_runtime_artifact_scope_uuid
         type: unique
-        columns: &id047
+        columns: &id050
           - tenant_id
           - organization_id
           - user_id
@@ -5789,11 +6207,11 @@ tables:
         expression: length(trim(artifact_type)) > 0
     indexes:
       - name: uk_ai_runtime_artifact_scope_id
-        columns: *id046
+        columns: *id049
         unique: true
         where: null
       - name: uk_ai_runtime_artifact_scope_uuid
-        columns: *id047
+        columns: *id050
         unique: true
         where: null
       - name: idx_ai_runtime_artifact_invocation_created
@@ -6079,7 +6497,7 @@ tables:
         expression: tenant_id > 0 AND organization_id >= 0
       - name: uk_ai_runtime_invocation_scope_id
         type: unique
-        columns: &id048
+        columns: &id051
           - tenant_id
           - organization_id
           - user_id
@@ -6087,7 +6505,7 @@ tables:
         where: null
       - name: uk_ai_runtime_invocation_scope_uuid
         type: unique
-        columns: &id049
+        columns: &id052
           - tenant_id
           - organization_id
           - user_id
@@ -6095,7 +6513,7 @@ tables:
         where: null
       - name: uk_ai_runtime_invocation_scope_sequence
         type: unique
-        columns: &id050
+        columns: &id053
           - tenant_id
           - organization_id
           - user_id
@@ -6126,15 +6544,15 @@ tables:
         expression: (latency_ms IS NULL OR latency_ms >= 0) AND (ttft_ms IS NULL OR ttft_ms >= 0)
     indexes:
       - name: uk_ai_runtime_invocation_scope_id
-        columns: *id048
+        columns: *id051
         unique: true
         where: null
       - name: uk_ai_runtime_invocation_scope_uuid
-        columns: *id049
+        columns: *id052
         unique: true
         where: null
       - name: uk_ai_runtime_invocation_scope_sequence
-        columns: *id050
+        columns: *id053
         unique: true
         where: null
       - name: idx_ai_runtime_invocation_user_created
@@ -6292,7 +6710,7 @@ tables:
         expression: tenant_id > 0 AND organization_id >= 0
       - name: uk_ai_runtime_invocation_event_scope_id
         type: unique
-        columns: &id051
+        columns: &id054
           - tenant_id
           - organization_id
           - user_id
@@ -6300,7 +6718,7 @@ tables:
         where: null
       - name: uk_ai_runtime_invocation_event_scope_uuid
         type: unique
-        columns: &id052
+        columns: &id055
           - tenant_id
           - organization_id
           - user_id
@@ -6308,7 +6726,7 @@ tables:
         where: null
       - name: uk_ai_runtime_invocation_event_sequence
         type: unique
-        columns: &id053
+        columns: &id056
           - tenant_id
           - organization_id
           - user_id
@@ -6329,15 +6747,15 @@ tables:
         expression: length(trim(event_type)) > 0 AND length(trim(event_source)) > 0
     indexes:
       - name: uk_ai_runtime_invocation_event_scope_id
-        columns: *id051
+        columns: *id054
         unique: true
         where: null
       - name: uk_ai_runtime_invocation_event_scope_uuid
-        columns: *id052
+        columns: *id055
         unique: true
         where: null
       - name: uk_ai_runtime_invocation_event_sequence
-        columns: *id053
+        columns: *id056
         unique: true
         where: null
       - name: idx_ai_runtime_invocation_event_invocation_created
@@ -6499,7 +6917,7 @@ tables:
         expression: tenant_id > 0 AND organization_id >= 0
       - name: uk_ai_runtime_usage_link_scope_id
         type: unique
-        columns: &id054
+        columns: &id057
           - tenant_id
           - organization_id
           - user_id
@@ -6507,7 +6925,7 @@ tables:
         where: null
       - name: uk_ai_runtime_usage_link_scope_uuid
         type: unique
-        columns: &id055
+        columns: &id058
           - tenant_id
           - organization_id
           - user_id
@@ -6532,11 +6950,11 @@ tables:
         expression: currency IS NULL OR length(trim(currency)) BETWEEN 3 AND 10
     indexes:
       - name: uk_ai_runtime_usage_link_scope_id
-        columns: *id054
+        columns: *id057
         unique: true
         where: null
       - name: uk_ai_runtime_usage_link_scope_uuid
-        columns: *id055
+        columns: *id058
         unique: true
         where: null
       - name: idx_ai_runtime_usage_link_message
@@ -6801,12 +7219,12 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_ai_upstream_account_uuid
         type: unique
-        columns: &id056
+        columns: &id059
           - uuid
         where: null
       - name: uk_ai_upstream_account_tenant_code
         type: unique
-        columns: &id057
+        columns: &id060
           - tenant_id
           - organization_id
           - account_code
@@ -6868,11 +7286,11 @@ tables:
         expression: billing_mode IN ('prepay', 'postpay')
     indexes:
       - name: uk_ai_upstream_account_uuid
-        columns: *id056
+        columns: *id059
         unique: true
         where: null
       - name: uk_ai_upstream_account_tenant_code
-        columns: *id057
+        columns: *id060
         unique: true
         where: null
       - name: uk_ai_upstream_account_scope_id
@@ -7076,12 +7494,12 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_ai_upstream_account_credential_uuid
         type: unique
-        columns: &id058
+        columns: &id061
           - uuid
         where: null
       - name: uk_ai_upstream_account_credential_version
         type: unique
-        columns: &id059
+        columns: &id062
           - tenant_id
           - organization_id
           - account_id
@@ -7107,11 +7525,11 @@ tables:
         expression: credential_version > 0 AND priority >= 0
     indexes:
       - name: uk_ai_upstream_account_credential_uuid
-        columns: *id058
+        columns: *id061
         unique: true
         where: null
       - name: uk_ai_upstream_account_credential_version
-        columns: *id059
+        columns: *id062
         unique: true
         where: null
       - name: idx_ai_upstream_account_credential_account
@@ -7266,11 +7684,6 @@ tables:
         required: false
         postgres_type: VARCHAR(64)
         constraints: ''
-      cost_multiplier:
-        type: decimal
-        required: true
-        postgres_type: NUMERIC(38, 12)
-        constraints: NOT NULL DEFAULT 1
       sale_multiplier:
         type: decimal
         required: true
@@ -7296,6 +7709,16 @@ tables:
         required: false
         postgres_type: VARCHAR(64)
         constraints: ''
+      supported_vendors:
+        type: json
+        required: true
+        postgres_type: JSONB
+        constraints: NOT NULL DEFAULT '[]'::jsonb
+      supported_models:
+        type: json
+        required: true
+        postgres_type: JSONB
+        constraints: NOT NULL DEFAULT '[]'::jsonb
       modalities:
         type: json
         required: true
@@ -7311,6 +7734,21 @@ tables:
         required: true
         postgres_type: BOOLEAN
         constraints: NOT NULL DEFAULT FALSE
+      billing_time_zone:
+        type: string(64)
+        required: true
+        postgres_type: VARCHAR(64)
+        constraints: NOT NULL DEFAULT ''
+      billing_peak_windows:
+        type: json
+        required: true
+        postgres_type: JSONB
+        constraints: NOT NULL DEFAULT '[]'::jsonb
+      billing_holiday_dates:
+        type: json
+        required: true
+        postgres_type: JSONB
+        constraints: NOT NULL DEFAULT '[]'::jsonb
     constraints:
       - name: pk_ai_upstream_account_group
         type: primary_key
@@ -7324,12 +7762,12 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_ai_upstream_account_group_uuid
         type: unique
-        columns: &id060
+        columns: &id063
           - uuid
         where: null
       - name: uk_ai_upstream_account_group_tenant_code
         type: unique
-        columns: &id061
+        columns: &id064
           - tenant_id
           - organization_id
           - group_code
@@ -7349,15 +7787,23 @@ tables:
       - name: ck_ai_upstream_account_group_financial_values
         type: check
         columns: []
-        expression: cost_multiplier > 0 AND sale_multiplier > 0 AND priority >= 0 AND (capacity_limit IS NULL OR capacity_limit
-          >= 0)
+        expression: sale_multiplier > 0 AND priority >= 0 AND (capacity_limit IS NULL OR capacity_limit >= 0)
+      - name: ck_ai_upstream_account_group_billing_time_zone
+        type: check
+        columns: []
+        expression: billing_time_zone = '' OR (billing_time_zone ~ '^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$' AND CHAR_LENGTH(billing_time_zone)
+          <= 64)
+      - name: ck_ai_upstream_account_group_billing_schedule_shape
+        type: check
+        columns: []
+        expression: JSONB_TYPEOF(billing_peak_windows) = 'array' AND JSONB_TYPEOF(billing_holiday_dates) = 'array'
     indexes:
       - name: uk_ai_upstream_account_group_uuid
-        columns: *id060
+        columns: *id063
         unique: true
         where: null
       - name: uk_ai_upstream_account_group_tenant_code
-        columns: *id061
+        columns: *id064
         unique: true
         where: null
       - name: idx_ai_upstream_account_group_tags
@@ -7395,6 +7841,11 @@ tables:
           - status
           - updated_at
           - id
+        unique: false
+        where: null
+      - name: idx_ai_upstream_account_group_supported_vendors
+        columns:
+          - supported_vendors
         unique: false
         where: null
       - name: idx_ai_upstream_account_group_vendor
@@ -7539,12 +7990,12 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_ai_upstream_account_group_member_uuid
         type: unique
-        columns: &id062
+        columns: &id065
           - uuid
         where: null
       - name: uk_ai_upstream_account_group_member
         type: unique
-        columns: &id063
+        columns: &id066
           - tenant_id
           - organization_id
           - account_group_id
@@ -7588,11 +8039,11 @@ tables:
         expression: effective_to IS NULL OR effective_from IS NULL OR effective_to > effective_from
     indexes:
       - name: uk_ai_upstream_account_group_member_uuid
-        columns: *id062
+        columns: *id065
         unique: true
         where: null
       - name: uk_ai_upstream_account_group_member
-        columns: *id063
+        columns: *id066
         unique: true
         where: null
       - name: idx_ai_upstream_account_group_member_status
@@ -7794,12 +8245,12 @@ tables:
         expression: tenant_id > 0 AND organization_id >= 0
       - name: uk_ai_upstream_account_group_metric_snapshot_uuid
         type: unique
-        columns: &id064
+        columns: &id067
           - uuid
         where: null
       - name: uk_ai_upstream_account_group_metric_snapshot
         type: unique
-        columns: &id065
+        columns: &id068
           - tenant_id
           - organization_id
           - account_group_id
@@ -7819,11 +8270,11 @@ tables:
           0)
     indexes:
       - name: uk_ai_upstream_account_group_metric_snapshot_uuid
-        columns: *id064
+        columns: *id067
         unique: true
         where: null
       - name: uk_ai_upstream_account_group_metric_snapshot
-        columns: *id065
+        columns: *id068
         unique: true
         where: null
       - name: idx_ai_upstream_account_group_metric_tenant_status
@@ -7952,7 +8403,7 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_ai_upstream_account_health_state_scope
         type: unique
-        columns: &id066
+        columns: &id069
           - tenant_id
           - organization_id
           - account_id
@@ -7980,7 +8431,7 @@ tables:
           >= 0
     indexes:
       - name: uk_ai_upstream_account_health_state_scope
-        columns: *id066
+        columns: *id069
         unique: true
         where: null
       - name: idx_ai_upstream_account_health_state_health
@@ -8170,12 +8621,12 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_ai_upstream_object_route_uuid
         type: unique
-        columns: &id067
+        columns: &id070
           - uuid
         where: null
       - name: uk_ai_upstream_object_route_object
         type: unique
-        columns: &id068
+        columns: &id071
           - tenant_id
           - organization_id
           - object_type
@@ -8183,11 +8634,11 @@ tables:
         where: null
     indexes:
       - name: uk_ai_upstream_object_route_uuid
-        columns: *id067
+        columns: *id070
         unique: true
         where: deleted_at IS NULL
       - name: uk_ai_upstream_object_route_object
-        columns: *id068
+        columns: *id071
         unique: true
         where: deleted_at IS NULL
       - name: idx_ai_upstream_object_route_fast
@@ -8427,12 +8878,12 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_ai_upstream_supplier_uuid
         type: unique
-        columns: &id069
+        columns: &id072
           - uuid
         where: null
       - name: uk_ai_upstream_supplier_tenant_code
         type: unique
-        columns: &id070
+        columns: &id073
           - tenant_id
           - organization_id
           - supplier_code
@@ -8447,11 +8898,11 @@ tables:
         expression: jsonb_typeof(supported_vendor_codes) = 'array'
     indexes:
       - name: uk_ai_upstream_supplier_uuid
-        columns: *id069
+        columns: *id072
         unique: true
         where: null
       - name: uk_ai_upstream_supplier_tenant_code
-        columns: *id070
+        columns: *id073
         unique: true
         where: null
       - name: uk_ai_upstream_supplier_scope_id
@@ -8620,12 +9071,12 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_ai_upstream_supplier_auth_method_uuid
         type: unique
-        columns: &id071
+        columns: &id074
           - uuid
         where: null
       - name: uk_ai_upstream_supplier_auth_method_supplier_code
         type: unique
-        columns: &id072
+        columns: &id075
           - tenant_id
           - organization_id
           - supplier_id
@@ -8655,11 +9106,11 @@ tables:
         expression: jsonb_typeof(runtime_auth_config) = 'object'
     indexes:
       - name: uk_ai_upstream_supplier_auth_method_uuid
-        columns: *id071
+        columns: *id074
         unique: true
         where: null
       - name: uk_ai_upstream_supplier_auth_method_supplier_code
-        columns: *id072
+        columns: *id075
         unique: true
         where: null
       - name: idx_ai_upstream_supplier_auth_method_supplier_status
@@ -8825,12 +9276,12 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_ai_upstream_supplier_endpoint_uuid
         type: unique
-        columns: &id073
+        columns: &id076
           - uuid
         where: null
       - name: uk_ai_upstream_supplier_endpoint_tenant_code
         type: unique
-        columns: &id074
+        columns: &id077
           - tenant_id
           - organization_id
           - supplier_id
@@ -8856,11 +9307,11 @@ tables:
         expression: priority >= 0 AND routing_weight >= 0 AND (timeout_ms IS NULL OR timeout_ms > 0)
     indexes:
       - name: uk_ai_upstream_supplier_endpoint_uuid
-        columns: *id073
+        columns: *id076
         unique: true
         where: null
       - name: uk_ai_upstream_supplier_endpoint_tenant_code
-        columns: *id074
+        columns: *id077
         unique: true
         where: null
       - name: uk_ai_upstream_supplier_endpoint_scope_id
@@ -8976,7 +9427,7 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_ai_upstream_supplier_endpoint_health_state_scope
         type: unique
-        columns: &id075
+        columns: &id078
           - tenant_id
           - organization_id
           - endpoint_id
@@ -9006,7 +9457,7 @@ tables:
           >= 0
     indexes:
       - name: uk_ai_upstream_supplier_endpoint_health_state_scope
-        columns: *id075
+        columns: *id078
         unique: true
         where: null
       - name: idx_ai_upstream_supplier_endpoint_health_state_health
@@ -9151,7 +9602,7 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_ai_user_account_group_route_scope_group
         type: unique
-        columns: &id076
+        columns: &id079
           - tenant_id
           - organization_id
           - user_id
@@ -9173,7 +9624,7 @@ tables:
           OR (scope_type = 'vendor' AND vendor_code <> '' AND model = '') OR (scope_type = 'model' AND model <> ''))
     indexes:
       - name: uk_ai_user_account_group_route_scope_group
-        columns: *id076
+        columns: *id079
         unique: true
         where: deleted_at IS NULL
       - name: ix_ai_user_account_group_route_user
@@ -9546,7 +9997,7 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_dc_data_source_scope_name
         type: unique
-        columns: &id077
+        columns: &id080
           - tenant_id
           - organization_id
           - name
@@ -9566,7 +10017,7 @@ tables:
           table_count >= 0 AND secret_version >= 0
     indexes:
       - name: uk_dc_data_source_scope_name
-        columns: *id077
+        columns: *id080
         unique: true
         where: null
       - name: idx_dc_data_source_scope_health
@@ -9692,7 +10143,7 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_dc_data_source_credential_version
         type: unique
-        columns: &id078
+        columns: &id081
           - tenant_id
           - organization_id
           - data_source_id
@@ -9704,7 +10155,7 @@ tables:
         expression: data_source_id > 0 AND secret_version >= 1
     indexes:
       - name: uk_dc_data_source_credential_version
-        columns: *id078
+        columns: *id081
         unique: true
         where: null
       - name: idx_dc_data_source_credential_source
@@ -10019,7 +10470,7 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_dc_dataset_scope_key
         type: unique
-        columns: &id079
+        columns: &id082
           - tenant_id
           - organization_id
           - dataset_key
@@ -10034,7 +10485,7 @@ tables:
         expression: length(dataset_key) > 0
     indexes:
       - name: uk_dc_dataset_scope_key
-        columns: *id079
+        columns: *id082
         unique: true
         where: null
       - name: idx_dc_dataset_scope_state
@@ -10166,7 +10617,7 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_dc_dataset_field_name
         type: unique
-        columns: &id080
+        columns: &id083
           - tenant_id
           - organization_id
           - dataset_id
@@ -10178,7 +10629,7 @@ tables:
         expression: dataset_id > 0 AND length(field_name) > 0 AND ordinal >= 0
     indexes:
       - name: uk_dc_dataset_field_name
-        columns: *id080
+        columns: *id083
         unique: true
         where: null
       - name: idx_dc_dataset_field_dataset
@@ -10504,7 +10955,7 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_dc_table_scope_key
         type: unique
-        columns: &id081
+        columns: &id084
           - tenant_id
           - organization_id
           - table_key
@@ -10519,7 +10970,7 @@ tables:
         expression: length(table_key) > 0 AND row_count >= 0 AND column_count >= 0 AND storage_bytes >= 0
     indexes:
       - name: uk_dc_table_scope_key
-        columns: *id081
+        columns: *id084
         unique: true
         where: null
       - name: idx_dc_table_scope_kind
@@ -10661,7 +11112,7 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_dc_table_column_name
         type: unique
-        columns: &id082
+        columns: &id085
           - tenant_id
           - organization_id
           - table_id
@@ -10677,7 +11128,7 @@ tables:
         expression: table_id > 0 AND length(column_name) > 0 AND ordinal >= 0
     indexes:
       - name: uk_dc_table_column_name
-        columns: *id082
+        columns: *id085
         unique: true
         where: null
       - name: idx_dc_table_column_table
@@ -10808,14 +11259,14 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_dc_workspace_scope_name
         type: unique
-        columns: &id083
+        columns: &id086
           - tenant_id
           - organization_id
           - name
         where: null
     indexes:
       - name: uk_dc_workspace_scope_name
-        columns: *id083
+        columns: *id086
         unique: true
         where: null
       - name: idx_dc_workspace_scope_status
@@ -10946,7 +11397,7 @@ tables:
         expression: tenant_id > 0 AND organization_id >= 0
       - name: uk_iam_user_preference_scope
         type: unique
-        columns: &id084
+        columns: &id087
           - tenant_id
           - organization_id
           - user_id
@@ -10961,7 +11412,7 @@ tables:
         expression: length(language) <= 32 AND length(timezone) <= 64 AND version >= 0
     indexes:
       - name: uk_iam_user_preference_scope
-        columns: *id084
+        columns: *id087
         unique: true
         where: deleted_at IS NULL
       - name: idx_iam_user_preference_user_updated
@@ -11112,7 +11563,7 @@ tables:
         expression: tenant_id > 0 AND organization_id >= 0
       - name: uk_integration_webhook_endpoint_scope_code
         type: unique
-        columns: &id085
+        columns: &id088
           - tenant_id
           - organization_id
           - endpoint_code
@@ -11128,7 +11579,7 @@ tables:
           version >= 0
     indexes:
       - name: uk_integration_webhook_endpoint_scope_code
-        columns: *id085
+        columns: *id088
         unique: true
         where: deleted_at IS NULL
       - name: idx_integration_webhook_endpoint_scope_code
@@ -11248,7 +11699,7 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_storage_bucket_scope_name
         type: unique
-        columns: &id086
+        columns: &id089
           - tenant_id
           - organization_id
           - provider_id
@@ -11264,7 +11715,7 @@ tables:
         expression: length(bucket_name) > 0 AND length(logical_scope) > 0 AND length(bucket_region) <= 64
     indexes:
       - name: uk_storage_bucket_scope_name
-        columns: *id086
+        columns: *id089
         unique: true
         where: null
       - name: ix_storage_bucket_scope_scope
@@ -11394,7 +11845,7 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_storage_default_bucket_scope
         type: unique
-        columns: &id087
+        columns: &id090
           - tenant_id
           - organization_id
           - logical_scope
@@ -11410,7 +11861,7 @@ tables:
           512
     indexes:
       - name: uk_storage_default_bucket_scope
-        columns: *id087
+        columns: *id090
         unique: true
         where: null
       - name: ix_storage_default_bucket_scope_updated
@@ -11525,7 +11976,7 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_storage_gc_job_idempotency
         type: unique
-        columns: &id088
+        columns: &id091
           - tenant_id
           - organization_id
           - idempotency_key
@@ -11540,7 +11991,7 @@ tables:
         expression: candidate_count >= 0 AND length(job_type) > 0
     indexes:
       - name: uk_storage_gc_job_idempotency
-        columns: *id088
+        columns: *id091
         unique: true
         where: null
       - name: ix_storage_gc_job_scope_created
@@ -11700,7 +12151,7 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_storage_generation_delivery_policy_scope
         type: unique
-        columns: &id089
+        columns: &id092
           - tenant_id
           - organization_id
           - scope_type
@@ -11719,7 +12170,7 @@ tables:
           AND (download_deadline_seconds IS NULL OR download_deadline_seconds > 0) AND length(scope_id) > 0
     indexes:
       - name: uk_storage_generation_delivery_policy_scope
-        columns: *id089
+        columns: *id092
         unique: true
         where: null
       - name: ix_storage_generation_delivery_policy_scope_status
@@ -11845,7 +12296,7 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_storage_provider_scope_code
         type: unique
-        columns: &id090
+        columns: &id093
           - tenant_id
           - organization_id
           - supplier_code
@@ -11861,7 +12312,7 @@ tables:
           <= 64
     indexes:
       - name: uk_storage_provider_scope_code
-        columns: *id090
+        columns: *id093
         unique: true
         where: null
       - name: ix_storage_provider_scope_status
@@ -11996,7 +12447,7 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_storage_quota_policy_scope
         type: unique
-        columns: &id091
+        columns: &id094
           - tenant_id
           - organization_id
           - scope_type
@@ -12004,7 +12455,7 @@ tables:
         where: null
       - name: uk_storage_quota_policy_idempotency
         type: unique
-        columns: &id092
+        columns: &id095
           - tenant_id
           - organization_id
           - idempotency_key
@@ -12020,11 +12471,11 @@ tables:
           IN ('hard', 'soft') AND length(scope_type) > 0 AND length(scope_id) > 0
     indexes:
       - name: uk_storage_quota_policy_scope
-        columns: *id091
+        columns: *id094
         unique: true
         where: null
       - name: uk_storage_quota_policy_idempotency
-        columns: *id092
+        columns: *id095
         unique: true
         where: null
       - name: ix_storage_quota_policy_scope_status
@@ -12160,7 +12611,7 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_storage_reconciliation_run_idempotency
         type: unique
-        columns: &id093
+        columns: &id096
           - tenant_id
           - organization_id
           - idempotency_key
@@ -12176,7 +12627,7 @@ tables:
           > 0
     indexes:
       - name: uk_storage_reconciliation_run_idempotency
-        columns: *id093
+        columns: *id096
         unique: true
         where: null
       - name: ix_storage_reconciliation_run_scope_created
@@ -12276,7 +12727,7 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_storage_usage_counter_scope
         type: unique
-        columns: &id094
+        columns: &id097
           - tenant_id
           - organization_id
           - scope_type
@@ -12293,7 +12744,7 @@ tables:
           > 0
     indexes:
       - name: uk_storage_usage_counter_scope
-        columns: *id094
+        columns: *id097
         unique: true
         where: null
       - name: ix_storage_usage_counter_scope_id
@@ -12423,7 +12874,7 @@ tables:
         expression: tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)
       - name: uk_storage_vendor_asset_ttl_scope
         type: unique
-        columns: &id095
+        columns: &id098
           - tenant_id
           - organization_id
           - vendor_code
@@ -12440,7 +12891,7 @@ tables:
           > 0 AND length(vendor_code) > 0
     indexes:
       - name: uk_storage_vendor_asset_ttl_scope
-        columns: *id095
+        columns: *id098
         unique: true
         where: null
       - name: ix_storage_vendor_asset_ttl_scope_status

@@ -17,6 +17,10 @@ namespace Sdkwork.CloudRouter.Backend.Models
         public string? CommerceSubscriptionId { get; set; }
         public string? EnterpriseOrderId { get; set; }
         public string? EnterpriseOrderNo { get; set; }
+        public string? MembershipSeatAssignmentId { get; set; }
+        public string? MembershipSeatNo { get; set; }
+        public string? MembershipSubscriptionId { get; set; }
+        public string? MembershipSubscriptionStatus { get; set; }
         public string? ReasonCode { get; set; }
         public string? ResolvedAtEpochMillis { get; set; }
         public string? SeatAllocationMethod { get; set; }

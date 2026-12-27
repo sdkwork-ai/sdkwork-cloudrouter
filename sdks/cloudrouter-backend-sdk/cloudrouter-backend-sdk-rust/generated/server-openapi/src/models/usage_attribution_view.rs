@@ -58,6 +58,26 @@ pub struct UsageAttributionView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enterprise_order_no: Option<String>,
 
+    /// Membership seat assignment the request was attributed to.
+    #[serde(rename = "membershipSeatAssignmentId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub membership_seat_assignment_id: Option<String>,
+
+    /// Seat number within the membership team subscription.
+    #[serde(rename = "membershipSeatNo")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub membership_seat_no: Option<String>,
+
+    /// Membership team subscription whose seat admitted the request.
+    #[serde(rename = "membershipSubscriptionId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub membership_subscription_id: Option<String>,
+
+    /// Membership subscription lifecycle status captured at admission.
+    #[serde(rename = "membershipSubscriptionStatus")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub membership_subscription_status: Option<String>,
+
     /// Why attribution resolved the way it did.
     #[serde(rename = "reasonCode")]
     #[serde(default, skip_serializing_if = "Option::is_none")]

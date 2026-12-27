@@ -238,6 +238,14 @@ namespace Sdkwork.CloudRouter.Backend.Api
         }
 
         /// <summary>
+        /// Initialize official upstream account groups
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountGroupsInitializeOfficialResult?> UpstreamAccountGroupsInitializeOfficialAsync(Sdkwork.CloudRouter.Backend.Models.InitializeOfficialUpstreamAccountGroupsRequest body)
+        {
+            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountGroupsInitializeOfficialResult>(ApiPaths.BackendPath("/ai/upstream_account_groups/initialize_official"), body, null, null, "application/json");
+        }
+
+        /// <summary>
         /// Delete upstream account group
         /// </summary>
         public async Task UpstreamAccountGroupsDeleteAsync(string accountGroupId, string ifMatch)
@@ -382,6 +390,22 @@ namespace Sdkwork.CloudRouter.Backend.Api
         }
 
         /// <summary>
+        /// Discover upstream account models
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountsDiscoverModelsResult?> UpstreamAccountsDiscoverModelsAsync(Sdkwork.CloudRouter.Backend.Models.DiscoverUpstreamAccountModelsRequest body)
+        {
+            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountsDiscoverModelsResult>(ApiPaths.BackendPath("/ai/upstream_accounts/discover_models"), body, null, null, "application/json");
+        }
+
+        /// <summary>
+        /// Initialize default upstream accounts
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountsInitializeDefaultsResult?> UpstreamAccountsInitializeDefaultsAsync(Sdkwork.CloudRouter.Backend.Models.InitializeDefaultUpstreamAccountsRequest body)
+        {
+            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountsInitializeDefaultsResult>(ApiPaths.BackendPath("/ai/upstream_accounts/initialize_defaults"), body, null, null, "application/json");
+        }
+
+        /// <summary>
         /// Delete upstream account
         /// </summary>
         public async Task UpstreamAccountsDeleteAsync(string accountId, string ifMatch)
@@ -472,6 +496,14 @@ namespace Sdkwork.CloudRouter.Backend.Api
         }
 
         /// <summary>
+        /// Reveal upstream account credential secret
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountsCredentialsSecretsRetrieveResult?> UpstreamAccountsCredentialsSecretsRetrieveAsync(string accountId, string credentialId)
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountsCredentialsSecretsRetrieveResult>(ApiPaths.BackendPath($"/ai/upstream_accounts/{SerializePathParameter(accountId, new PathParameterSpec("accountId", "simple", false))}/credentials/{SerializePathParameter(credentialId, new PathParameterSpec("credentialId", "simple", false))}/secret"));
+        }
+
+        /// <summary>
         /// List upstream account resources
         /// </summary>
         public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamAccountsResourcesListResult?> UpstreamAccountsResourcesListAsync(string accountId)
@@ -513,13 +545,15 @@ namespace Sdkwork.CloudRouter.Backend.Api
         /// <summary>
         /// List upstream suppliers
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersListResult?> UpstreamSuppliersListAsync(int? page = null, int? pageSize = null, string? q = null)
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersListResult?> UpstreamSuppliersListAsync(int? page = null, int? pageSize = null, string? q = null, string? vendorCode = null, string? supplierType = null)
         {
             var queryString = BuildQueryString(new[]
             {
                 new QueryParameterSpec("page", page, "form", true, false, null),
                 new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
                 new QueryParameterSpec("q", q, "form", true, false, null),
+                new QueryParameterSpec("vendor_code", vendorCode, "form", true, false, null),
+                new QueryParameterSpec("supplier_type", supplierType, "form", true, false, null),
             });
             return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersListResult>(ApiPaths.AppendQueryString(ApiPaths.BackendPath("/ai/upstream_suppliers"), queryString));
         }
@@ -537,6 +571,14 @@ namespace Sdkwork.CloudRouter.Backend.Api
                 new Dictionary<string, HeaderParameterSpec>()
             );
             return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersCreateResult>(ApiPaths.BackendPath("/ai/upstream_suppliers"), body, null, requestHeaders, "application/json");
+        }
+
+        /// <summary>
+        /// Initialize upstream suppliers
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersInitializeResult?> UpstreamSuppliersInitializeAsync()
+        {
+            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.UpstreamSuppliersInitializeResult>(ApiPaths.BackendPath("/ai/upstream_suppliers/initialize"), null);
         }
 
         /// <summary>

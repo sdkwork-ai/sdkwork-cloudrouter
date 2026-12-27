@@ -20,6 +20,10 @@ type AdminRecordLogItem struct {
 	InputTokens string `json:"inputTokens"`
 	Ip string `json:"ip"`
 	IsStream bool `json:"isStream"`
+	MembershipSeatAssignmentId string `json:"membershipSeatAssignmentId"`
+	MembershipSeatNo string `json:"membershipSeatNo"`
+	MembershipSubscriptionId string `json:"membershipSubscriptionId"`
+	MembershipSubscriptionStatus string `json:"membershipSubscriptionStatus"`
 	Model string `json:"model"`
 	Multiplier string `json:"multiplier"`
 	OriginalCurrencyAmount string `json:"originalCurrencyAmount"`

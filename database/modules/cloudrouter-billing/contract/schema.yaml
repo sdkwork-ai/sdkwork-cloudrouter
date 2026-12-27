@@ -888,6 +888,21 @@ tables:
         required: false
         postgres_type: TIMESTAMPTZ
         constraints: ''
+      billing_time_zone:
+        type: string(64)
+        required: true
+        postgres_type: VARCHAR(64)
+        constraints: NOT NULL DEFAULT ''
+      billing_peak_windows:
+        type: json
+        required: true
+        postgres_type: JSONB
+        constraints: NOT NULL DEFAULT '[]'::jsonb
+      billing_holiday_dates:
+        type: json
+        required: true
+        postgres_type: JSONB
+        constraints: NOT NULL DEFAULT '[]'::jsonb
     constraints:
       - name: pk_cloudrouter_group_resource_price
         type: primary_key
@@ -963,6 +978,15 @@ tables:
         columns: []
         expression: BTRIM(catalog_key) <> '' AND BTRIM(operation_code) <> '' AND BTRIM(meter_code) <> '' AND BTRIM(region_code)
           <> '' AND BTRIM(account_group_code_snapshot) <> ''
+      - name: ck_cloudrouter_group_resource_price_time_zone
+        type: check
+        columns: []
+        expression: billing_time_zone = '' OR (billing_time_zone ~ '^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$' AND CHAR_LENGTH(billing_time_zone)
+          <= 64)
+      - name: ck_cloudrouter_group_resource_price_schedule_shape
+        type: check
+        columns: []
+        expression: JSONB_TYPEOF(billing_peak_windows) = 'array' AND JSONB_TYPEOF(billing_holiday_dates) = 'array'
     indexes:
       - name: uk_cloudrouter_group_resource_price_uuid
         columns: *id010

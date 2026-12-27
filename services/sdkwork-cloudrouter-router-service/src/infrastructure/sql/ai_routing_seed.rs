@@ -6272,7 +6272,7 @@ mod tests {
             assert_eq!(expected, format!("{base_url}{path}"), "{vendor}");
             assert_eq!(
                 expected,
-                crate::application::invocation::join_provider_path_for_test(base_url, inbound_path),
+                crate::application::join_provider_path_for_test(base_url, inbound_path),
                 "{vendor} provider request path"
             );
         }

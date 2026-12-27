@@ -14,5 +14,6 @@ namespace Sdkwork.CloudRouter.Backend.Models
         public int Priority { get; set; }
         public int RoutingWeight { get; set; }
         public int Status { get; set; }
+        public List<UpstreamAccountGroupModelListEntry> SupportedModels { get; set; }
     }
 }

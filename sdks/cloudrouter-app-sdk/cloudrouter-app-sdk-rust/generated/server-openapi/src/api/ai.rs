@@ -133,7 +133,7 @@ impl AiApi {
     }
 
     /// List logs
-    pub async fn usage_logs_list(&self, cursor: Option<&str>, page_size: Option<i64>, q: Option<&str>, status: Option<&str>, start_time: Option<&str>, end_time: Option<&str>) -> Result<UsageLogsResponse, SdkworkError> {
+    pub async fn usage_logs_list(&self, cursor: Option<&str>, page_size: Option<i64>, q: Option<&str>, status: Option<&str>, start_time: Option<&str>, end_time: Option<&str>, membership_seat_assignment_id: Option<&str>) -> Result<UsageLogsResponse, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("cursor", cursor, "form", true, false, None),
             QueryParameterSpec::new("page_size", page_size, "form", true, false, None),
@@ -141,6 +141,7 @@ impl AiApi {
             QueryParameterSpec::new("status", status, "form", true, false, None),
             QueryParameterSpec::new("start_time", start_time, "form", true, false, None),
             QueryParameterSpec::new("end_time", end_time, "form", true, false, None),
+            QueryParameterSpec::new("membership_seat_assignment_id", membership_seat_assignment_id, "form", true, false, None),
         ]);
         let path = append_query_string(app_path(&"/ai/usage/logs".to_string()), &query);
         self.client.get(&path, None, None).await

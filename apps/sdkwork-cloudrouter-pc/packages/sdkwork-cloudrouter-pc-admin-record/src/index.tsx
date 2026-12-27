@@ -71,6 +71,7 @@ export function RecordAdmin() {
   const [userFilter, setUserFilter] = useState('');
   const [tokenFilter, setTokenFilter] = useState('');
   const [modelFilter, setModelFilter] = useState('');
+  const [seatFilter, setSeatFilter] = useState('');
 
   // Monotonic sequence for page loads. Only the newest in-flight load may commit
   // its result, so a slow earlier response cannot overwrite the results of a
@@ -78,7 +79,7 @@ export function RecordAdmin() {
   const loadSequenceRef = useRef(0);
 
   const loadRecords = async (
-    filters: { user?: string; token?: string; model?: string } = {},
+    filters: { user?: string; token?: string; model?: string; membershipSeatAssignmentId?: string } = {},
     cursor?: string,
   ) => {
     const appending = Boolean(cursor);
@@ -116,17 +117,30 @@ export function RecordAdmin() {
   };
 
   useEffect(() => {
-    void loadRecords({ user: userFilter, token: tokenFilter, model: modelFilter });
+    void loadRecords({
+      user: userFilter,
+      token: tokenFilter,
+      model: modelFilter,
+      membershipSeatAssignmentId: seatFilter,
+    });
   }, [pageSize]);
 
+  const activeFilters = () => ({
+    user: userFilter,
+    token: tokenFilter,
+    model: modelFilter,
+    membershipSeatAssignmentId: seatFilter,
+  });
+
   const handleSearch = () => {
-    void loadRecords({ user: userFilter, token: tokenFilter, model: modelFilter });
+    void loadRecords(activeFilters());
   };
 
   const handleReset = () => {
     setUserFilter('');
     setTokenFilter('');
     setModelFilter('');
+    setSeatFilter('');
     void loadRecords();
   };
 
@@ -134,7 +148,7 @@ export function RecordAdmin() {
     if (!hasMore || !nextCursor || loadingMore || loading) {
       return;
     }
-    void loadRecords({ user: userFilter, token: tokenFilter, model: modelFilter }, nextCursor);
+    void loadRecords(activeFilters(), nextCursor);
   };
 
   const toggleExpand = (id: string, e: React.MouseEvent) => {
@@ -227,6 +241,18 @@ export function RecordAdmin() {
           />
         </div>
 
+        {/* Seat assignment filter */}
+        <div className="relative w-full md:w-auto flex-1 min-w-[150px]">
+          <input
+            type="text"
+            value={seatFilter}
+            onChange={(e) => setSeatFilter(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+            placeholder={t('admin.record.index.text.seatPlaceholder', 'Search seat assignment id...')}
+            className="w-full bg-slate-50 dark:bg-[#121212] border border-slate-200 dark:border-white/10 px-3 py-2 rounded-lg text-sm focus:outline-none focus:border-lobster-500 focus:ring-1 focus:ring-lobster-500/20 text-slate-800 dark:text-white transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 shadow-sm md:shadow-none"
+          />
+        </div>
+
         {/* Action Buttons */}
         <div className="flex items-center gap-2 w-full md:w-auto">
           <button onClick={handleSearch} className="flex-1 md:flex-none px-4 py-2 bg-lobster-500 hover:bg-lobster-600 text-white rounded-lg text-sm font-medium transition-colors shadow-sm">
@@ -281,6 +307,7 @@ export function RecordAdmin() {
                 <th className="px-4 py-3.5 pl-6 font-medium">{t("admin.col.created", "时间")}</th>
                 <th className="px-4 py-3.5 font-medium">{t("admin.record.index.text.1in002o", "用户")}</th>
                 <th className="px-4 py-3.5 font-medium">{t("admin.record.index.text.16rfi2", "令牌 / 分组")}</th>
+                <th className="px-4 py-3.5 font-medium">{t('admin.record.table.seat', 'Seat')}</th>
                 <th className="px-4 py-3.5 font-medium">{t('admin.record.table.status', 'Status')}</th>
                 <th className="px-4 py-3.5 font-medium">{t('admin.record.table.type', 'Type')}</th>
                 <th className="px-4 py-3.5 font-medium">{t("admin.record.index.text.1ow6qt", "模型")}</th>
@@ -302,19 +329,19 @@ export function RecordAdmin() {
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-white/5 text-slate-700 dark:text-slate-300 relative text-xs">
               {loading ? (
-                <BusinessStateTableRow colSpan={15} kind="loading" title={t('admin.record.states.loading', 'Loading request records...')} />
+                <BusinessStateTableRow colSpan={16} kind="loading" title={t('admin.record.states.loading', 'Loading request records...')} />
               ) : loadError ? (
                 <BusinessStateTableRow
-                  colSpan={15}
+                  colSpan={16}
                   kind="error"
                   title={t('admin.record.states.error', 'Request records could not be loaded')}
                   description={loadError}
-                  onRetry={() => { void loadRecords({ user: userFilter, token: tokenFilter, model: modelFilter }); }}
+                  onRetry={() => { void loadRecords(activeFilters()); }}
                   retryLabel={t('common.actions.retry', 'Retry')}
                 />
               ) : logs.length === 0 ? (
                 <BusinessStateTableRow
-                  colSpan={15}
+                  colSpan={16}
                   kind="empty"
                   title={t('admin.record.states.empty', 'No request records found')}
                   description={t('admin.record.states.emptyDesc', 'Adjust the filters or wait for gateway usage logs to be recorded.')}
@@ -353,6 +380,19 @@ export function RecordAdmin() {
                             {log.group}
                           </span>
                         </div>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        {log.membershipSeatAssignmentId ? (
+                          <span
+                            title={`${log.membershipSeatAssignmentId} (${log.membershipSubscriptionStatus || '-'})`}
+                            className="inline-block max-w-[180px] truncate text-[11px] px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-400 border border-sky-200 dark:border-sky-500/20"
+                          >
+                            {log.membershipSeatNo ? `#${log.membershipSeatNo} · ` : ''}
+                            {log.membershipSeatAssignmentId}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400 dark:text-slate-500">—</span>
+                        )}
                       </td>
                       <td className="px-4 py-3.5">
                         <span
@@ -439,12 +479,13 @@ export function RecordAdmin() {
                     {/* Expanded Detail Panel */}
                     {expanded && (
                       <tr className="bg-slate-50 dark:bg-[#121212]">
-                        <td colSpan={15} className="p-0 border-t border-b border-slate-200 dark:border-white/5">
+                        <td colSpan={16} className="p-0 border-t border-b border-slate-200 dark:border-white/5">
                           <div className="py-5 pl-6 pr-6 flex gap-6 text-xs">
 
                             {/* Left Property Labels */}
                             <div className="flex flex-col gap-3 text-slate-500 text-right font-medium min-w-[100px] shrink-0">
                               <div>Request ID</div>
+                              <div>{t('admin.record.detail.seat', 'Membership seat')}</div>
                               <div>{t("admin.record.index.text.1pgfexw", "缓存 Tokens")}</div>
                               <div>{t("admin.record.index.text.nk1cis", "日志详情")}</div>
                               <div className="mt-7">{t("admin.record.index.text.1d7p7jd", "计费过程")}</div>
@@ -457,6 +498,16 @@ export function RecordAdmin() {
                             {/* Right Values */}
                             <div className="flex flex-col gap-3 text-slate-700 dark:text-slate-300">
                               <div className="font-mono text-[11px] py-0.5 text-slate-500 dark:text-slate-400">{log.gatewayRequestId}</div>
+                              <div className="font-mono text-[11px] py-0.5 text-slate-500 dark:text-slate-400">
+                                {log.membershipSeatAssignmentId
+                                  ? [
+                                      log.membershipSeatNo ? `#${log.membershipSeatNo}` : '',
+                                      log.membershipSeatAssignmentId,
+                                      log.membershipSubscriptionId,
+                                      log.membershipSubscriptionStatus,
+                                    ].filter(Boolean).join(' · ')
+                                  : '—'}
+                              </div>
                               <div className="font-mono text-[11px] py-0.5 text-slate-500 dark:text-slate-400">{log.cacheReadTokens}</div>
 
                               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 px-3 bg-white dark:bg-white/5 rounded border border-slate-200 dark:border-white/5 w-fit shadow-sm dark:shadow-none">

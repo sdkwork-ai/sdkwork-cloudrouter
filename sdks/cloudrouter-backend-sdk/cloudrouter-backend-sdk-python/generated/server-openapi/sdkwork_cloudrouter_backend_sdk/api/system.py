@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 from ..http_client import HttpClient
-from ..models import AdminAppSettingsUpdateRequest, AdminAuthSettingsUpdateRequest, AdminFirewallRuleCreateRequest, AdminIpLimitCreateRequest, AdminModelLimitCreateRequest, AdminRuntimeRegionSettingsUpdateRequest, AdminServiceNodeCreateRequest, AdminServiceNodeStatusUpdateRequest, AdminServiceNodeUpdateRequest, AdminSiteSettingsUpdateRequest, AdminTokenLimitCreateRequest, AnalyticsAdminOverviewRetrieveResult, AppSettingsRetrieveResult, AppSettingsUpdateResult, AuthSettingsRetrieveResult, AuthSettingsUpdateResult, CacheInstancesRefreshResult, CacheNamespacesKeysListResult, CacheNamespacesRefreshResult, CacheOverviewRetrieveResult, CacheRefreshResult, ChainPolicyInput, ChainsPolicyApiKeyRetrieveResult, ChainsPolicyRetrieveResult, ChainsPolicyUpdateResult, DashboardAdminOverviewRetrieveResult, FirewallsRulesCreateResult, FirewallsRulesListResult, InstallationStatusRetrieveResult, MonitorAlertsListResult, MonitorNodesListResult, MonitorPerformanceListResult, RateLimitsApiKeysCreateResult, RateLimitsApiKeysListResult, RateLimitsIpCreateResult, RateLimitsIpListResult, RateLimitsModelsCreateResult, RateLimitsModelsListResult, RecordsListResult, RecordsSummaryRetrieveResult, RuntimeRegionSettingsRetrieveResult, RuntimeRegionSettingsUpdateResult, ServiceNodesCreateResult, ServiceNodesListResult, ServiceNodesStatusUpdateResult, ServiceNodesUpdateResult, SiteSettingsRetrieveResult, SiteSettingsUpdateResult
+from ..models import AdminAppSettingsUpdateRequest, AdminAuthSettingsUpdateRequest, AdminFirewallRuleCreateRequest, AdminIpLimitCreateRequest, AdminModelLimitCreateRequest, AdminRegistryRegisterRequest, AdminRegistryRenewRequest, AdminRuntimeRegionSettingsUpdateRequest, AdminServiceNodeCreateRequest, AdminServiceNodeStatusUpdateRequest, AdminServiceNodeUpdateRequest, AdminSiteSettingsUpdateRequest, AdminTokenLimitCreateRequest, AnalyticsAdminOverviewRetrieveResult, AppSettingsRetrieveResult, AppSettingsUpdateResult, AuthSettingsRetrieveResult, AuthSettingsUpdateResult, CacheInstancesRefreshResult, CacheNamespacesKeysListResult, CacheNamespacesRefreshResult, CacheOverviewRetrieveResult, CacheRefreshResult, ChainPolicyInput, ChainsPolicyApiKeyRetrieveResult, ChainsPolicyRetrieveResult, ChainsPolicyUpdateResult, DashboardAdminOverviewRetrieveResult, FirewallsRulesCreateResult, FirewallsRulesListResult, InstallationStatusRetrieveResult, MonitorAlertsListResult, MonitorNodesListResult, MonitorPerformanceListResult, RateLimitsApiKeysCreateResult, RateLimitsApiKeysListResult, RateLimitsIpCreateResult, RateLimitsIpListResult, RateLimitsModelsCreateResult, RateLimitsModelsListResult, RecordsListResult, RecordsSummaryRetrieveResult, RuntimeRegionSettingsRetrieveResult, RuntimeRegionSettingsUpdateResult, ServiceNodesCreateResult, ServiceNodesListResult, ServiceNodesStatusUpdateResult, ServiceNodesUpdateResult, ServiceRegistryDiscoverRetrieveResult, ServiceRegistryInstancesCreateResult, ServiceRegistryInstancesRenewUpdateResult, ServiceRegistryListResult, ServiceRegistryServicesRetrieveResult, SiteSettingsRetrieveResult, SiteSettingsUpdateResult
 
 def _append_query_string(path: str, raw_query_string: str) -> str:
     query = raw_query_string.lstrip('?')
@@ -202,6 +202,7 @@ class SystemApi:
         self.records = SystemRecordsApi(client)
         self.runtime_region = SystemRuntimeRegionApi(client)
         self.service_nodes = SystemServiceNodesApi(client)
+        self.service_registry = SystemServiceRegistryApi(client)
         self.site = SystemSiteApi(client)
 
 
@@ -614,7 +615,7 @@ class SystemRecordsApi:
         self.summary = SystemRecordsSummaryApi(client)
 
 
-    def list(self, cursor: Optional[str] = None, page_size: Optional[int] = None, user: Optional[str] = None, token: Optional[str] = None, model: Optional[str] = None, seat_id: Optional[str] = None, enterprise_order_id: Optional[str] = None) -> RecordsListResult:
+    def list(self, cursor: Optional[str] = None, page_size: Optional[int] = None, user: Optional[str] = None, token: Optional[str] = None, model: Optional[str] = None, seat_id: Optional[str] = None, enterprise_order_id: Optional[str] = None, membership_seat_assignment_id: Optional[str] = None) -> RecordsListResult:
         """List logs"""
         query = build_query_string([
             {'name': 'cursor', 'value': cursor, 'style': 'form', 'explode': True, 'allow_reserved': False},
@@ -624,6 +625,7 @@ class SystemRecordsApi:
             {'name': 'model', 'value': model, 'style': 'form', 'explode': True, 'allow_reserved': False},
             {'name': 'seat_id', 'value': seat_id, 'style': 'form', 'explode': True, 'allow_reserved': False},
             {'name': 'enterprise_order_id', 'value': enterprise_order_id, 'style': 'form', 'explode': True, 'allow_reserved': False},
+            {'name': 'membership_seat_assignment_id', 'value': membership_seat_assignment_id, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
         return self._client.get(_append_query_string(f"/backend/v3/api/system/records", query))
 
@@ -634,12 +636,13 @@ class SystemRecordsSummaryApi:
         self._client = client
 
 
-    def retrieve(self, seat_id: str, user: Optional[str] = None, enterprise_order_id: Optional[str] = None) -> RecordsSummaryRetrieveResult:
+    def retrieve(self, user: Optional[str] = None, seat_id: Optional[str] = None, enterprise_order_id: Optional[str] = None, membership_seat_assignment_id: Optional[str] = None) -> RecordsSummaryRetrieveResult:
         """List seat summary"""
         query = build_query_string([
             {'name': 'user', 'value': user, 'style': 'form', 'explode': True, 'allow_reserved': False},
             {'name': 'seat_id', 'value': seat_id, 'style': 'form', 'explode': True, 'allow_reserved': False},
             {'name': 'enterprise_order_id', 'value': enterprise_order_id, 'style': 'form', 'explode': True, 'allow_reserved': False},
+            {'name': 'membership_seat_assignment_id', 'value': membership_seat_assignment_id, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
         return self._client.get(_append_query_string(f"/backend/v3/api/system/records/summary", query))
 
@@ -706,6 +709,75 @@ class SystemServiceNodesStatusApi:
     def update(self, node_id: str, body: AdminServiceNodeStatusUpdateRequest) -> ServiceNodesStatusUpdateResult:
         """Update node status"""
         return self._client.put(f"/backend/v3/api/system/service_nodes/{serialize_path_parameter(node_id, {'name': 'nodeId', 'style': 'simple', 'explode': False})}/status", json=body)
+
+class SystemServiceRegistryApi:
+    """system system.service_registry API client."""
+
+    def __init__(self, client: HttpClient):
+        self._client = client
+        self.instances = SystemServiceRegistryInstancesApi(client)
+        self.services = SystemServiceRegistryServicesApi(client)
+        self.discover = SystemServiceRegistryDiscoverApi(client)
+
+
+    def list(self, service: Optional[str] = None, q: Optional[str] = None, page: Optional[int] = None, page_size: Optional[int] = None) -> ServiceRegistryListResult:
+        """List instances"""
+        query = build_query_string([
+            {'name': 'service', 'value': service, 'style': 'form', 'explode': True, 'allow_reserved': False},
+            {'name': 'q', 'value': q, 'style': 'form', 'explode': True, 'allow_reserved': False},
+            {'name': 'page', 'value': page, 'style': 'form', 'explode': True, 'allow_reserved': False},
+            {'name': 'page_size', 'value': page_size, 'style': 'form', 'explode': True, 'allow_reserved': False},
+        ])
+        return self._client.get(_append_query_string(f"/backend/v3/api/system/service_registry/instances", query))
+
+class SystemServiceRegistryInstancesApi:
+    """system system.service_registry.instances API client."""
+
+    def __init__(self, client: HttpClient):
+        self._client = client
+        self.renew = SystemServiceRegistryInstancesRenewApi(client)
+
+
+    def create(self, body: AdminRegistryRegisterRequest) -> ServiceRegistryInstancesCreateResult:
+        """Register instance"""
+        return self._client.post(f"/backend/v3/api/system/service_registry/instances", json=body)
+
+    def delete(self, service_name: str, instance_id: str) -> None:
+        """Deregister instance"""
+        return self._client.delete(f"/backend/v3/api/system/service_registry/instances/{serialize_path_parameter(service_name, {'name': 'serviceName', 'style': 'simple', 'explode': False})}/{serialize_path_parameter(instance_id, {'name': 'instanceId', 'style': 'simple', 'explode': False})}")
+
+class SystemServiceRegistryInstancesRenewApi:
+    """system system.service_registry.instances.renew API client."""
+
+    def __init__(self, client: HttpClient):
+        self._client = client
+
+
+    def update(self, service_name: str, instance_id: str, body: AdminRegistryRenewRequest) -> ServiceRegistryInstancesRenewUpdateResult:
+        """Renew instance"""
+        return self._client.put(f"/backend/v3/api/system/service_registry/instances/{serialize_path_parameter(service_name, {'name': 'serviceName', 'style': 'simple', 'explode': False})}/{serialize_path_parameter(instance_id, {'name': 'instanceId', 'style': 'simple', 'explode': False})}/renew", json=body)
+
+class SystemServiceRegistryServicesApi:
+    """system system.service_registry.services API client."""
+
+    def __init__(self, client: HttpClient):
+        self._client = client
+
+
+    def retrieve(self) -> ServiceRegistryServicesRetrieveResult:
+        """List services"""
+        return self._client.get(f"/backend/v3/api/system/service_registry/services")
+
+class SystemServiceRegistryDiscoverApi:
+    """system system.service_registry.discover API client."""
+
+    def __init__(self, client: HttpClient):
+        self._client = client
+
+
+    def retrieve(self, service_name: str) -> ServiceRegistryDiscoverRetrieveResult:
+        """Discover service"""
+        return self._client.get(f"/backend/v3/api/system/service_registry/services/{serialize_path_parameter(service_name, {'name': 'serviceName', 'style': 'simple', 'explode': False})}/discover")
 
 class SystemSiteApi:
     """system system.site API client."""

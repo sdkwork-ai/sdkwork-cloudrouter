@@ -160,6 +160,11 @@ public class AiApi {
         return try await client.post(ApiPaths.backendPath("/ai/upstream_account_groups/initialization_preview"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: UpstreamAccountGroupsInitializationPreviewResult.self)
     }
 
+    /// Initialize official upstream account groups
+    public func upstreamAccountGroupsInitializeOfficial(body: InitializeOfficialUpstreamAccountGroupsRequest) async throws -> UpstreamAccountGroupsInitializeOfficialResult? {
+        return try await client.post(ApiPaths.backendPath("/ai/upstream_account_groups/initialize_official"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: UpstreamAccountGroupsInitializeOfficialResult.self)
+    }
+
     /// Delete upstream account group
     public func upstreamAccountGroupsDelete(accountGroupId: String, ifMatch: String) async throws -> Void {
         let requestHeaders = buildRequestHeaders(
@@ -261,6 +266,16 @@ public class AiApi {
         return try await client.post(ApiPaths.backendPath("/ai/upstream_accounts"), body: body, params: nil, headers: requestHeaders, contentType: "application/json", responseType: UpstreamAccountsCreateResult.self)
     }
 
+    /// Discover upstream account models
+    public func upstreamAccountsDiscoverModels(body: DiscoverUpstreamAccountModelsRequest) async throws -> UpstreamAccountsDiscoverModelsResult? {
+        return try await client.post(ApiPaths.backendPath("/ai/upstream_accounts/discover_models"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: UpstreamAccountsDiscoverModelsResult.self)
+    }
+
+    /// Initialize default upstream accounts
+    public func upstreamAccountsInitializeDefaults(body: InitializeDefaultUpstreamAccountsRequest) async throws -> UpstreamAccountsInitializeDefaultsResult? {
+        return try await client.post(ApiPaths.backendPath("/ai/upstream_accounts/initialize_defaults"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: UpstreamAccountsInitializeDefaultsResult.self)
+    }
+
     /// Delete upstream account
     public func upstreamAccountsDelete(accountId: String, ifMatch: String) async throws -> Void {
         let requestHeaders = buildRequestHeaders(
@@ -325,6 +340,11 @@ public class AiApi {
         return try await client.post(ApiPaths.backendPath("/ai/upstream_accounts/\(serializePathParameter(accountId, PathParameterSpec(name: "accountId", style: "simple", explode: false)))/credentials/\(serializePathParameter(credentialId, PathParameterSpec(name: "credentialId", style: "simple", explode: false)))/reactivate"), body: body, params: nil, headers: requestHeaders, contentType: "application/json", responseType: UpstreamAccountsCredentialsReactivateResult.self)
     }
 
+    /// Reveal upstream account credential secret
+    public func upstreamAccountsCredentialsSecretsRetrieve(accountId: String, credentialId: String) async throws -> UpstreamAccountsCredentialsSecretsRetrieveResult? {
+        return try await client.get(ApiPaths.backendPath("/ai/upstream_accounts/\(serializePathParameter(accountId, PathParameterSpec(name: "accountId", style: "simple", explode: false)))/credentials/\(serializePathParameter(credentialId, PathParameterSpec(name: "credentialId", style: "simple", explode: false)))/secret"), responseType: UpstreamAccountsCredentialsSecretsRetrieveResult.self)
+    }
+
     /// List upstream account resources
     public func upstreamAccountsResourcesList(accountId: String) async throws -> UpstreamAccountsResourcesListResult? {
         return try await client.get(ApiPaths.backendPath("/ai/upstream_accounts/\(serializePathParameter(accountId, PathParameterSpec(name: "accountId", style: "simple", explode: false)))/resources"), responseType: UpstreamAccountsResourcesListResult.self)
@@ -352,11 +372,13 @@ public class AiApi {
     }
 
     /// List upstream suppliers
-    public func upstreamSuppliersList(page: Int? = nil, pageSize: Int? = nil, q: String? = nil) async throws -> UpstreamSuppliersListResult? {
+    public func upstreamSuppliersList(page: Int? = nil, pageSize: Int? = nil, q: String? = nil, vendorCode: String? = nil, supplierType: String? = nil) async throws -> UpstreamSuppliersListResult? {
         let query = buildQueryString([
             QueryParameterSpec(name: "page", value: page, style: "form", explode: true, allowReserved: false, contentType: nil),
             QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
-            QueryParameterSpec(name: "q", value: q, style: "form", explode: true, allowReserved: false, contentType: nil)
+            QueryParameterSpec(name: "q", value: q, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "vendor_code", value: vendorCode, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "supplier_type", value: supplierType, style: "form", explode: true, allowReserved: false, contentType: nil)
         ])
         return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/upstream_suppliers"), query), responseType: UpstreamSuppliersListResult.self)
     }
@@ -370,6 +392,11 @@ public class AiApi {
             [:]
         )
         return try await client.post(ApiPaths.backendPath("/ai/upstream_suppliers"), body: body, params: nil, headers: requestHeaders, contentType: "application/json", responseType: UpstreamSuppliersCreateResult.self)
+    }
+
+    /// Initialize upstream suppliers
+    public func upstreamSuppliersInitialize() async throws -> UpstreamSuppliersInitializeResult? {
+        return try await client.post(ApiPaths.backendPath("/ai/upstream_suppliers/initialize"), body: nil, responseType: UpstreamSuppliersInitializeResult.self)
     }
 
     /// Delete upstream supplier

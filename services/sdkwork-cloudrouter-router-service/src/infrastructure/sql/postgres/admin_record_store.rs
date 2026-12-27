@@ -34,9 +34,10 @@ const LIST_ADMIN_RECORD_LOGS: &str = r#"
     -- authorized and billed to the organization, preserving the original
     -- single-row-per-trace semantics of the `OR` predicate.
     --
-    -- The exact-match attribution filters ($6 seat, $7 enterprise order) are
-    -- applied here, INSIDE the page, so they restrict which rows are eligible
-    -- before LIMIT rather than discarding rows of an already-truncated page.
+    -- The exact-match attribution filters ($6 enterprise seat, $7 enterprise
+    -- order, $11 membership team seat assignment) are applied here, INSIDE the
+    -- page, so they restrict which rows are eligible before LIMIT rather than
+    -- discarding rows of an already-truncated page.
     -- The free-text filters are pushed down as well whenever their matching
     -- columns live on the trace row itself (`owner_name_snapshot`,
     -- `request_id`, API key name, account group, requested/provider model,
@@ -62,6 +63,7 @@ const LIST_ADMIN_RECORD_LOGS: &str = r#"
               AND t.authorization_organization_id = $2
               AND ($6::text IS NULL OR t.seat_id = $6)
               AND ($7::text IS NULL OR t.enterprise_order_id = $7)
+              AND ($11::text IS NULL OR t.membership_seat_assignment_id = $11)
               AND (
                   $3::text IS NULL
                   OR lower(COALESCE(t.owner_name_snapshot, '')) LIKE $3
@@ -113,6 +115,7 @@ const LIST_ADMIN_RECORD_LOGS: &str = r#"
               AND t.organization_id = $2
               AND ($6::text IS NULL OR t.seat_id = $6)
               AND ($7::text IS NULL OR t.enterprise_order_id = $7)
+              AND ($11::text IS NULL OR t.membership_seat_assignment_id = $11)
               AND (
                   $3::text IS NULL
                   OR lower(COALESCE(t.owner_name_snapshot, '')) LIKE $3
@@ -163,6 +166,7 @@ const LIST_ADMIN_RECORD_LOGS: &str = r#"
               AND t.billing_organization_id = $2
               AND ($6::text IS NULL OR t.seat_id = $6)
               AND ($7::text IS NULL OR t.enterprise_order_id = $7)
+              AND ($11::text IS NULL OR t.membership_seat_assignment_id = $11)
               AND (
                   $3::text IS NULL
                   OR lower(COALESCE(t.owner_name_snapshot, '')) LIKE $3
@@ -445,6 +449,9 @@ AND (
 AND (
     $7::text IS NULL OR t.enterprise_order_id = $7
 )
+AND (
+    $11::text IS NULL OR t.membership_seat_assignment_id = $11
+)
 ORDER BY t.started_at DESC, t.id DESC
 "#;
 
@@ -468,8 +475,9 @@ const SUMMARIZE_ADMIN_RECORD_LOGS: &str = r#"
       AND t.tenant_id = $1
       AND (COALESCE(t.authorization_organization_id, t.organization_id) = $2)
       AND t.started_at IS NOT NULL
-      AND t.seat_id = $4
+      AND ($4::text IS NULL OR t.seat_id = $4)
       AND ($5::text IS NULL OR t.enterprise_order_id = $5)
+      AND ($6::text IS NULL OR t.membership_seat_assignment_id = $6)
       AND (
           $3::text IS NULL
           OR lower(COALESCE(t.owner_name_snapshot, '')) LIKE $3
@@ -502,6 +510,7 @@ const SUMMARIZE_ADMIN_RECORD_LOGS: &str = r#"
       AND t.tenant_id = $1
       AND (COALESCE(t.authorization_organization_id, t.organization_id) = $2)
       AND COALESCE(t.seat_attribution_status, 'legacy_unresolved') <> 'resolved'
+      AND ($6::text IS NULL OR t.membership_seat_assignment_id IS NULL)
       AND ($5::text IS NULL OR t.enterprise_order_id = $5)
       AND EXISTS (
           SELECT 1
@@ -627,6 +636,7 @@ impl AdminRecordStore for PostgresAdminRecordStore {
                     .bind(cursor.as_ref().map(|cursor| cursor.started_at_micros))
                     .bind(cursor.as_ref().map(|cursor| cursor.id))
                     .bind(fetch_limit)
+                    .bind(query.membership_seat_assignment_id.as_deref())
                     .fetch_all(&self.pool)
                     .await
                     .map_err(sql_error)?;
@@ -684,24 +694,32 @@ impl AdminRecordStore for PostgresAdminRecordStore {
         Box::pin(async move {
             let seat_id = query.seat_id;
             let enterprise_order_id = query.enterprise_order_id;
+            let membership_seat_assignment_id = query.membership_seat_assignment_id;
             let row = sqlx::query(with_billable_usage(SUMMARIZE_ADMIN_RECORD_LOGS))
                 .bind(query.subject.tenant_id)
                 .bind(query.subject.organization_id)
                 .bind(like_filter(query.user.as_deref()))
-                .bind(&seat_id)
-                .bind(&enterprise_order_id)
+                .bind(seat_id.as_deref())
+                .bind(enterprise_order_id.as_deref())
+                .bind(membership_seat_assignment_id.as_deref())
                 .fetch_one(&self.pool)
                 .await
                 .map_err(sql_error)?;
-            row_to_summary(&row, seat_id, enterprise_order_id)
+            row_to_summary(
+                &row,
+                seat_id,
+                enterprise_order_id,
+                membership_seat_assignment_id,
+            )
         })
     }
 }
 
 fn row_to_summary(
     row: &sqlx::postgres::PgRow,
-    seat_id: String,
+    seat_id: Option<String>,
     enterprise_order_id: Option<String>,
+    membership_seat_assignment_id: Option<String>,
 ) -> Result<AdminRecordSummary, DomainError> {
     let costs = row
         .try_get::<Option<serde_json::Value>, _>("costs")
@@ -713,7 +731,9 @@ fn row_to_summary(
     let cache_read_tokens = summary_integer(row, "cache_read_tokens")?;
     let output_tokens = summary_integer(row, "output_tokens")?;
     Ok(AdminRecordSummary {
-        seat_id,
+        seat_id: seat_id
+            .or(membership_seat_assignment_id)
+            .unwrap_or_default(),
         enterprise_order_id,
         request_count: summary_integer(row, "request_count")?,
         input_tokens,
@@ -747,7 +767,12 @@ fn optional_string_cell(row: &sqlx::postgres::PgRow, column: &str) -> Option<Str
 }
 
 fn row_to_log(row: sqlx::postgres::PgRow) -> Result<AdminRecordLogItem, DomainError> {
+    let attribution = map_attribution(&row)?;
     Ok(AdminRecordLogItem {
+        membership_subscription_id: attribution.membership_subscription_id.clone(),
+        membership_seat_assignment_id: attribution.membership_seat_assignment_id.clone(),
+        membership_seat_no: attribution.membership_seat_no.clone(),
+        membership_subscription_status: attribution.membership_subscription_status.clone(),
         id: string_cell(&row, "id"),
         user: string_cell(&row, "user_label"),
         gateway_request_id: string_cell(&row, "request_id"),
@@ -816,7 +841,7 @@ fn row_to_log(row: sqlx::postgres::PgRow) -> Result<AdminRecordLogItem, DomainEr
         reasoning_effort: string_cell(&row, "reasoning_effort"),
         ip: string_cell(&row, "client_ip_masked"),
         user_agent: string_cell(&row, "user_agent"),
-        attribution: map_attribution(&row)?,
+        attribution,
     })
 }
 

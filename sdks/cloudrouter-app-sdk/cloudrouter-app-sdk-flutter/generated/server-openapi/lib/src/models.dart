@@ -8975,6 +8975,10 @@ class UsageLogItem {
   final String inputTokens;
   final String ip;
   final bool isStream;
+  final String? membershipSeatAssignmentId;
+  final String? membershipSeatNo;
+  final String? membershipSubscriptionId;
+  final String? membershipSubscriptionStatus;
   final String model;
   final String multiplier;
   final String? originalCurrencyAmount;
@@ -9012,6 +9016,10 @@ class UsageLogItem {
     required this.inputTokens,
     required this.ip,
     required this.isStream,
+    this.membershipSeatAssignmentId,
+    this.membershipSeatNo,
+    this.membershipSubscriptionId,
+    this.membershipSubscriptionStatus,
     required this.model,
     required this.multiplier,
     this.originalCurrencyAmount,
@@ -9147,6 +9155,10 @@ class UsageLogItem {
         }
         return value;
       })(),
+      membershipSeatAssignmentId: json['membershipSeatAssignmentId']?.toString(),
+      membershipSeatNo: json['membershipSeatNo']?.toString(),
+      membershipSubscriptionId: json['membershipSubscriptionId']?.toString(),
+      membershipSubscriptionStatus: json['membershipSubscriptionStatus']?.toString(),
       model: (() {
         final value = json['model']?.toString();
         if (value == null) {
@@ -9289,6 +9301,10 @@ class UsageLogItem {
       'inputTokens': inputTokens,
       'ip': ip,
       'isStream': isStream,
+      'membershipSeatAssignmentId': membershipSeatAssignmentId,
+      'membershipSeatNo': membershipSeatNo,
+      'membershipSubscriptionId': membershipSubscriptionId,
+      'membershipSubscriptionStatus': membershipSubscriptionStatus,
       'model': model,
       'multiplier': multiplier,
       'originalCurrencyAmount': originalCurrencyAmount,

@@ -11,6 +11,7 @@ public class UpstreamAccount {
     private String defaultBaseUrl;
     private Integer environment;
     private String externalAccountId;
+    private List<String> groupIds;
     private Integer healthStatus;
     private String id;
     private Boolean mockEnabled;
@@ -92,6 +93,14 @@ public class UpstreamAccount {
 
     public void setExternalAccountId(String externalAccountId) {
         this.externalAccountId = externalAccountId;
+    }
+
+    public List<String> getGroupIds() {
+        return this.groupIds;
+    }
+
+    public void setGroupIds(List<String> groupIds) {
+        this.groupIds = groupIds;
     }
 
     public Integer getHealthStatus() {

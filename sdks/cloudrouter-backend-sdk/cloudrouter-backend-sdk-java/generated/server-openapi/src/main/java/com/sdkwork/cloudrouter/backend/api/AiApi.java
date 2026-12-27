@@ -178,6 +178,12 @@ public class AiApi {
         return client.convertValue(raw, new TypeReference<UpstreamAccountGroupsInitializationPreviewResult>() {});
     }
 
+    /** Initialize official upstream account groups */
+    public UpstreamAccountGroupsInitializeOfficialResult upstreamAccountGroupsInitializeOfficial(InitializeOfficialUpstreamAccountGroupsRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.backendPath("/ai/upstream_account_groups/initialize_official"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<UpstreamAccountGroupsInitializeOfficialResult>() {});
+    }
+
     /** Delete upstream account group */
     public Void upstreamAccountGroupsDelete(String accountGroupId, String ifMatch) throws Exception {
         Map<String, String> requestHeaders = buildRequestHeaders(
@@ -279,6 +285,18 @@ public class AiApi {
         return client.convertValue(raw, new TypeReference<UpstreamAccountsCreateResult>() {});
     }
 
+    /** Discover upstream account models */
+    public UpstreamAccountsDiscoverModelsResult upstreamAccountsDiscoverModels(DiscoverUpstreamAccountModelsRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.backendPath("/ai/upstream_accounts/discover_models"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<UpstreamAccountsDiscoverModelsResult>() {});
+    }
+
+    /** Initialize default upstream accounts */
+    public UpstreamAccountsInitializeDefaultsResult upstreamAccountsInitializeDefaults(InitializeDefaultUpstreamAccountsRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.backendPath("/ai/upstream_accounts/initialize_defaults"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<UpstreamAccountsInitializeDefaultsResult>() {});
+    }
+
     /** Delete upstream account */
     public Void upstreamAccountsDelete(String accountId, String ifMatch) throws Exception {
         Map<String, String> requestHeaders = buildRequestHeaders(
@@ -342,6 +360,12 @@ public class AiApi {
         return client.convertValue(raw, new TypeReference<UpstreamAccountsCredentialsReactivateResult>() {});
     }
 
+    /** Reveal upstream account credential secret */
+    public UpstreamAccountsCredentialsSecretsRetrieveResult upstreamAccountsCredentialsSecretsRetrieve(String accountId, String credentialId) throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/ai/upstream_accounts/" + serializePathParameter(accountId, new PathParameterSpec("accountId", "simple", false)) + "/credentials/" + serializePathParameter(credentialId, new PathParameterSpec("credentialId", "simple", false)) + "/secret"));
+        return client.convertValue(raw, new TypeReference<UpstreamAccountsCredentialsSecretsRetrieveResult>() {});
+    }
+
     /** List upstream account resources */
     public UpstreamAccountsResourcesListResult upstreamAccountsResourcesList(String accountId) throws Exception {
         Object raw = client.get(ApiPaths.backendPath("/ai/upstream_accounts/" + serializePathParameter(accountId, new PathParameterSpec("accountId", "simple", false)) + "/resources"));
@@ -371,11 +395,13 @@ public class AiApi {
     }
 
     /** List upstream suppliers */
-    public UpstreamSuppliersListResult upstreamSuppliersList(Integer page, Integer pageSize, String q) throws Exception {
+    public UpstreamSuppliersListResult upstreamSuppliersList(Integer page, Integer pageSize, String q, String vendorCode, String supplierType) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("page", page, "form", true, false, null),
             new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
-            new QueryParameterSpec("q", q, "form", true, false, null)
+            new QueryParameterSpec("q", q, "form", true, false, null),
+            new QueryParameterSpec("vendor_code", vendorCode, "form", true, false, null),
+            new QueryParameterSpec("supplier_type", supplierType, "form", true, false, null)
         ));
         Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/upstream_suppliers"), query));
         return client.convertValue(raw, new TypeReference<UpstreamSuppliersListResult>() {});
@@ -389,6 +415,12 @@ public class AiApi {
         );
         Object raw = client.post(ApiPaths.backendPath("/ai/upstream_suppliers"), body, null, requestHeaders, "application/json");
         return client.convertValue(raw, new TypeReference<UpstreamSuppliersCreateResult>() {});
+    }
+
+    /** Initialize upstream suppliers */
+    public UpstreamSuppliersInitializeResult upstreamSuppliersInitialize() throws Exception {
+        Object raw = client.post(ApiPaths.backendPath("/ai/upstream_suppliers/initialize"), null);
+        return client.convertValue(raw, new TypeReference<UpstreamSuppliersInitializeResult>() {});
     }
 
     /** Delete upstream supplier */

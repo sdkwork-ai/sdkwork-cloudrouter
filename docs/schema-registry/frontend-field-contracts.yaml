@@ -2660,6 +2660,10 @@ frontend_operations:
                   x-sdkwork-rust-type: i64
                 ip: { maxLength: 128, type: string }
                 isStream: { type: boolean }
+                membershipSeatAssignmentId: { maxLength: 64, nullable: true, type: string }
+                membershipSeatNo: { format: int64, nullable: true, pattern: '^-?[0-9]+$', type: string, x-sdkwork-int64-string: true, x-sdkwork-rust-type: i64 }
+                membershipSubscriptionId: { maxLength: 64, nullable: true, type: string }
+                membershipSubscriptionStatus: { maxLength: 32, nullable: true, type: string }
                 model: { maxLength: 256, type: string }
                 multiplier: {pattern: '^[0-9]+(?:\.[0-9]{1,6})?$', type: string}
                 originalCurrencyAmount: {pattern: '^[0-9]+(?:\.[0-9]{1,12})?$', type: string}
@@ -2710,6 +2714,9 @@ frontend_operations:
         schema: { type: string, format: date-time, maxLength: 64 }
       - name: end_time
         schema: { type: string, format: date-time, maxLength: 64 }
+      - name: membership_seat_assignment_id
+        description: Attributed membership team seat assignment filter.
+        schema: { type: string, maxLength: 64 }
   - route: /auth/forgot-password
     source: apps/sdkwork-cloudrouter-pc/src/auth/cloudRouterAuthController.ts
     operation: requestPasswordReset
@@ -6839,6 +6846,80 @@ frontend_operations:
         required: [vendors, models]
         type: object
     write_tables: []
+    idempotency_required: false
+  - route: /admin/upstream
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts
+    operation: initializeDefaultUpstreamAccounts
+    operation_id: upstreamAccounts.initializeDefaults
+    kind: action
+    api_surface: backend
+    api_method: POST
+    api_path: /backend/v3/api/ai/upstream_accounts/initialize_defaults
+    sdk_domain: ai
+    read_sources:
+      - ai_upstream_supplier
+      - ai_upstream_account
+      - ai_upstream_account_group
+    request_schema:
+      name: InitializeDefaultUpstreamAccountsRequest
+      schema:
+        additionalProperties: false
+        name: InitializeDefaultUpstreamAccountsRequest
+        properties:
+          locale:
+            description: Locale field on initialize default upstream accounts request.
+            maxLength: 16
+            nullable: true
+            type: string
+        type: object
+    response_schema:
+      name: InitializeDefaultUpstreamAccountsResponse
+      schema:
+        additionalProperties: false
+        name: InitializeDefaultUpstreamAccountsResponse
+        properties:
+          item:
+            additionalProperties: false
+            name: DefaultUpstreamAccountsInitialization
+            properties:
+              accountsCreated: { format: int32, type: integer }
+              accountsSkipped: { format: int32, type: integer }
+              groupsCreated: { format: int32, type: integer }
+              groupsSkipped: { format: int32, type: integer }
+              items:
+                items:
+                  additionalProperties: false
+                  name: DefaultUpstreamAccountInitializationItem
+                  properties:
+                    accountCode: { maxLength: 128, type: string }
+                    accountName: { maxLength: 200, type: string }
+                    groupCodes:
+                      items: { type: string }
+                      type: array
+                    status: { enum: [created, skipped], type: string }
+                    supplierCode: { maxLength: 128, type: string }
+                    supplierType: { enum: [official, relay], type: string }
+                    vendorCode: { maxLength: 128, type: string }
+                    vendorName: { maxLength: 200, type: string }
+                  required: [vendorCode, vendorName, supplierCode, supplierType, accountCode, accountName, groupCodes, status]
+                  type: object
+                type: array
+              locale: { maxLength: 16, type: string }
+              suppliersCreated: { format: int32, type: integer }
+              suppliersSkipped: { format: int32, type: integer }
+              suppliersTotal: { format: int32, type: integer }
+              suppliersUpdated: { format: int32, type: integer }
+            required: [locale, suppliersTotal, suppliersCreated, suppliersUpdated, suppliersSkipped, groupsCreated, groupsSkipped, accountsCreated, accountsSkipped, items]
+            type: object
+        required: [item]
+        type: object
+    write_tables:
+      - ai_upstream_supplier
+      - ai_upstream_account
+      - ai_upstream_account_group
+      - ai_upstream_account_group_member
+      - ops_audit_log
+      - ops_config_snapshot
     idempotency_required: false
   - route: /admin/upstream
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts
@@ -12061,6 +12142,10 @@ frontend_operations:
                   x-sdkwork-rust-type: i64
                 ip: { maxLength: 128, type: string }
                 isStream: { type: boolean }
+                membershipSeatAssignmentId: { maxLength: 64, nullable: true, type: string }
+                membershipSeatNo: { format: int64, nullable: true, pattern: '^-?[0-9]+$', type: string, x-sdkwork-int64-string: true, x-sdkwork-rust-type: i64 }
+                membershipSubscriptionId: { maxLength: 64, nullable: true, type: string }
+                membershipSubscriptionStatus: { maxLength: 32, nullable: true, type: string }
                 model: { maxLength: 256, type: string }
                 multiplier: {pattern: '^[0-9]+(?:\.[0-9]{1,6})?$', type: string}
                 originalCurrencyAmount: {pattern: '^[0-9]+(?:\.[0-9]{1,12})?$', type: string}
@@ -12123,6 +12208,9 @@ frontend_operations:
         schema: { type: string, maxLength: 64 }
       - name: enterprise_order_id
         description: Enterprise authorization order filter.
+        schema: { type: string, maxLength: 64 }
+      - name: membership_seat_assignment_id
+        description: Attributed membership team seat assignment filter.
         schema: { type: string, maxLength: 64 }
   - route: /admin/record
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-record/src/recordService.ts
@@ -12204,11 +12292,13 @@ frontend_operations:
         description: User label, email, or numeric id filter.
         schema: { type: string, maxLength: 128 }
       - name: seat_id
-        description: Attributed enterprise seat the summary is scoped to.
-        required: true
+        description: Attributed enterprise seat the summary is scoped to; supply seat_id or membership_seat_assignment_id.
         schema: { type: string, maxLength: 64 }
       - name: enterprise_order_id
         description: Enterprise authorization order filter.
+        schema: { type: string, maxLength: 64 }
+      - name: membership_seat_assignment_id
+        description: Attributed membership team seat assignment the summary is scoped to; supply seat_id or membership_seat_assignment_id.
         schema: { type: string, maxLength: 64 }
   - route: /admin/runtime-region
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-runtime-region/src/runtimeRegionService.ts

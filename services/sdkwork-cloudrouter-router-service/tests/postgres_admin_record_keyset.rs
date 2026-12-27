@@ -158,6 +158,7 @@ fn query(page_size: i64, cursor: Option<AdminRecordCursor>) -> ListAdminRecordLo
         model: None,
         seat_id: None,
         enterprise_order_id: None,
+        membership_seat_assignment_id: None,
     }
 }
 
@@ -439,8 +440,9 @@ async fn admin_record_store_scopes_cross_org_attribution_and_filters_seats() {
                 operator_type: 1,
             },
             user: None,
-            seat_id: "seat-2".to_owned(),
+            seat_id: Some("seat-2".to_owned()),
             enterprise_order_id: Some("enterprise-order-1".to_owned()),
+            membership_seat_assignment_id: None,
         })
         .await
         .expect("seat summary");

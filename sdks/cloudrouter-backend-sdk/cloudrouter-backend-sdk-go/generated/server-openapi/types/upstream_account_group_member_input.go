@@ -7,4 +7,5 @@ type UpstreamAccountGroupMemberInput struct {
 	Priority int `json:"priority"`
 	RoutingWeight int `json:"routingWeight"`
 	Status int `json:"status"`
+	SupportedModels []UpstreamAccountGroupModelListEntry `json:"supportedModels"`
 }

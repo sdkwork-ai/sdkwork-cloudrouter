@@ -242,6 +242,16 @@ class AiApi {
     })();
   }
 
+  /// Initialize official upstream account groups
+  Future<UpstreamAccountGroupsInitializeOfficialResult?> upstreamAccountGroupsInitializeOfficial(InitializeOfficialUpstreamAccountGroupsRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.post(ApiPaths.backendPath('/ai/upstream_account_groups/initialize_official'), body: payload, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : UpstreamAccountGroupsInitializeOfficialResult.fromJson(map);
+    })();
+  }
+
   /// Delete upstream account group
   Future<void> upstreamAccountGroupsDelete(String accountGroupId, String ifMatch) async {
     final requestHeaders = buildRequestHeaders(
@@ -393,6 +403,26 @@ class AiApi {
     })();
   }
 
+  /// Discover upstream account models
+  Future<UpstreamAccountsDiscoverModelsResult?> upstreamAccountsDiscoverModels(DiscoverUpstreamAccountModelsRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.post(ApiPaths.backendPath('/ai/upstream_accounts/discover_models'), body: payload, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : UpstreamAccountsDiscoverModelsResult.fromJson(map);
+    })();
+  }
+
+  /// Initialize default upstream accounts
+  Future<UpstreamAccountsInitializeDefaultsResult?> upstreamAccountsInitializeDefaults(InitializeDefaultUpstreamAccountsRequest body) async {
+    final payload = body.toJson();
+    final response = await _client.post(ApiPaths.backendPath('/ai/upstream_accounts/initialize_defaults'), body: payload, contentType: 'application/json');
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : UpstreamAccountsInitializeDefaultsResult.fromJson(map);
+    })();
+  }
+
   /// Delete upstream account
   Future<void> upstreamAccountsDelete(String accountId, String ifMatch) async {
     final requestHeaders = buildRequestHeaders(
@@ -480,6 +510,15 @@ class AiApi {
     })();
   }
 
+  /// Reveal upstream account credential secret
+  Future<UpstreamAccountsCredentialsSecretsRetrieveResult?> upstreamAccountsCredentialsSecretsRetrieve(String accountId, String credentialId) async {
+    final response = await _client.get(ApiPaths.backendPath('/ai/upstream_accounts/${serializePathParameter(accountId, const PathParameterSpec('accountId', 'simple', false))}/credentials/${serializePathParameter(credentialId, const PathParameterSpec('credentialId', 'simple', false))}/secret'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : UpstreamAccountsCredentialsSecretsRetrieveResult.fromJson(map);
+    })();
+  }
+
   /// List upstream account resources
   Future<UpstreamAccountsResourcesListResult?> upstreamAccountsResourcesList(String accountId) async {
     final response = await _client.get(ApiPaths.backendPath('/ai/upstream_accounts/${serializePathParameter(accountId, const PathParameterSpec('accountId', 'simple', false))}/resources'));
@@ -525,11 +564,13 @@ class AiApi {
   }
 
   /// List upstream suppliers
-  Future<UpstreamSuppliersListResult?> upstreamSuppliersList([int? page, int? pageSize, String? q]) async {
+  Future<UpstreamSuppliersListResult?> upstreamSuppliersList([int? page, int? pageSize, String? q, String? vendorCode, String? supplierType]) async {
     final query = buildQueryString([
       QueryParameterSpec('page', page, 'form', true, false, null),
       QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
-      QueryParameterSpec('q', q, 'form', true, false, null)
+      QueryParameterSpec('q', q, 'form', true, false, null),
+      QueryParameterSpec('vendor_code', vendorCode, 'form', true, false, null),
+      QueryParameterSpec('supplier_type', supplierType, 'form', true, false, null)
     ]);
     final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.backendPath('/ai/upstream_suppliers'), query));
     return (() {
@@ -551,6 +592,15 @@ class AiApi {
     return (() {
       final map = sdkworkResponseAsMap(response);
       return map == null ? null : UpstreamSuppliersCreateResult.fromJson(map);
+    })();
+  }
+
+  /// Initialize upstream suppliers
+  Future<UpstreamSuppliersInitializeResult?> upstreamSuppliersInitialize() async {
+    final response = await _client.post(ApiPaths.backendPath('/ai/upstream_suppliers/initialize'));
+    return (() {
+      final map = sdkworkResponseAsMap(response);
+      return map == null ? null : UpstreamSuppliersInitializeResult.fromJson(map);
     })();
   }
 

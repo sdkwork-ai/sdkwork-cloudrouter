@@ -44,7 +44,7 @@
     },
     {
       "path": "src/api/ai.rs",
-      "sha256": "7a8efb879cc8e06f0be5a795dfc767a10656371700afc2e8c29af0ba028aea56"
+      "sha256": "cd34c3d9b067745ec78b3450e1f853d91c9513b7cf30a230a3a35fc577f74d65"
     },
     {
       "path": "src/api/base.rs",
@@ -84,7 +84,7 @@
     },
     {
       "path": "src/api/system.rs",
-      "sha256": "7e636081bbe0538fb4bf443bbc605563a05b9dbb04410ed7ac5630558677cfe4"
+      "sha256": "2f8968556a0ea26917200bd1a303d8c18008a110b4934ab8d1d116c631879e70"
     },
     {
       "path": "src/client.rs",
@@ -256,7 +256,7 @@
     },
     {
       "path": "src/models/admin_record_log_item.rs",
-      "sha256": "1bad42c9f4647f77afd2de6773da88964dfafd6720a4c99b2c7f5ae0e4d8c592"
+      "sha256": "e75a71b23662ac5553929bf8c524c9c7645f8110f171cfb74911ab3d1a224ede"
     },
     {
       "path": "src/models/admin_record_page.rs",
@@ -293,6 +293,30 @@
     {
       "path": "src/models/admin_referral_strategy.rs",
       "sha256": "b385efe8fec78c567ed87e3d7306059d134fe01d66d310a0be69b2685e843f93"
+    },
+    {
+      "path": "src/models/admin_registry_discover_response.rs",
+      "sha256": "61cfd56e813b547a43eadd5fb88d396808a1bbbd9f2fdfc336650a1a5bcc33d1"
+    },
+    {
+      "path": "src/models/admin_registry_instance_page.rs",
+      "sha256": "fdc988157e6b65c4ff8a8a679b07d4e9cf5538b1b1e73a986973a37d9369636e"
+    },
+    {
+      "path": "src/models/admin_registry_register_request.rs",
+      "sha256": "fb2e38c8ae150cb4a274c77c10e73abe94611ddaa17a8f34738000728f122e97"
+    },
+    {
+      "path": "src/models/admin_registry_registration.rs",
+      "sha256": "0507bb01aac02627c2dfd95d57e1aab2080ad37b5eef6cc01ef54e3d1a6f934e"
+    },
+    {
+      "path": "src/models/admin_registry_renew_request.rs",
+      "sha256": "fd9469b74c49e8f508ad37404bce835aa40308cc500baa1614e4b2ac572d5e40"
+    },
+    {
+      "path": "src/models/admin_registry_services_response.rs",
+      "sha256": "51fa12135a162f85f70059e9871447958f42b8952fe246314c5f5e1b43e78a90"
     },
     {
       "path": "src/models/admin_runtime_region_settings_response.rs",
@@ -591,8 +615,12 @@
       "sha256": "de93c0ecd277b8c12a284be6c80e9bd895bb8b6e62a091c43d77aaddd7f1557b"
     },
     {
+      "path": "src/models/create_upstream_account_membership_input.rs",
+      "sha256": "e050131a908a38cccc5b023302048ec638a2a85c3f4806e3958fb4d8b5d7d3ae"
+    },
+    {
       "path": "src/models/create_upstream_account_request.rs",
-      "sha256": "152514689c4e76cdbb5fcab71620b7170cb416fe5ba2003d75bf3c8f4c632918"
+      "sha256": "c484fa2535b5b9fc483688b79b4ddd167b809e34604d8db0a3c7c14c59e9d3c1"
     },
     {
       "path": "src/models/create_upstream_supplier_recharge_order_request.rs",
@@ -679,6 +707,22 @@
       "sha256": "bf2cc859e53ae8a8b56227658e823a41f16a4dd0b61afce126ee3b56271d14f7"
     },
     {
+      "path": "src/models/default_upstream_account_initialization_item.rs",
+      "sha256": "574cff52dbee2e7eac8bed9f44de67436c1282093ff5568a811317b9889ff095"
+    },
+    {
+      "path": "src/models/default_upstream_accounts_initialization.rs",
+      "sha256": "92bf90839d4317ca0958af8ef7714ad15283eeb14a53068117e4b35ea27040e3"
+    },
+    {
+      "path": "src/models/discover_upstream_account_models_request.rs",
+      "sha256": "b589dea13d539bc33acdd77b1b0d8680959fb412ca1b6d22ce34406e76767999"
+    },
+    {
+      "path": "src/models/discover_upstream_account_models_response.rs",
+      "sha256": "45dc92b309dfccc643f01ba56cde566add16617237f2ca71df0ed8fea9801546"
+    },
+    {
       "path": "src/models/exchange_rule_mutation_request.rs",
       "sha256": "9073a81336543d9be112291f8fc22bec70a33d40cb70fa53d27ae36e96d4d518"
     },
@@ -723,6 +767,22 @@
       "sha256": "8d7b8bd930db923ff227c3d9e67f84855ed29f2f7cd587d351ff06065097d9c1"
     },
     {
+      "path": "src/models/initialize_default_upstream_accounts_request.rs",
+      "sha256": "1ab4aee8d90700cb9e9b31da2a14eb4b75f520213d8eb500272dc7fdc6853fbd"
+    },
+    {
+      "path": "src/models/initialize_default_upstream_accounts_response.rs",
+      "sha256": "b668ab16f50dd75d332e1d97575264380864832a012b44a4543f1fdc460b065a"
+    },
+    {
+      "path": "src/models/initialize_official_upstream_account_groups_request.rs",
+      "sha256": "6c8a9958827f08e0243e86e1bafb2a18baf16fb1227d490f333340dfc77bcdc3"
+    },
+    {
+      "path": "src/models/initialize_official_upstream_account_groups_response.rs",
+      "sha256": "b3f7c439554ec86d60bf038b12a640192f56fa70ae06b370fca499d8f17050a0"
+    },
+    {
       "path": "src/models/installation_status_response.rs",
       "sha256": "ce2efc2378ffee9d9e15da074ef5570d263dab19937ead10ed7c3953ca402b20"
     },
@@ -760,7 +820,7 @@
     },
     {
       "path": "src/models/mod.rs",
-      "sha256": "9f6271ac0e32ce2c6a87a6aad1eb4b235740edd5dee6aacad9019a41f5a24dea"
+      "sha256": "6f25dc0e8c3ff8b3902b70e602bd4046e4b4a8bcf7d64a6bf7b55aa892a3aad4"
     },
     {
       "path": "src/models/model_limit_rule_item.rs",
@@ -877,6 +937,14 @@
     {
       "path": "src/models/official_rates_refresh_result.rs",
       "sha256": "f274b97cb462ae65ab9c0621649d080063feead27a8f420a1d383c2cd8c54593"
+    },
+    {
+      "path": "src/models/official_upstream_account_group_plan_item.rs",
+      "sha256": "f9c74a8d4ad5405db1276ca9e5ba16c9d05b379b7ae49b19f10f5bbde59f0723"
+    },
+    {
+      "path": "src/models/official_upstream_account_groups_initialization.rs",
+      "sha256": "987b8dec0967d7b02fa51576ffbe6249b3133d6b934ddb44d128ccf71dba4cde"
     },
     {
       "path": "src/models/oss_quotas_create_result.rs",
@@ -1183,6 +1251,26 @@
       "sha256": "fea9b2d9587c994e691302859f0a953c5a66c1812d4022cd1ee9f961646c0452"
     },
     {
+      "path": "src/models/service_registry_discover_retrieve_result.rs",
+      "sha256": "a85aa04c6a7e8312614a1c06c7346783de879d96ba5381910afa5fda2af1ef58"
+    },
+    {
+      "path": "src/models/service_registry_instances_create_result.rs",
+      "sha256": "46e403e3f6fc4f2ce39aa7613deccbb0811b002362e7365151e13f6cbbc27416"
+    },
+    {
+      "path": "src/models/service_registry_instances_renew_update_result.rs",
+      "sha256": "e773d06e93ae564ca3983bd2c18e5d3eb9e9f8df738486db4ef8b2971b75dd58"
+    },
+    {
+      "path": "src/models/service_registry_list_result.rs",
+      "sha256": "b6f90f3ed7e5a7411fdd4cb7cc700da0a8113f51fdda6717423ba61009e67996"
+    },
+    {
+      "path": "src/models/service_registry_services_retrieve_result.rs",
+      "sha256": "9060f61a5da5e4e3b11b174f71b8deaad203de946c033a61089d08b51d3b8d7c"
+    },
+    {
       "path": "src/models/settings_retrieve_result.rs",
       "sha256": "7e0f11c81a3eeb66d5b8b1ec1dd1e2cb3a0c59f92656dcc88504a7b541a9ba5b"
     },
@@ -1220,7 +1308,7 @@
     },
     {
       "path": "src/models/update_upstream_account_request.rs",
-      "sha256": "c502f580f6f087f61d0ae379efd3ee133ee69d868285f705fb659ba9466436f0"
+      "sha256": "79cda703d09b872cfac92e81a7532aae22c6d5392f76069f44e4f9bc7ac45443"
     },
     {
       "path": "src/models/update_upstream_supplier_request.rs",
@@ -1233,6 +1321,14 @@
     {
       "path": "src/models/upstream_account_credential_list_response.rs",
       "sha256": "966f31b652f23a93a2ede46faa875a47cab69c7eb5d7fa02ba63099f791036fb"
+    },
+    {
+      "path": "src/models/upstream_account_credential_secret_item_response.rs",
+      "sha256": "2ed4c2cfbfc02756f0e79f161ba14c93ccef683ceb8100337b58ed95b1bf2405"
+    },
+    {
+      "path": "src/models/upstream_account_credential_secret.rs",
+      "sha256": "54e1b0f4805050be9984550df9fe72b58fe24ec0be75cb451737f0d5b5d2f927"
     },
     {
       "path": "src/models/upstream_account_credential.rs",
@@ -1272,7 +1368,7 @@
     },
     {
       "path": "src/models/upstream_account_group_member_input.rs",
-      "sha256": "969f10adcf37681aeb451ab633bde237f82c87a036b3e6475cba0956cbca8ded"
+      "sha256": "27a1b20b1ae1d7cc67acd7c19b80c8273036ca269f065c374b3c8157dab3b5e2"
     },
     {
       "path": "src/models/upstream_account_group_member_list_response.rs",
@@ -1280,7 +1376,7 @@
     },
     {
       "path": "src/models/upstream_account_group_member.rs",
-      "sha256": "fece32bfc4e23e8f158af6698e737dda948aa0e55efe5d0e553fb15d53757f25"
+      "sha256": "86edcfd4f1af9c26c0ea0616ad4995d529a843e28c729823a91fccf303014760"
     },
     {
       "path": "src/models/upstream_account_group_model_list_entry.rs",
@@ -1363,6 +1459,10 @@
       "sha256": "c3a2c6617c806177a7ccd16ffe00e8a4dc428463f616a1e6e5026769b89c1aa2"
     },
     {
+      "path": "src/models/upstream_account_groups_initialize_official_result.rs",
+      "sha256": "c5210eebe4bc8bc405dfc0fb7bbc750d00b928a821816b6acca32bc6a5e37e41"
+    },
+    {
       "path": "src/models/upstream_account_groups_list_result.rs",
       "sha256": "49e8ac107bea6d99f39858599e3e12041dd792b8e9cdb3fff1ac7c2f270c73c2"
     },
@@ -1428,7 +1528,7 @@
     },
     {
       "path": "src/models/upstream_account.rs",
-      "sha256": "5da9d475fe5502f48cb464e3a085c883b85e9c900e3f3a7c82537d302ad41621"
+      "sha256": "89e4dc064ec532760a3596b287166942c5eaf3ef8cc1a4b546b89eb0d667f912"
     },
     {
       "path": "src/models/upstream_accounts_create_result.rs",
@@ -1445,6 +1545,18 @@
     {
       "path": "src/models/upstream_accounts_credentials_reactivate_result.rs",
       "sha256": "e2284937a7ab97ab67be8f63e6483639c76230a891c8062e11b633de2f15f57a"
+    },
+    {
+      "path": "src/models/upstream_accounts_credentials_secrets_retrieve_result.rs",
+      "sha256": "bbbd46853a009bf598a354d8e11184fbb3019bc20b18d967975469953194fcc6"
+    },
+    {
+      "path": "src/models/upstream_accounts_discover_models_result.rs",
+      "sha256": "54aa290094663cdc086bb7ceac948ce6818f23fb1a04fb2c56f472803cddd88c"
+    },
+    {
+      "path": "src/models/upstream_accounts_initialize_defaults_result.rs",
+      "sha256": "6812fcfc9e4e80acdd4d5be894af5e75975c6f3dc96370321ec4cd8dfb4d3bf8"
     },
     {
       "path": "src/models/upstream_accounts_list_result.rs",
@@ -1555,6 +1667,14 @@
       "sha256": "ddaf71851b0e83e8982594f5dd0844c94574ef3423dbc6174f3f27d145b28df0"
     },
     {
+      "path": "src/models/upstream_supplier_initialization_response.rs",
+      "sha256": "9b714515019de88f1c191b0665e366275bf4c416f22475ca43cb1b908784ae43"
+    },
+    {
+      "path": "src/models/upstream_supplier_initialization.rs",
+      "sha256": "7e77149b6c600f2cea6c874fe00020ecbce7c7930f6830a21369627eab493cac"
+    },
+    {
       "path": "src/models/upstream_supplier_item_response.rs",
       "sha256": "3fc00ad2b18f861d127d5689e7ce63a3d0c94b64beedde7c5a4a3ad1e78a91e4"
     },
@@ -1619,6 +1739,10 @@
       "sha256": "8dda30ec00889a2a1905c58c765b80a5b1c1204777d167bc3871ebd8e600b946"
     },
     {
+      "path": "src/models/upstream_suppliers_initialize_result.rs",
+      "sha256": "7faf94a495c39cbf132073538064171d84cdaae3b3d4951a20116e819d8f610d"
+    },
+    {
       "path": "src/models/upstream_suppliers_list_result.rs",
       "sha256": "ffc91dc5b1ab9fc4e33eb7364f4d9997bfda3521dbb84500898af2ec64c17f5d"
     },
@@ -1652,7 +1776,7 @@
     },
     {
       "path": "src/models/usage_attribution_view.rs",
-      "sha256": "0d02f3cabdb297ea631ee1736c46c7b1c52d31ea6a60b2041b66643588a73ad1"
+      "sha256": "799d1ff43cbf858228261ee4ffab07606e8376e66fa2937a9413c7aa8edb9b0f"
     },
     {
       "path": "src/models/verify_upstream_account_request.rs",

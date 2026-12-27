@@ -12,7 +12,7 @@
   "generatedFiles": [
     {
       "path": "api/ai.go",
-      "sha256": "a96ea25776d7b0cf484ba9dcbf764bf611257c41ed463485d463d42f55038820"
+      "sha256": "e81880e2d63272677898851120458c58e94483753e0b645b1e69c84b7a133c66"
     },
     {
       "path": "api/base.go",
@@ -616,7 +616,7 @@
     },
     {
       "path": "types/usage_log_item.go",
-      "sha256": "d27fd5d68321fc3e49f3166b5adeb60ded83504e5204f390049346f31d3fd8f7"
+      "sha256": "31563c337e20ab12c519c97c7cf9185ee0e01d9b1ac996d61962d1c8b2a7394c"
     },
     {
       "path": "types/usage_logs_list_result.go",

@@ -17,6 +17,7 @@ class UpstreamAccount:
     default_base_url: Optional[str]
     environment: Optional[int]
     external_account_id: Optional[str]
+    group_ids: List[str]
     health_status: int
     id: str
     mock_enabled: bool

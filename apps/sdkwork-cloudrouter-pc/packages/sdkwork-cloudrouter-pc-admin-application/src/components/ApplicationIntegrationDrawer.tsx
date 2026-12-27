@@ -65,6 +65,7 @@ import {
 } from "../services/application-integration-requirements";
 import type {
   ApplicationChannelAccountOption,
+  ApplicationChannelLoginCheck,
   ApplicationEnvironmentIntegration,
   ApplicationEnvironmentOption,
   ApplicationIntegrationBindings,
@@ -73,12 +74,13 @@ import type {
   ApplicationIntegrationKind,
   ApplicationIntegrationSaveResult,
   ApplicationIntegrationService,
-  ApplicationMiniProgramLoginCheck,
+  ApplicationIntegrationTestReport,
   ApplicationOfficialAccountLoginConfig,
   ChannelAccountKind,
   IntegrationAccountScope,
 } from "../types/application-integrations";
 import type { ApplicationRecord } from "../types/application-catalog";
+import { ApplicationIntegrationTestReportNotice } from "./ApplicationIntegrationTestReport";
 import { ApplicationPaymentAssociationsDrawer } from "./ApplicationPaymentAssociationsDrawer";
 
 interface CatalogState<T> {
@@ -87,12 +89,19 @@ interface CatalogState<T> {
   error?: unknown;
 }
 
-/** State of the on-demand mini program login probe. */
-type MiniProgramLoginCheckState =
+/** State of the on-demand official-account / mini-program probe. */
+type ChannelLoginCheckState =
   | { status: "idle" }
   | { status: "checking" }
-  | { status: "ready"; result: ApplicationMiniProgramLoginCheck }
+  | { status: "ready"; result: ApplicationChannelLoginCheck }
   | { status: "error"; reason: "forbidden" | "not-found" | "failed" };
+
+/** State of the one-click application integration test. */
+type IntegrationTestState =
+  | { status: "idle" }
+  | { status: "running" }
+  | { status: "ready"; report: ApplicationIntegrationTestReport }
+  | { status: "error"; reason: "forbidden" | "failed" };
 
 export interface ApplicationIntegrationDrawerProps {
   application: ApplicationRecord;
@@ -122,8 +131,12 @@ export function ApplicationIntegrationDrawer(props: ApplicationIntegrationDrawer
       <ApplicationPaymentAssociationsDrawer
         appKind={props.application.kind ?? deployApp?.kind ?? ""}
         applicationName={props.application.name}
+        {...(deployApp ? { deployApp } : {})}
         deployApplicationId={deployApplicationId}
+        {...(deployApp?.environment ? { environment: deployApp.environment } : {})}
+        messages={props.messages}
         onClose={props.onClose}
+        testService={props.service}
       />
     );
   }
@@ -165,7 +178,8 @@ function LegacyApplicationIntegrationDrawer({
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string>();
   const [saveError, setSaveError] = useState<unknown>();
-  const [loginCheck, setLoginCheck] = useState<MiniProgramLoginCheckState>({ status: "idle" });
+  const [loginCheck, setLoginCheck] = useState<ChannelLoginCheckState>({ status: "idle" });
+  const [integrationTest, setIntegrationTest] = useState<IntegrationTestState>({ status: "idle" });
 
   // Catalogs are independent so a missing payment service cannot blank the
   // official-account drawer (and vice versa); each error is reported on its own.
@@ -526,23 +540,28 @@ function LegacyApplicationIntegrationDrawer({
   const bindingsFailed = bindingsStatus === "error";
 
   const selectedChannel = kind === "official-account" ? draft.officialAccount : draft.miniProgram;
-  const loginCheckAvailable = kind === "mini-program" && Boolean(service.checkMiniProgramLogin);
+  const channelProbe = kind === "official-account"
+    ? service.checkOfficialAccount
+    : service.checkMiniProgramLogin;
+  const loginCheckAvailable = Boolean(channelProbe);
 
   // A probe verdict describes one account in one environment; switching either
   // invalidates it instead of showing a stale "passed" badge.
   useEffect(() => {
     setLoginCheck({ status: "idle" });
   }, [environmentKey, kind, selectedChannel?.id]);
+  useEffect(() => {
+    setIntegrationTest({ status: "idle" });
+  }, [environmentKey, selectedDeployAppId, selectedChannel?.id]);
 
   const runLoginCheck = async () => {
-    const probe = service.checkMiniProgramLogin;
-    if (!probe || !selectedChannel) {
+    if (!channelProbe || !selectedChannel) {
       return;
     }
     const accountId = selectedChannel.id;
     setLoginCheck({ status: "checking" });
     try {
-      const result = await probe.call(service, accountId);
+      const result = await channelProbe.call(service, accountId);
       setLoginCheck({ status: "ready", result });
     } catch (error: unknown) {
       const status = Number((error as { status?: unknown; statusCode?: unknown } | null)?.status
@@ -550,6 +569,35 @@ function LegacyApplicationIntegrationDrawer({
       setLoginCheck({
         status: "error",
         reason: status === 403 ? "forbidden" : status === 404 || status === 501 ? "not-found" : "failed",
+      });
+    }
+  };
+
+  const runIntegrationTest = async () => {
+    const tester = service.testApplicationIntegration;
+    if (!tester || !selectedDeployApplication) {
+      return;
+    }
+    setIntegrationTest({ status: "running" });
+    try {
+      const report = await tester.call(service, {
+        deployAppId: selectedDeployApplication.id,
+        deployApplicationId: selectedDeployApplication.deployApplicationId
+          ?? selectedDeployApplication.id,
+        application: selectedDeployApplication,
+        environment: environmentKey,
+        ...(environment?.level === undefined ? {} : { environmentLevel: environment.level }),
+        integration: draft,
+        channelAccounts: [...officialCatalog.items, ...miniProgramCatalog.items],
+        ...(iamApplicationType === undefined ? {} : { iamApplicationType }),
+      });
+      setIntegrationTest({ status: "ready", report });
+    } catch (error: unknown) {
+      const status = Number((error as { status?: unknown; statusCode?: unknown } | null)?.status
+        ?? (error as { statusCode?: unknown } | null)?.statusCode);
+      setIntegrationTest({
+        status: "error",
+        reason: status === 403 ? "forbidden" : "failed",
       });
     }
   };
@@ -744,6 +792,50 @@ function LegacyApplicationIntegrationDrawer({
           ) : null}
 
           <ReadinessSection copy={copy} integration={draft} readiness={readiness} surface={surface} />
+
+          {service.testApplicationIntegration && selectedDeployApplication ? (
+            <section
+              className="space-y-2.5 rounded-[var(--sdk-radius-control)] border border-[var(--sdk-color-border-default)] p-3"
+              data-application-integration-test-panel
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-medium text-[var(--sdk-color-text-primary)]">
+                    {copy.test.action}
+                  </h3>
+                  <p className="text-xs leading-5 text-[var(--sdk-color-text-muted)]">
+                    {copy.drawer.descriptions[kindKey(kind)]}
+                  </p>
+                </div>
+                <Button
+                  data-application-integration-test
+                  disabled={integrationTest.status === "running" || !environmentKey}
+                  onClick={() => void runIntegrationTest()}
+                  size="sm"
+                  type="button"
+                  variant="outline"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  {integrationTest.status === "running"
+                    ? copy.test.running
+                    : copy.test.action}
+                </Button>
+              </div>
+              {integrationTest.status === "ready" ? (
+                <ApplicationIntegrationTestReportNotice
+                  copy={copy.test}
+                  report={integrationTest.report}
+                />
+              ) : null}
+              {integrationTest.status === "error" ? (
+                <StatusNotice tone="danger">
+                  {integrationTest.reason === "forbidden"
+                    ? copy.test.forbidden
+                    : copy.test.error}
+                </StatusNotice>
+              ) : null}
+            </section>
+          ) : null}
 
           {catalogFailed ? (
             <StatusNotice tone="danger">
@@ -1003,7 +1095,7 @@ function ChannelSection({
   channelKind: ChannelAccountKind;
   copy: ApplicationCatalogMessages["integrations"];
   disabled: boolean;
-  loginCheck: MiniProgramLoginCheckState;
+  loginCheck: ChannelLoginCheckState;
   loginCheckAvailable: boolean;
   loginConfig: ApplicationOfficialAccountLoginConfig;
   /** `true` when the binding has no explicit policy and inherits the tenant. */
@@ -1017,6 +1109,30 @@ function ChannelSection({
 }) {
   const Icon = channelKind === "official-account" ? MessageCircle : Smartphone;
   const checking = loginCheck.status === "checking";
+  const checkActionLabel = channelKind === "official-account"
+    ? copy.channel.officialCheckAction
+    : copy.channel.loginCheckAction;
+  const checkingLabel = channelKind === "official-account"
+    ? copy.channel.officialCheckChecking
+    : copy.channel.loginChecking;
+  const passedLabel = channelKind === "official-account"
+    ? copy.channel.officialCheckPassed
+    : copy.channel.loginCheckPassed;
+  const failedLabel = channelKind === "official-account"
+    ? copy.channel.officialCheckFailed
+    : copy.channel.loginCheckFailed;
+  const errorLabel = channelKind === "official-account"
+    ? copy.channel.officialCheckError
+    : copy.channel.loginCheckError;
+  const forbiddenLabel = channelKind === "official-account"
+    ? copy.channel.officialCheckForbidden
+    : copy.channel.loginCheckForbidden;
+  const notFoundLabel = channelKind === "official-account"
+    ? copy.channel.officialCheckNotFound
+    : copy.channel.loginCheckNotFound;
+  const checkedAtTemplate = channelKind === "official-account"
+    ? copy.channel.officialCheckAt
+    : copy.channel.loginCheckAt;
   return (
     <section className="space-y-3" data-channel-kind={channelKind}>
       <h3 className="flex items-center gap-2 text-sm font-medium text-[var(--sdk-color-text-primary)]">
@@ -1062,16 +1178,18 @@ function ChannelSection({
           <Link2 className="h-3.5 w-3.5" />
           {selected ? copy.picker.changeChannel : copy.picker.channelOpen}
         </Button>
-        {channelKind === "mini-program" && loginCheckAvailable && selected ? (
+        {loginCheckAvailable && selected ? (
           <Button
-            data-mini-program-login-check
+            data-channel-check={channelKind}
+            data-mini-program-login-check={channelKind === "mini-program" ? "" : undefined}
+            data-official-account-check={channelKind === "official-account" ? "" : undefined}
             disabled={disabled || checking}
             onClick={onRunLoginCheck}
             type="button"
             variant="outline"
           >
             <ShieldCheck className="h-3.5 w-3.5" />
-            {checking ? copy.channel.loginChecking : copy.channel.loginCheckAction}
+            {checking ? checkingLabel : checkActionLabel}
           </Button>
         ) : null}
       </div>
@@ -1086,26 +1204,30 @@ function ChannelSection({
       ) : null}
       {checking ? (
         <p className="text-xs text-[var(--sdk-color-text-muted)]" role="status">
-          {copy.channel.loginChecking}
+          {checkingLabel}
         </p>
       ) : null}
       {loginCheck.status === "ready" ? (
         <StatusNotice
-          data-mini-program-login-check-result={loginCheck.result.status}
+          data-channel-check-result={loginCheck.result.status}
+          data-mini-program-login-check-result={
+            channelKind === "mini-program" ? loginCheck.result.status : undefined
+          }
+          data-official-account-check-result={
+            channelKind === "official-account" ? loginCheck.result.status : undefined
+          }
           tone={loginCheck.result.status === "succeeded" ? "success" : "danger"}
         >
           <div className="space-y-0.5">
             <p className="font-medium">
-              {loginCheck.result.status === "succeeded"
-                ? copy.channel.loginCheckPassed
-                : copy.channel.loginCheckFailed}
+              {loginCheck.result.status === "succeeded" ? passedLabel : failedLabel}
             </p>
             {loginCheck.result.summary ? (
               <p className="text-xs leading-5">{loginCheck.result.summary}</p>
             ) : null}
             {loginCheck.result.checkedAt ? (
               <p className="text-xs text-[var(--sdk-color-text-muted)]">
-                {templateMessage(copy.channel.loginCheckAt, { time: formatDateTime(loginCheck.result.checkedAt) })}
+                {templateMessage(checkedAtTemplate, { time: formatDateTime(loginCheck.result.checkedAt) })}
               </p>
             ) : null}
           </div>
@@ -1114,10 +1236,10 @@ function ChannelSection({
       {loginCheck.status === "error" ? (
         <StatusNotice tone="danger">
           {loginCheck.reason === "forbidden"
-            ? copy.channel.loginCheckForbidden
+            ? forbiddenLabel
             : loginCheck.reason === "not-found"
-              ? copy.channel.loginCheckNotFound
-              : copy.channel.loginCheckError}
+              ? notFoundLabel
+              : errorLabel}
         </StatusNotice>
       ) : null}
     </section>

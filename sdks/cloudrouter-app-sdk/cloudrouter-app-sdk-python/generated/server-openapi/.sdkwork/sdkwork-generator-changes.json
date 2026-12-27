@@ -9,7 +9,7 @@
     "protocol": "http",
     "packageName": "sdkwork-cloudrouter-app-sdk"
   },
-  "changeFingerprint": "0e3353901424cba2d2cf3e42017ae0d7d5f195753bf01100c1abebfc6ad7a4ae",
+  "changeFingerprint": "3c04a5993f4436589cbd36afb206bdb3b2b63bad487e9bfe481ef5587293071c",
   "changes": {
     "createdGeneratedFiles": [
       "bin/publish-core.mjs",
@@ -390,7 +390,7 @@
         "title": "Unified package check",
         "required": true,
         "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-        "workingDirectory": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-app-sdk\\cloudrouter-app-sdk-python\\generated\\server-openapi",
+        "workingDirectory": "/mnt/d/sdkwork-space/sdkwork-cloudrouter/sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-python/generated/server-openapi",
         "command": "node",
         "args": [
           "./bin/publish-core.mjs",

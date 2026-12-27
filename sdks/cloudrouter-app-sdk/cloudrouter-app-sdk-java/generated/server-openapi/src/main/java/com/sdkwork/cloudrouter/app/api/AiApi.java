@@ -131,14 +131,15 @@ public class AiApi {
     }
 
     /** List logs */
-    public UsageLogsListResult usageLogsList(String cursor, Integer pageSize, String q, String status, String startTime, String endTime) throws Exception {
+    public UsageLogsListResult usageLogsList(String cursor, Integer pageSize, String q, String status, String startTime, String endTime, String membershipSeatAssignmentId) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("cursor", cursor, "form", true, false, null),
             new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
             new QueryParameterSpec("q", q, "form", true, false, null),
             new QueryParameterSpec("status", status, "form", true, false, null),
             new QueryParameterSpec("start_time", startTime, "form", true, false, null),
-            new QueryParameterSpec("end_time", endTime, "form", true, false, null)
+            new QueryParameterSpec("end_time", endTime, "form", true, false, null),
+            new QueryParameterSpec("membership_seat_assignment_id", membershipSeatAssignmentId, "form", true, false, null)
         ));
         Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/usage/logs"), query));
         return client.convertValue(raw, new TypeReference<UsageLogsListResult>() {});

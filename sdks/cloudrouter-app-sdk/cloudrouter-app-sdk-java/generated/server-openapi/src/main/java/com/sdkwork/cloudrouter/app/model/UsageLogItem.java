@@ -18,6 +18,10 @@ public class UsageLogItem {
     private String inputTokens;
     private String ip;
     private Boolean isStream;
+    private String membershipSeatAssignmentId;
+    private String membershipSeatNo;
+    private String membershipSubscriptionId;
+    private String membershipSubscriptionStatus;
     private String model;
     private String multiplier;
     private String originalCurrencyAmount;
@@ -164,6 +168,38 @@ public class UsageLogItem {
 
     public void setIsStream(Boolean isStream) {
         this.isStream = isStream;
+    }
+
+    public String getMembershipSeatAssignmentId() {
+        return this.membershipSeatAssignmentId;
+    }
+
+    public void setMembershipSeatAssignmentId(String membershipSeatAssignmentId) {
+        this.membershipSeatAssignmentId = membershipSeatAssignmentId;
+    }
+
+    public String getMembershipSeatNo() {
+        return this.membershipSeatNo;
+    }
+
+    public void setMembershipSeatNo(String membershipSeatNo) {
+        this.membershipSeatNo = membershipSeatNo;
+    }
+
+    public String getMembershipSubscriptionId() {
+        return this.membershipSubscriptionId;
+    }
+
+    public void setMembershipSubscriptionId(String membershipSubscriptionId) {
+        this.membershipSubscriptionId = membershipSubscriptionId;
+    }
+
+    public String getMembershipSubscriptionStatus() {
+        return this.membershipSubscriptionStatus;
+    }
+
+    public void setMembershipSubscriptionStatus(String membershipSubscriptionStatus) {
+        this.membershipSubscriptionStatus = membershipSubscriptionStatus;
     }
 
     public String getModel() {

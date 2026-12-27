@@ -14,6 +14,7 @@ namespace Sdkwork.CloudRouter.Backend.Models
         public string DefaultBaseUrl { get; set; }
         public int Environment { get; set; }
         public string ExternalAccountId { get; set; }
+        public List<string> GroupIds { get; set; }
         public int HealthStatus { get; set; }
         public string Id { get; set; }
         public bool MockEnabled { get; set; }

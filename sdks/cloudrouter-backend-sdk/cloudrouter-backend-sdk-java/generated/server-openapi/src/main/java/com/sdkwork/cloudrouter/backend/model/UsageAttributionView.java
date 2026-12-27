@@ -14,6 +14,10 @@ public class UsageAttributionView {
     private String commerceSubscriptionId;
     private String enterpriseOrderId;
     private String enterpriseOrderNo;
+    private String membershipSeatAssignmentId;
+    private String membershipSeatNo;
+    private String membershipSubscriptionId;
+    private String membershipSubscriptionStatus;
     private String reasonCode;
     private String resolvedAtEpochMillis;
     private String seatAllocationMethod;
@@ -114,6 +118,38 @@ public class UsageAttributionView {
 
     public void setEnterpriseOrderNo(String enterpriseOrderNo) {
         this.enterpriseOrderNo = enterpriseOrderNo;
+    }
+
+    public String getMembershipSeatAssignmentId() {
+        return this.membershipSeatAssignmentId;
+    }
+
+    public void setMembershipSeatAssignmentId(String membershipSeatAssignmentId) {
+        this.membershipSeatAssignmentId = membershipSeatAssignmentId;
+    }
+
+    public String getMembershipSeatNo() {
+        return this.membershipSeatNo;
+    }
+
+    public void setMembershipSeatNo(String membershipSeatNo) {
+        this.membershipSeatNo = membershipSeatNo;
+    }
+
+    public String getMembershipSubscriptionId() {
+        return this.membershipSubscriptionId;
+    }
+
+    public void setMembershipSubscriptionId(String membershipSubscriptionId) {
+        this.membershipSubscriptionId = membershipSubscriptionId;
+    }
+
+    public String getMembershipSubscriptionStatus() {
+        return this.membershipSubscriptionStatus;
+    }
+
+    public void setMembershipSubscriptionStatus(String membershipSubscriptionStatus) {
+        this.membershipSubscriptionStatus = membershipSubscriptionStatus;
     }
 
     public String getReasonCode() {

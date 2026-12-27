@@ -158,6 +158,10 @@ function normalizeUsageLog(value: unknown): UsageLog {
     reasoningEffort: readRequiredString(item, 'reasoningEffort', 'Usage log reasoning effort is required'),
     ip: readRequiredString(item, 'ip', 'Usage log ip is required'),
     userAgent: readOptionalString(item, 'userAgent'),
+    membershipSubscriptionId: readOptionalString(item, 'membershipSubscriptionId'),
+    membershipSeatAssignmentId: readOptionalString(item, 'membershipSeatAssignmentId'),
+    membershipSeatNo: readOptionalString(item, 'membershipSeatNo'),
+    membershipSubscriptionStatus: readOptionalString(item, 'membershipSubscriptionStatus'),
   };
 }
 

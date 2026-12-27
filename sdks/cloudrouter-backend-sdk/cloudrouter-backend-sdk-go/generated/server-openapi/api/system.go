@@ -369,7 +369,7 @@ func (a *SystemApi) RateLimitsModelsCreate(body sdktypes.AdminModelLimitCreateRe
 }
 
 // List logs
-func (a *SystemApi) RecordsList(cursor *string, pageSize *int, user *string, token *string, model *string, seatId *string, enterpriseOrderId *string) (sdktypes.RecordsListResult, error) {
+func (a *SystemApi) RecordsList(cursor *string, pageSize *int, user *string, token *string, model *string, seatId *string, enterpriseOrderId *string, membershipSeatAssignmentId *string) (sdktypes.RecordsListResult, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "cursor", Value: func() interface{} { if cursor == nil { return nil }; return *cursor }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
@@ -378,6 +378,7 @@ func (a *SystemApi) RecordsList(cursor *string, pageSize *int, user *string, tok
         {Name: "model", Value: func() interface{} { if model == nil { return nil }; return *model }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "seat_id", Value: func() interface{} { if seatId == nil { return nil }; return *seatId }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "enterprise_order_id", Value: func() interface{} { if enterpriseOrderId == nil { return nil }; return *enterpriseOrderId }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "membership_seat_assignment_id", Value: func() interface{} { if membershipSeatAssignmentId == nil { return nil }; return *membershipSeatAssignmentId }(), Style: "form", Explode: true, AllowReserved: false},
     })
     raw, err := a.client.Get(AppendQueryString(BackendApiPath("/system/records"), query), nil, nil)
     if err != nil {
@@ -388,11 +389,12 @@ func (a *SystemApi) RecordsList(cursor *string, pageSize *int, user *string, tok
 }
 
 // List seat summary
-func (a *SystemApi) RecordsSummaryRetrieve(seatId string, user *string, enterpriseOrderId *string) (sdktypes.RecordsSummaryRetrieveResult, error) {
+func (a *SystemApi) RecordsSummaryRetrieve(user *string, seatId *string, enterpriseOrderId *string, membershipSeatAssignmentId *string) (sdktypes.RecordsSummaryRetrieveResult, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "user", Value: func() interface{} { if user == nil { return nil }; return *user }(), Style: "form", Explode: true, AllowReserved: false},
-        {Name: "seat_id", Value: seatId, Style: "form", Explode: true, AllowReserved: false},
+        {Name: "seat_id", Value: func() interface{} { if seatId == nil { return nil }; return *seatId }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "enterprise_order_id", Value: func() interface{} { if enterpriseOrderId == nil { return nil }; return *enterpriseOrderId }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "membership_seat_assignment_id", Value: func() interface{} { if membershipSeatAssignmentId == nil { return nil }; return *membershipSeatAssignmentId }(), Style: "form", Explode: true, AllowReserved: false},
     })
     raw, err := a.client.Get(AppendQueryString(BackendApiPath("/system/records/summary"), query), nil, nil)
     if err != nil {
@@ -476,6 +478,72 @@ func (a *SystemApi) ServiceNodesStatusUpdate(nodeId string, body sdktypes.AdminS
         return zero, err
     }
     return decodeResult[sdktypes.ServiceNodesStatusUpdateResult](raw)
+}
+
+// List instances
+func (a *SystemApi) ServiceRegistryList(service *string, q *string, page *int, pageSize *int) (sdktypes.ServiceRegistryListResult, error) {
+    query := BuildQueryString([]QueryParameterSpec{
+        {Name: "service", Value: func() interface{} { if service == nil { return nil }; return *service }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
+    })
+    raw, err := a.client.Get(AppendQueryString(BackendApiPath("/system/service_registry/instances"), query), nil, nil)
+    if err != nil {
+        var zero sdktypes.ServiceRegistryListResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.ServiceRegistryListResult](raw)
+}
+
+// Register instance
+func (a *SystemApi) ServiceRegistryInstancesCreate(body sdktypes.AdminRegistryRegisterRequest) (sdktypes.ServiceRegistryInstancesCreateResult, error) {
+    raw, err := a.client.Post(BackendApiPath("/system/service_registry/instances"), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.ServiceRegistryInstancesCreateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.ServiceRegistryInstancesCreateResult](raw)
+}
+
+// Deregister instance
+func (a *SystemApi) ServiceRegistryInstancesDelete(serviceName string, instanceId string) (struct{}, error) {
+    raw, err := a.client.Delete(BackendApiPath(fmt.Sprintf("/system/service_registry/instances/%s/%s", SerializePathParameter(serviceName, PathParameterSpec{Name: "serviceName", Style: "simple", Explode: false}), SerializePathParameter(instanceId, PathParameterSpec{Name: "instanceId", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero struct{}
+        return zero, err
+    }
+    return decodeResult[struct{}](raw)
+}
+
+// Renew instance
+func (a *SystemApi) ServiceRegistryInstancesRenewUpdate(serviceName string, instanceId string, body sdktypes.AdminRegistryRenewRequest) (sdktypes.ServiceRegistryInstancesRenewUpdateResult, error) {
+    raw, err := a.client.Put(BackendApiPath(fmt.Sprintf("/system/service_registry/instances/%s/%s/renew", SerializePathParameter(serviceName, PathParameterSpec{Name: "serviceName", Style: "simple", Explode: false}), SerializePathParameter(instanceId, PathParameterSpec{Name: "instanceId", Style: "simple", Explode: false}))), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.ServiceRegistryInstancesRenewUpdateResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.ServiceRegistryInstancesRenewUpdateResult](raw)
+}
+
+// List services
+func (a *SystemApi) ServiceRegistryRetrieve() (sdktypes.ServiceRegistryServicesRetrieveResult, error) {
+    raw, err := a.client.Get(BackendApiPath("/system/service_registry/services"), nil, nil)
+    if err != nil {
+        var zero sdktypes.ServiceRegistryServicesRetrieveResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.ServiceRegistryServicesRetrieveResult](raw)
+}
+
+// Discover service
+func (a *SystemApi) ServiceRegistryDiscoverRetrieve(serviceName string) (sdktypes.ServiceRegistryDiscoverRetrieveResult, error) {
+    raw, err := a.client.Get(BackendApiPath(fmt.Sprintf("/system/service_registry/services/%s/discover", SerializePathParameter(serviceName, PathParameterSpec{Name: "serviceName", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero sdktypes.ServiceRegistryDiscoverRetrieveResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.ServiceRegistryDiscoverRetrieveResult](raw)
 }
 
 // List settings

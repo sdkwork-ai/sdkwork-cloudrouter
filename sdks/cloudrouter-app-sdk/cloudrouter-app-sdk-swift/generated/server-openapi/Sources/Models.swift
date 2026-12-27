@@ -2334,6 +2334,10 @@ public struct UsageLogItem: Codable {
     public let inputTokens: String?
     public let ip: String?
     public let isStream: Bool?
+    public let membershipSeatAssignmentId: String?
+    public let membershipSeatNo: String?
+    public let membershipSubscriptionId: String?
+    public let membershipSubscriptionStatus: String?
     public let model: String?
     public let multiplier: String?
     public let originalCurrencyAmount: String?
@@ -2355,7 +2359,7 @@ public struct UsageLogItem: Codable {
     public let userAgent: String?
 
 
-    public init(baseInputPrice: String? = nil, baseOutputPrice: String? = nil, cacheReadPrice: String? = nil, cacheReadTokens: String? = nil, cost: String? = nil, currency: String? = nil, errorCode: String? = nil, errorMessage: String? = nil, errorType: String? = nil, gatewayRequestId: String? = nil, group: String? = nil, httpStatus: Int? = nil, id: String? = nil, inputTokens: String? = nil, ip: String? = nil, isStream: Bool? = nil, model: String? = nil, multiplier: String? = nil, originalCurrencyAmount: String? = nil, originalCurrencyCode: String? = nil, outputTokens: String? = nil, path: String? = nil, points: String? = nil, providerNativeModel: String? = nil, reasoningEffort: String? = nil, regionCode: String? = nil, requestedModelCatalogKey: String? = nil, status: String? = nil, time: String? = nil, tokenName: String? = nil, totalTime: String? = nil, ttft: String? = nil, type: String? = nil, unitSize: String? = nil, userAgent: String? = nil) {
+    public init(baseInputPrice: String? = nil, baseOutputPrice: String? = nil, cacheReadPrice: String? = nil, cacheReadTokens: String? = nil, cost: String? = nil, currency: String? = nil, errorCode: String? = nil, errorMessage: String? = nil, errorType: String? = nil, gatewayRequestId: String? = nil, group: String? = nil, httpStatus: Int? = nil, id: String? = nil, inputTokens: String? = nil, ip: String? = nil, isStream: Bool? = nil, membershipSeatAssignmentId: String? = nil, membershipSeatNo: String? = nil, membershipSubscriptionId: String? = nil, membershipSubscriptionStatus: String? = nil, model: String? = nil, multiplier: String? = nil, originalCurrencyAmount: String? = nil, originalCurrencyCode: String? = nil, outputTokens: String? = nil, path: String? = nil, points: String? = nil, providerNativeModel: String? = nil, reasoningEffort: String? = nil, regionCode: String? = nil, requestedModelCatalogKey: String? = nil, status: String? = nil, time: String? = nil, tokenName: String? = nil, totalTime: String? = nil, ttft: String? = nil, type: String? = nil, unitSize: String? = nil, userAgent: String? = nil) {
         self.baseInputPrice = baseInputPrice
         self.baseOutputPrice = baseOutputPrice
         self.cacheReadPrice = cacheReadPrice
@@ -2372,6 +2376,10 @@ public struct UsageLogItem: Codable {
         self.inputTokens = inputTokens
         self.ip = ip
         self.isStream = isStream
+        self.membershipSeatAssignmentId = membershipSeatAssignmentId
+        self.membershipSeatNo = membershipSeatNo
+        self.membershipSubscriptionId = membershipSubscriptionId
+        self.membershipSubscriptionStatus = membershipSubscriptionStatus
         self.model = model
         self.multiplier = multiplier
         self.originalCurrencyAmount = originalCurrencyAmount

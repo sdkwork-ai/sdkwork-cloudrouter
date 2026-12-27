@@ -56,7 +56,7 @@
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/api/ai.py",
-      "sha256": "6fa2feb476daa07cdb49e13fa1cd936f26de7824e4338d25f65f794f9c50e7ab"
+      "sha256": "b1b865a0ce2761cd5f3749e1429e02c655da8efa068e3cf26c63d6c3be186a82"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/api/iam.py",
@@ -580,7 +580,7 @@
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/models/usage_log_item.py",
-      "sha256": "e47e80534760208f05a65fca7dbf84e995fbb70307069cbbc50df072f640a4ed"
+      "sha256": "0081a6548662aca5d71f239b430258f4dd5f988999a77fd155b4b90f94876630"
     },
     {
       "path": "sdkwork_cloudrouter_app_sdk/models/usage_logs_list_result.py",

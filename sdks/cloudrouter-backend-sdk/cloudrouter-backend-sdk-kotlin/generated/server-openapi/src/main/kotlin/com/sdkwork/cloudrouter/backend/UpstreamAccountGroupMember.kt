@@ -8,5 +8,6 @@ data class UpstreamAccountGroupMember(
     val id: String,
     val priority: Int,
     val routingWeight: Int,
-    val status: Int
+    val status: Int,
+    val supportedModels: List<UpstreamAccountGroupModelListEntry>
 )

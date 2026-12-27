@@ -183,7 +183,7 @@ func (a *AiApi) SettlementsDashboardRetrieve(year *string) (sdktypes.Settlements
 }
 
 // List logs
-func (a *AiApi) UsageLogsList(cursor *string, pageSize *int, q *string, status *string, startTime *string, endTime *string) (sdktypes.UsageLogsListResult, error) {
+func (a *AiApi) UsageLogsList(cursor *string, pageSize *int, q *string, status *string, startTime *string, endTime *string, membershipSeatAssignmentId *string) (sdktypes.UsageLogsListResult, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "cursor", Value: func() interface{} { if cursor == nil { return nil }; return *cursor }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
@@ -191,6 +191,7 @@ func (a *AiApi) UsageLogsList(cursor *string, pageSize *int, q *string, status *
         {Name: "status", Value: func() interface{} { if status == nil { return nil }; return *status }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "start_time", Value: func() interface{} { if startTime == nil { return nil }; return *startTime }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "end_time", Value: func() interface{} { if endTime == nil { return nil }; return *endTime }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "membership_seat_assignment_id", Value: func() interface{} { if membershipSeatAssignmentId == nil { return nil }; return *membershipSeatAssignmentId }(), Style: "form", Explode: true, AllowReserved: false},
     })
     raw, err := a.client.Get(AppendQueryString(AppApiPath("/ai/usage/logs"), query), nil, nil)
     if err != nil {

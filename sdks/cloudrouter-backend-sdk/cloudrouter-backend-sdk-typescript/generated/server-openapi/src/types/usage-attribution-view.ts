@@ -24,6 +24,14 @@ export interface UsageAttributionView {
   enterpriseOrderId?: string | null;
   /** Human-readable enterprise authorization order number snapshot. */
   enterpriseOrderNo?: string | null;
+  /** Membership seat assignment the request was attributed to. */
+  membershipSeatAssignmentId?: string | null;
+  /** Seat number within the membership team subscription. */
+  membershipSeatNo?: string | null;
+  /** Membership team subscription whose seat admitted the request. */
+  membershipSubscriptionId?: string | null;
+  /** Membership subscription lifecycle status captured at admission. */
+  membershipSubscriptionStatus?: string | null;
   /** Why attribution resolved the way it did. */
   reasonCode?: string | null;
   /** Epoch milliseconds when attribution resolved. */

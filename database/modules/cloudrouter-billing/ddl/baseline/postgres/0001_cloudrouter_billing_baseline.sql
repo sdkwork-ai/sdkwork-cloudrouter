@@ -1,6 +1,6 @@
 -- Generated from docs/schema-registry/sdkwork-cloudrouter.tables.yaml.
 -- Registry version: 0.5.0.
--- Registry SHA-256: a244fba7dc6568997a4ddc07640a951281805018ed8281622bacb79a4dbee209.
+-- Registry SHA-256: 4f953fb45ceeb517ff0f073927380c9fa35639c79bd32464b8cc1eaffbdba907.
 -- Dialect: postgres.
 -- Materialize: python -B -m tools.schema_compiler --dialect postgres --materialize.
 -- Do not edit by hand; update Schema Registry and regenerate.
@@ -345,6 +345,9 @@ CREATE TABLE IF NOT EXISTS cloudrouter_group_resource_price (
     currency_code VARCHAR(10) NOT NULL,
     effective_from TIMESTAMPTZ NOT NULL,
     effective_to TIMESTAMPTZ,
+    billing_time_zone VARCHAR(64) NOT NULL DEFAULT '',
+    billing_peak_windows JSONB NOT NULL DEFAULT '[]'::jsonb,
+    billing_holiday_dates JSONB NOT NULL DEFAULT '[]'::jsonb,
     CONSTRAINT ck_cloudrouter_group_resource_price_tenant_scope CHECK (tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)),
     CONSTRAINT fk_cloudrouter_group_resource_price_group FOREIGN KEY (tenant_id, organization_id, account_group_id) REFERENCES ai_upstream_account_group (tenant_id, organization_id, id),
     CONSTRAINT ck_cloudrouter_group_resource_price_resource_type CHECK (resource_type IN ('model', 'image', 'video', 'api', 'audio', 'other')),
@@ -352,7 +355,9 @@ CREATE TABLE IF NOT EXISTS cloudrouter_group_resource_price (
     CONSTRAINT ck_cloudrouter_group_resource_price_payload CHECK ((price_mode = 'multiplier' AND multiplier > 0 AND markup_amount = 0 AND unit_price_override IS NULL) OR (price_mode = 'markup' AND multiplier = 1 AND markup_amount >= 0 AND unit_price_override IS NULL) OR (price_mode = 'unit_price' AND multiplier = 1 AND markup_amount = 0 AND unit_price_override > 0) OR (price_mode = 'free' AND multiplier = 1 AND markup_amount = 0 AND unit_price_override = 0)),
     CONSTRAINT ck_cloudrouter_group_resource_price_interval CHECK (effective_to IS NULL OR effective_to > effective_from),
     CONSTRAINT ck_cloudrouter_group_resource_price_currency CHECK (currency_code ~ '^[A-Z]{3}$'),
-    CONSTRAINT ck_cloudrouter_group_resource_price_target CHECK (BTRIM(catalog_key) <> '' AND BTRIM(operation_code) <> '' AND BTRIM(meter_code) <> '' AND BTRIM(region_code) <> '' AND BTRIM(account_group_code_snapshot) <> '')
+    CONSTRAINT ck_cloudrouter_group_resource_price_target CHECK (BTRIM(catalog_key) <> '' AND BTRIM(operation_code) <> '' AND BTRIM(meter_code) <> '' AND BTRIM(region_code) <> '' AND BTRIM(account_group_code_snapshot) <> ''),
+    CONSTRAINT ck_cloudrouter_group_resource_price_time_zone CHECK (billing_time_zone = '' OR (billing_time_zone ~ '^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$' AND CHAR_LENGTH(billing_time_zone) <= 64)),
+    CONSTRAINT ck_cloudrouter_group_resource_price_schedule_shape CHECK (JSONB_TYPEOF(billing_peak_windows) = 'array' AND JSONB_TYPEOF(billing_holiday_dates) = 'array')
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uk_cloudrouter_group_resource_price_uuid ON cloudrouter_group_resource_price (uuid) WHERE deleted_at IS NULL;

@@ -236,7 +236,7 @@ class SystemApi(private val client: HttpClient) {
     }
 
     /** List logs */
-    suspend fun recordsList(cursor: String? = null, pageSize: Int? = null, user: String? = null, token: String? = null, model: String? = null, seatId: String? = null, enterpriseOrderId: String? = null): RecordsListResult? {
+    suspend fun recordsList(cursor: String? = null, pageSize: Int? = null, user: String? = null, token: String? = null, model: String? = null, seatId: String? = null, enterpriseOrderId: String? = null, membershipSeatAssignmentId: String? = null): RecordsListResult? {
         val query = buildQueryString(listOf(
             QueryParameterSpec("cursor", cursor, "form", true, false, null),
             QueryParameterSpec("page_size", pageSize, "form", true, false, null),
@@ -244,18 +244,20 @@ class SystemApi(private val client: HttpClient) {
             QueryParameterSpec("token", token, "form", true, false, null),
             QueryParameterSpec("model", model, "form", true, false, null),
             QueryParameterSpec("seat_id", seatId, "form", true, false, null),
-            QueryParameterSpec("enterprise_order_id", enterpriseOrderId, "form", true, false, null)
+            QueryParameterSpec("enterprise_order_id", enterpriseOrderId, "form", true, false, null),
+            QueryParameterSpec("membership_seat_assignment_id", membershipSeatAssignmentId, "form", true, false, null)
         ))
         val raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/records"), query))
         return client.convertValue(raw, object : TypeReference<RecordsListResult>() {})
     }
 
     /** List seat summary */
-    suspend fun recordsSummaryRetrieve(seatId: String, user: String? = null, enterpriseOrderId: String? = null): RecordsSummaryRetrieveResult? {
+    suspend fun recordsSummaryRetrieve(user: String? = null, seatId: String? = null, enterpriseOrderId: String? = null, membershipSeatAssignmentId: String? = null): RecordsSummaryRetrieveResult? {
         val query = buildQueryString(listOf(
             QueryParameterSpec("user", user, "form", true, false, null),
             QueryParameterSpec("seat_id", seatId, "form", true, false, null),
-            QueryParameterSpec("enterprise_order_id", enterpriseOrderId, "form", true, false, null)
+            QueryParameterSpec("enterprise_order_id", enterpriseOrderId, "form", true, false, null),
+            QueryParameterSpec("membership_seat_assignment_id", membershipSeatAssignmentId, "form", true, false, null)
         ))
         val raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/records/summary"), query))
         return client.convertValue(raw, object : TypeReference<RecordsSummaryRetrieveResult>() {})
@@ -306,6 +308,47 @@ class SystemApi(private val client: HttpClient) {
     suspend fun serviceNodesStatusUpdate(nodeId: String, body: AdminServiceNodeStatusUpdateRequest): ServiceNodesStatusUpdateResult? {
         val raw = client.put(ApiPaths.backendPath("/system/service_nodes/${serializePathParameter(nodeId, PathParameterSpec("nodeId", "simple", false))}/status"), body, null, null, "application/json")
         return client.convertValue(raw, object : TypeReference<ServiceNodesStatusUpdateResult>() {})
+    }
+
+    /** List instances */
+    suspend fun serviceRegistryList(service: String? = null, q: String? = null, page: Int? = null, pageSize: Int? = null): ServiceRegistryListResult? {
+        val query = buildQueryString(listOf(
+            QueryParameterSpec("service", service, "form", true, false, null),
+            QueryParameterSpec("q", q, "form", true, false, null),
+            QueryParameterSpec("page", page, "form", true, false, null),
+            QueryParameterSpec("page_size", pageSize, "form", true, false, null)
+        ))
+        val raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/service_registry/instances"), query))
+        return client.convertValue(raw, object : TypeReference<ServiceRegistryListResult>() {})
+    }
+
+    /** Register instance */
+    suspend fun serviceRegistryInstancesCreate(body: AdminRegistryRegisterRequest): ServiceRegistryInstancesCreateResult? {
+        val raw = client.post(ApiPaths.backendPath("/system/service_registry/instances"), body, null, null, "application/json")
+        return client.convertValue(raw, object : TypeReference<ServiceRegistryInstancesCreateResult>() {})
+    }
+
+    /** Deregister instance */
+    suspend fun serviceRegistryInstancesDelete(serviceName: String, instanceId: String): Unit {
+        client.delete(ApiPaths.backendPath("/system/service_registry/instances/${serializePathParameter(serviceName, PathParameterSpec("serviceName", "simple", false))}/${serializePathParameter(instanceId, PathParameterSpec("instanceId", "simple", false))}"))
+    }
+
+    /** Renew instance */
+    suspend fun serviceRegistryInstancesRenewUpdate(serviceName: String, instanceId: String, body: AdminRegistryRenewRequest): ServiceRegistryInstancesRenewUpdateResult? {
+        val raw = client.put(ApiPaths.backendPath("/system/service_registry/instances/${serializePathParameter(serviceName, PathParameterSpec("serviceName", "simple", false))}/${serializePathParameter(instanceId, PathParameterSpec("instanceId", "simple", false))}/renew"), body, null, null, "application/json")
+        return client.convertValue(raw, object : TypeReference<ServiceRegistryInstancesRenewUpdateResult>() {})
+    }
+
+    /** List services */
+    suspend fun serviceRegistryRetrieve(): ServiceRegistryServicesRetrieveResult? {
+        val raw = client.get(ApiPaths.backendPath("/system/service_registry/services"))
+        return client.convertValue(raw, object : TypeReference<ServiceRegistryServicesRetrieveResult>() {})
+    }
+
+    /** Discover service */
+    suspend fun serviceRegistryDiscoverRetrieve(serviceName: String): ServiceRegistryDiscoverRetrieveResult? {
+        val raw = client.get(ApiPaths.backendPath("/system/service_registry/services/${serializePathParameter(serviceName, PathParameterSpec("serviceName", "simple", false))}/discover"))
+        return client.convertValue(raw, object : TypeReference<ServiceRegistryDiscoverRetrieveResult>() {})
     }
 
     /** List settings */

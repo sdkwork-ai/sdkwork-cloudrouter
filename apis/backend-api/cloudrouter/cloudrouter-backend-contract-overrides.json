@@ -139,6 +139,30 @@
           "nullable": true,
           "description": "Verified billing wallet reference."
         },
+        "membershipSubscriptionId": {
+          "type": "string",
+          "nullable": true,
+          "description": "Membership team subscription whose seat admitted the request."
+        },
+        "membershipSeatAssignmentId": {
+          "type": "string",
+          "nullable": true,
+          "description": "Membership seat assignment the request was attributed to."
+        },
+        "membershipSeatNo": {
+          "type": "string",
+          "format": "int64",
+          "pattern": "^-?[0-9]+$",
+          "x-sdkwork-int64-string": true,
+          "x-sdkwork-rust-type": "i64",
+          "nullable": true,
+          "description": "Seat number within the membership team subscription."
+        },
+        "membershipSubscriptionStatus": {
+          "type": "string",
+          "nullable": true,
+          "description": "Membership subscription lifecycle status captured at admission."
+        },
         "snapshot": {
           "type": "object",
           "nullable": true,

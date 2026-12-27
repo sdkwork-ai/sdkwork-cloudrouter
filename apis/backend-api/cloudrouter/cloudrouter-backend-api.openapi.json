@@ -3404,6 +3404,33 @@
             "description": "Is stream field on admin record log item.",
             "type": "boolean"
           },
+          "membershipSeatAssignmentId": {
+            "description": "Membership seat assignment id field on admin record log item.",
+            "maxLength": 64,
+            "nullable": true,
+            "type": "string"
+          },
+          "membershipSeatNo": {
+            "description": "Membership seat no field on admin record log item.",
+            "format": "int64",
+            "nullable": true,
+            "pattern": "^-?[0-9]+$",
+            "type": "string",
+            "x-sdkwork-int64-string": true,
+            "x-sdkwork-rust-type": "i64"
+          },
+          "membershipSubscriptionId": {
+            "description": "Membership subscription id field on admin record log item.",
+            "maxLength": 64,
+            "nullable": true,
+            "type": "string"
+          },
+          "membershipSubscriptionStatus": {
+            "description": "Membership subscription status field on admin record log item.",
+            "maxLength": 32,
+            "nullable": true,
+            "type": "string"
+          },
           "model": {
             "description": "Model field on admin record log item.",
             "maxLength": 256,
@@ -9576,6 +9603,143 @@
         "description": "Default regions update result schema exposed by Cloud Router.",
         "x-operation-id": "defaultRegions.update"
       },
+      "DefaultUpstreamAccountInitializationItem": {
+        "additionalProperties": false,
+        "description": "Default upstream account initialization item schema exposed by Cloud Router.",
+        "properties": {
+          "accountCode": {
+            "description": "Account code field on default upstream account initialization item.",
+            "maxLength": 128,
+            "type": "string"
+          },
+          "accountName": {
+            "description": "Account name field on default upstream account initialization item.",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "groupCodes": {
+            "description": "Group codes field on default upstream account initialization item.",
+            "items": {
+              "description": "Group codes field on default upstream account initialization item.",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Status field on default upstream account initialization item.",
+            "enum": [
+              "created",
+              "skipped"
+            ],
+            "type": "string"
+          },
+          "supplierCode": {
+            "description": "Supplier code field on default upstream account initialization item.",
+            "maxLength": 128,
+            "type": "string"
+          },
+          "supplierType": {
+            "description": "Supplier type field on default upstream account initialization item.",
+            "enum": [
+              "official",
+              "relay"
+            ],
+            "type": "string"
+          },
+          "vendorCode": {
+            "description": "Vendor code field on default upstream account initialization item.",
+            "maxLength": 128,
+            "type": "string"
+          },
+          "vendorName": {
+            "description": "Vendor name field on default upstream account initialization item.",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "vendorCode",
+          "vendorName",
+          "supplierCode",
+          "supplierType",
+          "accountCode",
+          "accountName",
+          "groupCodes",
+          "status"
+        ],
+        "type": "object"
+      },
+      "DefaultUpstreamAccountsInitialization": {
+        "additionalProperties": false,
+        "description": "Default upstream accounts initialization schema exposed by Cloud Router.",
+        "properties": {
+          "accountsCreated": {
+            "description": "Accounts created field on default upstream accounts initialization.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "accountsSkipped": {
+            "description": "Accounts skipped field on default upstream accounts initialization.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "groupsCreated": {
+            "description": "Groups created field on default upstream accounts initialization.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "groupsSkipped": {
+            "description": "Groups skipped field on default upstream accounts initialization.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "items": {
+            "description": "Items field on default upstream accounts initialization.",
+            "items": {
+              "$ref": "#/components/schemas/DefaultUpstreamAccountInitializationItem"
+            },
+            "type": "array"
+          },
+          "locale": {
+            "description": "Locale field on default upstream accounts initialization.",
+            "maxLength": 16,
+            "type": "string"
+          },
+          "suppliersCreated": {
+            "description": "Suppliers created field on default upstream accounts initialization.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "suppliersSkipped": {
+            "description": "Suppliers skipped field on default upstream accounts initialization.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "suppliersTotal": {
+            "description": "Suppliers total field on default upstream accounts initialization.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "suppliersUpdated": {
+            "description": "Suppliers updated field on default upstream accounts initialization.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "locale",
+          "suppliersTotal",
+          "suppliersCreated",
+          "suppliersUpdated",
+          "suppliersSkipped",
+          "groupsCreated",
+          "groupsSkipped",
+          "accountsCreated",
+          "accountsSkipped",
+          "items"
+        ],
+        "type": "object"
+      },
       "DiscoverUpstreamAccountModelsRequest": {
         "additionalProperties": false,
         "description": "Discover upstream account models request schema exposed by Cloud Router.",
@@ -10068,6 +10232,39 @@
         ],
         "description": "Gc jobs list result schema exposed by Cloud Router.",
         "x-operation-id": "gcJobs.list"
+      },
+      "InitializeDefaultUpstreamAccountsRequest": {
+        "additionalProperties": false,
+        "description": "Initialize default upstream accounts request schema exposed by Cloud Router.",
+        "name": "InitializeDefaultUpstreamAccountsRequest",
+        "properties": {
+          "locale": {
+            "description": "Locale field on initialize default upstream accounts request.",
+            "maxLength": 16,
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "InitializeDefaultUpstreamAccountsResponse": {
+        "additionalProperties": false,
+        "description": "Initialize default upstream accounts response schema exposed by Cloud Router.",
+        "name": "InitializeDefaultUpstreamAccountsResponse",
+        "properties": {
+          "item": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DefaultUpstreamAccountsInitialization"
+              }
+            ],
+            "description": "Item field on initialize default upstream accounts response."
+          }
+        },
+        "required": [
+          "item"
+        ],
+        "type": "object"
       },
       "InitializeOfficialUpstreamAccountGroupsRequest": {
         "additionalProperties": false,
@@ -18968,6 +19165,33 @@
         "description": "Upstream accounts discover models result schema exposed by Cloud Router.",
         "x-operation-id": "upstreamAccounts.discoverModels"
       },
+      "UpstreamAccountsInitializeDefaultsResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SdkWorkApiResponse"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Object schema used by upstream accounts initialize defaults result.",
+            "properties": {
+              "data": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/InitializeDefaultUpstreamAccountsResponse"
+                  }
+                ],
+                "description": "Data field on upstream accounts initialize defaults result."
+              }
+            },
+            "required": [
+              "data"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "Upstream accounts initialize defaults result schema exposed by Cloud Router.",
+        "x-operation-id": "upstreamAccounts.initializeDefaults"
+      },
       "UpstreamAccountsListResult": {
         "allOf": [
           {
@@ -21234,6 +21458,30 @@
             "nullable": true,
             "type": "string"
           },
+          "membershipSeatAssignmentId": {
+            "description": "Membership seat assignment the request was attributed to.",
+            "nullable": true,
+            "type": "string"
+          },
+          "membershipSeatNo": {
+            "description": "Seat number within the membership team subscription.",
+            "format": "int64",
+            "nullable": true,
+            "pattern": "^-?[0-9]+$",
+            "type": "string",
+            "x-sdkwork-int64-string": true,
+            "x-sdkwork-rust-type": "i64"
+          },
+          "membershipSubscriptionId": {
+            "description": "Membership team subscription whose seat admitted the request.",
+            "nullable": true,
+            "type": "string"
+          },
+          "membershipSubscriptionStatus": {
+            "description": "Membership subscription lifecycle status captured at admission.",
+            "nullable": true,
+            "type": "string"
+          },
           "reasonCode": {
             "description": "Why attribution resolved the way it did.",
             "nullable": true,
@@ -21345,204 +21593,6 @@
           }
         },
         "type": "object"
-      },
-      "InitializeDefaultUpstreamAccountsRequest": {
-        "additionalProperties": false,
-        "description": "Initialize default upstream accounts request schema exposed by Cloud Router.",
-        "name": "InitializeDefaultUpstreamAccountsRequest",
-        "properties": {
-          "locale": {
-            "description": "Locale field on initialize default upstream accounts request.",
-            "maxLength": 16,
-            "nullable": true,
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "DefaultUpstreamAccountInitializationItem": {
-        "additionalProperties": false,
-        "description": "Default upstream account initialization item schema exposed by Cloud Router.",
-        "name": "DefaultUpstreamAccountInitializationItem",
-        "properties": {
-          "accountCode": {
-            "description": "Account code field on default upstream account initialization item.",
-            "maxLength": 128,
-            "type": "string"
-          },
-          "accountName": {
-            "description": "Account name field on default upstream account initialization item.",
-            "maxLength": 200,
-            "type": "string"
-          },
-          "groupCodes": {
-            "description": "Group codes field on default upstream account initialization item.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "status": {
-            "description": "Status field on default upstream account initialization item.",
-            "enum": [
-              "created",
-              "skipped"
-            ],
-            "type": "string"
-          },
-          "supplierCode": {
-            "description": "Supplier code field on default upstream account initialization item.",
-            "maxLength": 128,
-            "type": "string"
-          },
-          "supplierType": {
-            "description": "Supplier type field on default upstream account initialization item.",
-            "enum": [
-              "official",
-              "relay"
-            ],
-            "type": "string"
-          },
-          "vendorCode": {
-            "description": "Vendor code field on default upstream account initialization item.",
-            "maxLength": 128,
-            "type": "string"
-          },
-          "vendorName": {
-            "description": "Vendor name field on default upstream account initialization item.",
-            "maxLength": 200,
-            "type": "string"
-          }
-        },
-        "required": [
-          "vendorCode",
-          "vendorName",
-          "supplierCode",
-          "supplierType",
-          "accountCode",
-          "accountName",
-          "groupCodes",
-          "status"
-        ],
-        "type": "object"
-      },
-      "DefaultUpstreamAccountsInitialization": {
-        "additionalProperties": false,
-        "description": "Default upstream accounts initialization schema exposed by Cloud Router.",
-        "name": "DefaultUpstreamAccountsInitialization",
-        "properties": {
-          "accountsCreated": {
-            "description": "Accounts created field on default upstream accounts initialization.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "accountsSkipped": {
-            "description": "Accounts skipped field on default upstream accounts initialization.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "groupsCreated": {
-            "description": "Groups created field on default upstream accounts initialization.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "groupsSkipped": {
-            "description": "Groups skipped field on default upstream accounts initialization.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "items": {
-            "description": "Items field on default upstream accounts initialization.",
-            "items": {
-              "$ref": "#/components/schemas/DefaultUpstreamAccountInitializationItem"
-            },
-            "type": "array"
-          },
-          "locale": {
-            "description": "Locale field on default upstream accounts initialization.",
-            "maxLength": 16,
-            "type": "string"
-          },
-          "suppliersCreated": {
-            "description": "Suppliers created field on default upstream accounts initialization.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "suppliersSkipped": {
-            "description": "Suppliers skipped field on default upstream accounts initialization.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "suppliersTotal": {
-            "description": "Suppliers total field on default upstream accounts initialization.",
-            "format": "int32",
-            "type": "integer"
-          },
-          "suppliersUpdated": {
-            "description": "Suppliers updated field on default upstream accounts initialization.",
-            "format": "int32",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "locale",
-          "suppliersTotal",
-          "suppliersCreated",
-          "suppliersUpdated",
-          "suppliersSkipped",
-          "groupsCreated",
-          "groupsSkipped",
-          "accountsCreated",
-          "accountsSkipped",
-          "items"
-        ],
-        "type": "object"
-      },
-      "InitializeDefaultUpstreamAccountsResponse": {
-        "additionalProperties": false,
-        "description": "Initialize default upstream accounts response schema exposed by Cloud Router.",
-        "name": "InitializeDefaultUpstreamAccountsResponse",
-        "properties": {
-          "item": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DefaultUpstreamAccountsInitialization"
-              }
-            ],
-            "description": "Item field on initialize default upstream accounts response."
-          }
-        },
-        "required": [
-          "item"
-        ],
-        "type": "object"
-      },
-      "UpstreamAccountsInitializeDefaultsResult": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/SdkWorkApiResponse"
-          },
-          {
-            "additionalProperties": false,
-            "description": "Object schema used by upstream accounts initialize defaults result.",
-            "properties": {
-              "data": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/InitializeDefaultUpstreamAccountsResponse"
-                  }
-                ],
-                "description": "Data field on upstream accounts initialize defaults result."
-              }
-            },
-            "required": [
-              "data"
-            ],
-            "type": "object"
-          }
-        ],
-        "description": "Upstream accounts initialize defaults result schema exposed by Cloud Router.",
-        "x-operation-id": "upstreamAccounts.initializeDefaults"
       }
     },
     "securitySchemes": {
@@ -25405,7 +25455,7 @@
     },
     "/backend/v3/api/ai/upstream_accounts/initialize_defaults": {
       "post": {
-        "description": "Initialize default upstream accounts and groups. Reads ai_upstream_supplier, ai_upstream_account, ai_upstream_account_group. Writes ai_upstream_supplier, ai_upstream_account, ai_upstream_account_group, ai_upstream_account_group_member, ops_audit_log, ops_config_snapshot. File targets none.",
+        "description": "Initialize default upstream accounts. Reads ai_upstream_supplier, ai_upstream_account, ai_upstream_account_group. Writes ai_upstream_supplier, ai_upstream_account, ai_upstream_account_group, ai_upstream_account_group_member, ops_audit_log, ops_config_snapshot. File targets none.",
         "operationId": "upstreamAccounts.initializeDefaults",
         "parameters": [],
         "requestBody": {
@@ -38319,6 +38369,16 @@
               "maxLength": 64,
               "type": "string"
             }
+          },
+          {
+            "description": "Attributed membership team seat assignment filter.",
+            "in": "query",
+            "name": "membership_seat_assignment_id",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -38422,10 +38482,10 @@
             }
           },
           {
-            "description": "Attributed enterprise seat the summary is scoped to.",
+            "description": "Attributed enterprise seat the summary is scoped to; supply seat_id or membership_seat_assignment_id.",
             "in": "query",
             "name": "seat_id",
-            "required": true,
+            "required": false,
             "schema": {
               "maxLength": 64,
               "type": "string"
@@ -38435,6 +38495,16 @@
             "description": "Enterprise authorization order filter.",
             "in": "query",
             "name": "enterprise_order_id",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Attributed membership team seat assignment the summary is scoped to; supply seat_id or membership_seat_assignment_id.",
+            "in": "query",
+            "name": "membership_seat_assignment_id",
             "required": false,
             "schema": {
               "maxLength": 64,

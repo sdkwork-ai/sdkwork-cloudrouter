@@ -126,6 +126,8 @@ export type { DataCenterSourcePage } from './data-center-source-page';
 export type { DataCenterTable } from './data-center-table';
 export type { DataCenterTablePage } from './data-center-table-page';
 
+export type { DefaultUpstreamAccountInitializationItem } from './default-upstream-account-initialization-item';
+export type { DefaultUpstreamAccountsInitialization } from './default-upstream-accounts-initialization';
 export type { DiscoverUpstreamAccountModelsRequest } from './discover-upstream-account-models-request';
 export type { DiscoverUpstreamAccountModelsResponse } from './discover-upstream-account-models-response';
 export type { ExchangeRuleMutationRequest } from './exchange-rule-mutation-request';
@@ -135,6 +137,8 @@ export type { FieldError } from './field-error';
 export type { FirewallRuleItem } from './firewall-rule-item';
 export type { FirewallRulePage } from './firewall-rule-page';
 
+export type { InitializeDefaultUpstreamAccountsRequest } from './initialize-default-upstream-accounts-request';
+export type { InitializeDefaultUpstreamAccountsResponse } from './initialize-default-upstream-accounts-response';
 export type { InitializeOfficialUpstreamAccountGroupsRequest } from './initialize-official-upstream-account-groups-request';
 export type { InitializeOfficialUpstreamAccountGroupsResponse } from './initialize-official-upstream-account-groups-response';
 export type { InstallationStatusResponse } from './installation-status-response';
@@ -306,7 +310,3 @@ export type { UpstreamSupplierResourceListResponse } from './upstream-supplier-r
 
 export type { UsageAttributionView } from './usage-attribution-view';
 export type { VerifyUpstreamAccountRequest } from './verify-upstream-account-request';
-export type { InitializeDefaultUpstreamAccountsRequest } from './initialize-default-upstream-accounts-request';
-export type { DefaultUpstreamAccountInitializationItem } from './default-upstream-account-initialization-item';
-export type { DefaultUpstreamAccountsInitialization } from './default-upstream-accounts-initialization';
-export type { InitializeDefaultUpstreamAccountsResponse } from './initialize-default-upstream-accounts-response';

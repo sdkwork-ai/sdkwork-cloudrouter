@@ -1069,6 +1069,10 @@ public struct AdminRecordLogItem: Codable {
     public let inputTokens: String?
     public let ip: String?
     public let isStream: Bool?
+    public let membershipSeatAssignmentId: String?
+    public let membershipSeatNo: String?
+    public let membershipSubscriptionId: String?
+    public let membershipSubscriptionStatus: String?
     public let model: String?
     public let multiplier: String?
     public let originalCurrencyAmount: String?
@@ -1092,7 +1096,7 @@ public struct AdminRecordLogItem: Codable {
     public let userAgent: String?
 
 
-    public init(attribution: UsageAttributionView? = nil, baseInputPrice: String? = nil, baseOutputPrice: String? = nil, cacheReadPrice: String? = nil, cacheReadTokens: String? = nil, cost: String? = nil, currency: String? = nil, errorCode: String? = nil, errorMessage: String? = nil, errorType: String? = nil, gatewayRequestId: String? = nil, group: String? = nil, httpMethod: String? = nil, httpStatus: Int? = nil, id: String? = nil, inputTokens: String? = nil, ip: String? = nil, isStream: Bool? = nil, model: String? = nil, multiplier: String? = nil, originalCurrencyAmount: String? = nil, originalCurrencyCode: String? = nil, outputTokens: String? = nil, path: String? = nil, points: String? = nil, pointsPerUnit: String? = nil, providerNativeModel: String? = nil, reasoningEffort: String? = nil, regionCode: String? = nil, requestedModelCatalogKey: String? = nil, status: String? = nil, time: String? = nil, tokenName: String? = nil, totalTime: String? = nil, ttft: String? = nil, type: String? = nil, unitSize: String? = nil, user: String? = nil, userAgent: String? = nil) {
+    public init(attribution: UsageAttributionView? = nil, baseInputPrice: String? = nil, baseOutputPrice: String? = nil, cacheReadPrice: String? = nil, cacheReadTokens: String? = nil, cost: String? = nil, currency: String? = nil, errorCode: String? = nil, errorMessage: String? = nil, errorType: String? = nil, gatewayRequestId: String? = nil, group: String? = nil, httpMethod: String? = nil, httpStatus: Int? = nil, id: String? = nil, inputTokens: String? = nil, ip: String? = nil, isStream: Bool? = nil, membershipSeatAssignmentId: String? = nil, membershipSeatNo: String? = nil, membershipSubscriptionId: String? = nil, membershipSubscriptionStatus: String? = nil, model: String? = nil, multiplier: String? = nil, originalCurrencyAmount: String? = nil, originalCurrencyCode: String? = nil, outputTokens: String? = nil, path: String? = nil, points: String? = nil, pointsPerUnit: String? = nil, providerNativeModel: String? = nil, reasoningEffort: String? = nil, regionCode: String? = nil, requestedModelCatalogKey: String? = nil, status: String? = nil, time: String? = nil, tokenName: String? = nil, totalTime: String? = nil, ttft: String? = nil, type: String? = nil, unitSize: String? = nil, user: String? = nil, userAgent: String? = nil) {
         self.attribution = attribution
         self.baseInputPrice = baseInputPrice
         self.baseOutputPrice = baseOutputPrice
@@ -1111,6 +1115,10 @@ public struct AdminRecordLogItem: Codable {
         self.inputTokens = inputTokens
         self.ip = ip
         self.isStream = isStream
+        self.membershipSeatAssignmentId = membershipSeatAssignmentId
+        self.membershipSeatNo = membershipSeatNo
+        self.membershipSubscriptionId = membershipSubscriptionId
+        self.membershipSubscriptionStatus = membershipSubscriptionStatus
         self.model = model
         self.multiplier = multiplier
         self.originalCurrencyAmount = originalCurrencyAmount
@@ -1307,6 +1315,88 @@ public struct AdminReferralStrategyMutationRequest: Codable {
         self.startsAt = startsAt
         self.status = status
         self.triggerEvent = triggerEvent
+    }
+}
+
+public struct AdminRegistryDiscoverResponse: Codable {
+    public let serviceName: String?
+    public let targets: [[String: Any]]?
+
+
+    public init(serviceName: String? = nil, targets: [[String: Any]]? = nil) {
+        self.serviceName = serviceName
+        self.targets = targets
+    }
+}
+
+public struct AdminRegistryInstancePage: Codable {
+    public let items: [AdminRegistryInstanceItem]?
+    public let pageInfo: PageInfo?
+
+
+    public init(items: [AdminRegistryInstanceItem]? = nil, pageInfo: PageInfo? = nil) {
+        self.items = items
+        self.pageInfo = pageInfo
+    }
+}
+
+public struct AdminRegistryRegisterRequest: Codable {
+    public let endpoint: String?
+    public let instanceId: String?
+    public let leaseTtlSeconds: Int?
+    public let metadata: [String: String]?
+    public let priority: Int?
+    public let region: String?
+    public let serviceName: String?
+    public let version: String?
+    public let weight: Int?
+    public let zone: String?
+
+
+    public init(endpoint: String? = nil, instanceId: String? = nil, leaseTtlSeconds: Int? = nil, metadata: [String: String]? = nil, priority: Int? = nil, region: String? = nil, serviceName: String? = nil, version: String? = nil, weight: Int? = nil, zone: String? = nil) {
+        self.endpoint = endpoint
+        self.instanceId = instanceId
+        self.leaseTtlSeconds = leaseTtlSeconds
+        self.metadata = metadata
+        self.priority = priority
+        self.region = region
+        self.serviceName = serviceName
+        self.version = version
+        self.weight = weight
+        self.zone = zone
+    }
+}
+
+public struct AdminRegistryRegistration: Codable {
+    public let endpoint: String?
+    public let expiresAtMs: Int?
+    public let instanceId: String?
+    public let leaseId: String?
+
+
+    public init(endpoint: String? = nil, expiresAtMs: Int? = nil, instanceId: String? = nil, leaseId: String? = nil) {
+        self.endpoint = endpoint
+        self.expiresAtMs = expiresAtMs
+        self.instanceId = instanceId
+        self.leaseId = leaseId
+    }
+}
+
+public struct AdminRegistryRenewRequest: Codable {
+    public let leaseTtlSeconds: Int?
+
+
+    public init(leaseTtlSeconds: Int? = nil) {
+        self.leaseTtlSeconds = leaseTtlSeconds
+    }
+}
+
+public struct AdminRegistryServicesResponse: Codable {
+    public let services: [String]?
+
+
+    public init(services: [String]? = nil) {
+        self.services = services
     }
 }
 
@@ -2827,6 +2917,23 @@ public struct CreateUpstreamAccountGroupTagRequest: Codable {
     }
 }
 
+public struct CreateUpstreamAccountMembershipInput: Codable {
+    public let enabled: Bool?
+    public let groupId: String?
+    public let priority: Int?
+    public let routingWeight: Int?
+    public let supportedModels: [UpstreamAccountGroupModelListEntry]?
+
+
+    public init(enabled: Bool? = nil, groupId: String? = nil, priority: Int? = nil, routingWeight: Int? = nil, supportedModels: [UpstreamAccountGroupModelListEntry]? = nil) {
+        self.enabled = enabled
+        self.groupId = groupId
+        self.priority = priority
+        self.routingWeight = routingWeight
+        self.supportedModels = supportedModels
+    }
+}
+
 public struct CreateUpstreamAccountRequest: Codable {
     public let accountCode: String?
     public let accountName: String?
@@ -2837,6 +2944,7 @@ public struct CreateUpstreamAccountRequest: Codable {
     public let defaultBaseUrl: String?
     public let environment: Int?
     public let externalAccountId: String?
+    public let memberships: [CreateUpstreamAccountMembershipInput]?
     public let mockEnabled: Bool?
     public let preferredEndpointId: String?
     public let protocols: [LlmProtocolConfig]?
@@ -2849,7 +2957,7 @@ public struct CreateUpstreamAccountRequest: Codable {
     public let upstreamBalanceCurrency: String?
 
 
-    public init(accountCode: String? = nil, accountName: String? = nil, accountType: String? = nil, apiKey: String? = nil, authMethodCode: String? = nil, contractCostMultiplier: String? = nil, defaultBaseUrl: String? = nil, environment: Int? = nil, externalAccountId: String? = nil, mockEnabled: Bool? = nil, preferredEndpointId: String? = nil, protocols: [LlmProtocolConfig]? = nil, quotaLimit: String? = nil, regionCode: String? = nil, rpmLimit: String? = nil, status: Int? = nil, supplierId: String? = nil, timeoutMs: Int? = nil, upstreamBalanceCurrency: String? = nil) {
+    public init(accountCode: String? = nil, accountName: String? = nil, accountType: String? = nil, apiKey: String? = nil, authMethodCode: String? = nil, contractCostMultiplier: String? = nil, defaultBaseUrl: String? = nil, environment: Int? = nil, externalAccountId: String? = nil, memberships: [CreateUpstreamAccountMembershipInput]? = nil, mockEnabled: Bool? = nil, preferredEndpointId: String? = nil, protocols: [LlmProtocolConfig]? = nil, quotaLimit: String? = nil, regionCode: String? = nil, rpmLimit: String? = nil, status: Int? = nil, supplierId: String? = nil, timeoutMs: Int? = nil, upstreamBalanceCurrency: String? = nil) {
         self.accountCode = accountCode
         self.accountName = accountName
         self.accountType = accountType
@@ -2859,6 +2967,7 @@ public struct CreateUpstreamAccountRequest: Codable {
         self.defaultBaseUrl = defaultBaseUrl
         self.environment = environment
         self.externalAccountId = externalAccountId
+        self.memberships = memberships
         self.mockEnabled = mockEnabled
         self.preferredEndpointId = preferredEndpointId
         self.protocols = protocols
@@ -3197,6 +3306,100 @@ public struct DefaultRegionsUpdateResult: Codable {
     }
 }
 
+public struct DefaultUpstreamAccountInitializationItem: Codable {
+    public let accountCode: String?
+    public let accountName: String?
+    public let groupCodes: [String]?
+    public let status: String?
+    public let supplierCode: String?
+    public let supplierType: String?
+    public let vendorCode: String?
+    public let vendorName: String?
+
+
+    public init(accountCode: String? = nil, accountName: String? = nil, groupCodes: [String]? = nil, status: String? = nil, supplierCode: String? = nil, supplierType: String? = nil, vendorCode: String? = nil, vendorName: String? = nil) {
+        self.accountCode = accountCode
+        self.accountName = accountName
+        self.groupCodes = groupCodes
+        self.status = status
+        self.supplierCode = supplierCode
+        self.supplierType = supplierType
+        self.vendorCode = vendorCode
+        self.vendorName = vendorName
+    }
+}
+
+public struct DefaultUpstreamAccountsInitialization: Codable {
+    public let accountsCreated: Int?
+    public let accountsSkipped: Int?
+    public let groupsCreated: Int?
+    public let groupsSkipped: Int?
+    public let items: [DefaultUpstreamAccountInitializationItem]?
+    public let locale: String?
+    public let suppliersCreated: Int?
+    public let suppliersSkipped: Int?
+    public let suppliersTotal: Int?
+    public let suppliersUpdated: Int?
+
+
+    public init(accountsCreated: Int? = nil, accountsSkipped: Int? = nil, groupsCreated: Int? = nil, groupsSkipped: Int? = nil, items: [DefaultUpstreamAccountInitializationItem]? = nil, locale: String? = nil, suppliersCreated: Int? = nil, suppliersSkipped: Int? = nil, suppliersTotal: Int? = nil, suppliersUpdated: Int? = nil) {
+        self.accountsCreated = accountsCreated
+        self.accountsSkipped = accountsSkipped
+        self.groupsCreated = groupsCreated
+        self.groupsSkipped = groupsSkipped
+        self.items = items
+        self.locale = locale
+        self.suppliersCreated = suppliersCreated
+        self.suppliersSkipped = suppliersSkipped
+        self.suppliersTotal = suppliersTotal
+        self.suppliersUpdated = suppliersUpdated
+    }
+}
+
+public struct DiscoverUpstreamAccountModelsRequest: Codable {
+    public let accountId: String?
+    public let apiKey: String?
+    public let authMethodCode: String?
+    public let baseUrl: String?
+    public let supplierId: String?
+    public let timeoutMs: Int?
+
+
+    public init(accountId: String? = nil, apiKey: String? = nil, authMethodCode: String? = nil, baseUrl: String? = nil, supplierId: String? = nil, timeoutMs: Int? = nil) {
+        self.accountId = accountId
+        self.apiKey = apiKey
+        self.authMethodCode = authMethodCode
+        self.baseUrl = baseUrl
+        self.supplierId = supplierId
+        self.timeoutMs = timeoutMs
+    }
+}
+
+public struct DiscoverUpstreamAccountModelsResponse: Codable {
+    public let accountId: String?
+    public let authMethodCode: String?
+    public let baseUrl: String?
+    public let discoveredAt: String?
+    public let latencyMs: String?
+    public let models: [String]?
+    public let statusCode: Int?
+    public let supplierCode: String?
+    public let supplierId: String?
+
+
+    public init(accountId: String? = nil, authMethodCode: String? = nil, baseUrl: String? = nil, discoveredAt: String? = nil, latencyMs: String? = nil, models: [String]? = nil, statusCode: Int? = nil, supplierCode: String? = nil, supplierId: String? = nil) {
+        self.accountId = accountId
+        self.authMethodCode = authMethodCode
+        self.baseUrl = baseUrl
+        self.discoveredAt = discoveredAt
+        self.latencyMs = latencyMs
+        self.models = models
+        self.statusCode = statusCode
+        self.supplierCode = supplierCode
+        self.supplierId = supplierId
+    }
+}
+
 public struct ExchangeRuleMutationRequest: Codable {
     public let rate: String?
     public let sourceAssetType: String?
@@ -3355,6 +3558,44 @@ public struct GcJobsListResult: Codable {
         self.code = code
         self.data = data
         self.traceId = traceId
+    }
+}
+
+public struct InitializeDefaultUpstreamAccountsRequest: Codable {
+    public let locale: String?
+
+
+    public init(locale: String? = nil) {
+        self.locale = locale
+    }
+}
+
+public struct InitializeDefaultUpstreamAccountsResponse: Codable {
+    public let item: DefaultUpstreamAccountsInitialization?
+
+
+    public init(item: DefaultUpstreamAccountsInitialization? = nil) {
+        self.item = item
+    }
+}
+
+public struct InitializeOfficialUpstreamAccountGroupsRequest: Codable {
+    public let dryRun: Bool?
+    public let locale: String?
+
+
+    public init(dryRun: Bool? = nil, locale: String? = nil) {
+        self.dryRun = dryRun
+        self.locale = locale
+    }
+}
+
+public struct InitializeOfficialUpstreamAccountGroupsResponse: Codable {
+    public let item: OfficialUpstreamAccountGroupsInitialization?
+
+
+    public init(item: OfficialUpstreamAccountGroupsInitialization? = nil) {
+        self.item = item
     }
 }
 
@@ -4099,6 +4340,42 @@ public struct OfficialRatesRefreshResult: Codable {
         self.code = code
         self.data = data
         self.traceId = traceId
+    }
+}
+
+public struct OfficialUpstreamAccountGroupPlanItem: Codable {
+    public let groupCode: String?
+    public let groupName: String?
+    public let groupType: String?
+    public let vendorCode: String?
+    public let vendorName: String?
+
+
+    public init(groupCode: String? = nil, groupName: String? = nil, groupType: String? = nil, vendorCode: String? = nil, vendorName: String? = nil) {
+        self.groupCode = groupCode
+        self.groupName = groupName
+        self.groupType = groupType
+        self.vendorCode = vendorCode
+        self.vendorName = vendorName
+    }
+}
+
+public struct OfficialUpstreamAccountGroupsInitialization: Codable {
+    public let created: [OfficialUpstreamAccountGroupPlanItem]?
+    public let createdCount: Int?
+    public let dryRun: Bool?
+    public let locale: String?
+    public let planned: [OfficialUpstreamAccountGroupPlanItem]?
+    public let skipped: [OfficialUpstreamAccountGroupPlanItem]?
+
+
+    public init(created: [OfficialUpstreamAccountGroupPlanItem]? = nil, createdCount: Int? = nil, dryRun: Bool? = nil, locale: String? = nil, planned: [OfficialUpstreamAccountGroupPlanItem]? = nil, skipped: [OfficialUpstreamAccountGroupPlanItem]? = nil) {
+        self.created = created
+        self.createdCount = createdCount
+        self.dryRun = dryRun
+        self.locale = locale
+        self.planned = planned
+        self.skipped = skipped
     }
 }
 
@@ -5232,6 +5509,71 @@ public struct ServiceNodesUpdateResult: Codable {
     }
 }
 
+public struct ServiceRegistryDiscoverRetrieveResult: Codable {
+    public let code: Int?
+    public let data: Any?
+    public let traceId: String?
+
+
+    public init(code: Int? = nil, data: Any? = nil, traceId: String? = nil) {
+        self.code = code
+        self.data = data
+        self.traceId = traceId
+    }
+}
+
+public struct ServiceRegistryInstancesCreateResult: Codable {
+    public let code: Int?
+    public let data: Any?
+    public let traceId: String?
+
+
+    public init(code: Int? = nil, data: Any? = nil, traceId: String? = nil) {
+        self.code = code
+        self.data = data
+        self.traceId = traceId
+    }
+}
+
+public struct ServiceRegistryInstancesRenewUpdateResult: Codable {
+    public let code: Int?
+    public let data: Any?
+    public let traceId: String?
+
+
+    public init(code: Int? = nil, data: Any? = nil, traceId: String? = nil) {
+        self.code = code
+        self.data = data
+        self.traceId = traceId
+    }
+}
+
+public struct ServiceRegistryListResult: Codable {
+    public let code: Int?
+    public let data: Any?
+    public let traceId: String?
+
+
+    public init(code: Int? = nil, data: Any? = nil, traceId: String? = nil) {
+        self.code = code
+        self.data = data
+        self.traceId = traceId
+    }
+}
+
+public struct ServiceRegistryServicesRetrieveResult: Codable {
+    public let code: Int?
+    public let data: Any?
+    public let traceId: String?
+
+
+    public init(code: Int? = nil, data: Any? = nil, traceId: String? = nil) {
+        self.code = code
+        self.data = data
+        self.traceId = traceId
+    }
+}
+
 public struct SettingsRetrieveResult: Codable {
     public let code: Int?
     public let data: Any?
@@ -5399,6 +5741,7 @@ public struct UpdateUpstreamAccountRequest: Codable {
     public let defaultBaseUrl: String?
     public let environment: Int?
     public let externalAccountId: String?
+    public let memberships: [CreateUpstreamAccountMembershipInput]?
     public let mockEnabled: Bool?
     public let preferredEndpointId: String?
     public let protocols: [LlmProtocolConfig]?
@@ -5411,7 +5754,7 @@ public struct UpdateUpstreamAccountRequest: Codable {
     public let upstreamBalanceCurrency: String?
 
 
-    public init(accountName: String? = nil, accountType: String? = nil, authMethodCode: String? = nil, contractCostMultiplier: String? = nil, defaultBaseUrl: String? = nil, environment: Int? = nil, externalAccountId: String? = nil, mockEnabled: Bool? = nil, preferredEndpointId: String? = nil, protocols: [LlmProtocolConfig]? = nil, quotaLimit: String? = nil, regionCode: String? = nil, rpmLimit: String? = nil, status: Int? = nil, supplierId: String? = nil, timeoutMs: Int? = nil, upstreamBalanceCurrency: String? = nil) {
+    public init(accountName: String? = nil, accountType: String? = nil, authMethodCode: String? = nil, contractCostMultiplier: String? = nil, defaultBaseUrl: String? = nil, environment: Int? = nil, externalAccountId: String? = nil, memberships: [CreateUpstreamAccountMembershipInput]? = nil, mockEnabled: Bool? = nil, preferredEndpointId: String? = nil, protocols: [LlmProtocolConfig]? = nil, quotaLimit: String? = nil, regionCode: String? = nil, rpmLimit: String? = nil, status: Int? = nil, supplierId: String? = nil, timeoutMs: Int? = nil, upstreamBalanceCurrency: String? = nil) {
         self.accountName = accountName
         self.accountType = accountType
         self.authMethodCode = authMethodCode
@@ -5419,6 +5762,7 @@ public struct UpdateUpstreamAccountRequest: Codable {
         self.defaultBaseUrl = defaultBaseUrl
         self.environment = environment
         self.externalAccountId = externalAccountId
+        self.memberships = memberships
         self.mockEnabled = mockEnabled
         self.preferredEndpointId = preferredEndpointId
         self.protocols = protocols
@@ -5480,6 +5824,7 @@ public struct UpstreamAccount: Codable {
     public let defaultBaseUrl: String?
     public let environment: Int?
     public let externalAccountId: String?
+    public let groupIds: [String]?
     public let healthStatus: Int?
     public let id: String?
     public let mockEnabled: Bool?
@@ -5500,7 +5845,7 @@ public struct UpstreamAccount: Codable {
     public let version: String?
 
 
-    public init(accountCode: String? = nil, accountName: String? = nil, accountType: String? = nil, authMethodCode: String? = nil, contractCostMultiplier: String? = nil, defaultBaseUrl: String? = nil, environment: Int? = nil, externalAccountId: String? = nil, healthStatus: Int? = nil, id: String? = nil, mockEnabled: Bool? = nil, preferredEndpointId: String? = nil, protocols: [LlmProtocolConfig]? = nil, quotaLimit: String? = nil, quotaUsed: String? = nil, regionCode: String? = nil, rpmLimit: String? = nil, status: Int? = nil, supplierCode: String? = nil, supplierId: String? = nil, timeoutMs: Int? = nil, updatedAt: String? = nil, upstreamBalanceAmount: String? = nil, upstreamBalanceCurrency: String? = nil, uuid: String? = nil, version: String? = nil) {
+    public init(accountCode: String? = nil, accountName: String? = nil, accountType: String? = nil, authMethodCode: String? = nil, contractCostMultiplier: String? = nil, defaultBaseUrl: String? = nil, environment: Int? = nil, externalAccountId: String? = nil, groupIds: [String]? = nil, healthStatus: Int? = nil, id: String? = nil, mockEnabled: Bool? = nil, preferredEndpointId: String? = nil, protocols: [LlmProtocolConfig]? = nil, quotaLimit: String? = nil, quotaUsed: String? = nil, regionCode: String? = nil, rpmLimit: String? = nil, status: Int? = nil, supplierCode: String? = nil, supplierId: String? = nil, timeoutMs: Int? = nil, updatedAt: String? = nil, upstreamBalanceAmount: String? = nil, upstreamBalanceCurrency: String? = nil, uuid: String? = nil, version: String? = nil) {
         self.accountCode = accountCode
         self.accountName = accountName
         self.accountType = accountType
@@ -5509,6 +5854,7 @@ public struct UpstreamAccount: Codable {
         self.defaultBaseUrl = defaultBaseUrl
         self.environment = environment
         self.externalAccountId = externalAccountId
+        self.groupIds = groupIds
         self.healthStatus = healthStatus
         self.id = id
         self.mockEnabled = mockEnabled
@@ -5578,6 +5924,40 @@ public struct UpstreamAccountCredentialListResponse: Codable {
     public init(items: [UpstreamAccountCredential]? = nil, pageInfo: PageInfo? = nil) {
         self.items = items
         self.pageInfo = pageInfo
+    }
+}
+
+public struct UpstreamAccountCredentialSecret: Codable {
+    public let accountId: String?
+    public let authMethodCode: String?
+    public let credentialName: String?
+    public let credentialVersion: String?
+    public let id: String?
+    public let isActive: Bool?
+    public let maskedLabel: String?
+    public let secret: String?
+    public let status: Int?
+
+
+    public init(accountId: String? = nil, authMethodCode: String? = nil, credentialName: String? = nil, credentialVersion: String? = nil, id: String? = nil, isActive: Bool? = nil, maskedLabel: String? = nil, secret: String? = nil, status: Int? = nil) {
+        self.accountId = accountId
+        self.authMethodCode = authMethodCode
+        self.credentialName = credentialName
+        self.credentialVersion = credentialVersion
+        self.id = id
+        self.isActive = isActive
+        self.maskedLabel = maskedLabel
+        self.secret = secret
+        self.status = status
+    }
+}
+
+public struct UpstreamAccountCredentialSecretItemResponse: Codable {
+    public let item: UpstreamAccountCredentialSecret?
+
+
+    public init(item: UpstreamAccountCredentialSecret? = nil) {
+        self.item = item
     }
 }
 
@@ -5715,9 +6095,10 @@ public struct UpstreamAccountGroupMember: Codable {
     public let priority: Int?
     public let routingWeight: Int?
     public let status: Int?
+    public let supportedModels: [UpstreamAccountGroupModelListEntry]?
 
 
-    public init(accountCode: String? = nil, accountId: String? = nil, accountName: String? = nil, enabled: Bool? = nil, id: String? = nil, priority: Int? = nil, routingWeight: Int? = nil, status: Int? = nil) {
+    public init(accountCode: String? = nil, accountId: String? = nil, accountName: String? = nil, enabled: Bool? = nil, id: String? = nil, priority: Int? = nil, routingWeight: Int? = nil, status: Int? = nil, supportedModels: [UpstreamAccountGroupModelListEntry]? = nil) {
         self.accountCode = accountCode
         self.accountId = accountId
         self.accountName = accountName
@@ -5726,6 +6107,7 @@ public struct UpstreamAccountGroupMember: Codable {
         self.priority = priority
         self.routingWeight = routingWeight
         self.status = status
+        self.supportedModels = supportedModels
     }
 }
 
@@ -5755,14 +6137,16 @@ public struct UpstreamAccountGroupMemberInput: Codable {
     public let priority: Int?
     public let routingWeight: Int?
     public let status: Int?
+    public let supportedModels: [UpstreamAccountGroupModelListEntry]?
 
 
-    public init(accountId: String? = nil, enabled: Bool? = nil, priority: Int? = nil, routingWeight: Int? = nil, status: Int? = nil) {
+    public init(accountId: String? = nil, enabled: Bool? = nil, priority: Int? = nil, routingWeight: Int? = nil, status: Int? = nil, supportedModels: [UpstreamAccountGroupModelListEntry]? = nil) {
         self.accountId = accountId
         self.enabled = enabled
         self.priority = priority
         self.routingWeight = routingWeight
         self.status = status
+        self.supportedModels = supportedModels
     }
 }
 
@@ -6098,6 +6482,19 @@ public struct UpstreamAccountGroupsInitializationPreviewResult: Codable {
     }
 }
 
+public struct UpstreamAccountGroupsInitializeOfficialResult: Codable {
+    public let code: Int?
+    public let data: Any?
+    public let traceId: String?
+
+
+    public init(code: Int? = nil, data: Any? = nil, traceId: String? = nil) {
+        self.code = code
+        self.data = data
+        self.traceId = traceId
+    }
+}
+
 public struct UpstreamAccountGroupsListResult: Codable {
     public let code: Int?
     public let data: Any?
@@ -6342,6 +6739,45 @@ public struct UpstreamAccountsCredentialsListResult: Codable {
 }
 
 public struct UpstreamAccountsCredentialsReactivateResult: Codable {
+    public let code: Int?
+    public let data: Any?
+    public let traceId: String?
+
+
+    public init(code: Int? = nil, data: Any? = nil, traceId: String? = nil) {
+        self.code = code
+        self.data = data
+        self.traceId = traceId
+    }
+}
+
+public struct UpstreamAccountsCredentialsSecretsRetrieveResult: Codable {
+    public let code: Int?
+    public let data: Any?
+    public let traceId: String?
+
+
+    public init(code: Int? = nil, data: Any? = nil, traceId: String? = nil) {
+        self.code = code
+        self.data = data
+        self.traceId = traceId
+    }
+}
+
+public struct UpstreamAccountsDiscoverModelsResult: Codable {
+    public let code: Int?
+    public let data: Any?
+    public let traceId: String?
+
+
+    public init(code: Int? = nil, data: Any? = nil, traceId: String? = nil) {
+        self.code = code
+        self.data = data
+        self.traceId = traceId
+    }
+}
+
+public struct UpstreamAccountsInitializeDefaultsResult: Codable {
     public let code: Int?
     public let data: Any?
     public let traceId: String?
@@ -6888,6 +7324,30 @@ public struct UpstreamSupplierEndpointListResponse: Codable {
     }
 }
 
+public struct UpstreamSupplierInitialization: Codable {
+    public let created: Int?
+    public let skipped: Int?
+    public let total: Int?
+    public let updated: Int?
+
+
+    public init(created: Int? = nil, skipped: Int? = nil, total: Int? = nil, updated: Int? = nil) {
+        self.created = created
+        self.skipped = skipped
+        self.total = total
+        self.updated = updated
+    }
+}
+
+public struct UpstreamSupplierInitializationResponse: Codable {
+    public let item: UpstreamSupplierInitialization?
+
+
+    public init(item: UpstreamSupplierInitialization? = nil) {
+        self.item = item
+    }
+}
+
 public struct UpstreamSupplierItemResponse: Codable {
     public let item: UpstreamSupplier?
 
@@ -7079,6 +7539,19 @@ public struct UpstreamSuppliersEndpointsUpdateResult: Codable {
     }
 }
 
+public struct UpstreamSuppliersInitializeResult: Codable {
+    public let code: Int?
+    public let data: Any?
+    public let traceId: String?
+
+
+    public init(code: Int? = nil, data: Any? = nil, traceId: String? = nil) {
+        self.code = code
+        self.data = data
+        self.traceId = traceId
+    }
+}
+
 public struct UpstreamSuppliersListResult: Codable {
     public let code: Int?
     public let data: Any?
@@ -7195,6 +7668,10 @@ public struct UsageAttributionView: Codable {
     public let commerceSubscriptionId: String?
     public let enterpriseOrderId: String?
     public let enterpriseOrderNo: String?
+    public let membershipSeatAssignmentId: String?
+    public let membershipSeatNo: String?
+    public let membershipSubscriptionId: String?
+    public let membershipSubscriptionStatus: String?
     public let reasonCode: String?
     public let resolvedAtEpochMillis: String?
     public let seatAllocationMethod: String?
@@ -7210,7 +7687,7 @@ public struct UsageAttributionView: Codable {
     public let userNameSnapshot: String?
 
 
-    public init(applicationId: String? = nil, authorizationOrganizationId: String? = nil, authorizationOrganizationNameSnapshot: String? = nil, billingOrganizationId: String? = nil, billingOrganizationNameSnapshot: String? = nil, billingWalletId: String? = nil, commerceOrderId: String? = nil, commercePaymentId: String? = nil, commerceSubscriptionId: String? = nil, enterpriseOrderId: String? = nil, enterpriseOrderNo: String? = nil, reasonCode: String? = nil, resolvedAtEpochMillis: String? = nil, seatAllocationMethod: String? = nil, seatAssignedAtEpochMillis: String? = nil, seatId: String? = nil, seatNameSnapshot: String? = nil, seatPolicyId: String? = nil, seatStatus: String? = nil, snapshot: [String: String]? = nil, status: String? = nil, tenantId: String? = nil, userId: String? = nil, userNameSnapshot: String? = nil) {
+    public init(applicationId: String? = nil, authorizationOrganizationId: String? = nil, authorizationOrganizationNameSnapshot: String? = nil, billingOrganizationId: String? = nil, billingOrganizationNameSnapshot: String? = nil, billingWalletId: String? = nil, commerceOrderId: String? = nil, commercePaymentId: String? = nil, commerceSubscriptionId: String? = nil, enterpriseOrderId: String? = nil, enterpriseOrderNo: String? = nil, membershipSeatAssignmentId: String? = nil, membershipSeatNo: String? = nil, membershipSubscriptionId: String? = nil, membershipSubscriptionStatus: String? = nil, reasonCode: String? = nil, resolvedAtEpochMillis: String? = nil, seatAllocationMethod: String? = nil, seatAssignedAtEpochMillis: String? = nil, seatId: String? = nil, seatNameSnapshot: String? = nil, seatPolicyId: String? = nil, seatStatus: String? = nil, snapshot: [String: String]? = nil, status: String? = nil, tenantId: String? = nil, userId: String? = nil, userNameSnapshot: String? = nil) {
         self.applicationId = applicationId
         self.authorizationOrganizationId = authorizationOrganizationId
         self.authorizationOrganizationNameSnapshot = authorizationOrganizationNameSnapshot
@@ -7222,6 +7699,10 @@ public struct UsageAttributionView: Codable {
         self.commerceSubscriptionId = commerceSubscriptionId
         self.enterpriseOrderId = enterpriseOrderId
         self.enterpriseOrderNo = enterpriseOrderNo
+        self.membershipSeatAssignmentId = membershipSeatAssignmentId
+        self.membershipSeatNo = membershipSeatNo
+        self.membershipSubscriptionId = membershipSubscriptionId
+        self.membershipSubscriptionStatus = membershipSubscriptionStatus
         self.reasonCode = reasonCode
         self.resolvedAtEpochMillis = resolvedAtEpochMillis
         self.seatAllocationMethod = seatAllocationMethod

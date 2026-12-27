@@ -209,7 +209,7 @@ public class SystemApi {
     }
 
     /// List logs
-    public func recordsList(cursor: String? = nil, pageSize: Int? = nil, user: String? = nil, token: String? = nil, model: String? = nil, seatId: String? = nil, enterpriseOrderId: String? = nil) async throws -> RecordsListResult? {
+    public func recordsList(cursor: String? = nil, pageSize: Int? = nil, user: String? = nil, token: String? = nil, model: String? = nil, seatId: String? = nil, enterpriseOrderId: String? = nil, membershipSeatAssignmentId: String? = nil) async throws -> RecordsListResult? {
         let query = buildQueryString([
             QueryParameterSpec(name: "cursor", value: cursor, style: "form", explode: true, allowReserved: false, contentType: nil),
             QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil),
@@ -217,17 +217,19 @@ public class SystemApi {
             QueryParameterSpec(name: "token", value: token, style: "form", explode: true, allowReserved: false, contentType: nil),
             QueryParameterSpec(name: "model", value: model, style: "form", explode: true, allowReserved: false, contentType: nil),
             QueryParameterSpec(name: "seat_id", value: seatId, style: "form", explode: true, allowReserved: false, contentType: nil),
-            QueryParameterSpec(name: "enterprise_order_id", value: enterpriseOrderId, style: "form", explode: true, allowReserved: false, contentType: nil)
+            QueryParameterSpec(name: "enterprise_order_id", value: enterpriseOrderId, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "membership_seat_assignment_id", value: membershipSeatAssignmentId, style: "form", explode: true, allowReserved: false, contentType: nil)
         ])
         return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/records"), query), responseType: RecordsListResult.self)
     }
 
     /// List seat summary
-    public func recordsSummaryRetrieve(seatId: String, user: String? = nil, enterpriseOrderId: String? = nil) async throws -> RecordsSummaryRetrieveResult? {
+    public func recordsSummaryRetrieve(user: String? = nil, seatId: String? = nil, enterpriseOrderId: String? = nil, membershipSeatAssignmentId: String? = nil) async throws -> RecordsSummaryRetrieveResult? {
         let query = buildQueryString([
             QueryParameterSpec(name: "user", value: user, style: "form", explode: true, allowReserved: false, contentType: nil),
             QueryParameterSpec(name: "seat_id", value: seatId, style: "form", explode: true, allowReserved: false, contentType: nil),
-            QueryParameterSpec(name: "enterprise_order_id", value: enterpriseOrderId, style: "form", explode: true, allowReserved: false, contentType: nil)
+            QueryParameterSpec(name: "enterprise_order_id", value: enterpriseOrderId, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "membership_seat_assignment_id", value: membershipSeatAssignmentId, style: "form", explode: true, allowReserved: false, contentType: nil)
         ])
         return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/records/summary"), query), responseType: RecordsSummaryRetrieveResult.self)
     }
@@ -271,6 +273,42 @@ public class SystemApi {
     /// Update node status
     public func serviceNodesStatusUpdate(nodeId: String, body: AdminServiceNodeStatusUpdateRequest) async throws -> ServiceNodesStatusUpdateResult? {
         return try await client.put(ApiPaths.backendPath("/system/service_nodes/\(serializePathParameter(nodeId, PathParameterSpec(name: "nodeId", style: "simple", explode: false)))/status"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: ServiceNodesStatusUpdateResult.self)
+    }
+
+    /// List instances
+    public func serviceRegistryList(service: String? = nil, q: String? = nil, page: Int? = nil, pageSize: Int? = nil) async throws -> ServiceRegistryListResult? {
+        let query = buildQueryString([
+            QueryParameterSpec(name: "service", value: service, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "q", value: q, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "page", value: page, style: "form", explode: true, allowReserved: false, contentType: nil),
+            QueryParameterSpec(name: "page_size", value: pageSize, style: "form", explode: true, allowReserved: false, contentType: nil)
+        ])
+        return try await client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/service_registry/instances"), query), responseType: ServiceRegistryListResult.self)
+    }
+
+    /// Register instance
+    public func serviceRegistryInstancesCreate(body: AdminRegistryRegisterRequest) async throws -> ServiceRegistryInstancesCreateResult? {
+        return try await client.post(ApiPaths.backendPath("/system/service_registry/instances"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: ServiceRegistryInstancesCreateResult.self)
+    }
+
+    /// Deregister instance
+    public func serviceRegistryInstancesDelete(serviceName: String, instanceId: String) async throws -> Void {
+        _ = try await client.delete(ApiPaths.backendPath("/system/service_registry/instances/\(serializePathParameter(serviceName, PathParameterSpec(name: "serviceName", style: "simple", explode: false)))/\(serializePathParameter(instanceId, PathParameterSpec(name: "instanceId", style: "simple", explode: false)))"))
+    }
+
+    /// Renew instance
+    public func serviceRegistryInstancesRenewUpdate(serviceName: String, instanceId: String, body: AdminRegistryRenewRequest) async throws -> ServiceRegistryInstancesRenewUpdateResult? {
+        return try await client.put(ApiPaths.backendPath("/system/service_registry/instances/\(serializePathParameter(serviceName, PathParameterSpec(name: "serviceName", style: "simple", explode: false)))/\(serializePathParameter(instanceId, PathParameterSpec(name: "instanceId", style: "simple", explode: false)))/renew"), body: body, params: nil, headers: nil, contentType: "application/json", responseType: ServiceRegistryInstancesRenewUpdateResult.self)
+    }
+
+    /// List services
+    public func serviceRegistryRetrieve() async throws -> ServiceRegistryServicesRetrieveResult? {
+        return try await client.get(ApiPaths.backendPath("/system/service_registry/services"), responseType: ServiceRegistryServicesRetrieveResult.self)
+    }
+
+    /// Discover service
+    public func serviceRegistryDiscoverRetrieve(serviceName: String) async throws -> ServiceRegistryDiscoverRetrieveResult? {
+        return try await client.get(ApiPaths.backendPath("/system/service_registry/services/\(serializePathParameter(serviceName, PathParameterSpec(name: "serviceName", style: "simple", explode: false)))/discover"), responseType: ServiceRegistryDiscoverRetrieveResult.self)
     }
 
     /// List settings

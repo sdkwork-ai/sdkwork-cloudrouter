@@ -22,6 +22,10 @@ namespace Sdkwork.CloudRouter.App.Models
         public string InputTokens { get; set; }
         public string Ip { get; set; }
         public bool IsStream { get; set; }
+        public string? MembershipSeatAssignmentId { get; set; }
+        public string? MembershipSeatNo { get; set; }
+        public string? MembershipSubscriptionId { get; set; }
+        public string? MembershipSubscriptionStatus { get; set; }
         public string Model { get; set; }
         public string Multiplier { get; set; }
         public string? OriginalCurrencyAmount { get; set; }

@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "c1d78c2583b8d0705eb44d25e628413d3e7b01e0e01c20c4f30aa3c662b99710",
+  "changeFingerprint": "01a87b86dbe7ee723c5a1b21d2d510b2eaff72643cc0cf743c116f6d0e392044",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -235,7 +235,7 @@
         "title": "Unified package check",
         "required": true,
         "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-        "workingDirectory": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-app-sdk\\cloudrouter-app-sdk-kotlin\\generated\\server-openapi",
+        "workingDirectory": "/mnt/d/sdkwork-space/sdkwork-cloudrouter/sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-kotlin/generated/server-openapi",
         "command": "node",
         "args": [
           "./bin/publish-core.mjs",
@@ -260,7 +260,7 @@
         "title": "Unified package check",
         "required": true,
         "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-        "workingDirectory": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-app-sdk\\cloudrouter-app-sdk-kotlin\\generated\\server-openapi",
+        "workingDirectory": "/mnt/d/sdkwork-space/sdkwork-cloudrouter/sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-kotlin/generated/server-openapi",
         "command": "node",
         "args": [
           "./bin/publish-core.mjs",
@@ -281,7 +281,7 @@
     "language": "kotlin",
     "sdkType": "app",
     "protocol": "http",
-    "outputPath": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-app-sdk\\cloudrouter-app-sdk-kotlin\\generated\\server-openapi",
+    "outputPath": "/mnt/d/sdkwork-space/sdkwork-cloudrouter/sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-kotlin/generated/server-openapi",
     "packageName": "com.sdkwork.cloudrouter:cloudrouter-app-sdk"
   },
   "versioning": {
@@ -303,7 +303,7 @@
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "c1d78c2583b8d0705eb44d25e628413d3e7b01e0e01c20c4f30aa3c662b99710",
+    "changeFingerprint": "01a87b86dbe7ee723c5a1b21d2d510b2eaff72643cc0cf743c116f6d0e392044",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -671,7 +671,7 @@
           "title": "Unified package check",
           "required": true,
           "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-          "workingDirectory": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-app-sdk\\cloudrouter-app-sdk-kotlin\\generated\\server-openapi",
+          "workingDirectory": "/mnt/d/sdkwork-space/sdkwork-cloudrouter/sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-kotlin/generated/server-openapi",
           "command": "node",
           "args": [
             "./bin/publish-core.mjs",

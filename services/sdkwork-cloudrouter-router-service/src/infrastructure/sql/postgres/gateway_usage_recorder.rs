@@ -44,7 +44,9 @@ INSERT INTO ai_metering_request_trace
      seat_attribution_status, attribution_reason_code,
      attribution_resolved_at_epoch_millis, commerce_order_id,
      commerce_subscription_id, commerce_payment_id, billing_wallet_id,
-     usage_attribution_schema_version, usage_attribution_snapshot)
+     usage_attribution_schema_version, usage_attribution_snapshot,
+     membership_subscription_id, membership_seat_assignment_id, membership_seat_no,
+     membership_subscription_status)
 VALUES
     ($1, $2, $3, $4, $5, $6, $7, 1, 1, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
      $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28,
@@ -52,7 +54,8 @@ VALUES
      to_timestamp($30::double precision / 1000.0),
      $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41::jsonb, $42, $43, $44,
      $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55, $56, $57,
-     $58, $59, $60, $61, $62, $63, $64, $65, $66, $67::jsonb)
+     $58, $59, $60, $61, $62, $63, $64, $65, $66, $67::jsonb,
+     $68, $69, $70, $71)
 ON CONFLICT (tenant_id, organization_id, request_id, attempt_no) DO UPDATE SET
     trace_id = excluded.trace_id,
     api_key_id = excluded.api_key_id,
@@ -117,7 +120,11 @@ ON CONFLICT (tenant_id, organization_id, request_id, attempt_no) DO UPDATE SET
     commerce_payment_id = excluded.commerce_payment_id,
     billing_wallet_id = excluded.billing_wallet_id,
     usage_attribution_schema_version = excluded.usage_attribution_schema_version,
-    usage_attribution_snapshot = excluded.usage_attribution_snapshot
+    usage_attribution_snapshot = excluded.usage_attribution_snapshot,
+    membership_subscription_id = excluded.membership_subscription_id,
+    membership_seat_assignment_id = excluded.membership_seat_assignment_id,
+    membership_seat_no = excluded.membership_seat_no,
+    membership_subscription_status = excluded.membership_subscription_status
 WHERE NOT EXISTS (
     SELECT 1
     FROM ai_metering_usage settled_usage
@@ -149,7 +156,9 @@ INSERT INTO ai_metering_usage
      seat_attribution_status, attribution_reason_code,
      attribution_resolved_at_epoch_millis, commerce_order_id,
      commerce_subscription_id, commerce_payment_id, billing_wallet_id,
-     usage_attribution_schema_version, usage_attribution_snapshot)
+     usage_attribution_schema_version, usage_attribution_snapshot,
+     membership_subscription_id, membership_seat_assignment_id, membership_seat_no,
+     membership_subscription_status)
 VALUES
     ($1, $2, $3, $4, $5, $6, $7, $8, 1, $9, $10, $11, $12, $13, $14, $15, $16, $17,
      $18, $19, $20, $21, $22, $23, $24::numeric, $25, $26, $27, $28, $29, $30, $31, $32,
@@ -157,7 +166,8 @@ VALUES
      $39::numeric, $40::numeric, $41::numeric, $42::numeric, $43::numeric,
      $44, $45, $46::jsonb, to_timestamp($47::double precision / 1000.0), $48, $49, $50,
      $51, $52, $53, $54, $55, $56, $57, $58, $59, $60, $61, $62, $63,
-     $64, $65, $66, $67, $68, $69, $70, $71, $72, $73, $74::jsonb)
+     $64, $65, $66, $67, $68, $69, $70, $71, $72, $73, $74::jsonb,
+     $75, $76, $77, $78)
 ON CONFLICT (tenant_id, organization_id, request_id, usage_type) DO UPDATE SET
     trace_id = excluded.trace_id,
     payload_hash = excluded.payload_hash,
@@ -230,7 +240,11 @@ ON CONFLICT (tenant_id, organization_id, request_id, usage_type) DO UPDATE SET
     commerce_payment_id = excluded.commerce_payment_id,
     billing_wallet_id = excluded.billing_wallet_id,
     usage_attribution_schema_version = excluded.usage_attribution_schema_version,
-    usage_attribution_snapshot = excluded.usage_attribution_snapshot
+    usage_attribution_snapshot = excluded.usage_attribution_snapshot,
+    membership_subscription_id = excluded.membership_subscription_id,
+    membership_seat_assignment_id = excluded.membership_seat_assignment_id,
+    membership_seat_no = excluded.membership_seat_no,
+    membership_subscription_status = excluded.membership_subscription_status
 WHERE ai_metering_usage.settlement_status = 0
   AND ai_metering_usage.idempotency_key IS NOT DISTINCT FROM excluded.idempotency_key
   AND ai_metering_usage.payload_hash = excluded.payload_hash
@@ -875,6 +889,10 @@ async fn upsert_trace(
         .bind(usage_attribution.billing_wallet_id.as_deref())
         .bind("1.0")
         .bind(&attribution_snapshot)
+        .bind(usage_attribution.membership_subscription_id.as_deref())
+        .bind(usage_attribution.membership_seat_assignment_id.as_deref())
+        .bind(usage_attribution.membership_seat_no)
+        .bind(usage_attribution.membership_subscription_status.as_deref())
         .execute(&mut *connection)
         .await
         .map_err(|error| store_error("failed to upsert gateway request trace", error))?;
@@ -1027,6 +1045,10 @@ async fn upsert_usage_fact(
         .bind(usage_attribution.billing_wallet_id.as_deref())
         .bind("1.0")
         .bind(&attribution_snapshot)
+        .bind(usage_attribution.membership_subscription_id.as_deref())
+        .bind(usage_attribution.membership_seat_assignment_id.as_deref())
+        .bind(usage_attribution.membership_seat_no)
+        .bind(usage_attribution.membership_subscription_status.as_deref())
         .fetch_optional(&mut *connection)
         .await
         .map_err(|error| store_error("failed to upsert gateway usage fact", error))?

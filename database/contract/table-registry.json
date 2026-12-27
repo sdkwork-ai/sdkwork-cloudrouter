@@ -3,6 +3,14 @@
   "kind": "sdkwork.database.table-registry",
   "tables": [
     {
+      "table_name": "ai_account_group_tag",
+      "owner": "ai-routing-service",
+      "compliance_level": "L2",
+      "lifecycle_status": "active",
+      "profile": "tenant_entity",
+      "system_of_record": true
+    },
+    {
       "table_name": "ai_chat_context_snapshot",
       "owner": "router-service",
       "compliance_level": "L2",
@@ -127,7 +135,7 @@
       "owner": "router-service",
       "compliance_level": "L3",
       "lifecycle_status": "active",
-      "profile": "financial_record",
+      "profile": "relation_entity",
       "system_of_record": true
     },
     {

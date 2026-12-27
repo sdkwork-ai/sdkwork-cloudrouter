@@ -13,7 +13,7 @@
  * sandbox merchant account.
  */
 
-import type { ApplicationGroupId } from "./application-catalog";
+import type { ApplicationGroupId, ApplicationRecord } from "./application-catalog";
 
 /** Stable document marker; a future format change gets a new version value. */
 export const APPLICATION_INTEGRATION_SCHEMA = "sdkwork.application.integrations/v1";
@@ -164,19 +164,96 @@ export interface ApplicationChannelAccountBinding {
 }
 
 /**
- * Result of one mini program login probe.
+ * Result of one channel configuration probe.
  *
- * IAM exposes `miniProgramLoginChecks.create`, which runs the provider's own
- * configuration probe (AppID / AppSecret / surface wiring) and records a
- * diagnostic run. A failed probe is still a successful HTTP call, so the UI must
- * read `status` instead of treating the request as the verdict.
+ * IAM records a diagnostic run for both official-account verifications
+ * (`verifications.create`) and mini-program login checks
+ * (`miniProgramLoginChecks.create`). A failed probe is still a successful HTTP
+ * call, so the UI must read `status` instead of treating the request as the
+ * verdict.
  */
-export interface ApplicationMiniProgramLoginCheck {
+export interface ApplicationChannelLoginCheck {
   status: "failed" | "succeeded";
   /** Provider- or IAM-supplied explanation of the probe outcome. */
   summary?: string;
   /** When IAM finished the probe, ISO-8601. */
   checkedAt?: string;
+}
+
+/** Result of one mini program login probe. */
+export interface ApplicationMiniProgramLoginCheck extends ApplicationChannelLoginCheck {}
+
+/** Result of one official account configuration probe. */
+export interface ApplicationOfficialAccountCheck extends ApplicationChannelLoginCheck {}
+
+/** Stable keys of the one-click application integration test report. */
+export type ApplicationIntegrationTestStepKey =
+  | "access-token"
+  | "validation"
+  | "official-account"
+  | "mini-program"
+  | "payment";
+
+export interface ApplicationIntegrationTestStep {
+  key: ApplicationIntegrationTestStepKey;
+  status: "failed" | "passed" | "skipped";
+  summary?: string;
+  checkedAt?: string;
+  /** Per-provider or per-merchant detail lines for operators. */
+  details?: readonly string[];
+}
+
+/** Safe metadata of the application access token used by the test run. */
+export interface ApplicationIntegrationTokenSummary {
+  appId?: string;
+  installationId?: string;
+  organizationId?: string;
+  ownershipScope?: string;
+  environment?: string;
+  expiresAt?: string;
+  sessionId?: string;
+}
+
+/** Result of one one-click application integration test. */
+export interface ApplicationIntegrationTestReport {
+  deployAppId: string;
+  environment: string;
+  status: "failed" | "passed";
+  startedAt: string;
+  finishedAt: string;
+  /** Metadata only; raw tokens never enter a report. */
+  token?: ApplicationIntegrationTokenSummary;
+  steps: readonly ApplicationIntegrationTestStep[];
+}
+
+/**
+ * Input of the one-click test for one application environment.
+ *
+ * The current draft is tested before it is saved: the local validation uses
+ * the draft, while remote checks address the bound resource account ids.
+ */
+export interface ApplicationIntegrationTestInput {
+  /** Deploy API application uuid (public route identity). */
+  deployAppId: string;
+  /** Decimal Deploy application anchor (IAM installation / payment source). */
+  deployApplicationId: string;
+  /** Application record used to exchange an application access token. */
+  application?: ApplicationRecord;
+  environment: string;
+  environmentLevel?: string;
+  integration: ApplicationEnvironmentIntegration;
+  channelAccounts?: readonly ApplicationChannelAccountOption[];
+  iamApplicationType?: string;
+}
+
+/** Input of the one-click payment binding test for an application. */
+export interface ApplicationPaymentIntegrationTestInput {
+  deployAppId: string;
+  /** Decimal Deploy application anchor used as the payment source id. */
+  deployApplicationId: string;
+  application?: ApplicationRecord;
+  environment?: string;
+  environmentLevel?: string;
 }
 
 /** The integration configuration of one Deploy application environment. */
@@ -348,6 +425,30 @@ export interface ApplicationIntegrationService {
    * `status: "failed"`; only a transport/permission failure rejects.
    */
   checkMiniProgramLogin?(channelAccountId: string): Promise<ApplicationMiniProgramLoginCheck>;
+  /**
+   * Probes one linked official account through IAM `verifications.create`.
+   *
+   * Optional for the same compatibility reason as the mini-program probe.
+   */
+  checkOfficialAccount?(channelAccountId: string): Promise<ApplicationOfficialAccountCheck>;
+  /**
+   * Runs the complete one-click integration test for one application
+   * environment: local binding validation, application access-token exchange,
+   * channel probes and payment binding provider checks.
+   *
+   * Optional so existing test doubles keep working; the drawer only offers the
+   * action when the transport implements it.
+   */
+  testApplicationIntegration?(
+    input: ApplicationIntegrationTestInput,
+  ): Promise<ApplicationIntegrationTestReport>;
+  /**
+   * Tests only the payment identities and merchant bindings of one application
+   * (used by the payment configuration drawer).
+   */
+  testPaymentIntegration?(
+    input: ApplicationPaymentIntegrationTestInput,
+  ): Promise<ApplicationIntegrationTestReport>;
   loadEnvironments(deployAppId: string, fallbackEnvironment?: string): Promise<readonly ApplicationEnvironmentOption[]>;
   /**
    * Loads one application's account bindings from the authoritative
@@ -383,10 +484,12 @@ export type ApplicationIntegrationIssueCode =
   | "account-not-used-by-app-kind"
   | "application-type-mismatch"
   | "auto-login-not-configured"
+  | "channel-app-id-mismatch"
   | "channel-app-id-missing"
   | "channel-disabled"
   | "channel-domain-unverified"
   | "channel-not-found"
+  | "channel-provider-mismatch"
   | "channel-unauthorized"
   | "checkout-not-ready"
   | "environment-not-bindable"

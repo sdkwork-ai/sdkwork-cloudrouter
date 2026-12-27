@@ -168,7 +168,7 @@ namespace Sdkwork.CloudRouter.App.Api
         /// <summary>
         /// List logs
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.App.Models.UsageLogsListResult?> UsageLogsListAsync(string? cursor = null, int? pageSize = null, string? q = null, string? status = null, string? startTime = null, string? endTime = null)
+        public async Task<Sdkwork.CloudRouter.App.Models.UsageLogsListResult?> UsageLogsListAsync(string? cursor = null, int? pageSize = null, string? q = null, string? status = null, string? startTime = null, string? endTime = null, string? membershipSeatAssignmentId = null)
         {
             var queryString = BuildQueryString(new[]
             {
@@ -178,6 +178,7 @@ namespace Sdkwork.CloudRouter.App.Api
                 new QueryParameterSpec("status", status, "form", true, false, null),
                 new QueryParameterSpec("start_time", startTime, "form", true, false, null),
                 new QueryParameterSpec("end_time", endTime, "form", true, false, null),
+                new QueryParameterSpec("membership_seat_assignment_id", membershipSeatAssignmentId, "form", true, false, null),
             });
             return await _client.GetAsync<Sdkwork.CloudRouter.App.Models.UsageLogsListResult>(ApiPaths.AppendQueryString(ApiPaths.AppPath("/ai/usage/logs"), queryString));
         }

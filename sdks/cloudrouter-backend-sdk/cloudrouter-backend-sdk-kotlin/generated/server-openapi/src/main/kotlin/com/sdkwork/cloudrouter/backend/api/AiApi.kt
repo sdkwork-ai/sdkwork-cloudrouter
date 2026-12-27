@@ -178,6 +178,12 @@ class AiApi(private val client: HttpClient) {
         return client.convertValue(raw, object : TypeReference<UpstreamAccountGroupsInitializationPreviewResult>() {})
     }
 
+    /** Initialize official upstream account groups */
+    suspend fun upstreamAccountGroupsInitializeOfficial(body: InitializeOfficialUpstreamAccountGroupsRequest): UpstreamAccountGroupsInitializeOfficialResult? {
+        val raw = client.post(ApiPaths.backendPath("/ai/upstream_account_groups/initialize_official"), body, null, null, "application/json")
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountGroupsInitializeOfficialResult>() {})
+    }
+
     /** Delete upstream account group */
     suspend fun upstreamAccountGroupsDelete(accountGroupId: String, ifMatch: String): Unit {
         val requestHeaders = buildRequestHeaders(
@@ -290,6 +296,18 @@ class AiApi(private val client: HttpClient) {
         return client.convertValue(raw, object : TypeReference<UpstreamAccountsCreateResult>() {})
     }
 
+    /** Discover upstream account models */
+    suspend fun upstreamAccountsDiscoverModels(body: DiscoverUpstreamAccountModelsRequest): UpstreamAccountsDiscoverModelsResult? {
+        val raw = client.post(ApiPaths.backendPath("/ai/upstream_accounts/discover_models"), body, null, null, "application/json")
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountsDiscoverModelsResult>() {})
+    }
+
+    /** Initialize default upstream accounts */
+    suspend fun upstreamAccountsInitializeDefaults(body: InitializeDefaultUpstreamAccountsRequest): UpstreamAccountsInitializeDefaultsResult? {
+        val raw = client.post(ApiPaths.backendPath("/ai/upstream_accounts/initialize_defaults"), body, null, null, "application/json")
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountsInitializeDefaultsResult>() {})
+    }
+
     /** Delete upstream account */
     suspend fun upstreamAccountsDelete(accountId: String, ifMatch: String): Unit {
         val requestHeaders = buildRequestHeaders(
@@ -359,6 +377,12 @@ class AiApi(private val client: HttpClient) {
         return client.convertValue(raw, object : TypeReference<UpstreamAccountsCredentialsReactivateResult>() {})
     }
 
+    /** Reveal upstream account credential secret */
+    suspend fun upstreamAccountsCredentialsSecretsRetrieve(accountId: String, credentialId: String): UpstreamAccountsCredentialsSecretsRetrieveResult? {
+        val raw = client.get(ApiPaths.backendPath("/ai/upstream_accounts/${serializePathParameter(accountId, PathParameterSpec("accountId", "simple", false))}/credentials/${serializePathParameter(credentialId, PathParameterSpec("credentialId", "simple", false))}/secret"))
+        return client.convertValue(raw, object : TypeReference<UpstreamAccountsCredentialsSecretsRetrieveResult>() {})
+    }
+
     /** List upstream account resources */
     suspend fun upstreamAccountsResourcesList(accountId: String): UpstreamAccountsResourcesListResult? {
         val raw = client.get(ApiPaths.backendPath("/ai/upstream_accounts/${serializePathParameter(accountId, PathParameterSpec("accountId", "simple", false))}/resources"))
@@ -390,11 +414,13 @@ class AiApi(private val client: HttpClient) {
     }
 
     /** List upstream suppliers */
-    suspend fun upstreamSuppliersList(page: Int? = null, pageSize: Int? = null, q: String? = null): UpstreamSuppliersListResult? {
+    suspend fun upstreamSuppliersList(page: Int? = null, pageSize: Int? = null, q: String? = null, vendorCode: String? = null, supplierType: String? = null): UpstreamSuppliersListResult? {
         val query = buildQueryString(listOf(
             QueryParameterSpec("page", page, "form", true, false, null),
             QueryParameterSpec("page_size", pageSize, "form", true, false, null),
-            QueryParameterSpec("q", q, "form", true, false, null)
+            QueryParameterSpec("q", q, "form", true, false, null),
+            QueryParameterSpec("vendor_code", vendorCode, "form", true, false, null),
+            QueryParameterSpec("supplier_type", supplierType, "form", true, false, null)
         ))
         val raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/ai/upstream_suppliers"), query))
         return client.convertValue(raw, object : TypeReference<UpstreamSuppliersListResult>() {})
@@ -410,6 +436,12 @@ class AiApi(private val client: HttpClient) {
         )
         val raw = client.post(ApiPaths.backendPath("/ai/upstream_suppliers"), body, null, requestHeaders, "application/json")
         return client.convertValue(raw, object : TypeReference<UpstreamSuppliersCreateResult>() {})
+    }
+
+    /** Initialize upstream suppliers */
+    suspend fun upstreamSuppliersInitialize(): UpstreamSuppliersInitializeResult? {
+        val raw = client.post(ApiPaths.backendPath("/ai/upstream_suppliers/initialize"), null)
+        return client.convertValue(raw, object : TypeReference<UpstreamSuppliersInitializeResult>() {})
     }
 
     /** Delete upstream supplier */

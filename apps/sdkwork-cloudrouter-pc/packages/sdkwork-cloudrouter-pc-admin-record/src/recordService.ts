@@ -62,6 +62,10 @@ export interface LogRecord {
   reasoningEffort: string;
   ip: string;
   userAgent: string;
+  membershipSubscriptionId: string;
+  membershipSeatAssignmentId: string;
+  membershipSeatNo: string;
+  membershipSubscriptionStatus: string;
 }
 
 export interface SeatRecordCost {
@@ -142,6 +146,7 @@ function toRecordLogQueryParams(filters: RecordLogFilters = {}): Record<string, 
     model: optionalVisibleAsciiText(filters.model, 'model'),
     seatId: optionalAttributionId(filters.seatId, 'seatId'),
     enterpriseOrderId: optionalAttributionId(filters.enterpriseOrderId, 'enterpriseOrderId'),
+    membershipSeatAssignmentId: optionalAttributionId(filters.membershipSeatAssignmentId, 'membershipSeatAssignmentId'),
   });
 }
 
@@ -268,6 +273,10 @@ function normalizeLogRecord(value: unknown): LogRecord {
     reasoningEffort: readRequiredString(item, 'reasoningEffort', 'Log reasoning effort is required'),
     ip: readRequiredString(item, 'ip', 'Log ip is required'),
     userAgent: readOptionalString(item, 'userAgent'),
+    membershipSubscriptionId: readOptionalString(item, 'membershipSubscriptionId'),
+    membershipSeatAssignmentId: readOptionalString(item, 'membershipSeatAssignmentId'),
+    membershipSeatNo: readOptionalString(item, 'membershipSeatNo'),
+    membershipSubscriptionStatus: readOptionalString(item, 'membershipSubscriptionStatus'),
   };
 }
 

@@ -49,7 +49,7 @@ mod team_seat_admission;
 mod team_seat_login;
 mod team_service_credit;
 mod upstream_account_route_planner;
-mod upstream_base_url;
+pub(crate) mod upstream_base_url;
 mod upstream_cache_invalidation;
 mod upstream_credential_rotation;
 mod upstream_credential_secret_codec;
@@ -61,6 +61,7 @@ pub mod voice_catalog;
 mod wechat_pay_adapter;
 
 pub use crate::ports::ModelRankingRefreshRunStatus;
+pub(crate) use invocation::join_provider_path_for_test;
 pub use admin_read_model_cache::{
     admin_read_model_cache_config_from_env, AdminReadModelCacheConfig, AdminReadModelCacheSnapshot,
     CachedAdminAnalyticsReadStore, CachedAdminDashboardReadStore, ADMIN_READ_CACHE_HOT_ENV,

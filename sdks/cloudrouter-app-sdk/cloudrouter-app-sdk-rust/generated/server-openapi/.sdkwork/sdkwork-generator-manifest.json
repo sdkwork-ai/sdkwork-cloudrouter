@@ -44,7 +44,7 @@
     },
     {
       "path": "src/api/ai.rs",
-      "sha256": "862ce417f7aeccd7618d0bfc273b714d98e77cb88743c244ce611b30edcfa210"
+      "sha256": "50edd6fa53653687ebb9447a47ab15a79120bf983b86abed9dde4ce85706c121"
     },
     {
       "path": "src/api/base.rs",
@@ -592,7 +592,7 @@
     },
     {
       "path": "src/models/usage_log_item.rs",
-      "sha256": "fe8e450b587bb2c71ba4ab5bfa66facb6a701d9b865a28d3a6cfe9ee87aacc58"
+      "sha256": "2b1282b5afdf034c4d98a91cec8124b446b5907ca32e80b7bac01c5a17f3be74"
     },
     {
       "path": "src/models/usage_logs_list_result.rs",

@@ -126,14 +126,15 @@ class AiApi(private val client: HttpClient) {
     }
 
     /** List logs */
-    suspend fun usageLogsList(cursor: String? = null, pageSize: Int? = null, q: String? = null, status: String? = null, startTime: String? = null, endTime: String? = null): UsageLogsListResult? {
+    suspend fun usageLogsList(cursor: String? = null, pageSize: Int? = null, q: String? = null, status: String? = null, startTime: String? = null, endTime: String? = null, membershipSeatAssignmentId: String? = null): UsageLogsListResult? {
         val query = buildQueryString(listOf(
             QueryParameterSpec("cursor", cursor, "form", true, false, null),
             QueryParameterSpec("page_size", pageSize, "form", true, false, null),
             QueryParameterSpec("q", q, "form", true, false, null),
             QueryParameterSpec("status", status, "form", true, false, null),
             QueryParameterSpec("start_time", startTime, "form", true, false, null),
-            QueryParameterSpec("end_time", endTime, "form", true, false, null)
+            QueryParameterSpec("end_time", endTime, "form", true, false, null),
+            QueryParameterSpec("membership_seat_assignment_id", membershipSeatAssignmentId, "form", true, false, null)
         ))
         val raw = client.get(ApiPaths.appendQueryString(ApiPaths.appPath("/ai/usage/logs"), query))
         return client.convertValue(raw, object : TypeReference<UsageLogsListResult>() {})

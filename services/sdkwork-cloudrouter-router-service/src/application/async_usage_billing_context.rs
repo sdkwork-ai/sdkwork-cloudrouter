@@ -28,6 +28,8 @@ const BILLING_MODE: &str = "billingMode";
 const BILLING_ADMISSION: &str = "billingAdmission";
 const MEMBERSHIP_SUBSCRIPTION_ID: &str = "membershipSubscriptionId";
 const MEMBERSHIP_SEAT_ASSIGNMENT_ID: &str = "membershipSeatAssignmentId";
+const MEMBERSHIP_SEAT_NO: &str = "membershipSeatNo";
+const MEMBERSHIP_SUBSCRIPTION_STATUS: &str = "membershipSubscriptionStatus";
 const CAPTURED_AT_EPOCH_MILLIS: &str = "billingContextCapturedAtEpochMillis";
 const BILLING_CONTEXT_VERSION_FIELD: &str = "billingContextVersion";
 const COMPLETION_BILLING_DECISION: &str = "completionBillingDecision";
@@ -39,6 +41,8 @@ pub(crate) struct AsyncUsageBillingContext {
     pub billing_organization_id: i64,
     pub membership_subscription_id: Option<String>,
     pub membership_seat_assignment_id: Option<String>,
+    pub membership_seat_no: Option<i64>,
+    pub membership_subscription_status: Option<String>,
     pub captured_at_epoch_millis: i64,
 }
 
@@ -53,6 +57,8 @@ impl AsyncUsageBillingContext {
             billing_organization_id: 0,
             membership_subscription_id: None,
             membership_seat_assignment_id: None,
+            membership_seat_no: None,
+            membership_subscription_status: None,
             captured_at_epoch_millis: 0,
         }
     }
@@ -69,44 +75,59 @@ impl AsyncUsageBillingContext {
             BillingOwnerKind::Organization => invocation.subject.billing_organization_id,
             BillingOwnerKind::Personal => 0,
         };
-        let (subscription_id, seat_assignment_id) = match billing_owner {
-            BillingOwnerKind::Organization => {
-                if invocation.subject.tenant_id <= 0 || invocation.subject.user_id <= 0 {
-                    return Err(DomainError::new(
-                        "organization async usage requires a verified tenant and member",
-                    ));
+        let (subscription_id, seat_assignment_id, seat_no, subscription_status) =
+            match billing_owner {
+                BillingOwnerKind::Organization => {
+                    if invocation.subject.tenant_id <= 0 || invocation.subject.user_id <= 0 {
+                        return Err(DomainError::new(
+                            "organization async usage requires a verified tenant and member",
+                        ));
+                    }
+                    if billing_organization_id <= 0 {
+                        return Err(DomainError::new(
+                            "organization async usage requires a verified billing organization",
+                        ));
+                    }
+                    let attribution = invocation
+                        .subject
+                        .session_usage_attribution
+                        .as_ref()
+                        .ok_or_else(|| {
+                            DomainError::new(
+                                "organization async usage requires verified membership seat evidence",
+                            )
+                        })?;
+                    let subscription_id = non_empty(
+                        attribution.membership_subscription_id.as_deref(),
+                        "membership subscription",
+                    )?;
+                    let seat_assignment_id = non_empty(
+                        attribution.membership_seat_assignment_id.as_deref(),
+                        "membership seat assignment",
+                    )?;
+                    let seat_no = attribution.membership_seat_no.filter(|value| *value > 0);
+                    let subscription_status = attribution
+                        .membership_subscription_status
+                        .as_deref()
+                        .map(str::trim)
+                        .filter(|value| !value.is_empty())
+                        .map(str::to_owned);
+                    (
+                        Some(subscription_id),
+                        Some(seat_assignment_id),
+                        seat_no,
+                        subscription_status,
+                    )
                 }
-                if billing_organization_id <= 0 {
-                    return Err(DomainError::new(
-                        "organization async usage requires a verified billing organization",
-                    ));
-                }
-                let attribution = invocation
-                    .subject
-                    .session_usage_attribution
-                    .as_ref()
-                    .ok_or_else(|| {
-                        DomainError::new(
-                            "organization async usage requires verified membership seat evidence",
-                        )
-                    })?;
-                let subscription_id = non_empty(
-                    attribution.membership_subscription_id.as_deref(),
-                    "membership subscription",
-                )?;
-                let seat_assignment_id = non_empty(
-                    attribution.membership_seat_assignment_id.as_deref(),
-                    "membership seat assignment",
-                )?;
-                (Some(subscription_id), Some(seat_assignment_id))
-            }
-            BillingOwnerKind::Personal => (None, None),
-        };
+                BillingOwnerKind::Personal => (None, None, None, None),
+            };
         Ok(Self {
             billing_owner,
             billing_organization_id,
             membership_subscription_id: subscription_id,
             membership_seat_assignment_id: seat_assignment_id,
+            membership_seat_no: seat_no,
+            membership_subscription_status: subscription_status,
             captured_at_epoch_millis: chrono::Utc::now().timestamp_millis().max(1),
         })
     }
@@ -152,6 +173,15 @@ impl AsyncUsageBillingContext {
             metadata.insert(
                 MEMBERSHIP_SEAT_ASSIGNMENT_ID.to_owned(),
                 Value::String(seat_assignment_id.to_owned()),
+            );
+        }
+        if let Some(seat_no) = self.membership_seat_no {
+            metadata.insert(MEMBERSHIP_SEAT_NO.to_owned(), Value::from(seat_no));
+        }
+        if let Some(status) = self.membership_subscription_status.as_deref() {
+            metadata.insert(
+                MEMBERSHIP_SUBSCRIPTION_STATUS.to_owned(),
+                Value::String(status.to_owned()),
             );
         }
     }
@@ -306,6 +336,8 @@ pub(crate) fn persisted_billing_context(
                 billing_organization_id,
                 membership_subscription_id: None,
                 membership_seat_assignment_id: None,
+                membership_seat_no: None,
+                membership_subscription_status: None,
                 captured_at_epoch_millis,
             }))
         }
@@ -327,11 +359,23 @@ pub(crate) fn persisted_billing_context(
                     .and_then(Value::as_str),
                 "membership seat assignment",
             )?;
+            let membership_seat_no = metadata
+                .get(MEMBERSHIP_SEAT_NO)
+                .and_then(Value::as_i64)
+                .filter(|value| *value > 0);
+            let membership_subscription_status = metadata
+                .get(MEMBERSHIP_SUBSCRIPTION_STATUS)
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .map(str::to_owned);
             Ok(Some(AsyncUsageBillingContext {
                 billing_owner: owner,
                 billing_organization_id,
                 membership_subscription_id: Some(subscription_id),
                 membership_seat_assignment_id: Some(seat_assignment_id),
+                membership_seat_no,
+                membership_subscription_status,
                 captured_at_epoch_millis,
             }))
         }

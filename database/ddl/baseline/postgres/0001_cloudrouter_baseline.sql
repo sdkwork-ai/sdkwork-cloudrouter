@@ -1,6 +1,6 @@
 -- Generated from docs/schema-registry/sdkwork-cloudrouter.tables.yaml.
 -- Registry version: 0.5.0.
--- Registry SHA-256: 19976bd746cb16f2926eddc1a87e371549d12ed4c1b03b404dd3fbbc252e2727.
+-- Registry SHA-256: 4f953fb45ceeb517ff0f073927380c9fa35639c79bd32464b8cc1eaffbdba907.
 -- Dialect: postgres.
 -- Materialize: python -B -m tools.schema_compiler --dialect postgres --materialize.
 -- Do not edit by hand; update Schema Registry and regenerate.
@@ -283,17 +283,23 @@ CREATE TABLE IF NOT EXISTS ai_chat_message (
     runtime VARCHAR(128),
     runtime_invocation_id VARCHAR(128),
     usage_link_id VARCHAR(64),
+    membership_subscription_id VARCHAR(64),
+    membership_seat_assignment_id VARCHAR(64),
+    membership_seat_no BIGINT,
+    membership_subscription_status VARCHAR(32),
     CONSTRAINT ck_ai_chat_message_tenant_scope CHECK (tenant_id > 0 AND organization_id >= 0),
     CONSTRAINT fk_ai_chat_message_item FOREIGN KEY (tenant_id, organization_id, user_id, conversation_id, turn_id, item_id) REFERENCES ai_chat_item (tenant_id, organization_id, user_id, conversation_id, turn_id, id) ON DELETE CASCADE,
     CONSTRAINT ck_ai_chat_message_subject_scope CHECK (tenant_id > 0 AND organization_id >= 0 AND user_id > 0),
     CONSTRAINT ck_ai_chat_message_sequence CHECK (message_no > 0),
-    CONSTRAINT ck_ai_chat_message_values CHECK (role IN ('system', 'developer', 'user', 'assistant', 'tool') AND direction IN ('input', 'output', 'internal') AND length(trim(message_kind)) > 0 AND status IN ('pending', 'running', 'streaming', 'completed', 'failed', 'cancelled', 'deleted'))
+    CONSTRAINT ck_ai_chat_message_values CHECK (role IN ('system', 'developer', 'user', 'assistant', 'tool') AND direction IN ('input', 'output', 'internal') AND length(trim(message_kind)) > 0 AND status IN ('pending', 'running', 'streaming', 'completed', 'failed', 'cancelled', 'deleted')),
+    CONSTRAINT ck_ai_chat_message_membership_seat CHECK ((membership_seat_no IS NULL OR membership_seat_no > 0) AND (membership_subscription_status IS NULL OR length(trim(membership_subscription_status)) BETWEEN 1 AND 32) AND (membership_seat_assignment_id IS NULL OR membership_subscription_id IS NOT NULL))
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_chat_message_scope_id ON ai_chat_message (tenant_id, organization_id, user_id, id);
 CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_chat_message_scope_uuid ON ai_chat_message (tenant_id, organization_id, user_id, uuid);
 CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_chat_message_scope_item_id ON ai_chat_message (tenant_id, organization_id, user_id, item_id, id);
 CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_chat_message_scope_conversation_no ON ai_chat_message (tenant_id, organization_id, user_id, conversation_id, message_no);
+CREATE INDEX IF NOT EXISTS idx_ai_chat_message_membership_seat ON ai_chat_message (tenant_id, organization_id, membership_seat_assignment_id, id);
 CREATE INDEX IF NOT EXISTS idx_ai_chat_message_turn_status ON ai_chat_message (tenant_id, organization_id, user_id, conversation_id, turn_id, role, direction, status, message_no, id);
 
 CREATE TABLE IF NOT EXISTS ai_chat_message_part (
@@ -598,6 +604,10 @@ CREATE TABLE IF NOT EXISTS ai_metering_request_trace (
     commerce_subscription_id VARCHAR(64),
     commerce_payment_id VARCHAR(64),
     billing_wallet_id VARCHAR(64),
+    membership_subscription_id VARCHAR(64),
+    membership_seat_assignment_id VARCHAR(64),
+    membership_seat_no BIGINT,
+    membership_subscription_status VARCHAR(32),
     usage_attribution_schema_version VARCHAR(16) NOT NULL,
     usage_attribution_snapshot JSONB,
     attempt_no INTEGER NOT NULL,
@@ -648,6 +658,7 @@ CREATE TABLE IF NOT EXISTS ai_metering_request_trace (
     user_agent_hash VARCHAR(128),
     CONSTRAINT ck_ai_metering_request_trace_tenant_scope CHECK (tenant_id > 0 AND organization_id >= 0),
     CONSTRAINT ck_ai_metering_request_trace_attribution CHECK (usage_attribution_status IN ('resolved', 'unresolved', 'not_applicable', 'legacy_unresolved') AND seat_attribution_status IN ('resolved', 'unresolved', 'not_applicable', 'legacy_unresolved') AND length(trim(usage_attribution_schema_version)) BETWEEN 1 AND 16 AND (authorization_organization_id IS NULL OR authorization_organization_id >= 0) AND (billing_organization_id IS NULL OR billing_organization_id >= 0) AND (seat_assigned_at_epoch_millis IS NULL OR seat_assigned_at_epoch_millis >= 0) AND (attribution_resolved_at_epoch_millis IS NULL OR attribution_resolved_at_epoch_millis >= 0) AND (usage_attribution_status <> 'resolved' OR (attribution_resolved_at_epoch_millis IS NOT NULL AND authorization_organization_id IS NOT NULL AND billing_organization_id IS NOT NULL)) AND (usage_attribution_status = 'legacy_unresolved' OR usage_attribution_snapshot IS NOT NULL) AND (usage_attribution_snapshot IS NULL OR (jsonb_typeof(usage_attribution_snapshot) = 'object' AND usage_attribution_snapshot->>'schemaVersion' = usage_attribution_schema_version AND usage_attribution_snapshot->>'status' = usage_attribution_status AND usage_attribution_snapshot->>'seatStatus' = seat_attribution_status)) AND (seat_attribution_status <> 'resolved' OR usage_attribution_status = 'resolved') AND (seat_attribution_status <> 'resolved' OR (application_id IS NOT NULL AND enterprise_order_id IS NOT NULL AND seat_id IS NOT NULL AND seat_assigned_at_epoch_millis IS NOT NULL AND seat_allocation_method IS NOT NULL)) AND (seat_attribution_status = 'resolved' OR seat_id IS NULL) AND (seat_allocation_method IS NULL OR seat_allocation_method IN ('manual', 'department_auto', 'department_login')) AND (seat_allocation_method <> 'manual' OR seat_policy_id IS NULL) AND (seat_allocation_method NOT IN ('department_auto', 'department_login') OR seat_policy_id IS NOT NULL)),
+    CONSTRAINT ck_ai_metering_request_trace_membership_seat CHECK ((membership_seat_no IS NULL OR membership_seat_no > 0) AND (membership_subscription_status IS NULL OR length(trim(membership_subscription_status)) BETWEEN 1 AND 32) AND (membership_seat_assignment_id IS NULL OR membership_subscription_id IS NOT NULL)),
     CONSTRAINT ck_ai_metering_request_trace_attempt CHECK (attempt_no >= 1),
     CONSTRAINT ck_ai_metering_request_trace_http_status CHECK (http_status IS NULL OR http_status BETWEEN 100 AND 599),
     CONSTRAINT ck_ai_metering_request_trace_non_negative_metrics CHECK ((latency_ms IS NULL OR latency_ms >= 0) AND (ttft_ms IS NULL OR ttft_ms >= 0) AND (prompt_tokens IS NULL OR prompt_tokens >= 0) AND (completion_tokens IS NULL OR completion_tokens >= 0) AND (cached_tokens IS NULL OR cached_tokens >= 0) AND (total_tokens IS NULL OR total_tokens >= 0))
@@ -661,6 +672,7 @@ CREATE INDEX IF NOT EXISTS idx_ai_metering_request_trace_commerce_order ON ai_me
 CREATE INDEX IF NOT EXISTS idx_ai_metering_request_trace_subscription ON ai_metering_request_trace (tenant_id, commerce_subscription_id, started_at, id);
 CREATE INDEX IF NOT EXISTS idx_ai_metering_request_trace_payment ON ai_metering_request_trace (tenant_id, commerce_payment_id, started_at, id);
 CREATE INDEX IF NOT EXISTS idx_ai_metering_request_trace_wallet ON ai_metering_request_trace (tenant_id, billing_wallet_id, started_at, id);
+CREATE INDEX IF NOT EXISTS idx_ai_metering_request_trace_membership_seat ON ai_metering_request_trace (tenant_id, membership_seat_assignment_id, started_at, id);
 CREATE INDEX IF NOT EXISTS idx_ai_metering_request_trace_tenant_trace ON ai_metering_request_trace (tenant_id, organization_id, trace_id);
 CREATE INDEX IF NOT EXISTS idx_ai_metering_request_trace_api_key_started ON ai_metering_request_trace (tenant_id, organization_id, api_key_id, started_at, id);
 CREATE INDEX IF NOT EXISTS idx_ai_metering_request_trace_model_started ON ai_metering_request_trace (tenant_id, organization_id, requested_model, started_at, id);
@@ -704,6 +716,10 @@ CREATE TABLE IF NOT EXISTS ai_metering_usage (
     commerce_subscription_id VARCHAR(64),
     commerce_payment_id VARCHAR(64),
     billing_wallet_id VARCHAR(64),
+    membership_subscription_id VARCHAR(64),
+    membership_seat_assignment_id VARCHAR(64),
+    membership_seat_no BIGINT,
+    membership_subscription_status VARCHAR(32),
     usage_attribution_schema_version VARCHAR(16) NOT NULL,
     usage_attribution_snapshot JSONB,
     decision_log_id BIGINT,
@@ -772,6 +788,7 @@ CREATE TABLE IF NOT EXISTS ai_metering_usage (
     CONSTRAINT ck_ai_metering_usage_non_negative_counts CHECK ((prompt_tokens IS NULL OR prompt_tokens >= 0) AND (completion_tokens IS NULL OR completion_tokens >= 0) AND (cached_tokens IS NULL OR cached_tokens >= 0) AND (total_tokens IS NULL OR total_tokens >= 0) AND (request_count IS NULL OR request_count >= 0) AND (result_count IS NULL OR result_count >= 0) AND (item_count IS NULL OR item_count >= 0) AND (character_count IS NULL OR character_count >= 0) AND (image_count IS NULL OR image_count >= 0)),
     CONSTRAINT ck_ai_metering_usage_non_negative_amounts CHECK (billable_quantity >= 0 AND (audio_seconds IS NULL OR audio_seconds >= 0) AND (video_seconds IS NULL OR video_seconds >= 0) AND (storage_byte_hours IS NULL OR storage_byte_hours >= 0) AND (official_reference_amount IS NULL OR official_reference_amount >= 0) AND (upstream_cost_amount IS NULL OR upstream_cost_amount >= 0) AND (customer_charge_amount IS NULL OR customer_charge_amount >= 0)),
     CONSTRAINT ck_ai_metering_usage_attribution CHECK (usage_attribution_status IN ('resolved', 'unresolved', 'not_applicable', 'legacy_unresolved') AND seat_attribution_status IN ('resolved', 'unresolved', 'not_applicable', 'legacy_unresolved') AND length(trim(usage_attribution_schema_version)) BETWEEN 1 AND 16 AND (authorization_organization_id IS NULL OR authorization_organization_id >= 0) AND (billing_organization_id IS NULL OR billing_organization_id >= 0) AND (seat_assigned_at_epoch_millis IS NULL OR seat_assigned_at_epoch_millis >= 0) AND (attribution_resolved_at_epoch_millis IS NULL OR attribution_resolved_at_epoch_millis >= 0) AND (usage_attribution_status <> 'resolved' OR (attribution_resolved_at_epoch_millis IS NOT NULL AND authorization_organization_id IS NOT NULL AND billing_organization_id IS NOT NULL)) AND (usage_attribution_status = 'legacy_unresolved' OR usage_attribution_snapshot IS NOT NULL) AND (usage_attribution_snapshot IS NULL OR (jsonb_typeof(usage_attribution_snapshot) = 'object' AND usage_attribution_snapshot->>'schemaVersion' = usage_attribution_schema_version AND usage_attribution_snapshot->>'status' = usage_attribution_status AND usage_attribution_snapshot->>'seatStatus' = seat_attribution_status)) AND (seat_attribution_status <> 'resolved' OR usage_attribution_status = 'resolved') AND (seat_attribution_status <> 'resolved' OR (application_id IS NOT NULL AND enterprise_order_id IS NOT NULL AND seat_id IS NOT NULL AND seat_assigned_at_epoch_millis IS NOT NULL AND seat_allocation_method IS NOT NULL)) AND (seat_attribution_status = 'resolved' OR seat_id IS NULL) AND (seat_allocation_method IS NULL OR seat_allocation_method IN ('manual', 'department_auto', 'department_login')) AND (seat_allocation_method <> 'manual' OR seat_policy_id IS NULL) AND (seat_allocation_method NOT IN ('department_auto', 'department_login') OR seat_policy_id IS NOT NULL)),
+    CONSTRAINT ck_ai_metering_usage_membership_seat CHECK ((membership_seat_no IS NULL OR membership_seat_no > 0) AND (membership_subscription_status IS NULL OR length(trim(membership_subscription_status)) BETWEEN 1 AND 32) AND (membership_seat_assignment_id IS NULL OR membership_subscription_id IS NOT NULL)),
     CONSTRAINT ck_ai_metering_usage_currency CHECK (length(trim(currency)) BETWEEN 3 AND 10)
 );
 
@@ -785,6 +802,7 @@ CREATE INDEX IF NOT EXISTS idx_ai_metering_usage_commerce_order ON ai_metering_u
 CREATE INDEX IF NOT EXISTS idx_ai_metering_usage_commerce_subscription ON ai_metering_usage (tenant_id, commerce_subscription_id, occurred_at, id);
 CREATE INDEX IF NOT EXISTS idx_ai_metering_usage_payment ON ai_metering_usage (tenant_id, commerce_payment_id, occurred_at, id);
 CREATE INDEX IF NOT EXISTS idx_ai_metering_usage_wallet ON ai_metering_usage (tenant_id, billing_wallet_id, occurred_at, id);
+CREATE INDEX IF NOT EXISTS idx_ai_metering_usage_membership_seat ON ai_metering_usage (tenant_id, membership_seat_assignment_id, occurred_at, id);
 CREATE INDEX IF NOT EXISTS idx_ai_metering_usage_settlement_claim ON ai_metering_usage (settlement_status, occurred_at, id);
 CREATE INDEX IF NOT EXISTS idx_ai_metering_usage_tenant_occurred ON ai_metering_usage (tenant_id, occurred_at, id);
 CREATE INDEX IF NOT EXISTS idx_ai_metering_usage_tenant_owner_occurred ON ai_metering_usage (tenant_id, organization_id, owner_type, owner_id, occurred_at, id);
@@ -7527,3 +7545,92 @@ COMMIT;
 -- database (no supplier rows exist at baseline time).
 CREATE INDEX IF NOT EXISTS idx_ai_upstream_supplier_supported_vendors
     ON ai_upstream_supplier USING GIN (supported_vendor_codes);
+
+-- folded migration: migrations/postgres/0077_membership_seat_attribution_fields.up.sql
+-- sdkwork:migration
+-- id: 0077_membership_seat_attribution_fields
+-- engine: postgres
+-- module: sdkwork-cloudrouter
+-- purpose: Persist commercial membership team-seat attribution as first-class
+--   scalar fields on usage facts, request traces, and chat message records.
+--   Existing rows keep NULL membership fields and remain readable; new writes
+--   carry the verified membership subscription id, seat assignment id, seat
+--   number, and effective subscription status. Indexes serve per-seat usage
+--   lookup and admin request-record filtering.
+-- reversible: true
+-- rollback: down-migration
+-- transactional: true
+-- lock: exclusive (nullable ADD COLUMN is metadata-only; the CHECK constraint
+--   validation scans the affected tables once)
+-- lock_timeout: 2s
+-- statement_timeout: 30s
+-- expected_table_size: ai_metering_usage and ai_metering_request_trace grow
+--   with billable traffic; chat message rows grow with persisted conversations.
+-- write_traffic_impact: one short ACCESS EXCLUSIVE window per ALTER; nullable
+--   columns do not rewrite existing tuples.
+-- observability: verify with `SELECT COUNT(*) FROM ai_metering_usage WHERE
+--   membership_seat_no IS NOT NULL AND membership_seat_no <= 0` (must be 0).
+
+BEGIN;
+
+SET LOCAL lock_timeout = '2s';
+SET LOCAL statement_timeout = '30s';
+
+ALTER TABLE ai_metering_usage
+    ADD COLUMN IF NOT EXISTS membership_subscription_id VARCHAR(64),
+    ADD COLUMN IF NOT EXISTS membership_seat_assignment_id VARCHAR(64),
+    ADD COLUMN IF NOT EXISTS membership_seat_no BIGINT,
+    ADD COLUMN IF NOT EXISTS membership_subscription_status VARCHAR(32);
+
+ALTER TABLE ai_metering_request_trace
+    ADD COLUMN IF NOT EXISTS membership_subscription_id VARCHAR(64),
+    ADD COLUMN IF NOT EXISTS membership_seat_assignment_id VARCHAR(64),
+    ADD COLUMN IF NOT EXISTS membership_seat_no BIGINT,
+    ADD COLUMN IF NOT EXISTS membership_subscription_status VARCHAR(32);
+
+ALTER TABLE ai_chat_message
+    ADD COLUMN IF NOT EXISTS membership_subscription_id VARCHAR(64),
+    ADD COLUMN IF NOT EXISTS membership_seat_assignment_id VARCHAR(64),
+    ADD COLUMN IF NOT EXISTS membership_seat_no BIGINT,
+    ADD COLUMN IF NOT EXISTS membership_subscription_status VARCHAR(32);
+
+ALTER TABLE ai_metering_usage
+    DROP CONSTRAINT IF EXISTS ai_metering_usage_ck_ai_metering_usage_membership_seat,
+    DROP CONSTRAINT IF EXISTS ck_ai_metering_usage_membership_seat,
+    ADD CONSTRAINT ck_ai_metering_usage_membership_seat CHECK (
+        (membership_seat_no IS NULL OR membership_seat_no > 0)
+        AND (membership_subscription_status IS NULL
+            OR length(trim(membership_subscription_status)) BETWEEN 1 AND 32)
+        AND (membership_seat_assignment_id IS NULL OR membership_subscription_id IS NOT NULL)
+    );
+
+ALTER TABLE ai_metering_request_trace
+    DROP CONSTRAINT IF EXISTS ai_metering_request_trace_ck_ai_metering_request_trace_membership_seat,
+    DROP CONSTRAINT IF EXISTS ck_ai_metering_request_trace_membership_seat,
+    ADD CONSTRAINT ck_ai_metering_request_trace_membership_seat CHECK (
+        (membership_seat_no IS NULL OR membership_seat_no > 0)
+        AND (membership_subscription_status IS NULL
+            OR length(trim(membership_subscription_status)) BETWEEN 1 AND 32)
+        AND (membership_seat_assignment_id IS NULL OR membership_subscription_id IS NOT NULL)
+    );
+
+ALTER TABLE ai_chat_message
+    DROP CONSTRAINT IF EXISTS ai_chat_message_ck_ai_chat_message_membership_seat,
+    DROP CONSTRAINT IF EXISTS ck_ai_chat_message_membership_seat,
+    ADD CONSTRAINT ck_ai_chat_message_membership_seat CHECK (
+        (membership_seat_no IS NULL OR membership_seat_no > 0)
+        AND (membership_subscription_status IS NULL
+            OR length(trim(membership_subscription_status)) BETWEEN 1 AND 32)
+        AND (membership_seat_assignment_id IS NULL OR membership_subscription_id IS NOT NULL)
+    );
+
+CREATE INDEX IF NOT EXISTS idx_ai_metering_usage_membership_seat
+    ON ai_metering_usage (tenant_id, membership_seat_assignment_id, occurred_at, id);
+
+CREATE INDEX IF NOT EXISTS idx_ai_metering_request_trace_membership_seat
+    ON ai_metering_request_trace (tenant_id, membership_seat_assignment_id, started_at, id);
+
+CREATE INDEX IF NOT EXISTS idx_ai_chat_message_membership_seat
+    ON ai_chat_message (tenant_id, organization_id, membership_seat_assignment_id, id);
+
+COMMIT;

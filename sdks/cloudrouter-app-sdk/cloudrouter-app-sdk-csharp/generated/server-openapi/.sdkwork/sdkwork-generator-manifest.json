@@ -12,7 +12,7 @@
   "generatedFiles": [
     {
       "path": "Api/AiApi.cs",
-      "sha256": "1fd62a78e791b6c3eb52696c2842a0758ff2f61f6309e2da31664ddd78bd874b"
+      "sha256": "5053bbf969e4618c10094457dd41921f77dcf0dc89e0e74889dba749ac5f5d2b"
     },
     {
       "path": "Api/Api.cs",
@@ -556,7 +556,7 @@
     },
     {
       "path": "Models/UsageLogItem.cs",
-      "sha256": "e199bce159e69171b9cd0a852a6bc46a58dabb0c5aa6af737e7a80ca540eb3cf"
+      "sha256": "9609fcf4d3e7bdbd74c27be515b23019f40e462bf00d7d4e5e7fd62f6f078411"
     },
     {
       "path": "Models/UsageLogsListResult.cs",

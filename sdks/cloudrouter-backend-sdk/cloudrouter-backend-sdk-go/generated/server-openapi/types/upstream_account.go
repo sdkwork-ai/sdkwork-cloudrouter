@@ -10,6 +10,7 @@ type UpstreamAccount struct {
 	DefaultBaseUrl string `json:"defaultBaseUrl"`
 	Environment int `json:"environment"`
 	ExternalAccountId string `json:"externalAccountId"`
+	GroupIds []string `json:"groupIds"`
 	HealthStatus int `json:"healthStatus"`
 	Id string `json:"id"`
 	MockEnabled bool `json:"mockEnabled"`

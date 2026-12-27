@@ -275,9 +275,16 @@ export type ApplicationGroupLoader = (
  */
 export interface ApplicationAccessToken {
   accessToken: string;
+  /**
+   * Matching auth token of the dual-token pair. `appAccessTokens.create`
+   * returns both halves; callers that only display the access token may ignore it.
+   */
+  authToken?: string;
   appId?: string;
   expiresAt?: string;
   organizationId?: string;
+  ownershipScope?: string;
+  environment?: string;
   sessionId?: string;
   installationId?: string;
   tenantId?: string;

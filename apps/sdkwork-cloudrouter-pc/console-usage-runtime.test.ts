@@ -51,6 +51,7 @@ const usageI18nKeys = [
   "console.usage.tokens",
   "console.usage.startTimePlaceholder",
   "console.usage.endTimePlaceholder",
+  "console.usage.seatPlaceholder",
   "console.usage.searchPlaceholder",
   "console.usage.status.all",
   "console.usage.status.success",
@@ -63,6 +64,7 @@ const usageI18nKeys = [
   "console.usage.table.time",
   "console.usage.table.key",
   "console.usage.table.group",
+  "console.usage.table.seat",
   "console.usage.table.status",
   "console.usage.table.type",
   "console.usage.table.model",
@@ -80,6 +82,7 @@ const usageI18nKeys = [
   "console.usage.metric.output",
   "console.usage.unit.tokens",
   "console.usage.detail.requestId",
+  "console.usage.detail.seat",
   "console.usage.detail.cacheTokens",
   "console.usage.detail.pricing",
   "console.usage.detail.formula",
@@ -306,7 +309,7 @@ test("console usage table displays compact user agent device info with the full 
   assert.match(viewSource, /console\.usage\.table\.userAgent/);
   assert.match(viewSource, /title=\{log\.userAgent\}/);
   assert.match(viewSource, /formatUserAgentDeviceLabel\(log\.userAgent\)/);
-  assert.match(viewSource, /colSpan=\{14\}/);
+  assert.match(viewSource, /colSpan=\{15\}/);
 });
 
 test("console usage logs i18n resources include English and Chinese entries", () => {

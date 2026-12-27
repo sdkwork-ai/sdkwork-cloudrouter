@@ -157,6 +157,15 @@ development lifecycle history stays readable.
   rows on the other side. The baseline carries the same indexes for clean
   installs.
 
+- `0077_membership_seat_attribution_fields.up.sql` adds first-class commercial
+  membership team-seat attribution columns (`membership_subscription_id`,
+  `membership_seat_assignment_id`, `membership_seat_no`,
+  `membership_subscription_status`) to `ai_metering_usage`,
+  `ai_metering_request_trace`, and `ai_chat_message`, with consistency checks
+  and per-seat lookup indexes. Existing rows keep NULL membership fields; new
+  admitted organization requests persist the verified seat evidence. The
+  baseline carries the same columns, constraints, and indexes for clean installs.
+
 ## Historical migrations
 
 Folded into the baseline (`0001_cloudrouter_baseline.sql`) during pre-release

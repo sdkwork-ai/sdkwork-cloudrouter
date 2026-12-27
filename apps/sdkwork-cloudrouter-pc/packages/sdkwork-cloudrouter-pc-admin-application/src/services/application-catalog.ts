@@ -1,4 +1,5 @@
 import {
+  getSdkworkAppbaseAppSdkClient,
   getSdkworkDeploymentsAppSdkClient,
   resolveStoredPortalTenantId,
 } from "@sdkwork/cloudroutes-pc-commons/runtime";
@@ -322,49 +323,97 @@ export function isApplicationSourceUnavailable(error: unknown): boolean {
 }
 
 /**
- * Issues a delegated access token for one application.
+ * Issues an application access token for one application.
  *
- * IAM rows anchor the request with their tenant application id. Deploy and App
- * Store rows have no direct anchor in the IAM registry, so the request uses
- * the row's stable instance key; the IAM resolver reconciles it against the
- * enabled tenant application of the same tenant.
+ * Per `APP_ACCESS_TOKEN_SPEC.md` §8, runtime application credentials are
+ * exchanged through the dual-token protected app-api endpoint
+ * `POST /app/v3/api/iam/app_access_tokens` (`iam.appAccessTokens.create`), not
+ * the retired bootstrap-body backend path. The endpoint serves admin-created
+ * (`TENANT` / `ORGANIZATION`) applications and user-owned (`USER`) applications
+ * from the same call: the server derives the tenant/organization from the
+ * signed-in session and resolves ownership entitlement from the installation.
+ *
+ * IAM rows anchor the request with their installation id; Deploy and App Store
+ * rows prefer the deployment application anchor (`appId`, the decimal Deploy
+ * application id) and fall back to the row's stable `instanceKey`.
  */
 export async function issueApplicationAccessToken(
-  context: ApplicationCatalogContext,
+  _context: ApplicationCatalogContext,
   application: ApplicationRecord,
 ): Promise<ApplicationAccessToken> {
-  const service = getApplicationCatalogIamService();
-  const organizationId = context.organizationId ?? application.organizationId ?? "0";
-  const body: Record<string, unknown> = {
-    organizationId,
-    tenantId: context.tenantId,
-  };
+  return issueApplicationAccessTokenForApplication(application);
+}
+
+/**
+ * Issues an application access token without requiring a catalog context.
+ *
+ * Used by integration tests and the payment drawer, which address an
+ * application row directly. The server derives all tenant/organization scope
+ * from the authenticated dual-token session; the request body carries only the
+ * application selector and optional declaration hints.
+ */
+export async function issueApplicationAccessTokenForApplication(
+  application: ApplicationRecord,
+): Promise<ApplicationAccessToken> {
+  const client = getSdkworkAppbaseAppSdkClient();
+  const body: Parameters<typeof client.iam.appAccessTokens.create>[0] = {};
   if (application.groupId === "iam") {
     body.installationId = application.id;
+  } else if (application.groupId === "deploy" && application.deployApplicationId?.trim()) {
+    // The deployment anchor is the token subject (`app_id`/`aud`).
+    body.appId = application.deployApplicationId.trim();
   } else if (application.groupId === "app-store") {
     // Store rows are listings: their stable key is the listing code (falling back
     // to the listing id), never the localized display name.
     body.instanceKey = application.reference ?? application.id;
+  } else if (application.deployApplicationId?.trim()) {
+    body.appId = application.deployApplicationId.trim();
   } else {
     body.instanceKey = application.reference ?? application.id;
   }
+  const environment = application.environment?.trim().toLowerCase();
+  if (
+    environment === "development"
+    || environment === "test"
+    || environment === "staging"
+    || environment === "demo"
+    || environment === "production"
+  ) {
+    body.environment = environment;
+  }
+  const ownershipScope = application.ownershipScope === "TENANT"
+    || application.ownershipScope === "ORGANIZATION"
+    || application.ownershipScope === "USER"
+    ? application.ownershipScope
+    : undefined;
+  if (ownershipScope) {
+    // A declaration checked against the installation, never a selector.
+    body.ownershipScope = ownershipScope;
+  }
 
-  const payload = await service.iam.accessCredentials.create(body);
+  const payload = await client.iam.appAccessTokens.create(body);
   const record = asRecord(payload);
   const data = asRecord(record.data);
   const item = asRecord(data.item ?? record.item ?? record);
-  const accessToken = optionalString(item.accessCredential) ?? optionalString(item.accessToken);
+  const accessToken = optionalString(item.accessToken) ?? optionalString(item.accessCredential);
   if (!accessToken) {
-    throw new Error("IAM access credential response is missing accessCredential");
+    throw new Error("IAM app access token response is missing accessToken");
   }
+  const authToken = optionalString(item.authToken);
   return {
     accessToken,
+    ...(authToken === undefined ? {} : { authToken }),
     appId: optionalString(item.appId),
     expiresAt: optionalString(item.expiresAt),
-    organizationId: optionalString(item.organizationId) ?? organizationId,
+    organizationId: optionalString(item.organizationId),
+    ...(optionalString(item.ownershipScope) === undefined
+      ? {}
+      : { ownershipScope: optionalString(item.ownershipScope) }),
+    ...(optionalString(item.environment) === undefined
+      ? {}
+      : { environment: optionalString(item.environment) }),
     sessionId: optionalString(item.sessionId),
     installationId: optionalString(item.installationId),
-    tenantId: optionalString(item.tenantId) ?? context.tenantId,
   };
 }
 

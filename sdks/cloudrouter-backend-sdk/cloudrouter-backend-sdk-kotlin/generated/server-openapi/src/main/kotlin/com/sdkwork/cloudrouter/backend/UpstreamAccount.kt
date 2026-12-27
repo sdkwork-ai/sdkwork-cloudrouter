@@ -9,6 +9,7 @@ data class UpstreamAccount(
     val defaultBaseUrl: String,
     val environment: Int,
     val externalAccountId: String,
+    val groupIds: List<String>,
     val healthStatus: Int,
     val id: String,
     val mockEnabled: Boolean,

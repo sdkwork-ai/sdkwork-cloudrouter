@@ -18526,6 +18526,16 @@
             "maxLength": 64,
             "type": "string"
           }
+        },
+        {
+          "description": "Attributed membership team seat assignment filter.",
+          "in": "query",
+          "name": "membership_seat_assignment_id",
+          "required": false,
+          "schema": {
+            "maxLength": 64,
+            "type": "string"
+          }
         }
       ],
       "query_parameters_declared": true,
@@ -18632,6 +18642,29 @@
                   },
                   "isStream": {
                     "type": "boolean"
+                  },
+                  "membershipSeatAssignmentId": {
+                    "maxLength": 64,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "membershipSeatNo": {
+                    "format": "int64",
+                    "nullable": true,
+                    "pattern": "^-?[0-9]+$",
+                    "type": "string",
+                    "x-sdkwork-int64-string": true,
+                    "x-sdkwork-rust-type": "i64"
+                  },
+                  "membershipSubscriptionId": {
+                    "maxLength": 64,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "membershipSubscriptionStatus": {
+                    "maxLength": 32,
+                    "nullable": true,
+                    "type": "string"
                   },
                   "model": {
                     "maxLength": 256,
@@ -18818,10 +18851,10 @@
           }
         },
         {
-          "description": "Attributed enterprise seat the summary is scoped to.",
+          "description": "Attributed enterprise seat the summary is scoped to; supply seat_id or membership_seat_assignment_id.",
           "in": "query",
           "name": "seat_id",
-          "required": true,
+          "required": false,
           "schema": {
             "maxLength": 64,
             "type": "string"
@@ -18831,6 +18864,16 @@
           "description": "Enterprise authorization order filter.",
           "in": "query",
           "name": "enterprise_order_id",
+          "required": false,
+          "schema": {
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        {
+          "description": "Attributed membership team seat assignment the summary is scoped to; supply seat_id or membership_seat_assignment_id.",
+          "in": "query",
+          "name": "membership_seat_assignment_id",
           "required": false,
           "schema": {
             "maxLength": 64,
@@ -25611,6 +25654,190 @@
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
       "tag": "ai",
       "write_tables": []
+    },
+    {
+      "api_method": "POST",
+      "api_path": "/backend/v3/api/ai/upstream_accounts/initialize_defaults",
+      "api_surface": "backend",
+      "file_targets": [],
+      "idempotency_required": false,
+      "if_match_required": false,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts#initializeDefaultUpstreamAccounts@/admin/upstream",
+      "kind": "action",
+      "module": "pc-admin-upstream",
+      "openapi_exposed": true,
+      "operation": "initializeDefaultUpstreamAccounts",
+      "operation_id": "upstreamAccounts.initializeDefaults",
+      "path_params": [],
+      "query_parameters": [],
+      "query_parameters_declared": false,
+      "read_sources": [
+        "ai_upstream_supplier",
+        "ai_upstream_account",
+        "ai_upstream_account_group"
+      ],
+      "request_body_required": null,
+      "request_id_header": false,
+      "request_schema": {
+        "name": "InitializeDefaultUpstreamAccountsRequest",
+        "schema": {
+          "additionalProperties": false,
+          "name": "InitializeDefaultUpstreamAccountsRequest",
+          "properties": {
+            "locale": {
+              "description": "Locale field on initialize default upstream accounts request.",
+              "maxLength": 16,
+              "nullable": true,
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "response_schema": {
+        "name": "InitializeDefaultUpstreamAccountsResponse",
+        "schema": {
+          "additionalProperties": false,
+          "name": "InitializeDefaultUpstreamAccountsResponse",
+          "properties": {
+            "item": {
+              "additionalProperties": false,
+              "name": "DefaultUpstreamAccountsInitialization",
+              "properties": {
+                "accountsCreated": {
+                  "format": "int32",
+                  "type": "integer"
+                },
+                "accountsSkipped": {
+                  "format": "int32",
+                  "type": "integer"
+                },
+                "groupsCreated": {
+                  "format": "int32",
+                  "type": "integer"
+                },
+                "groupsSkipped": {
+                  "format": "int32",
+                  "type": "integer"
+                },
+                "items": {
+                  "items": {
+                    "additionalProperties": false,
+                    "name": "DefaultUpstreamAccountInitializationItem",
+                    "properties": {
+                      "accountCode": {
+                        "maxLength": 128,
+                        "type": "string"
+                      },
+                      "accountName": {
+                        "maxLength": 200,
+                        "type": "string"
+                      },
+                      "groupCodes": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "status": {
+                        "enum": [
+                          "created",
+                          "skipped"
+                        ],
+                        "type": "string"
+                      },
+                      "supplierCode": {
+                        "maxLength": 128,
+                        "type": "string"
+                      },
+                      "supplierType": {
+                        "enum": [
+                          "official",
+                          "relay"
+                        ],
+                        "type": "string"
+                      },
+                      "vendorCode": {
+                        "maxLength": 128,
+                        "type": "string"
+                      },
+                      "vendorName": {
+                        "maxLength": 200,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "vendorCode",
+                      "vendorName",
+                      "supplierCode",
+                      "supplierType",
+                      "accountCode",
+                      "accountName",
+                      "groupCodes",
+                      "status"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "locale": {
+                  "maxLength": 16,
+                  "type": "string"
+                },
+                "suppliersCreated": {
+                  "format": "int32",
+                  "type": "integer"
+                },
+                "suppliersSkipped": {
+                  "format": "int32",
+                  "type": "integer"
+                },
+                "suppliersTotal": {
+                  "format": "int32",
+                  "type": "integer"
+                },
+                "suppliersUpdated": {
+                  "format": "int32",
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "locale",
+                "suppliersTotal",
+                "suppliersCreated",
+                "suppliersUpdated",
+                "suppliersSkipped",
+                "groupsCreated",
+                "groupsSkipped",
+                "accountsCreated",
+                "accountsSkipped",
+                "items"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "item"
+          ],
+          "type": "object"
+        }
+      },
+      "route": "/admin/upstream",
+      "route_scope": "admin",
+      "sdk_api_prefix": "/backend/v3/api",
+      "sdk_client": "SdkworkBackendClient",
+      "sdk_domain": "intelligence",
+      "sdk_family": "cloudrouter-backend-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+      "tag": "ai",
+      "write_tables": [
+        "ai_upstream_supplier",
+        "ai_upstream_account",
+        "ai_upstream_account_group",
+        "ai_upstream_account_group_member",
+        "ops_audit_log",
+        "ops_config_snapshot"
+      ]
     },
     {
       "api_method": "POST",
@@ -33169,6 +33396,16 @@
             "maxLength": 64,
             "type": "string"
           }
+        },
+        {
+          "description": "Attributed membership team seat assignment filter.",
+          "in": "query",
+          "name": "membership_seat_assignment_id",
+          "required": false,
+          "schema": {
+            "maxLength": 64,
+            "type": "string"
+          }
         }
       ],
       "query_parameters_declared": true,
@@ -33260,6 +33497,29 @@
                   },
                   "isStream": {
                     "type": "boolean"
+                  },
+                  "membershipSeatAssignmentId": {
+                    "maxLength": 64,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "membershipSeatNo": {
+                    "format": "int64",
+                    "nullable": true,
+                    "pattern": "^-?[0-9]+$",
+                    "type": "string",
+                    "x-sdkwork-int64-string": true,
+                    "x-sdkwork-rust-type": "i64"
+                  },
+                  "membershipSubscriptionId": {
+                    "maxLength": 64,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "membershipSubscriptionStatus": {
+                    "maxLength": 32,
+                    "nullable": true,
+                    "type": "string"
                   },
                   "model": {
                     "maxLength": 256,
@@ -41599,22 +41859,22 @@
       "DELETE": 25,
       "GET": 137,
       "PATCH": 24,
-      "POST": 70,
+      "POST": 71,
       "PUT": 17
     },
     "api_surface_counts": {
       "app": 83,
-      "backend": 190
+      "backend": 191
     },
-    "operation_count": 273,
+    "operation_count": 274,
     "route_scope_counts": {
-      "admin": 190,
+      "admin": 191,
       "console": 39,
       "public": 44
     },
     "sdk_client_counts": {
       "SdkworkAppClient": 83,
-      "SdkworkBackendClient": 190
+      "SdkworkBackendClient": 191
     }
   }
 }

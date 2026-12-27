@@ -262,6 +262,16 @@ func (a *AiApi) UpstreamAccountGroupsInitializationPreview(body sdktypes.Upstrea
     return decodeResult[sdktypes.UpstreamAccountGroupsInitializationPreviewResult](raw)
 }
 
+// Initialize official upstream account groups
+func (a *AiApi) UpstreamAccountGroupsInitializeOfficial(body sdktypes.InitializeOfficialUpstreamAccountGroupsRequest) (sdktypes.UpstreamAccountGroupsInitializeOfficialResult, error) {
+    raw, err := a.client.Post(BackendApiPath("/ai/upstream_account_groups/initialize_official"), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.UpstreamAccountGroupsInitializeOfficialResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamAccountGroupsInitializeOfficialResult](raw)
+}
+
 // Delete upstream account group
 func (a *AiApi) UpstreamAccountGroupsDelete(accountGroupId string, ifMatch string) (struct{}, error) {
     headers := BuildRequestHeaders(
@@ -411,6 +421,26 @@ func (a *AiApi) UpstreamAccountsCreate(body sdktypes.CreateUpstreamAccountReques
     return decodeResult[sdktypes.UpstreamAccountsCreateResult](raw)
 }
 
+// Discover upstream account models
+func (a *AiApi) UpstreamAccountsDiscoverModels(body sdktypes.DiscoverUpstreamAccountModelsRequest) (sdktypes.UpstreamAccountsDiscoverModelsResult, error) {
+    raw, err := a.client.Post(BackendApiPath("/ai/upstream_accounts/discover_models"), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.UpstreamAccountsDiscoverModelsResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamAccountsDiscoverModelsResult](raw)
+}
+
+// Initialize default upstream accounts
+func (a *AiApi) UpstreamAccountsInitializeDefaults(body sdktypes.InitializeDefaultUpstreamAccountsRequest) (sdktypes.UpstreamAccountsInitializeDefaultsResult, error) {
+    raw, err := a.client.Post(BackendApiPath("/ai/upstream_accounts/initialize_defaults"), body, nil, nil, "application/json")
+    if err != nil {
+        var zero sdktypes.UpstreamAccountsInitializeDefaultsResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamAccountsInitializeDefaultsResult](raw)
+}
+
 // Delete upstream account
 func (a *AiApi) UpstreamAccountsDelete(accountId string, ifMatch string) (struct{}, error) {
     headers := BuildRequestHeaders(
@@ -502,6 +532,16 @@ func (a *AiApi) UpstreamAccountsCredentialsReactivate(accountId string, credenti
     return decodeResult[sdktypes.UpstreamAccountsCredentialsReactivateResult](raw)
 }
 
+// Reveal upstream account credential secret
+func (a *AiApi) UpstreamAccountsCredentialsSecretsRetrieve(accountId string, credentialId string) (sdktypes.UpstreamAccountsCredentialsSecretsRetrieveResult, error) {
+    raw, err := a.client.Get(BackendApiPath(fmt.Sprintf("/ai/upstream_accounts/%s/credentials/%s/secret", SerializePathParameter(accountId, PathParameterSpec{Name: "accountId", Style: "simple", Explode: false}), SerializePathParameter(credentialId, PathParameterSpec{Name: "credentialId", Style: "simple", Explode: false}))), nil, nil)
+    if err != nil {
+        var zero sdktypes.UpstreamAccountsCredentialsSecretsRetrieveResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamAccountsCredentialsSecretsRetrieveResult](raw)
+}
+
 // List upstream account resources
 func (a *AiApi) UpstreamAccountsResourcesList(accountId string) (sdktypes.UpstreamAccountsResourcesListResult, error) {
     raw, err := a.client.Get(BackendApiPath(fmt.Sprintf("/ai/upstream_accounts/%s/resources", SerializePathParameter(accountId, PathParameterSpec{Name: "accountId", Style: "simple", Explode: false}))), nil, nil)
@@ -547,11 +587,13 @@ func (a *AiApi) UpstreamResourceCatalogRetrieve() (sdktypes.UpstreamResourceCata
 }
 
 // List upstream suppliers
-func (a *AiApi) UpstreamSuppliersList(page *int, pageSize *int, q *string) (sdktypes.UpstreamSuppliersListResult, error) {
+func (a *AiApi) UpstreamSuppliersList(page *int, pageSize *int, q *string, vendorCode *string, supplierType *string) (sdktypes.UpstreamSuppliersListResult, error) {
     query := BuildQueryString([]QueryParameterSpec{
         {Name: "page", Value: func() interface{} { if page == nil { return nil }; return *page }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "page_size", Value: func() interface{} { if pageSize == nil { return nil }; return *pageSize }(), Style: "form", Explode: true, AllowReserved: false},
         {Name: "q", Value: func() interface{} { if q == nil { return nil }; return *q }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "vendor_code", Value: func() interface{} { if vendorCode == nil { return nil }; return *vendorCode }(), Style: "form", Explode: true, AllowReserved: false},
+        {Name: "supplier_type", Value: func() interface{} { if supplierType == nil { return nil }; return *supplierType }(), Style: "form", Explode: true, AllowReserved: false},
     })
     raw, err := a.client.Get(AppendQueryString(BackendApiPath("/ai/upstream_suppliers"), query), nil, nil)
     if err != nil {
@@ -573,6 +615,16 @@ func (a *AiApi) UpstreamSuppliersCreate(body sdktypes.CreateUpstreamSupplierRequ
         return zero, err
     }
     return decodeResult[sdktypes.UpstreamSuppliersCreateResult](raw)
+}
+
+// Initialize upstream suppliers
+func (a *AiApi) UpstreamSuppliersInitialize() (sdktypes.UpstreamSuppliersInitializeResult, error) {
+    raw, err := a.client.Post(BackendApiPath("/ai/upstream_suppliers/initialize"), nil, nil, nil, "")
+    if err != nil {
+        var zero sdktypes.UpstreamSuppliersInitializeResult
+        return zero, err
+    }
+    return decodeResult[sdktypes.UpstreamSuppliersInitializeResult](raw)
 }
 
 // Delete upstream supplier

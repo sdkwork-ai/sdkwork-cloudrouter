@@ -50,8 +50,9 @@
     "provider": "default",
     "hooks": []
   },
-  "materializedTableCount": 60,
+  "materializedTableCount": 61,
   "materializedTables": [
+    "ai_account_group_tag",
     "ai_chat_context_snapshot",
     "ai_chat_conversation",
     "ai_chat_item",

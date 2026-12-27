@@ -166,14 +166,15 @@ class AiApi {
   }
 
   /// List logs
-  Future<UsageLogsListResult?> usageLogsList([String? cursor, int? pageSize, String? q, String? status, String? startTime, String? endTime]) async {
+  Future<UsageLogsListResult?> usageLogsList([String? cursor, int? pageSize, String? q, String? status, String? startTime, String? endTime, String? membershipSeatAssignmentId]) async {
     final query = buildQueryString([
       QueryParameterSpec('cursor', cursor, 'form', true, false, null),
       QueryParameterSpec('page_size', pageSize, 'form', true, false, null),
       QueryParameterSpec('q', q, 'form', true, false, null),
       QueryParameterSpec('status', status, 'form', true, false, null),
       QueryParameterSpec('start_time', startTime, 'form', true, false, null),
-      QueryParameterSpec('end_time', endTime, 'form', true, false, null)
+      QueryParameterSpec('end_time', endTime, 'form', true, false, null),
+      QueryParameterSpec('membership_seat_assignment_id', membershipSeatAssignmentId, 'form', true, false, null)
     ]);
     final response = await _client.get(ApiPaths.appendQueryString(ApiPaths.appPath('/ai/usage/logs'), query));
     return (() {

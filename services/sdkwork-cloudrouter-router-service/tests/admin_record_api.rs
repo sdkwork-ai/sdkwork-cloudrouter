@@ -22,7 +22,7 @@ async fn admin_record_route_lists_logs_and_normalizes_filters() {
         router,
         signed_request(
             "GET",
-            "/backend/v3/api/system/records?user=%20owner@example.com%20&token=Production&model=gpt-4o-mini&seat_id=seat-1&enterprise_order_id=enterprise-order-1&page_size=50&cursor=eyJzdGFydGVkX2F0X21pY3JvcyI6MTc2MjAwMDAwMDAwMDAwMCwiaWQiOjQyfQ",
+            "/backend/v3/api/system/records?user=%20owner@example.com%20&token=Production&model=gpt-4o-mini&seat_id=seat-1&enterprise_order_id=enterprise-order-1&membership_seat_assignment_id=membership-seat-1&page_size=50&cursor=eyJzdGFydGVkX2F0X21pY3JvcyI6MTc2MjAwMDAwMDAwMDAwMCwiaWQiOjQyfQ",
         ),
     )
     .await;
@@ -55,6 +55,15 @@ async fn admin_record_route_lists_logs_and_normalizes_filters() {
         "enterprise-order-1",
         payload["data"]["items"][0]["attribution"]["enterpriseOrderId"]
     );
+    assert_eq!(
+        "membership-seat-1",
+        payload["data"]["items"][0]["attribution"]["membershipSeatAssignmentId"]
+    );
+    assert_eq!(
+        "membership-seat-1",
+        payload["data"]["items"][0]["membershipSeatAssignmentId"]
+    );
+    assert_eq!("3", payload["data"]["items"][0]["membershipSeatNo"]);
     assert_eq!(
         "req-admin-record-1",
         payload["data"]["items"][0]["gatewayRequestId"]
@@ -118,6 +127,10 @@ async fn admin_record_route_lists_logs_and_normalizes_filters() {
     assert_eq!(
         Some("enterprise-order-1".to_owned()),
         query.enterprise_order_id
+    );
+    assert_eq!(
+        Some("membership-seat-1".to_owned()),
+        query.membership_seat_assignment_id
     );
 }
 
@@ -239,12 +252,34 @@ async fn admin_record_summary_requires_seat_and_returns_complete_totals() {
     assert_eq!("0.024600", payload["data"]["costs"][0]["amount"]);
     let captured = store.captured_summary.lock().unwrap();
     let query = captured.as_ref().expect("summary store should be called");
-    assert_eq!("seat-1", query.seat_id);
+    assert_eq!(Some("seat-1".to_owned()), query.seat_id);
     assert_eq!(
         Some("enterprise-order-1".to_owned()),
         query.enterprise_order_id
     );
     assert_eq!(Some("owner@example.com".to_owned()), query.user);
+    assert_eq!(None, query.membership_seat_assignment_id);
+    drop(captured);
+
+    let membership_payload = request_json(
+        router,
+        signed_request(
+            "GET",
+            "/backend/v3/api/system/records/summary?membership_seat_assignment_id=membership-seat-1&enterprise_order_id=enterprise-order-1",
+        ),
+    )
+    .await;
+    assert_eq!(
+        "membership-seat-1",
+        membership_payload["data"]["seatId"]
+    );
+    let captured = store.captured_summary.lock().unwrap();
+    let query = captured.as_ref().expect("summary store should be called");
+    assert_eq!(None, query.seat_id);
+    assert_eq!(
+        Some("membership-seat-1".to_owned()),
+        query.membership_seat_assignment_id
+    );
 }
 
 const BACKEND_API_AUTHORITY: &str =
@@ -417,11 +452,19 @@ impl AdminRecordStore for TestAdminRecordStore {
                     ip: "203.0.113.***".to_owned(),
                     user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0.0.0"
                         .to_owned(),
+                    membership_subscription_id: Some("membership-subscription-1".to_owned()),
+                    membership_seat_assignment_id: Some("membership-seat-1".to_owned()),
+                    membership_seat_no: Some("3".to_owned()),
+                    membership_subscription_status: Some("active".to_owned()),
                     attribution: UsageAttributionView {
                         tenant_id: Some("10001".to_owned()),
                         user_id: Some("20002".to_owned()),
                         authorization_organization_id: Some("30003".to_owned()),
                         billing_organization_id: Some("50005".to_owned()),
+                        membership_subscription_id: Some("membership-subscription-1".to_owned()),
+                        membership_seat_assignment_id: Some("membership-seat-1".to_owned()),
+                        membership_seat_no: Some("3".to_owned()),
+                        membership_subscription_status: Some("active".to_owned()),
                         application_id: Some("deploy-app-1".to_owned()),
                         enterprise_order_id: Some("enterprise-order-1".to_owned()),
                         enterprise_order_no: Some("EO-1".to_owned()),
@@ -452,7 +495,10 @@ impl AdminRecordStore for TestAdminRecordStore {
         Box::pin(async move {
             *self.captured_summary.lock().unwrap() = Some(query.clone());
             Ok(AdminRecordSummary {
-                seat_id: query.seat_id,
+                seat_id: query
+                    .seat_id
+                    .or(query.membership_seat_assignment_id)
+                    .unwrap_or_default(),
                 enterprise_order_id: query.enterprise_order_id,
                 request_count: 2,
                 input_tokens: 1200,

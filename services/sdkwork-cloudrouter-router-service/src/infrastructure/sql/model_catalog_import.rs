@@ -2768,6 +2768,7 @@ fn bundled_price_side_label(value: &str) -> String {
 mod tests {
     use super::{
         endpoint_modality_code, merge_runtime_pricing_dictionary_rows, model_endpoint_descriptor,
+        model_endpoint_supports_declared_protocol, model_image_endpoint_descriptor,
         price_supplier_code, stable_uuid, ModelInfo,
     };
     use crate::domain::{PricingRateMetadata, PricingRateRecordIdentity};

@@ -320,7 +320,7 @@ namespace Sdkwork.CloudRouter.Backend.Api
         /// <summary>
         /// List logs
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.RecordsListResult?> RecordsListAsync(string? cursor = null, int? pageSize = null, string? user = null, string? token = null, string? model = null, string? seatId = null, string? enterpriseOrderId = null)
+        public async Task<Sdkwork.CloudRouter.Backend.Models.RecordsListResult?> RecordsListAsync(string? cursor = null, int? pageSize = null, string? user = null, string? token = null, string? model = null, string? seatId = null, string? enterpriseOrderId = null, string? membershipSeatAssignmentId = null)
         {
             var queryString = BuildQueryString(new[]
             {
@@ -331,6 +331,7 @@ namespace Sdkwork.CloudRouter.Backend.Api
                 new QueryParameterSpec("model", model, "form", true, false, null),
                 new QueryParameterSpec("seat_id", seatId, "form", true, false, null),
                 new QueryParameterSpec("enterprise_order_id", enterpriseOrderId, "form", true, false, null),
+                new QueryParameterSpec("membership_seat_assignment_id", membershipSeatAssignmentId, "form", true, false, null),
             });
             return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.RecordsListResult>(ApiPaths.AppendQueryString(ApiPaths.BackendPath("/system/records"), queryString));
         }
@@ -338,13 +339,14 @@ namespace Sdkwork.CloudRouter.Backend.Api
         /// <summary>
         /// List seat summary
         /// </summary>
-        public async Task<Sdkwork.CloudRouter.Backend.Models.RecordsSummaryRetrieveResult?> RecordsSummaryRetrieveAsync(string seatId, string? user = null, string? enterpriseOrderId = null)
+        public async Task<Sdkwork.CloudRouter.Backend.Models.RecordsSummaryRetrieveResult?> RecordsSummaryRetrieveAsync(string? user = null, string? seatId = null, string? enterpriseOrderId = null, string? membershipSeatAssignmentId = null)
         {
             var queryString = BuildQueryString(new[]
             {
                 new QueryParameterSpec("user", user, "form", true, false, null),
                 new QueryParameterSpec("seat_id", seatId, "form", true, false, null),
                 new QueryParameterSpec("enterprise_order_id", enterpriseOrderId, "form", true, false, null),
+                new QueryParameterSpec("membership_seat_assignment_id", membershipSeatAssignmentId, "form", true, false, null),
             });
             return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.RecordsSummaryRetrieveResult>(ApiPaths.AppendQueryString(ApiPaths.BackendPath("/system/records/summary"), queryString));
         }
@@ -410,6 +412,61 @@ namespace Sdkwork.CloudRouter.Backend.Api
         public async Task<Sdkwork.CloudRouter.Backend.Models.ServiceNodesStatusUpdateResult?> ServiceNodesStatusUpdateAsync(string nodeId, Sdkwork.CloudRouter.Backend.Models.AdminServiceNodeStatusUpdateRequest body)
         {
             return await _client.PutAsync<Sdkwork.CloudRouter.Backend.Models.ServiceNodesStatusUpdateResult>(ApiPaths.BackendPath($"/system/service_nodes/{SerializePathParameter(nodeId, new PathParameterSpec("nodeId", "simple", false))}/status"), body, null, null, "application/json");
+        }
+
+        /// <summary>
+        /// List instances
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.ServiceRegistryListResult?> ServiceRegistryListAsync(string? service = null, string? q = null, int? page = null, int? pageSize = null)
+        {
+            var queryString = BuildQueryString(new[]
+            {
+                new QueryParameterSpec("service", service, "form", true, false, null),
+                new QueryParameterSpec("q", q, "form", true, false, null),
+                new QueryParameterSpec("page", page, "form", true, false, null),
+                new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
+            });
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.ServiceRegistryListResult>(ApiPaths.AppendQueryString(ApiPaths.BackendPath("/system/service_registry/instances"), queryString));
+        }
+
+        /// <summary>
+        /// Register instance
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.ServiceRegistryInstancesCreateResult?> ServiceRegistryInstancesCreateAsync(Sdkwork.CloudRouter.Backend.Models.AdminRegistryRegisterRequest body)
+        {
+            return await _client.PostAsync<Sdkwork.CloudRouter.Backend.Models.ServiceRegistryInstancesCreateResult>(ApiPaths.BackendPath("/system/service_registry/instances"), body, null, null, "application/json");
+        }
+
+        /// <summary>
+        /// Deregister instance
+        /// </summary>
+        public async Task ServiceRegistryInstancesDeleteAsync(string serviceName, string instanceId)
+        {
+            await _client.DeleteAsync<object>(ApiPaths.BackendPath($"/system/service_registry/instances/{SerializePathParameter(serviceName, new PathParameterSpec("serviceName", "simple", false))}/{SerializePathParameter(instanceId, new PathParameterSpec("instanceId", "simple", false))}"));
+        }
+
+        /// <summary>
+        /// Renew instance
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.ServiceRegistryInstancesRenewUpdateResult?> ServiceRegistryInstancesRenewUpdateAsync(string serviceName, string instanceId, Sdkwork.CloudRouter.Backend.Models.AdminRegistryRenewRequest body)
+        {
+            return await _client.PutAsync<Sdkwork.CloudRouter.Backend.Models.ServiceRegistryInstancesRenewUpdateResult>(ApiPaths.BackendPath($"/system/service_registry/instances/{SerializePathParameter(serviceName, new PathParameterSpec("serviceName", "simple", false))}/{SerializePathParameter(instanceId, new PathParameterSpec("instanceId", "simple", false))}/renew"), body, null, null, "application/json");
+        }
+
+        /// <summary>
+        /// List services
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.ServiceRegistryServicesRetrieveResult?> ServiceRegistryRetrieveAsync()
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.ServiceRegistryServicesRetrieveResult>(ApiPaths.BackendPath("/system/service_registry/services"));
+        }
+
+        /// <summary>
+        /// Discover service
+        /// </summary>
+        public async Task<Sdkwork.CloudRouter.Backend.Models.ServiceRegistryDiscoverRetrieveResult?> ServiceRegistryDiscoverRetrieveAsync(string serviceName)
+        {
+            return await _client.GetAsync<Sdkwork.CloudRouter.Backend.Models.ServiceRegistryDiscoverRetrieveResult>(ApiPaths.BackendPath($"/system/service_registry/services/{SerializePathParameter(serviceName, new PathParameterSpec("serviceName", "simple", false))}/discover"));
         }
 
         /// <summary>

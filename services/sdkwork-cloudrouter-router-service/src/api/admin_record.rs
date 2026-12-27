@@ -41,6 +41,7 @@ struct AdminRecordListQuery {
     model: Option<String>,
     seat_id: Option<String>,
     enterprise_order_id: Option<String>,
+    membership_seat_assignment_id: Option<String>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -49,6 +50,7 @@ struct AdminRecordSummaryQueryRequest {
     user: Option<String>,
     seat_id: Option<String>,
     enterprise_order_id: Option<String>,
+    membership_seat_assignment_id: Option<String>,
 }
 
 /// Opaque base64url cursor payload (PAGINATION_SPEC §3: clients never parse or
@@ -142,6 +144,11 @@ fn build_query(
             "enterprise_order_id",
             MAX_ATTRIBUTION_FILTER_LEN,
         )?,
+        membership_seat_assignment_id: normalize_filter(
+            request.membership_seat_assignment_id,
+            "membership_seat_assignment_id",
+            MAX_ATTRIBUTION_FILTER_LEN,
+        )?,
     })
 }
 
@@ -149,8 +156,15 @@ fn build_summary_query(
     subject: crate::ports::AdminRecordSubject,
     request: AdminRecordSummaryQueryRequest,
 ) -> Result<AdminRecordSummaryQuery, String> {
-    let seat_id = normalize_filter(request.seat_id, "seat_id", MAX_ATTRIBUTION_FILTER_LEN)?
-        .ok_or_else(|| "seat_id is required".to_owned())?;
+    let seat_id = normalize_filter(request.seat_id, "seat_id", MAX_ATTRIBUTION_FILTER_LEN)?;
+    let membership_seat_assignment_id = normalize_filter(
+        request.membership_seat_assignment_id,
+        "membership_seat_assignment_id",
+        MAX_ATTRIBUTION_FILTER_LEN,
+    )?;
+    if seat_id.is_none() && membership_seat_assignment_id.is_none() {
+        return Err("seat_id or membership_seat_assignment_id is required".to_owned());
+    }
     Ok(AdminRecordSummaryQuery {
         subject,
         user: normalize_filter(request.user, "user", MAX_FILTER_LEN)?,
@@ -160,6 +174,7 @@ fn build_summary_query(
             "enterprise_order_id",
             MAX_ATTRIBUTION_FILTER_LEN,
         )?,
+        membership_seat_assignment_id,
     })
 }
 

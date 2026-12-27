@@ -60,7 +60,15 @@ The schema mirrors `services/sdkwork-cloudrouter-router-service/src/ports/usage_
 `authorizationOrganizationNameSnapshot`, `billingOrganizationNameSnapshot`,
 `status` and `seatStatus` (required, `resolved | unresolved | not_applicable |
 legacy_unresolved`), `reasonCode`, `resolvedAtEpochMillis`, `commerceOrderId`,
-`commerceSubscriptionId`, `commercePaymentId`, `billingWalletId`, and `snapshot`.
+`commerceSubscriptionId`, `commercePaymentId`, `billingWalletId`,
+`membershipSubscriptionId`, `membershipSeatAssignmentId`, `membershipSeatNo`,
+`membershipSubscriptionStatus`, and `snapshot`.
+
+The membership team-seat fields are also persisted as first-class scalar columns
+on `ai_metering_usage`, `ai_metering_request_trace`, and `ai_chat_message` and
+exposed on both the admin record log item and app usage log item. The enterprise
+seat fields keep their IAM enterprise-seat meaning; membership team-seat
+attribution is additive and never overwrites `seatId`.
 
 Request-time writes must keep the database attribution check satisfied: a
 resolved seat attribution always carries a seat id, and a non-resolved
@@ -69,9 +77,12 @@ attribution never carries one.
 ## Query Parameter Caps
 
 `GET /backend/v3/api/system/records` and
-`GET /backend/v3/api/system/records/summary` declare `maxLength: 64` for
-`seat_id` and `enterprise_order_id`. That matches
-`MAX_ATTRIBUTION_FILTER_LEN` in the handler and the `VARCHAR(64)` columns.
+`GET /backend/v3/api/system/records/summary` accepts
+`seat_id` (legacy IAM enterprise seat) or
+`membership_seat_assignment_id` (membership team seat assignment); at least
+one selector is required and both use the same 64-character cap. When the
+membership selector is supplied, the response `seatId` echoes that assignment
+id so existing summary consumers keep one non-empty seat identifier.
 
 ## Honest Seat Summary
 
@@ -88,7 +99,10 @@ attribution never carries one.
 
 The unresolved count cannot reuse the seat-id predicate: the database forbids a
 seat id on a non-resolved seat attribution, so a `t.seat_id = $4` denominator is
-structurally always zero.
+structurally always zero. When the membership selector is used, rows already
+attributed to a membership seat assignment (`membership_seat_assignment_id`
+present) are not double-counted as unresolved; only rows without a membership
+assignment in the same user/window remain candidates.
 
 ## Console Parser Expectations
 

@@ -399,6 +399,7 @@ export {
   isApplicationTokenForbidden,
   isApplicationTokenUnavailable,
   issueApplicationAccessToken,
+  issueApplicationAccessTokenForApplication,
   loadAppStoreApplications,
   loadDeployApplicationPage,
   loadDeployApplications,
@@ -622,8 +623,19 @@ export {
 export {
   createApplicationIntegrationService,
   getApplicationIntegrationService,
+  mapMiniProgramLoginCheck,
+  mapOfficialAccountCheck,
   resetApplicationIntegrationService,
 } from "./services/application-integrations";
+export {
+  mapChannelProbe,
+  runApplicationIntegrationTest,
+  runApplicationPaymentIntegrationTest,
+} from "./services/application-integration-test";
+export type {
+  ApplicationDualTokens,
+  ApplicationIntegrationTestDependencies,
+} from "./services/application-integration-test";
 export {
   loadDeployedMiniProgramApps,
   toDeployedMiniProgramApps,
@@ -632,6 +644,7 @@ export type { DeployedMiniProgramApp } from "./services/deployed-mini-program-ap
 export type {
   ApplicationChannelAccountBinding,
   ApplicationChannelAccountOption,
+  ApplicationChannelLoginCheck,
   ApplicationEnvironmentIntegration,
   ApplicationEnvironmentOption,
   ApplicationIntegrationDocument,
@@ -642,6 +655,13 @@ export type {
   ApplicationIntegrationSaveResult,
   ApplicationIntegrationService,
   ApplicationIntegrationSummary,
+  ApplicationIntegrationTestInput,
+  ApplicationIntegrationTestReport,
+  ApplicationIntegrationTestStep,
+  ApplicationIntegrationTestStepKey,
+  ApplicationIntegrationTokenSummary,
+  ApplicationOfficialAccountCheck,
+  ApplicationPaymentIntegrationTestInput,
   ChannelAccountKind,
   LinkedApplicationRef,
 } from "./types/application-integrations";

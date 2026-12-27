@@ -342,6 +342,118 @@ describe("application integration actions", () => {
     expect(document.querySelector("[data-mini-program-login-check-result='succeeded']")).not.toBeNull();
   });
 
+  it("runs the official-account probe for the linked account", async () => {
+    const checkOfficialAccount = vi.fn(async () => ({
+      checkedAt: "2026-12-27T08:00:00Z",
+      status: "succeeded" as const,
+      summary: "official account configuration passed",
+    }));
+    const integrations: ApplicationIntegrationService = {
+      ...createIntegrationService(),
+      checkOfficialAccount,
+    };
+    const seeded: ApplicationRecord = {
+      ...deployApplication,
+      metadata: {
+        integrations: {
+          schema: APPLICATION_INTEGRATION_SCHEMA,
+          linkedApplications: [],
+          environments: {
+            production: {
+              officialAccount: {
+                appId: "wx-official-1",
+                displayName: "Acme Official",
+                enabled: true,
+                id: "ra-official-1",
+                providerCode: "wechat",
+                resourceAccountKind: "official-account",
+                status: "active",
+              },
+            },
+          },
+        },
+      },
+    };
+    renderPage({ integrations, loaders: createLoaders({ deploy: [seeded] }) });
+
+    await screen.findAllByText("Storefront");
+    clickGroup("deploy");
+    await screen.findAllByText("Storefront");
+    chooseAppConfigAction("公众号与登录授权");
+
+    fireEvent.click(await screen.findByRole("button", { name: "检测公众号" }));
+    await waitFor(() => expect(checkOfficialAccount).toHaveBeenCalledWith("ra-official-1"));
+    expect(await screen.findByText("公众号检测通过。")).toBeTruthy();
+    expect(screen.getByText("official account configuration passed")).toBeTruthy();
+    expect(document.querySelector("[data-official-account-check-result='succeeded']")).not.toBeNull();
+  });
+
+  it("runs the one-click integration test and renders each step result", async () => {
+    const testApplicationIntegration = vi.fn(async () => ({
+      deployAppId: "deploy-1",
+      environment: "production",
+      finishedAt: "2026-12-27T08:00:01Z",
+      startedAt: "2026-12-27T08:00:00Z",
+      status: "passed" as const,
+      steps: [
+        { key: "access-token" as const, status: "passed" as const, summary: "issued" },
+        { key: "validation" as const, status: "passed" as const, summary: "valid" },
+        { key: "official-account" as const, status: "passed" as const, summary: "official ok" },
+        { key: "mini-program" as const, status: "skipped" as const, summary: "not bound" },
+        { key: "payment" as const, status: "skipped" as const, summary: "not configured" },
+      ],
+      token: { ownershipScope: "USER" },
+    }));
+    const integrations: ApplicationIntegrationService = {
+      ...createIntegrationService(),
+      testApplicationIntegration,
+    };
+    const seeded: ApplicationRecord = {
+      ...deployApplication,
+      metadata: {
+        integrations: {
+          schema: APPLICATION_INTEGRATION_SCHEMA,
+          linkedApplications: [],
+          environments: {
+            production: {
+              officialAccount: {
+                appId: "wx-official-1",
+                displayName: "Acme Official",
+                enabled: true,
+                id: "ra-official-1",
+                providerCode: "wechat",
+                resourceAccountKind: "official-account",
+                status: "active",
+              },
+            },
+          },
+        },
+      },
+    };
+    renderPage({ integrations, loaders: createLoaders({ deploy: [seeded] }) });
+
+    await screen.findAllByText("Storefront");
+    clickGroup("deploy");
+    await screen.findAllByText("Storefront");
+    chooseAppConfigAction("公众号与登录授权");
+
+    fireEvent.click(await screen.findByRole("button", { name: "一键测试" }));
+    await waitFor(() => expect(testApplicationIntegration).toHaveBeenCalledTimes(1));
+    const input = testApplicationIntegration.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(input).toMatchObject({
+      deployAppId: "deploy-1",
+      deployApplicationId: "410000000000000001",
+      environment: "production",
+    });
+    expect(input.integration).toMatchObject({
+      officialAccount: expect.objectContaining({ id: "ra-official-1" }),
+    });
+    await screen.findByText("应用集成一键测试通过。");
+    expect(document.querySelector("[data-application-integration-test-report='passed']")).not.toBeNull();
+    expect(document.querySelector("[data-test-step='official-account']")?.getAttribute("data-test-step-status"))
+      .toBe("passed");
+  });
+
   it("shows a failed mini program sign-in probe verdict", async () => {
     const integrations: ApplicationIntegrationService = {
       ...createIntegrationService(),

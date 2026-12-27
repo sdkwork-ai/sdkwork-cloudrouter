@@ -1,5 +1,6 @@
 package com.sdkwork.cloudrouter.backend.model;
 
+import java.util.List;
 
 public class UpstreamAccountGroupMember {
     private String accountCode;
@@ -10,6 +11,7 @@ public class UpstreamAccountGroupMember {
     private Integer priority;
     private Integer routingWeight;
     private Integer status;
+    private List<UpstreamAccountGroupModelListEntry> supportedModels;
 
     public String getAccountCode() {
         return this.accountCode;
@@ -73,5 +75,13 @@ public class UpstreamAccountGroupMember {
 
     public void setStatus(Integer status) {
         this.status = status;
+    }
+
+    public List<UpstreamAccountGroupModelListEntry> getSupportedModels() {
+        return this.supportedModels;
+    }
+
+    public void setSupportedModels(List<UpstreamAccountGroupModelListEntry> supportedModels) {
+        this.supportedModels = supportedModels;
     }
 }

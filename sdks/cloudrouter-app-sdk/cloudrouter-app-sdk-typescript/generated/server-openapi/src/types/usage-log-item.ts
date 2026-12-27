@@ -32,6 +32,14 @@ export interface UsageLogItem {
   ip: string;
   /** Is stream field on usage log item. */
   isStream: boolean;
+  /** Membership seat assignment id field on usage log item. */
+  membershipSeatAssignmentId?: string | null;
+  /** Membership seat no field on usage log item. */
+  membershipSeatNo?: string | null;
+  /** Membership subscription id field on usage log item. */
+  membershipSubscriptionId?: string | null;
+  /** Membership subscription status field on usage log item. */
+  membershipSubscriptionStatus?: string | null;
   /** Model field on usage log item. */
   model: string;
   /** Multiplier field on usage log item. */

@@ -36,6 +36,10 @@ pub struct UpstreamAccount {
     #[serde(rename = "externalAccountId")]
     pub external_account_id: String,
 
+    /// Account group ids the account currently belongs to (many-to-many); sorted by group id.
+    #[serde(rename = "groupIds")]
+    pub group_ids: Vec<String>,
+
     /// Health status field on upstream account.
     #[serde(rename = "healthStatus")]
     pub health_status: i64,

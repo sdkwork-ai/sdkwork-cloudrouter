@@ -683,6 +683,9 @@ export function validateApplicationIntegration(
   const channels = [input.integration.officialAccount, input.integration.miniProgram]
     .filter((channel): channel is ApplicationChannelAccountBinding => channel !== undefined);
   for (const channel of channels) {
+    if (channel.resourceAccountKind === "official-account") {
+      issues.push(...validateOfficialAccountLoginConfig(channel));
+    }
     if (surface.channelKinds.length === 0) {
       issues.push(issue(
         "account-not-used-by-app-kind",
@@ -714,8 +717,30 @@ export function validateApplicationIntegration(
       issues.push(issue("channel-not-found", "warning", { channel: channel.displayName || channel.appId }));
       continue;
     }
-    if (!channel.appId.trim()) {
+    if (!channel.appId.trim() || !account.appId.trim()) {
       issues.push(issue("channel-app-id-missing", "error", { channel: channel.displayName }));
+    }
+    if (
+      channel.appId.trim()
+      && account.appId.trim()
+      && channel.appId.trim() !== account.appId.trim()
+    ) {
+      issues.push(issue("channel-app-id-mismatch", "error", {
+        bindingAppId: channel.appId.trim(),
+        catalogAppId: account.appId.trim(),
+        channel: channel.displayName || channel.appId,
+      }));
+    }
+    if (
+      channel.providerCode.trim()
+      && account.providerCode.trim()
+      && channel.providerCode.trim().toLowerCase() !== account.providerCode.trim().toLowerCase()
+    ) {
+      issues.push(issue("channel-provider-mismatch", "error", {
+        bindingProvider: channel.providerCode.trim(),
+        catalogProvider: account.providerCode.trim(),
+        channel: channel.displayName || channel.appId,
+      }));
     }
     // A DISABLED binding row is not read by the runtime; treating it as bound
     // would let the payment OAuth fall back to another integration while the
@@ -782,6 +807,46 @@ export function validateApplicationIntegration(
     }
   }
 
+  return issues;
+}
+
+/**
+ * Validates the raw official-account login policy carried by a binding.
+ *
+ * The write path serializes a normalized policy, but a legacy document or a
+ * hand-edited binding can still carry an unsupported scope or association
+ * channel. Validating the raw shape keeps the UI from silently accepting a
+ * policy the IAM runtime would reject when it applies the application config.
+ */
+function validateOfficialAccountLoginConfig(
+  channel: ApplicationChannelAccountBinding,
+): ApplicationIntegrationIssue[] {
+  const raw = asRecord(channel.loginAuthorization);
+  if (Object.keys(raw).length === 0) {
+    return [];
+  }
+  const issues: ApplicationIntegrationIssue[] = [];
+  const rawScope = readString(raw.scope)?.toLowerCase();
+  if (
+    rawScope !== undefined
+    && rawScope !== "base"
+    && rawScope !== "userinfo"
+    && rawScope !== "snsapi_base"
+    && rawScope !== "snsapi_userinfo"
+  ) {
+    issues.push(issue("official-account-login-scope-invalid", "error", {
+      channel: channel.displayName || channel.appId,
+      scope: rawScope,
+    }));
+  }
+  const association = asRecord(raw.accountAssociation ?? raw.account_association);
+  const rawChannel = readString(association.channel)?.toLowerCase();
+  if (rawChannel !== undefined && rawChannel !== "email" && rawChannel !== "phone") {
+    issues.push(issue("official-account-login-channel-invalid", "error", {
+      channel: channel.displayName || channel.appId,
+      associationChannel: rawChannel,
+    }));
+  }
   return issues;
 }
 

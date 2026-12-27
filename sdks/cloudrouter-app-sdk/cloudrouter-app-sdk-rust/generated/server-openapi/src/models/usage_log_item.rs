@@ -62,6 +62,26 @@ pub struct UsageLogItem {
     #[serde(rename = "isStream")]
     pub is_stream: bool,
 
+    /// Membership seat assignment id field on usage log item.
+    #[serde(rename = "membershipSeatAssignmentId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub membership_seat_assignment_id: Option<String>,
+
+    /// Membership seat no field on usage log item.
+    #[serde(rename = "membershipSeatNo")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub membership_seat_no: Option<String>,
+
+    /// Membership subscription id field on usage log item.
+    #[serde(rename = "membershipSubscriptionId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub membership_subscription_id: Option<String>,
+
+    /// Membership subscription status field on usage log item.
+    #[serde(rename = "membershipSubscriptionStatus")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub membership_subscription_status: Option<String>,
+
     /// Model field on usage log item.
     pub model: String,
 

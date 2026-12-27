@@ -142,9 +142,14 @@ for admitted traffic.
 Admitted usage keeps the existing immutable attribution contract: the verified
 membership subscription id is stored in `commerce_subscription_id`, and the
 membership subscription/seat-assignment ids are captured in the existing
-attribution snapshot. IAM enterprise-seat fields keep their original meaning;
-no public DTO field or database column is added and historical rows are
-unchanged.
+attribution snapshot. Addendum 2026-12-27 promotes the membership team-seat
+evidence to first-class scalar fields (`membership_subscription_id`,
+`membership_seat_assignment_id`, `membership_seat_no`,
+`membership_subscription_status`) on `ai_metering_usage`,
+`ai_metering_request_trace`, and `ai_chat_message`, and exposes them in the
+usage attribution/request-record DTOs and usage/record queries. IAM
+enterprise-seat fields keep their original meaning; historical rows remain
+unchanged with NULL membership fields.
 
 ## Addendum 2026-12-18: Account-billing BYOK exemption for team Credits
 

@@ -31,6 +31,10 @@ import type {
   ApplicationIntegrationSaveResult,
   ApplicationIntegrationService,
   ApplicationMiniProgramLoginCheck,
+  ApplicationOfficialAccountCheck,
+  ApplicationPaymentIntegrationTestInput,
+  ApplicationIntegrationTestInput,
+  ApplicationIntegrationTestReport,
   ApplicationResourceLinkRecord,
   ChannelAccountKind,
   IntegrationAccountPage,
@@ -52,6 +56,11 @@ import {
   writeApplicationIntegrationMigration,
 } from "./application-integration-document";
 import { getApplicationCatalogIamService } from "./iam-service";
+import {
+  mapChannelProbe,
+  runApplicationIntegrationTest,
+  runApplicationPaymentIntegrationTest,
+} from "./application-integration-test";
 
 const CHANNEL_PAGE_SIZE = 200;
 /** Resource links are small rows; 200 per page covers every realistic app. */
@@ -137,6 +146,23 @@ export function createApplicationIntegrationService(): ApplicationIntegrationSer
         {},
       );
       return mapMiniProgramLoginCheck(payload);
+    },
+
+    async checkOfficialAccount(channelAccountId) {
+      const service = getApplicationCatalogIamService();
+      const payload = await service.iam.oauth.resourceAccounts.verifications.create(
+        channelAccountId,
+        {},
+      );
+      return mapOfficialAccountCheck(payload);
+    },
+
+    async testApplicationIntegration(input: ApplicationIntegrationTestInput) {
+      return runApplicationIntegrationTest(input);
+    },
+
+    async testPaymentIntegration(input: ApplicationPaymentIntegrationTestInput) {
+      return runApplicationPaymentIntegrationTest(input);
     },
 
     async loadIamApplicationType(deployApplicationId, deployApplicationUuid) {
@@ -344,28 +370,12 @@ function sameMetadata(before: unknown, after: unknown): boolean {
  * the HTTP call succeeding says nothing about the verdict; only `status` does.
  */
 export function mapMiniProgramLoginCheck(payload: unknown): ApplicationMiniProgramLoginCheck {
-  const record = readItem(payload);
-  const status = (readString(record.status) ?? "").trim().toLowerCase();
-  const summary = readString(record.resultSummary ?? record.result_summary);
-  const checkedAt = readString(
-    record.finishedAt ?? record.finished_at ?? record.createdAt ?? record.created_at,
-  );
-  return {
-    status: status === "succeeded" || status === "passed" || status === "ok" ? "succeeded" : "failed",
-    ...(summary === undefined ? {} : { summary }),
-    ...(checkedAt === undefined ? {} : { checkedAt }),
-  };
+  return mapChannelProbe(payload);
 }
 
-/** Unwraps one SDKWork envelope item tolerantly across transport hops. */
-function readItem(payload: unknown): Record<string, unknown> {
-  const record = asRecord(payload);
-  const data = asRecord(record.data);
-  const item = asRecord(data.item ?? record.item);
-  if (Object.keys(item).length > 0) {
-    return item;
-  }
-  return Object.keys(data).length > 0 ? data : record;
+/** Normalizes one IAM official-account verification diagnostic run. */
+export function mapOfficialAccountCheck(payload: unknown): ApplicationOfficialAccountCheck {
+  return mapChannelProbe(payload);
 }
 
 function readStatus(error: unknown): number | undefined {

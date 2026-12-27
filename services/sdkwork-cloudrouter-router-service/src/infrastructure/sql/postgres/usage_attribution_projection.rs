@@ -35,6 +35,18 @@ pub(crate) fn attribution_projection(alias: &str) -> String {
         ("commerce_subscription_id", "commerce_subscription_id"),
         ("commerce_payment_id", "commerce_payment_id"),
         ("billing_wallet_id", "billing_wallet_id"),
+        (
+            "membership_subscription_id",
+            "membership_subscription_id",
+        ),
+        (
+            "membership_seat_assignment_id",
+            "membership_seat_assignment_id",
+        ),
+        (
+            "membership_subscription_status",
+            "membership_subscription_status",
+        ),
     ];
     let mut projection = id_columns
         .into_iter()
@@ -47,6 +59,9 @@ pub(crate) fn attribution_projection(alias: &str) -> String {
         .collect::<Vec<_>>();
     projection.push(format!(
         "{alias}.seat_assigned_at_epoch_millis AS attribution_seat_assigned_at_epoch_millis"
+    ));
+    projection.push(format!(
+        "{alias}.membership_seat_no AS attribution_membership_seat_no"
     ));
     projection.push(format!(
         "{alias}.attribution_resolved_at_epoch_millis AS attribution_resolved_at_epoch_millis"
@@ -102,6 +117,17 @@ pub(crate) fn map_attribution(row: &sqlx::postgres::PgRow) -> DomainResult<Usage
         commerce_subscription_id: optional_text(row, "attribution_commerce_subscription_id"),
         commerce_payment_id: optional_text(row, "attribution_commerce_payment_id"),
         billing_wallet_id: optional_text(row, "attribution_billing_wallet_id"),
+        membership_subscription_id: optional_text(row, "attribution_membership_subscription_id"),
+        membership_seat_assignment_id: optional_text(
+            row,
+            "attribution_membership_seat_assignment_id",
+        ),
+        membership_seat_no: optional_i64(row, "attribution_membership_seat_no")
+            .map(|value| value.to_string()),
+        membership_subscription_status: optional_text(
+            row,
+            "attribution_membership_subscription_status",
+        ),
         snapshot: row
             .try_get::<Option<serde_json::Value>, _>("attribution_snapshot")
             .map_err(|error| {
@@ -145,6 +171,10 @@ mod tests {
             "CAST(t.tenant_id AS TEXT) AS attribution_tenant_id",
             "t.seat_id AS attribution_seat_id",
             "t.commerce_subscription_id AS attribution_commerce_subscription_id",
+            "t.membership_subscription_id AS attribution_membership_subscription_id",
+            "t.membership_seat_assignment_id AS attribution_membership_seat_assignment_id",
+            "t.membership_seat_no AS attribution_membership_seat_no",
+            "t.membership_subscription_status AS attribution_membership_subscription_status",
             "t.attribution_resolved_at_epoch_millis",
             "t.usage_attribution_snapshot AS attribution_snapshot",
             "COALESCE(t.usage_attribution_status, 'legacy_unresolved')",

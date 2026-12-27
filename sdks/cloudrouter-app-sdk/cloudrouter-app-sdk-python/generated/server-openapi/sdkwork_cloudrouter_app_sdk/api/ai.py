@@ -367,7 +367,7 @@ class AiUsageLogsApi:
         self._client = client
 
 
-    def list(self, cursor: Optional[str] = None, page_size: Optional[int] = None, q: Optional[str] = None, status: Optional[str] = None, start_time: Optional[str] = None, end_time: Optional[str] = None) -> UsageLogsListResult:
+    def list(self, cursor: Optional[str] = None, page_size: Optional[int] = None, q: Optional[str] = None, status: Optional[str] = None, start_time: Optional[str] = None, end_time: Optional[str] = None, membership_seat_assignment_id: Optional[str] = None) -> UsageLogsListResult:
         """List logs"""
         query = build_query_string([
             {'name': 'cursor', 'value': cursor, 'style': 'form', 'explode': True, 'allow_reserved': False},
@@ -376,5 +376,6 @@ class AiUsageLogsApi:
             {'name': 'status', 'value': status, 'style': 'form', 'explode': True, 'allow_reserved': False},
             {'name': 'start_time', 'value': start_time, 'style': 'form', 'explode': True, 'allow_reserved': False},
             {'name': 'end_time', 'value': end_time, 'style': 'form', 'explode': True, 'allow_reserved': False},
+            {'name': 'membership_seat_assignment_id', 'value': membership_seat_assignment_id, 'style': 'form', 'explode': True, 'allow_reserved': False},
         ])
         return self._client.get(_append_query_string(f"/app/v3/api/ai/usage/logs", query))

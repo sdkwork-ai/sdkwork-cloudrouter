@@ -44,7 +44,7 @@
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/api/AiApi.java",
-      "sha256": "c26b9b5a6fa745096ed3e1e8c50e48a6c70a7e2f74b48d79bead2fc0f7ed933a"
+      "sha256": "9644949990fab369a0629a33b2e275fc11b048e3d51c183ba6b75c3e0e54bb5d"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/api/ApiPaths.java",
@@ -568,7 +568,7 @@
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/model/UsageLogItem.java",
-      "sha256": "f2daaf721b4abfe5a26f4214ef3a3991501b8ab6b2d56103ceeecc75bdea0927"
+      "sha256": "8fb6963c6e6393a35ab559ef5e29b69a7eeb0a779155135d9708b929dbe13af9"
     },
     {
       "path": "src/main/java/com/sdkwork/cloudrouter/app/model/UsageLogsListResult.java",

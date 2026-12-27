@@ -216,8 +216,9 @@ export class SystemRuntimeRegionApi {
 
 export interface SystemRecordsSummaryRetrieveParams {
   user?: string;
-  seatId: string;
+  seatId?: string;
   enterpriseOrderId?: string;
+  membershipSeatAssignmentId?: string;
 }
 
 export class SystemRecordsSummaryApi {
@@ -229,11 +230,12 @@ export class SystemRecordsSummaryApi {
 
 
 /** List seat summary */
-  async retrieve(params: SystemRecordsSummaryRetrieveParams, requestOptions?: ApiRequestOptions): Promise<AdminRecordSummary> {
+  async retrieve(params?: SystemRecordsSummaryRetrieveParams, requestOptions?: ApiRequestOptions): Promise<AdminRecordSummary> {
     const query = buildQueryString([
-      { name: 'user', value: params.user, style: 'form', explode: true, allowReserved: false },
-      { name: 'seat_id', value: params.seatId, style: 'form', explode: true, allowReserved: false },
-      { name: 'enterprise_order_id', value: params.enterpriseOrderId, style: 'form', explode: true, allowReserved: false },
+      { name: 'user', value: params?.user, style: 'form', explode: true, allowReserved: false },
+      { name: 'seat_id', value: params?.seatId, style: 'form', explode: true, allowReserved: false },
+      { name: 'enterprise_order_id', value: params?.enterpriseOrderId, style: 'form', explode: true, allowReserved: false },
+      { name: 'membership_seat_assignment_id', value: params?.membershipSeatAssignmentId, style: 'form', explode: true, allowReserved: false },
     ]);
     return this.client.request<AdminRecordSummary>(appendQueryString(backendApiPath(`/system/records/summary`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'data' });
   }
@@ -247,6 +249,7 @@ export interface SystemRecordsListParams {
   model?: string;
   seatId?: string;
   enterpriseOrderId?: string;
+  membershipSeatAssignmentId?: string;
 }
 
 export class SystemRecordsApi {
@@ -269,6 +272,7 @@ export class SystemRecordsApi {
       { name: 'model', value: params?.model, style: 'form', explode: true, allowReserved: false },
       { name: 'seat_id', value: params?.seatId, style: 'form', explode: true, allowReserved: false },
       { name: 'enterprise_order_id', value: params?.enterpriseOrderId, style: 'form', explode: true, allowReserved: false },
+      { name: 'membership_seat_assignment_id', value: params?.membershipSeatAssignmentId, style: 'form', explode: true, allowReserved: false },
     ]);
     return this.client.request<AdminRecordPage>(appendQueryString(backendApiPath(`/system/records`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
   }

@@ -6844,6 +6844,33 @@
             "description": "Is stream field on usage log item.",
             "type": "boolean"
           },
+          "membershipSeatAssignmentId": {
+            "description": "Membership seat assignment id field on usage log item.",
+            "maxLength": 64,
+            "nullable": true,
+            "type": "string"
+          },
+          "membershipSeatNo": {
+            "description": "Membership seat no field on usage log item.",
+            "format": "int64",
+            "nullable": true,
+            "pattern": "^-?[0-9]+$",
+            "type": "string",
+            "x-sdkwork-int64-string": true,
+            "x-sdkwork-rust-type": "i64"
+          },
+          "membershipSubscriptionId": {
+            "description": "Membership subscription id field on usage log item.",
+            "maxLength": 64,
+            "nullable": true,
+            "type": "string"
+          },
+          "membershipSubscriptionStatus": {
+            "description": "Membership subscription status field on usage log item.",
+            "maxLength": 32,
+            "nullable": true,
+            "type": "string"
+          },
           "model": {
             "description": "Model field on usage log item.",
             "maxLength": 256,
@@ -8610,6 +8637,16 @@
             "required": false,
             "schema": {
               "format": "date-time",
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Attributed membership team seat assignment filter.",
+            "in": "query",
+            "name": "membership_seat_assignment_id",
+            "required": false,
+            "schema": {
               "maxLength": 64,
               "type": "string"
             }

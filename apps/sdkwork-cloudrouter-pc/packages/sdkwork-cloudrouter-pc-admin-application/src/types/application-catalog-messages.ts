@@ -515,6 +515,14 @@ export interface ApplicationCatalogMessages {
       loginCheckNotFound: string;
       loginCheckPassed: string;
       loginChecking: string;
+      officialCheckAction: string;
+      officialCheckAt: string;
+      officialCheckError: string;
+      officialCheckFailed: string;
+      officialCheckForbidden: string;
+      officialCheckNotFound: string;
+      officialCheckPassed: string;
+      officialCheckChecking: string;
       provider: string;
       searchPlaceholder: string;
       select: string;
@@ -656,14 +664,38 @@ export interface ApplicationCatalogMessages {
       officialAccount: string;
       paymentCount: string;
     };
+    test: {
+      action: string;
+      running: string;
+      passed: string;
+      failed: string;
+      error: string;
+      forbidden: string;
+      tokenIssued: string;
+      tokenMissing: string;
+      stepLabels: {
+        "access-token": string;
+        validation: string;
+        "official-account": string;
+        "mini-program": string;
+        payment: string;
+      };
+      statuses: {
+        passed: string;
+        failed: string;
+        skipped: string;
+      };
+    };
     validation: {
       "account-not-used-by-app-kind": string;
       "application-type-mismatch": string;
       "auto-login-not-configured": string;
+      "channel-app-id-mismatch": string;
       "channel-app-id-missing": string;
       "channel-disabled": string;
       "channel-domain-unverified": string;
       "channel-not-found": string;
+      "channel-provider-mismatch": string;
       "channel-unauthorized": string;
       "checkout-not-ready": string;
       "environment-not-bindable": string;

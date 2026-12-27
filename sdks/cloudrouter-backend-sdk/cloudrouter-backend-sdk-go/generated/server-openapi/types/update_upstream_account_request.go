@@ -9,6 +9,7 @@ type UpdateUpstreamAccountRequest struct {
 	DefaultBaseUrl string `json:"defaultBaseUrl"`
 	Environment int `json:"environment"`
 	ExternalAccountId string `json:"externalAccountId"`
+	Memberships []CreateUpstreamAccountMembershipInput `json:"memberships"`
 	MockEnabled bool `json:"mockEnabled"`
 	PreferredEndpointId string `json:"preferredEndpointId"`
 	Protocols []LlmProtocolConfig `json:"protocols"`

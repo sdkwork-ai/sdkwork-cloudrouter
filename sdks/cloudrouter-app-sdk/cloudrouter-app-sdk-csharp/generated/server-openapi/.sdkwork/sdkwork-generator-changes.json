@@ -9,7 +9,7 @@
     "protocol": "http",
     "packageName": "Sdkwork.CloudRouter.App.Sdk"
   },
-  "changeFingerprint": "565647acb60d8f6d46514df1a2f4ff71bc3a34a9b6dd5465b23975e171a17dc2",
+  "changeFingerprint": "c9b98975038a90181e11afcf91aeff9bc9bcc39413c62b7116d465fe4e22debd",
   "changes": {
     "createdGeneratedFiles": [
       "Api/AiApi.cs",
@@ -381,7 +381,7 @@
         "title": "Unified package check",
         "required": true,
         "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-        "workingDirectory": "D:\\sdkwork-space\\sdkwork-cloudrouter\\sdks\\cloudrouter-app-sdk\\cloudrouter-app-sdk-csharp\\generated\\server-openapi",
+        "workingDirectory": "/mnt/d/sdkwork-space/sdkwork-cloudrouter/sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-csharp/generated/server-openapi",
         "command": "node",
         "args": [
           "./bin/publish-core.mjs",

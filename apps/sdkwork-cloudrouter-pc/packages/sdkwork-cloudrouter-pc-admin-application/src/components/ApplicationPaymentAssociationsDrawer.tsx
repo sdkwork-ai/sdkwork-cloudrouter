@@ -3,6 +3,15 @@ import { Button, Drawer, DrawerBody, DrawerContent, DrawerDescription, DrawerFoo
 import { createIdempotencyParams } from "@sdkwork/cloudroutes-pc-commons/idempotency";
 import { getSdkworkPaymentBackendSdkClient } from "@sdkwork/cloudroutes-pc-commons/sdk-clients";
 
+import type { ApplicationCatalogMessages } from "../i18n";
+import { runApplicationPaymentIntegrationTest } from "../services/application-integration-test";
+import type { ApplicationRecord } from "../types/application-catalog";
+import type {
+  ApplicationIntegrationService,
+  ApplicationIntegrationTestReport,
+} from "../types/application-integrations";
+import { ApplicationIntegrationTestReportNotice } from "./ApplicationIntegrationTestReport";
+
 type PaymentApp = {
   id: string;
   providerCode: string;
@@ -62,13 +71,21 @@ function envLabel(environment: string): string {
 export function ApplicationPaymentAssociationsDrawer({
   applicationName,
   appKind,
+  deployApp,
   deployApplicationId,
+  environment,
+  messages,
   onClose,
+  testService,
 }: {
   applicationName: string;
   appKind: string;
+  deployApp?: ApplicationRecord;
   deployApplicationId: string;
+  environment?: string;
+  messages?: ApplicationCatalogMessages;
   onClose: () => void;
+  testService?: ApplicationIntegrationService;
 }) {
   const sdk = getSdkworkPaymentBackendSdkClient();
   const [loading, setLoading] = useState(true);
@@ -85,6 +102,35 @@ export function ApplicationPaymentAssociationsDrawer({
   const [merchantId, setMerchantId] = useState("");
   const [products, setProducts] = useState<string[]>([]);
   const [confirmed, setConfirmed] = useState(false);
+  const [testState, setTestState] = useState<
+    | { status: "idle" }
+    | { status: "running" }
+    | { status: "ready"; report: ApplicationIntegrationTestReport }
+    | { status: "error"; reason: "forbidden" | "failed" }
+  >({ status: "idle" });
+
+  const runPaymentIntegrationTest = async () => {
+    setTestState({ status: "running" });
+    try {
+      const input = {
+        deployAppId: deployApp?.id ?? deployApplicationId,
+        deployApplicationId,
+        ...(deployApp ? { application: deployApp } : {}),
+        ...(environment?.trim() ? { environment: environment.trim() } : {}),
+      };
+      const report = testService?.testPaymentIntegration
+        ? await testService.testPaymentIntegration(input)
+        : await runApplicationPaymentIntegrationTest(input);
+      setTestState({ status: "ready", report });
+    } catch (error: unknown) {
+      const status = Number((error as { status?: unknown; statusCode?: unknown } | null)?.status
+        ?? (error as { statusCode?: unknown } | null)?.statusCode);
+      setTestState({
+        status: "error",
+        reason: status === 403 ? "forbidden" : "failed",
+      });
+    }
+  };
 
   const current = useMemo(
     () => apps.find((app) => app.providerCode === activeProvider && app.status === "active") ?? null,
@@ -263,6 +309,36 @@ export function ApplicationPaymentAssociationsDrawer({
         <DrawerBody className="space-y-4">
           {error !== undefined ? <StatusNotice tone="danger">{error}</StatusNotice> : null}
           {notice !== undefined ? <StatusNotice tone="success">{notice}</StatusNotice> : null}
+          <section
+            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--sdk-color-border-subtle)] p-3"
+            data-payment-integration-test-panel
+          >
+            <p className="text-xs leading-5 text-[var(--sdk-color-text-secondary)]">
+              先为应用签发访问令牌，再以应用双令牌校验支付应用身份、商户关联与机构账户连通性。
+            </p>
+            <Button
+              data-payment-integration-test
+              disabled={loading || busy || testState.status === "running"}
+              onClick={() => { void runPaymentIntegrationTest(); }}
+              size="sm"
+              variant="outline"
+            >
+              {testState.status === "running" ? "正在测试支付绑定…" : "一键测试支付"}
+            </Button>
+          </section>
+          {testState.status === "ready" ? (
+            <ApplicationIntegrationTestReportNotice
+              {...(messages?.integrations.test ? { copy: messages.integrations.test } : {})}
+              report={testState.report}
+            />
+          ) : null}
+          {testState.status === "error" ? (
+            <StatusNotice tone="danger">
+              {testState.reason === "forbidden"
+                ? "当前账号没有执行支付绑定测试的权限。"
+                : "支付绑定测试失败，请稍后重试。"}
+            </StatusNotice>
+          ) : null}
           {loading ? <p className="text-sm text-[var(--sdk-color-text-secondary)]">正在加载支付设置…</p> : (
             <>
               <div className="space-y-1">

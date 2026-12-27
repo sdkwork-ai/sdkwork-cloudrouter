@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::models::{LlmProtocolConfig};
+use crate::models::{CreateUpstreamAccountMembershipInput, LlmProtocolConfig};
 
 /// Create upstream account request schema exposed by Cloud Router.
 #[derive(Serialize, Deserialize, Debug, Clone, Default)]
@@ -46,6 +46,10 @@ pub struct CreateUpstreamAccountRequest {
     #[serde(rename = "externalAccountId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub external_account_id: Option<String>,
+
+    /// Initial account-group memberships created atomically in the same transaction as the account. Each entry joins the account to one group with its own per-membership supported-model declaration; omitted or empty means the account is created without group memberships.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub memberships: Option<Vec<CreateUpstreamAccountMembershipInput>>,
 
     /// Mock enabled field on create upstream account request.
     #[serde(rename = "mockEnabled")]

@@ -38,6 +38,14 @@ export interface AdminRecordLogItem {
   ip: string;
   /** Is stream field on admin record log item. */
   isStream: boolean;
+  /** Membership seat assignment id field on admin record log item. */
+  membershipSeatAssignmentId?: string | null;
+  /** Membership seat no field on admin record log item. */
+  membershipSeatNo?: string | null;
+  /** Membership subscription id field on admin record log item. */
+  membershipSubscriptionId?: string | null;
+  /** Membership subscription status field on admin record log item. */
+  membershipSubscriptionStatus?: string | null;
   /** Model field on admin record log item. */
   model: string;
   /** Multiplier field on admin record log item. */

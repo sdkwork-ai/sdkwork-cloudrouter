@@ -3,7 +3,7 @@ use std::sync::Arc;
 use crate::api::paths::backend_path;
 use crate::api::paths::append_query_string;
 use crate::http::{SdkworkError, SdkworkHttpClient};
-use crate::models::{AdminAnalyticsOverview, AdminAppSettingsResponse, AdminAppSettingsUpdateRequest, AdminAuthSettingsResponse, AdminAuthSettingsUpdateRequest, AdminDashboardOverview, AdminFirewallRuleCreateRequest, AdminIpLimitCreateRequest, AdminModelLimitCreateRequest, AdminRecordPage, AdminRecordSummary, AdminRuntimeRegionSettingsResponse, AdminRuntimeRegionSettingsUpdateRequest, AdminServiceNodeCreateRequest, AdminServiceNodeItem, AdminServiceNodePage, AdminServiceNodeStatusUpdateRequest, AdminServiceNodeUpdateRequest, AdminSiteSettingsResponse, AdminSiteSettingsUpdateRequest, AdminTokenLimitCreateRequest, CacheNamespaceKeyPage, CacheOperationOutcome, CacheOverview, ChainPolicyInput, FirewallRuleItem, FirewallRulePage, InstallationStatusResponse, IpLimitRuleItem, IpLimitRulePage, ModelLimitRuleItem, ModelLimitRulePage, MonitorAlertPage, MonitorNodePage, MonitorPerformancePage, TokenLimitRuleItem, TokenLimitRulePage};
+use crate::models::{AdminAnalyticsOverview, AdminAppSettingsResponse, AdminAppSettingsUpdateRequest, AdminAuthSettingsResponse, AdminAuthSettingsUpdateRequest, AdminDashboardOverview, AdminFirewallRuleCreateRequest, AdminIpLimitCreateRequest, AdminModelLimitCreateRequest, AdminRecordPage, AdminRecordSummary, AdminRegistryDiscoverResponse, AdminRegistryInstancePage, AdminRegistryRegisterRequest, AdminRegistryRegistration, AdminRegistryRenewRequest, AdminRegistryServicesResponse, AdminRuntimeRegionSettingsResponse, AdminRuntimeRegionSettingsUpdateRequest, AdminServiceNodeCreateRequest, AdminServiceNodeItem, AdminServiceNodePage, AdminServiceNodeStatusUpdateRequest, AdminServiceNodeUpdateRequest, AdminSiteSettingsResponse, AdminSiteSettingsUpdateRequest, AdminTokenLimitCreateRequest, CacheNamespaceKeyPage, CacheOperationOutcome, CacheOverview, ChainPolicyInput, FirewallRuleItem, FirewallRulePage, InstallationStatusResponse, IpLimitRuleItem, IpLimitRulePage, ModelLimitRuleItem, ModelLimitRulePage, MonitorAlertPage, MonitorNodePage, MonitorPerformancePage, TokenLimitRuleItem, TokenLimitRulePage};
 
 #[derive(Clone)]
 pub struct SystemApi {
@@ -247,7 +247,7 @@ impl SystemApi {
     }
 
     /// List logs
-    pub async fn records_list(&self, cursor: Option<&str>, page_size: Option<i64>, user: Option<&str>, token: Option<&str>, model: Option<&str>, seat_id: Option<&str>, enterprise_order_id: Option<&str>) -> Result<AdminRecordPage, SdkworkError> {
+    pub async fn records_list(&self, cursor: Option<&str>, page_size: Option<i64>, user: Option<&str>, token: Option<&str>, model: Option<&str>, seat_id: Option<&str>, enterprise_order_id: Option<&str>, membership_seat_assignment_id: Option<&str>) -> Result<AdminRecordPage, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("cursor", cursor, "form", true, false, None),
             QueryParameterSpec::new("page_size", page_size, "form", true, false, None),
@@ -256,17 +256,19 @@ impl SystemApi {
             QueryParameterSpec::new("model", model, "form", true, false, None),
             QueryParameterSpec::new("seat_id", seat_id, "form", true, false, None),
             QueryParameterSpec::new("enterprise_order_id", enterprise_order_id, "form", true, false, None),
+            QueryParameterSpec::new("membership_seat_assignment_id", membership_seat_assignment_id, "form", true, false, None),
         ]);
         let path = append_query_string(backend_path(&"/system/records".to_string()), &query);
         self.client.get(&path, None, None).await
     }
 
     /// List seat summary
-    pub async fn records_summary_retrieve(&self, seat_id: &str, user: Option<&str>, enterprise_order_id: Option<&str>) -> Result<AdminRecordSummary, SdkworkError> {
+    pub async fn records_summary_retrieve(&self, user: Option<&str>, seat_id: Option<&str>, enterprise_order_id: Option<&str>, membership_seat_assignment_id: Option<&str>) -> Result<AdminRecordSummary, SdkworkError> {
         let query = build_query_string(&[
             QueryParameterSpec::new("user", user, "form", true, false, None),
             QueryParameterSpec::new("seat_id", seat_id, "form", true, false, None),
             QueryParameterSpec::new("enterprise_order_id", enterprise_order_id, "form", true, false, None),
+            QueryParameterSpec::new("membership_seat_assignment_id", membership_seat_assignment_id, "form", true, false, None),
         ]);
         let path = append_query_string(backend_path(&"/system/records/summary".to_string()), &query);
         self.client.get(&path, None, None).await
@@ -318,6 +320,48 @@ impl SystemApi {
     pub async fn service_nodes_status_update(&self, node_id: &str, body: &AdminServiceNodeStatusUpdateRequest) -> Result<AdminServiceNodeItem, SdkworkError> {
         let path = backend_path(&format!("/system/service_nodes/{}/status", serialize_path_parameter(node_id, PathParameterSpec::new("nodeId", "simple", false))));
         self.client.put(&path, Some(body), None, None, Some("application/json")).await
+    }
+
+    /// List instances
+    pub async fn service_registry_list(&self, service: Option<&str>, q: Option<&str>, page: Option<i64>, page_size: Option<i64>) -> Result<AdminRegistryInstancePage, SdkworkError> {
+        let query = build_query_string(&[
+            QueryParameterSpec::new("service", service, "form", true, false, None),
+            QueryParameterSpec::new("q", q, "form", true, false, None),
+            QueryParameterSpec::new("page", page, "form", true, false, None),
+            QueryParameterSpec::new("page_size", page_size, "form", true, false, None),
+        ]);
+        let path = append_query_string(backend_path(&"/system/service_registry/instances".to_string()), &query);
+        self.client.get(&path, None, None).await
+    }
+
+    /// Register instance
+    pub async fn service_registry_instances_create(&self, body: &AdminRegistryRegisterRequest) -> Result<AdminRegistryRegistration, SdkworkError> {
+        let path = backend_path(&"/system/service_registry/instances".to_string());
+        self.client.post(&path, Some(body), None, None, Some("application/json")).await
+    }
+
+    /// Deregister instance
+    pub async fn service_registry_instances_delete(&self, service_name: &str, instance_id: &str) -> Result<(), SdkworkError> {
+        let path = backend_path(&format!("/system/service_registry/instances/{}/{}", serialize_path_parameter(service_name, PathParameterSpec::new("serviceName", "simple", false)), serialize_path_parameter(instance_id, PathParameterSpec::new("instanceId", "simple", false))));
+        self.client.delete(&path, None, None).await
+    }
+
+    /// Renew instance
+    pub async fn service_registry_instances_renew_update(&self, service_name: &str, instance_id: &str, body: &AdminRegistryRenewRequest) -> Result<AdminRegistryRegistration, SdkworkError> {
+        let path = backend_path(&format!("/system/service_registry/instances/{}/{}/renew", serialize_path_parameter(service_name, PathParameterSpec::new("serviceName", "simple", false)), serialize_path_parameter(instance_id, PathParameterSpec::new("instanceId", "simple", false))));
+        self.client.put(&path, Some(body), None, None, Some("application/json")).await
+    }
+
+    /// List services
+    pub async fn service_registry_retrieve(&self) -> Result<AdminRegistryServicesResponse, SdkworkError> {
+        let path = backend_path(&"/system/service_registry/services".to_string());
+        self.client.get(&path, None, None).await
+    }
+
+    /// Discover service
+    pub async fn service_registry_discover_retrieve(&self, service_name: &str) -> Result<AdminRegistryDiscoverResponse, SdkworkError> {
+        let path = backend_path(&format!("/system/service_registry/services/{}/discover", serialize_path_parameter(service_name, PathParameterSpec::new("serviceName", "simple", false))));
+        self.client.get(&path, None, None).await
     }
 
     /// List settings

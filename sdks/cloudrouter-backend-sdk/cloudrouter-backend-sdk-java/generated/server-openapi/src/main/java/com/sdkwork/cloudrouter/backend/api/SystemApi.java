@@ -245,7 +245,7 @@ public class SystemApi {
     }
 
     /** List logs */
-    public RecordsListResult recordsList(String cursor, Integer pageSize, String user, String token, String model, String seatId, String enterpriseOrderId) throws Exception {
+    public RecordsListResult recordsList(String cursor, Integer pageSize, String user, String token, String model, String seatId, String enterpriseOrderId, String membershipSeatAssignmentId) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("cursor", cursor, "form", true, false, null),
             new QueryParameterSpec("page_size", pageSize, "form", true, false, null),
@@ -253,18 +253,20 @@ public class SystemApi {
             new QueryParameterSpec("token", token, "form", true, false, null),
             new QueryParameterSpec("model", model, "form", true, false, null),
             new QueryParameterSpec("seat_id", seatId, "form", true, false, null),
-            new QueryParameterSpec("enterprise_order_id", enterpriseOrderId, "form", true, false, null)
+            new QueryParameterSpec("enterprise_order_id", enterpriseOrderId, "form", true, false, null),
+            new QueryParameterSpec("membership_seat_assignment_id", membershipSeatAssignmentId, "form", true, false, null)
         ));
         Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/records"), query));
         return client.convertValue(raw, new TypeReference<RecordsListResult>() {});
     }
 
     /** List seat summary */
-    public RecordsSummaryRetrieveResult recordsSummaryRetrieve(String seatId, String user, String enterpriseOrderId) throws Exception {
+    public RecordsSummaryRetrieveResult recordsSummaryRetrieve(String user, String seatId, String enterpriseOrderId, String membershipSeatAssignmentId) throws Exception {
         String query = buildQueryString(List.of(
             new QueryParameterSpec("user", user, "form", true, false, null),
             new QueryParameterSpec("seat_id", seatId, "form", true, false, null),
-            new QueryParameterSpec("enterprise_order_id", enterpriseOrderId, "form", true, false, null)
+            new QueryParameterSpec("enterprise_order_id", enterpriseOrderId, "form", true, false, null),
+            new QueryParameterSpec("membership_seat_assignment_id", membershipSeatAssignmentId, "form", true, false, null)
         ));
         Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/records/summary"), query));
         return client.convertValue(raw, new TypeReference<RecordsSummaryRetrieveResult>() {});
@@ -316,6 +318,48 @@ public class SystemApi {
     public ServiceNodesStatusUpdateResult serviceNodesStatusUpdate(String nodeId, AdminServiceNodeStatusUpdateRequest body) throws Exception {
         Object raw = client.put(ApiPaths.backendPath("/system/service_nodes/" + serializePathParameter(nodeId, new PathParameterSpec("nodeId", "simple", false)) + "/status"), body, null, null, "application/json");
         return client.convertValue(raw, new TypeReference<ServiceNodesStatusUpdateResult>() {});
+    }
+
+    /** List instances */
+    public ServiceRegistryListResult serviceRegistryList(String service, String q, Integer page, Integer pageSize) throws Exception {
+        String query = buildQueryString(List.of(
+            new QueryParameterSpec("service", service, "form", true, false, null),
+            new QueryParameterSpec("q", q, "form", true, false, null),
+            new QueryParameterSpec("page", page, "form", true, false, null),
+            new QueryParameterSpec("page_size", pageSize, "form", true, false, null)
+        ));
+        Object raw = client.get(ApiPaths.appendQueryString(ApiPaths.backendPath("/system/service_registry/instances"), query));
+        return client.convertValue(raw, new TypeReference<ServiceRegistryListResult>() {});
+    }
+
+    /** Register instance */
+    public ServiceRegistryInstancesCreateResult serviceRegistryInstancesCreate(AdminRegistryRegisterRequest body) throws Exception {
+        Object raw = client.post(ApiPaths.backendPath("/system/service_registry/instances"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<ServiceRegistryInstancesCreateResult>() {});
+    }
+
+    /** Deregister instance */
+    public Void serviceRegistryInstancesDelete(String serviceName, String instanceId) throws Exception {
+        client.delete(ApiPaths.backendPath("/system/service_registry/instances/" + serializePathParameter(serviceName, new PathParameterSpec("serviceName", "simple", false)) + "/" + serializePathParameter(instanceId, new PathParameterSpec("instanceId", "simple", false)) + ""));
+        return null;
+    }
+
+    /** Renew instance */
+    public ServiceRegistryInstancesRenewUpdateResult serviceRegistryInstancesRenewUpdate(String serviceName, String instanceId, AdminRegistryRenewRequest body) throws Exception {
+        Object raw = client.put(ApiPaths.backendPath("/system/service_registry/instances/" + serializePathParameter(serviceName, new PathParameterSpec("serviceName", "simple", false)) + "/" + serializePathParameter(instanceId, new PathParameterSpec("instanceId", "simple", false)) + "/renew"), body, null, null, "application/json");
+        return client.convertValue(raw, new TypeReference<ServiceRegistryInstancesRenewUpdateResult>() {});
+    }
+
+    /** List services */
+    public ServiceRegistryServicesRetrieveResult serviceRegistryRetrieve() throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/system/service_registry/services"));
+        return client.convertValue(raw, new TypeReference<ServiceRegistryServicesRetrieveResult>() {});
+    }
+
+    /** Discover service */
+    public ServiceRegistryDiscoverRetrieveResult serviceRegistryDiscoverRetrieve(String serviceName) throws Exception {
+        Object raw = client.get(ApiPaths.backendPath("/system/service_registry/services/" + serializePathParameter(serviceName, new PathParameterSpec("serviceName", "simple", false)) + "/discover"));
+        return client.convertValue(raw, new TypeReference<ServiceRegistryDiscoverRetrieveResult>() {});
     }
 
     /** List settings */

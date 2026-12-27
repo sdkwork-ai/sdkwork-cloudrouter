@@ -3964,6 +3964,10 @@ class AdminRecordLogItem {
   final String inputTokens;
   final String ip;
   final bool isStream;
+  final String? membershipSeatAssignmentId;
+  final String? membershipSeatNo;
+  final String? membershipSubscriptionId;
+  final String? membershipSubscriptionStatus;
   final String model;
   final String multiplier;
   final String? originalCurrencyAmount;
@@ -4005,6 +4009,10 @@ class AdminRecordLogItem {
     required this.inputTokens,
     required this.ip,
     required this.isStream,
+    this.membershipSeatAssignmentId,
+    this.membershipSeatNo,
+    this.membershipSubscriptionId,
+    this.membershipSubscriptionStatus,
     required this.model,
     required this.multiplier,
     this.originalCurrencyAmount,
@@ -4156,6 +4164,10 @@ class AdminRecordLogItem {
         }
         return value;
       })(),
+      membershipSeatAssignmentId: json['membershipSeatAssignmentId']?.toString(),
+      membershipSeatNo: json['membershipSeatNo']?.toString(),
+      membershipSubscriptionId: json['membershipSubscriptionId']?.toString(),
+      membershipSubscriptionStatus: json['membershipSubscriptionStatus']?.toString(),
       model: (() {
         final value = json['model']?.toString();
         if (value == null) {
@@ -4314,6 +4326,10 @@ class AdminRecordLogItem {
       'inputTokens': inputTokens,
       'ip': ip,
       'isStream': isStream,
+      'membershipSeatAssignmentId': membershipSeatAssignmentId,
+      'membershipSeatNo': membershipSeatNo,
+      'membershipSubscriptionId': membershipSubscriptionId,
+      'membershipSubscriptionStatus': membershipSubscriptionStatus,
       'model': model,
       'multiplier': multiplier,
       'originalCurrencyAmount': originalCurrencyAmount,
@@ -4988,6 +5004,279 @@ class AdminReferralStrategyMutationRequest {
       'startsAt': startsAt,
       'status': status,
       'triggerEvent': triggerEvent,
+    };
+  }
+}
+
+class AdminRegistryDiscoverResponse {
+  final String serviceName;
+  final List<Map<String, dynamic>> targets;
+
+  AdminRegistryDiscoverResponse({
+    required this.serviceName,
+    required this.targets
+  });
+
+  factory AdminRegistryDiscoverResponse.fromJson(Map<String, dynamic> json) {
+    return AdminRegistryDiscoverResponse(
+      serviceName: (() {
+        final value = json['serviceName']?.toString();
+        if (value == null) {
+          throw FormatException('AdminRegistryDiscoverResponse.serviceName is required');
+        }
+        return value;
+      })(),
+      targets: (() {
+        final list = _sdkworkAsList(json['targets']);
+        if (list == null) {
+          throw FormatException('AdminRegistryDiscoverResponse.targets is required');
+        }
+        return list
+            .map((item) => _sdkworkAsMap(item))
+            .whereType<Map<String, dynamic>>()
+            .toList();
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'serviceName': serviceName,
+      'targets': targets.map((item) => item).toList(),
+    };
+  }
+}
+
+class AdminRegistryInstancePage {
+  final List<AdminRegistryInstanceItem> items;
+  final PageInfo pageInfo;
+
+  AdminRegistryInstancePage({
+    required this.items,
+    required this.pageInfo
+  });
+
+  factory AdminRegistryInstancePage.fromJson(Map<String, dynamic> json) {
+    return AdminRegistryInstancePage(
+      items: (() {
+        final list = _sdkworkAsList(json['items']);
+        if (list == null) {
+          throw FormatException('AdminRegistryInstancePage.items is required');
+        }
+        return list
+            .map((item) => (() {
+        final map = _sdkworkAsMap(item);
+        return map == null ? null : AdminRegistryInstanceItem.fromJson(map);
+      })())
+            .whereType<AdminRegistryInstanceItem>()
+            .toList();
+      })(),
+      pageInfo: (() {
+        final map = _sdkworkAsMap(json['pageInfo']);
+        if (map == null) {
+          throw FormatException('AdminRegistryInstancePage.pageInfo is required');
+        }
+        return PageInfo.fromJson(map);
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'items': items.map((item) => item.toJson()).toList(),
+      'pageInfo': pageInfo.toJson(),
+    };
+  }
+}
+
+class AdminRegistryRegisterRequest {
+  final String endpoint;
+  final String instanceId;
+  final int? leaseTtlSeconds;
+  final Map<String, String>? metadata;
+  final int? priority;
+  final String? region;
+  final String serviceName;
+  final String? version;
+  final int? weight;
+  final String? zone;
+
+  AdminRegistryRegisterRequest({
+    required this.endpoint,
+    required this.instanceId,
+    this.leaseTtlSeconds,
+    this.metadata,
+    this.priority,
+    this.region,
+    required this.serviceName,
+    this.version,
+    this.weight,
+    this.zone
+  });
+
+  factory AdminRegistryRegisterRequest.fromJson(Map<String, dynamic> json) {
+    return AdminRegistryRegisterRequest(
+      endpoint: (() {
+        final value = json['endpoint']?.toString();
+        if (value == null) {
+          throw FormatException('AdminRegistryRegisterRequest.endpoint is required');
+        }
+        return value;
+      })(),
+      instanceId: (() {
+        final value = json['instanceId']?.toString();
+        if (value == null) {
+          throw FormatException('AdminRegistryRegisterRequest.instanceId is required');
+        }
+        return value;
+      })(),
+      leaseTtlSeconds: json['leaseTtlSeconds'] is int ? json['leaseTtlSeconds'] : null,
+      metadata: (() {
+        final map = _sdkworkAsMap(json['metadata']);
+        if (map == null) {
+          return null;
+        }
+        final result = <String, String>{};
+        map.forEach((key, item) {
+          final deserialized = item?.toString();
+          if (deserialized is String) {
+            result[key] = deserialized;
+          }
+        });
+        return result;
+      })(),
+      priority: json['priority'] is int ? json['priority'] : null,
+      region: json['region']?.toString(),
+      serviceName: (() {
+        final value = json['serviceName']?.toString();
+        if (value == null) {
+          throw FormatException('AdminRegistryRegisterRequest.serviceName is required');
+        }
+        return value;
+      })(),
+      version: json['version']?.toString(),
+      weight: json['weight'] is int ? json['weight'] : null,
+      zone: json['zone']?.toString()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'endpoint': endpoint,
+      'instanceId': instanceId,
+      'leaseTtlSeconds': leaseTtlSeconds,
+      'metadata': metadata?.map((key, item) => MapEntry(key, item)),
+      'priority': priority,
+      'region': region,
+      'serviceName': serviceName,
+      'version': version,
+      'weight': weight,
+      'zone': zone,
+    };
+  }
+}
+
+class AdminRegistryRegistration {
+  final String endpoint;
+  final int expiresAtMs;
+  final String instanceId;
+  final String leaseId;
+
+  AdminRegistryRegistration({
+    required this.endpoint,
+    required this.expiresAtMs,
+    required this.instanceId,
+    required this.leaseId
+  });
+
+  factory AdminRegistryRegistration.fromJson(Map<String, dynamic> json) {
+    return AdminRegistryRegistration(
+      endpoint: (() {
+        final value = json['endpoint']?.toString();
+        if (value == null) {
+          throw FormatException('AdminRegistryRegistration.endpoint is required');
+        }
+        return value;
+      })(),
+      expiresAtMs: (() {
+        final value = json['expiresAtMs'];
+        if (value is! int) {
+          throw FormatException('AdminRegistryRegistration.expiresAtMs is required');
+        }
+        return value;
+      })(),
+      instanceId: (() {
+        final value = json['instanceId']?.toString();
+        if (value == null) {
+          throw FormatException('AdminRegistryRegistration.instanceId is required');
+        }
+        return value;
+      })(),
+      leaseId: (() {
+        final value = json['leaseId']?.toString();
+        if (value == null) {
+          throw FormatException('AdminRegistryRegistration.leaseId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'endpoint': endpoint,
+      'expiresAtMs': expiresAtMs,
+      'instanceId': instanceId,
+      'leaseId': leaseId,
+    };
+  }
+}
+
+class AdminRegistryRenewRequest {
+  final int? leaseTtlSeconds;
+
+  AdminRegistryRenewRequest({
+    this.leaseTtlSeconds
+  });
+
+  factory AdminRegistryRenewRequest.fromJson(Map<String, dynamic> json) {
+    return AdminRegistryRenewRequest(
+      leaseTtlSeconds: json['leaseTtlSeconds'] is int ? json['leaseTtlSeconds'] : null
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'leaseTtlSeconds': leaseTtlSeconds,
+    };
+  }
+}
+
+class AdminRegistryServicesResponse {
+  final List<String> services;
+
+  AdminRegistryServicesResponse({
+    required this.services
+  });
+
+  factory AdminRegistryServicesResponse.fromJson(Map<String, dynamic> json) {
+    return AdminRegistryServicesResponse(
+      services: (() {
+        final list = _sdkworkAsList(json['services']);
+        if (list == null) {
+          throw FormatException('AdminRegistryServicesResponse.services is required');
+        }
+        return list
+            .map((item) => item?.toString())
+            .whereType<String>()
+            .toList();
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'services': services.map((item) => item).toList(),
     };
   }
 }
@@ -10369,6 +10658,60 @@ class CreateUpstreamAccountGroupTagRequest {
   }
 }
 
+class CreateUpstreamAccountMembershipInput {
+  final bool? enabled;
+  final String groupId;
+  final int? priority;
+  final int? routingWeight;
+  final List<UpstreamAccountGroupModelListEntry>? supportedModels;
+
+  CreateUpstreamAccountMembershipInput({
+    this.enabled,
+    required this.groupId,
+    this.priority,
+    this.routingWeight,
+    this.supportedModels
+  });
+
+  factory CreateUpstreamAccountMembershipInput.fromJson(Map<String, dynamic> json) {
+    return CreateUpstreamAccountMembershipInput(
+      enabled: json['enabled'] is bool ? json['enabled'] : null,
+      groupId: (() {
+        final value = json['groupId']?.toString();
+        if (value == null) {
+          throw FormatException('CreateUpstreamAccountMembershipInput.groupId is required');
+        }
+        return value;
+      })(),
+      priority: json['priority'] is int ? json['priority'] : null,
+      routingWeight: json['routingWeight'] is int ? json['routingWeight'] : null,
+      supportedModels: (() {
+        final list = _sdkworkAsList(json['supportedModels']);
+        if (list == null) {
+          return null;
+        }
+        return list
+            .map((item) => (() {
+        final map = _sdkworkAsMap(item);
+        return map == null ? null : UpstreamAccountGroupModelListEntry.fromJson(map);
+      })())
+            .whereType<UpstreamAccountGroupModelListEntry>()
+            .toList();
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'enabled': enabled,
+      'groupId': groupId,
+      'priority': priority,
+      'routingWeight': routingWeight,
+      'supportedModels': supportedModels?.map((item) => item.toJson()).toList(),
+    };
+  }
+}
+
 class CreateUpstreamAccountRequest {
   final String? accountCode;
   final String accountName;
@@ -10379,6 +10722,7 @@ class CreateUpstreamAccountRequest {
   final String? defaultBaseUrl;
   final int? environment;
   final String? externalAccountId;
+  final List<CreateUpstreamAccountMembershipInput>? memberships;
   final bool? mockEnabled;
   final String? preferredEndpointId;
   final List<LlmProtocolConfig>? protocols;
@@ -10400,6 +10744,7 @@ class CreateUpstreamAccountRequest {
     this.defaultBaseUrl,
     this.environment,
     this.externalAccountId,
+    this.memberships,
     this.mockEnabled,
     this.preferredEndpointId,
     this.protocols,
@@ -10435,6 +10780,19 @@ class CreateUpstreamAccountRequest {
       defaultBaseUrl: json['defaultBaseUrl']?.toString(),
       environment: json['environment'] is int ? json['environment'] : null,
       externalAccountId: json['externalAccountId']?.toString(),
+      memberships: (() {
+        final list = _sdkworkAsList(json['memberships']);
+        if (list == null) {
+          return null;
+        }
+        return list
+            .map((item) => (() {
+        final map = _sdkworkAsMap(item);
+        return map == null ? null : CreateUpstreamAccountMembershipInput.fromJson(map);
+      })())
+            .whereType<CreateUpstreamAccountMembershipInput>()
+            .toList();
+      })(),
       mockEnabled: json['mockEnabled'] is bool ? json['mockEnabled'] : null,
       preferredEndpointId: json['preferredEndpointId']?.toString(),
       protocols: (() {
@@ -10477,6 +10835,7 @@ class CreateUpstreamAccountRequest {
       'defaultBaseUrl': defaultBaseUrl,
       'environment': environment,
       'externalAccountId': externalAccountId,
+      'memberships': memberships?.map((item) => item.toJson()).toList(),
       'mockEnabled': mockEnabled,
       'preferredEndpointId': preferredEndpointId,
       'protocols': protocols?.map((item) => item.toJson()).toList(),
@@ -11633,6 +11992,403 @@ class DefaultRegionsUpdateResult {
   }
 }
 
+class DefaultUpstreamAccountInitializationItem {
+  final String accountCode;
+  final String accountName;
+  final List<String> groupCodes;
+  final String status;
+  final String supplierCode;
+  final String supplierType;
+  final String vendorCode;
+  final String vendorName;
+
+  DefaultUpstreamAccountInitializationItem({
+    required this.accountCode,
+    required this.accountName,
+    required this.groupCodes,
+    required this.status,
+    required this.supplierCode,
+    required this.supplierType,
+    required this.vendorCode,
+    required this.vendorName
+  });
+
+  factory DefaultUpstreamAccountInitializationItem.fromJson(Map<String, dynamic> json) {
+    return DefaultUpstreamAccountInitializationItem(
+      accountCode: (() {
+        final value = json['accountCode']?.toString();
+        if (value == null) {
+          throw FormatException('DefaultUpstreamAccountInitializationItem.accountCode is required');
+        }
+        return value;
+      })(),
+      accountName: (() {
+        final value = json['accountName']?.toString();
+        if (value == null) {
+          throw FormatException('DefaultUpstreamAccountInitializationItem.accountName is required');
+        }
+        return value;
+      })(),
+      groupCodes: (() {
+        final list = _sdkworkAsList(json['groupCodes']);
+        if (list == null) {
+          throw FormatException('DefaultUpstreamAccountInitializationItem.groupCodes is required');
+        }
+        return list
+            .map((item) => item?.toString())
+            .whereType<String>()
+            .toList();
+      })(),
+      status: (() {
+        final value = json['status']?.toString();
+        if (value == null) {
+          throw FormatException('DefaultUpstreamAccountInitializationItem.status is required');
+        }
+        return value;
+      })(),
+      supplierCode: (() {
+        final value = json['supplierCode']?.toString();
+        if (value == null) {
+          throw FormatException('DefaultUpstreamAccountInitializationItem.supplierCode is required');
+        }
+        return value;
+      })(),
+      supplierType: (() {
+        final value = json['supplierType']?.toString();
+        if (value == null) {
+          throw FormatException('DefaultUpstreamAccountInitializationItem.supplierType is required');
+        }
+        return value;
+      })(),
+      vendorCode: (() {
+        final value = json['vendorCode']?.toString();
+        if (value == null) {
+          throw FormatException('DefaultUpstreamAccountInitializationItem.vendorCode is required');
+        }
+        return value;
+      })(),
+      vendorName: (() {
+        final value = json['vendorName']?.toString();
+        if (value == null) {
+          throw FormatException('DefaultUpstreamAccountInitializationItem.vendorName is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'accountCode': accountCode,
+      'accountName': accountName,
+      'groupCodes': groupCodes.map((item) => item).toList(),
+      'status': status,
+      'supplierCode': supplierCode,
+      'supplierType': supplierType,
+      'vendorCode': vendorCode,
+      'vendorName': vendorName,
+    };
+  }
+}
+
+class DefaultUpstreamAccountsInitialization {
+  final int accountsCreated;
+  final int accountsSkipped;
+  final int groupsCreated;
+  final int groupsSkipped;
+  final List<DefaultUpstreamAccountInitializationItem> items;
+  final String locale;
+  final int suppliersCreated;
+  final int suppliersSkipped;
+  final int suppliersTotal;
+  final int suppliersUpdated;
+
+  DefaultUpstreamAccountsInitialization({
+    required this.accountsCreated,
+    required this.accountsSkipped,
+    required this.groupsCreated,
+    required this.groupsSkipped,
+    required this.items,
+    required this.locale,
+    required this.suppliersCreated,
+    required this.suppliersSkipped,
+    required this.suppliersTotal,
+    required this.suppliersUpdated
+  });
+
+  factory DefaultUpstreamAccountsInitialization.fromJson(Map<String, dynamic> json) {
+    return DefaultUpstreamAccountsInitialization(
+      accountsCreated: (() {
+        final value = json['accountsCreated'];
+        if (value is! int) {
+          throw FormatException('DefaultUpstreamAccountsInitialization.accountsCreated is required');
+        }
+        return value;
+      })(),
+      accountsSkipped: (() {
+        final value = json['accountsSkipped'];
+        if (value is! int) {
+          throw FormatException('DefaultUpstreamAccountsInitialization.accountsSkipped is required');
+        }
+        return value;
+      })(),
+      groupsCreated: (() {
+        final value = json['groupsCreated'];
+        if (value is! int) {
+          throw FormatException('DefaultUpstreamAccountsInitialization.groupsCreated is required');
+        }
+        return value;
+      })(),
+      groupsSkipped: (() {
+        final value = json['groupsSkipped'];
+        if (value is! int) {
+          throw FormatException('DefaultUpstreamAccountsInitialization.groupsSkipped is required');
+        }
+        return value;
+      })(),
+      items: (() {
+        final list = _sdkworkAsList(json['items']);
+        if (list == null) {
+          throw FormatException('DefaultUpstreamAccountsInitialization.items is required');
+        }
+        return list
+            .map((item) => (() {
+        final map = _sdkworkAsMap(item);
+        return map == null ? null : DefaultUpstreamAccountInitializationItem.fromJson(map);
+      })())
+            .whereType<DefaultUpstreamAccountInitializationItem>()
+            .toList();
+      })(),
+      locale: (() {
+        final value = json['locale']?.toString();
+        if (value == null) {
+          throw FormatException('DefaultUpstreamAccountsInitialization.locale is required');
+        }
+        return value;
+      })(),
+      suppliersCreated: (() {
+        final value = json['suppliersCreated'];
+        if (value is! int) {
+          throw FormatException('DefaultUpstreamAccountsInitialization.suppliersCreated is required');
+        }
+        return value;
+      })(),
+      suppliersSkipped: (() {
+        final value = json['suppliersSkipped'];
+        if (value is! int) {
+          throw FormatException('DefaultUpstreamAccountsInitialization.suppliersSkipped is required');
+        }
+        return value;
+      })(),
+      suppliersTotal: (() {
+        final value = json['suppliersTotal'];
+        if (value is! int) {
+          throw FormatException('DefaultUpstreamAccountsInitialization.suppliersTotal is required');
+        }
+        return value;
+      })(),
+      suppliersUpdated: (() {
+        final value = json['suppliersUpdated'];
+        if (value is! int) {
+          throw FormatException('DefaultUpstreamAccountsInitialization.suppliersUpdated is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'accountsCreated': accountsCreated,
+      'accountsSkipped': accountsSkipped,
+      'groupsCreated': groupsCreated,
+      'groupsSkipped': groupsSkipped,
+      'items': items.map((item) => item.toJson()).toList(),
+      'locale': locale,
+      'suppliersCreated': suppliersCreated,
+      'suppliersSkipped': suppliersSkipped,
+      'suppliersTotal': suppliersTotal,
+      'suppliersUpdated': suppliersUpdated,
+    };
+  }
+}
+
+class DiscoverUpstreamAccountModelsRequest {
+  final String? accountId;
+  final String? apiKey;
+  final String authMethodCode;
+  final String baseUrl;
+  final String supplierId;
+  final int? timeoutMs;
+
+  DiscoverUpstreamAccountModelsRequest({
+    this.accountId,
+    this.apiKey,
+    required this.authMethodCode,
+    required this.baseUrl,
+    required this.supplierId,
+    this.timeoutMs
+  });
+
+  factory DiscoverUpstreamAccountModelsRequest.fromJson(Map<String, dynamic> json) {
+    return DiscoverUpstreamAccountModelsRequest(
+      accountId: json['accountId']?.toString(),
+      apiKey: json['apiKey']?.toString(),
+      authMethodCode: (() {
+        final value = json['authMethodCode']?.toString();
+        if (value == null) {
+          throw FormatException('DiscoverUpstreamAccountModelsRequest.authMethodCode is required');
+        }
+        return value;
+      })(),
+      baseUrl: (() {
+        final value = json['baseUrl']?.toString();
+        if (value == null) {
+          throw FormatException('DiscoverUpstreamAccountModelsRequest.baseUrl is required');
+        }
+        return value;
+      })(),
+      supplierId: (() {
+        final value = json['supplierId']?.toString();
+        if (value == null) {
+          throw FormatException('DiscoverUpstreamAccountModelsRequest.supplierId is required');
+        }
+        return value;
+      })(),
+      timeoutMs: json['timeoutMs'] is int ? json['timeoutMs'] : null
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'accountId': accountId,
+      'apiKey': apiKey,
+      'authMethodCode': authMethodCode,
+      'baseUrl': baseUrl,
+      'supplierId': supplierId,
+      'timeoutMs': timeoutMs,
+    };
+  }
+}
+
+class DiscoverUpstreamAccountModelsResponse {
+  final String? accountId;
+  final String authMethodCode;
+  final String baseUrl;
+  final String discoveredAt;
+  final String latencyMs;
+  final List<String> models;
+  final int statusCode;
+  final String supplierCode;
+  final String supplierId;
+
+  DiscoverUpstreamAccountModelsResponse({
+    required this.accountId,
+    required this.authMethodCode,
+    required this.baseUrl,
+    required this.discoveredAt,
+    required this.latencyMs,
+    required this.models,
+    required this.statusCode,
+    required this.supplierCode,
+    required this.supplierId
+  });
+
+  factory DiscoverUpstreamAccountModelsResponse.fromJson(Map<String, dynamic> json) {
+    return DiscoverUpstreamAccountModelsResponse(
+      accountId: (() {
+        if (!json.containsKey('accountId')) {
+          throw FormatException('DiscoverUpstreamAccountModelsResponse.accountId is required');
+        }
+        final _sdkworkRequiredValue = json['accountId'];
+        if (_sdkworkRequiredValue == null) {
+          return null;
+        }
+        return (() {
+        final value = _sdkworkRequiredValue?.toString();
+        if (value == null) {
+          throw FormatException('DiscoverUpstreamAccountModelsResponse.accountId is required');
+        }
+        return value;
+      })();
+      })(),
+      authMethodCode: (() {
+        final value = json['authMethodCode']?.toString();
+        if (value == null) {
+          throw FormatException('DiscoverUpstreamAccountModelsResponse.authMethodCode is required');
+        }
+        return value;
+      })(),
+      baseUrl: (() {
+        final value = json['baseUrl']?.toString();
+        if (value == null) {
+          throw FormatException('DiscoverUpstreamAccountModelsResponse.baseUrl is required');
+        }
+        return value;
+      })(),
+      discoveredAt: (() {
+        final value = json['discoveredAt']?.toString();
+        if (value == null) {
+          throw FormatException('DiscoverUpstreamAccountModelsResponse.discoveredAt is required');
+        }
+        return value;
+      })(),
+      latencyMs: (() {
+        final value = json['latencyMs']?.toString();
+        if (value == null) {
+          throw FormatException('DiscoverUpstreamAccountModelsResponse.latencyMs is required');
+        }
+        return value;
+      })(),
+      models: (() {
+        final list = _sdkworkAsList(json['models']);
+        if (list == null) {
+          throw FormatException('DiscoverUpstreamAccountModelsResponse.models is required');
+        }
+        return list
+            .map((item) => item?.toString())
+            .whereType<String>()
+            .toList();
+      })(),
+      statusCode: (() {
+        final value = json['statusCode'];
+        if (value is! int) {
+          throw FormatException('DiscoverUpstreamAccountModelsResponse.statusCode is required');
+        }
+        return value;
+      })(),
+      supplierCode: (() {
+        final value = json['supplierCode']?.toString();
+        if (value == null) {
+          throw FormatException('DiscoverUpstreamAccountModelsResponse.supplierCode is required');
+        }
+        return value;
+      })(),
+      supplierId: (() {
+        final value = json['supplierId']?.toString();
+        if (value == null) {
+          throw FormatException('DiscoverUpstreamAccountModelsResponse.supplierId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'accountId': accountId,
+      'authMethodCode': authMethodCode,
+      'baseUrl': baseUrl,
+      'discoveredAt': discoveredAt,
+      'latencyMs': latencyMs,
+      'models': models.map((item) => item).toList(),
+      'statusCode': statusCode,
+      'supplierCode': supplierCode,
+      'supplierId': supplierId,
+    };
+  }
+}
+
 class ExchangeRuleMutationRequest {
   final String rate;
   final String sourceAssetType;
@@ -12158,6 +12914,102 @@ class GcJobsListResult {
       'code': code,
       'data': data,
       'traceId': traceId,
+    };
+  }
+}
+
+class InitializeDefaultUpstreamAccountsRequest {
+  final String? locale;
+
+  InitializeDefaultUpstreamAccountsRequest({
+    this.locale
+  });
+
+  factory InitializeDefaultUpstreamAccountsRequest.fromJson(Map<String, dynamic> json) {
+    return InitializeDefaultUpstreamAccountsRequest(
+      locale: json['locale']?.toString()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'locale': locale,
+    };
+  }
+}
+
+class InitializeDefaultUpstreamAccountsResponse {
+  final DefaultUpstreamAccountsInitialization item;
+
+  InitializeDefaultUpstreamAccountsResponse({
+    required this.item
+  });
+
+  factory InitializeDefaultUpstreamAccountsResponse.fromJson(Map<String, dynamic> json) {
+    return InitializeDefaultUpstreamAccountsResponse(
+      item: (() {
+        final map = _sdkworkAsMap(json['item']);
+        if (map == null) {
+          throw FormatException('InitializeDefaultUpstreamAccountsResponse.item is required');
+        }
+        return DefaultUpstreamAccountsInitialization.fromJson(map);
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'item': item.toJson(),
+    };
+  }
+}
+
+class InitializeOfficialUpstreamAccountGroupsRequest {
+  final bool? dryRun;
+  final String? locale;
+
+  InitializeOfficialUpstreamAccountGroupsRequest({
+    this.dryRun,
+    this.locale
+  });
+
+  factory InitializeOfficialUpstreamAccountGroupsRequest.fromJson(Map<String, dynamic> json) {
+    return InitializeOfficialUpstreamAccountGroupsRequest(
+      dryRun: json['dryRun'] is bool ? json['dryRun'] : null,
+      locale: json['locale']?.toString()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'dryRun': dryRun,
+      'locale': locale,
+    };
+  }
+}
+
+class InitializeOfficialUpstreamAccountGroupsResponse {
+  final OfficialUpstreamAccountGroupsInitialization item;
+
+  InitializeOfficialUpstreamAccountGroupsResponse({
+    required this.item
+  });
+
+  factory InitializeOfficialUpstreamAccountGroupsResponse.fromJson(Map<String, dynamic> json) {
+    return InitializeOfficialUpstreamAccountGroupsResponse(
+      item: (() {
+        final map = _sdkworkAsMap(json['item']);
+        if (map == null) {
+          throw FormatException('InitializeOfficialUpstreamAccountGroupsResponse.item is required');
+        }
+        return OfficialUpstreamAccountGroupsInitialization.fromJson(map);
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'item': item.toJson(),
     };
   }
 }
@@ -15068,6 +15920,166 @@ class OfficialRatesRefreshResult {
       'code': code,
       'data': data,
       'traceId': traceId,
+    };
+  }
+}
+
+class OfficialUpstreamAccountGroupPlanItem {
+  final String groupCode;
+  final String groupName;
+  final String groupType;
+  final String vendorCode;
+  final String vendorName;
+
+  OfficialUpstreamAccountGroupPlanItem({
+    required this.groupCode,
+    required this.groupName,
+    required this.groupType,
+    required this.vendorCode,
+    required this.vendorName
+  });
+
+  factory OfficialUpstreamAccountGroupPlanItem.fromJson(Map<String, dynamic> json) {
+    return OfficialUpstreamAccountGroupPlanItem(
+      groupCode: (() {
+        final value = json['groupCode']?.toString();
+        if (value == null) {
+          throw FormatException('OfficialUpstreamAccountGroupPlanItem.groupCode is required');
+        }
+        return value;
+      })(),
+      groupName: (() {
+        final value = json['groupName']?.toString();
+        if (value == null) {
+          throw FormatException('OfficialUpstreamAccountGroupPlanItem.groupName is required');
+        }
+        return value;
+      })(),
+      groupType: (() {
+        final value = json['groupType']?.toString();
+        if (value == null) {
+          throw FormatException('OfficialUpstreamAccountGroupPlanItem.groupType is required');
+        }
+        return value;
+      })(),
+      vendorCode: (() {
+        final value = json['vendorCode']?.toString();
+        if (value == null) {
+          throw FormatException('OfficialUpstreamAccountGroupPlanItem.vendorCode is required');
+        }
+        return value;
+      })(),
+      vendorName: (() {
+        final value = json['vendorName']?.toString();
+        if (value == null) {
+          throw FormatException('OfficialUpstreamAccountGroupPlanItem.vendorName is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'groupCode': groupCode,
+      'groupName': groupName,
+      'groupType': groupType,
+      'vendorCode': vendorCode,
+      'vendorName': vendorName,
+    };
+  }
+}
+
+class OfficialUpstreamAccountGroupsInitialization {
+  final List<OfficialUpstreamAccountGroupPlanItem> created;
+  final int createdCount;
+  final bool dryRun;
+  final String locale;
+  final List<OfficialUpstreamAccountGroupPlanItem> planned;
+  final List<OfficialUpstreamAccountGroupPlanItem> skipped;
+
+  OfficialUpstreamAccountGroupsInitialization({
+    required this.created,
+    required this.createdCount,
+    required this.dryRun,
+    required this.locale,
+    required this.planned,
+    required this.skipped
+  });
+
+  factory OfficialUpstreamAccountGroupsInitialization.fromJson(Map<String, dynamic> json) {
+    return OfficialUpstreamAccountGroupsInitialization(
+      created: (() {
+        final list = _sdkworkAsList(json['created']);
+        if (list == null) {
+          throw FormatException('OfficialUpstreamAccountGroupsInitialization.created is required');
+        }
+        return list
+            .map((item) => (() {
+        final map = _sdkworkAsMap(item);
+        return map == null ? null : OfficialUpstreamAccountGroupPlanItem.fromJson(map);
+      })())
+            .whereType<OfficialUpstreamAccountGroupPlanItem>()
+            .toList();
+      })(),
+      createdCount: (() {
+        final value = json['createdCount'];
+        if (value is! int) {
+          throw FormatException('OfficialUpstreamAccountGroupsInitialization.createdCount is required');
+        }
+        return value;
+      })(),
+      dryRun: (() {
+        final value = json['dryRun'];
+        if (value is! bool) {
+          throw FormatException('OfficialUpstreamAccountGroupsInitialization.dryRun is required');
+        }
+        return value;
+      })(),
+      locale: (() {
+        final value = json['locale']?.toString();
+        if (value == null) {
+          throw FormatException('OfficialUpstreamAccountGroupsInitialization.locale is required');
+        }
+        return value;
+      })(),
+      planned: (() {
+        final list = _sdkworkAsList(json['planned']);
+        if (list == null) {
+          throw FormatException('OfficialUpstreamAccountGroupsInitialization.planned is required');
+        }
+        return list
+            .map((item) => (() {
+        final map = _sdkworkAsMap(item);
+        return map == null ? null : OfficialUpstreamAccountGroupPlanItem.fromJson(map);
+      })())
+            .whereType<OfficialUpstreamAccountGroupPlanItem>()
+            .toList();
+      })(),
+      skipped: (() {
+        final list = _sdkworkAsList(json['skipped']);
+        if (list == null) {
+          throw FormatException('OfficialUpstreamAccountGroupsInitialization.skipped is required');
+        }
+        return list
+            .map((item) => (() {
+        final map = _sdkworkAsMap(item);
+        return map == null ? null : OfficialUpstreamAccountGroupPlanItem.fromJson(map);
+      })())
+            .whereType<OfficialUpstreamAccountGroupPlanItem>()
+            .toList();
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'created': created.map((item) => item.toJson()).toList(),
+      'createdCount': createdCount,
+      'dryRun': dryRun,
+      'locale': locale,
+      'planned': planned.map((item) => item.toJson()).toList(),
+      'skipped': skipped.map((item) => item.toJson()).toList(),
     };
   }
 }
@@ -18626,6 +19638,206 @@ class ServiceNodesUpdateResult {
   }
 }
 
+class ServiceRegistryDiscoverRetrieveResult {
+  final int code;
+  final dynamic data;
+  final String traceId;
+
+  ServiceRegistryDiscoverRetrieveResult({
+    required this.code,
+    required this.data,
+    required this.traceId
+  });
+
+  factory ServiceRegistryDiscoverRetrieveResult.fromJson(Map<String, dynamic> json) {
+    return ServiceRegistryDiscoverRetrieveResult(
+      code: (() {
+        final value = json['code'];
+        if (value is! int) {
+          throw FormatException('ServiceRegistryDiscoverRetrieveResult.code is required');
+        }
+        return value;
+      })(),
+      data: json['data'],
+      traceId: (() {
+        final value = json['traceId']?.toString();
+        if (value == null) {
+          throw FormatException('ServiceRegistryDiscoverRetrieveResult.traceId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'data': data,
+      'traceId': traceId,
+    };
+  }
+}
+
+class ServiceRegistryInstancesCreateResult {
+  final int code;
+  final dynamic data;
+  final String traceId;
+
+  ServiceRegistryInstancesCreateResult({
+    required this.code,
+    required this.data,
+    required this.traceId
+  });
+
+  factory ServiceRegistryInstancesCreateResult.fromJson(Map<String, dynamic> json) {
+    return ServiceRegistryInstancesCreateResult(
+      code: (() {
+        final value = json['code'];
+        if (value is! int) {
+          throw FormatException('ServiceRegistryInstancesCreateResult.code is required');
+        }
+        return value;
+      })(),
+      data: json['data'],
+      traceId: (() {
+        final value = json['traceId']?.toString();
+        if (value == null) {
+          throw FormatException('ServiceRegistryInstancesCreateResult.traceId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'data': data,
+      'traceId': traceId,
+    };
+  }
+}
+
+class ServiceRegistryInstancesRenewUpdateResult {
+  final int code;
+  final dynamic data;
+  final String traceId;
+
+  ServiceRegistryInstancesRenewUpdateResult({
+    required this.code,
+    required this.data,
+    required this.traceId
+  });
+
+  factory ServiceRegistryInstancesRenewUpdateResult.fromJson(Map<String, dynamic> json) {
+    return ServiceRegistryInstancesRenewUpdateResult(
+      code: (() {
+        final value = json['code'];
+        if (value is! int) {
+          throw FormatException('ServiceRegistryInstancesRenewUpdateResult.code is required');
+        }
+        return value;
+      })(),
+      data: json['data'],
+      traceId: (() {
+        final value = json['traceId']?.toString();
+        if (value == null) {
+          throw FormatException('ServiceRegistryInstancesRenewUpdateResult.traceId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'data': data,
+      'traceId': traceId,
+    };
+  }
+}
+
+class ServiceRegistryListResult {
+  final int code;
+  final dynamic data;
+  final String traceId;
+
+  ServiceRegistryListResult({
+    required this.code,
+    required this.data,
+    required this.traceId
+  });
+
+  factory ServiceRegistryListResult.fromJson(Map<String, dynamic> json) {
+    return ServiceRegistryListResult(
+      code: (() {
+        final value = json['code'];
+        if (value is! int) {
+          throw FormatException('ServiceRegistryListResult.code is required');
+        }
+        return value;
+      })(),
+      data: json['data'],
+      traceId: (() {
+        final value = json['traceId']?.toString();
+        if (value == null) {
+          throw FormatException('ServiceRegistryListResult.traceId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'data': data,
+      'traceId': traceId,
+    };
+  }
+}
+
+class ServiceRegistryServicesRetrieveResult {
+  final int code;
+  final dynamic data;
+  final String traceId;
+
+  ServiceRegistryServicesRetrieveResult({
+    required this.code,
+    required this.data,
+    required this.traceId
+  });
+
+  factory ServiceRegistryServicesRetrieveResult.fromJson(Map<String, dynamic> json) {
+    return ServiceRegistryServicesRetrieveResult(
+      code: (() {
+        final value = json['code'];
+        if (value is! int) {
+          throw FormatException('ServiceRegistryServicesRetrieveResult.code is required');
+        }
+        return value;
+      })(),
+      data: json['data'],
+      traceId: (() {
+        final value = json['traceId']?.toString();
+        if (value == null) {
+          throw FormatException('ServiceRegistryServicesRetrieveResult.traceId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'data': data,
+      'traceId': traceId,
+    };
+  }
+}
+
 class SettingsRetrieveResult {
   final int code;
   final dynamic data;
@@ -19177,6 +20389,7 @@ class UpdateUpstreamAccountRequest {
   final String? defaultBaseUrl;
   final int? environment;
   final String? externalAccountId;
+  final List<CreateUpstreamAccountMembershipInput>? memberships;
   final bool? mockEnabled;
   final String? preferredEndpointId;
   final List<LlmProtocolConfig>? protocols;
@@ -19196,6 +20409,7 @@ class UpdateUpstreamAccountRequest {
     this.defaultBaseUrl,
     this.environment,
     this.externalAccountId,
+    this.memberships,
     this.mockEnabled,
     this.preferredEndpointId,
     this.protocols,
@@ -19217,6 +20431,19 @@ class UpdateUpstreamAccountRequest {
       defaultBaseUrl: json['defaultBaseUrl']?.toString(),
       environment: json['environment'] is int ? json['environment'] : null,
       externalAccountId: json['externalAccountId']?.toString(),
+      memberships: (() {
+        final list = _sdkworkAsList(json['memberships']);
+        if (list == null) {
+          return null;
+        }
+        return list
+            .map((item) => (() {
+        final map = _sdkworkAsMap(item);
+        return map == null ? null : CreateUpstreamAccountMembershipInput.fromJson(map);
+      })())
+            .whereType<CreateUpstreamAccountMembershipInput>()
+            .toList();
+      })(),
       mockEnabled: json['mockEnabled'] is bool ? json['mockEnabled'] : null,
       preferredEndpointId: json['preferredEndpointId']?.toString(),
       protocols: (() {
@@ -19251,6 +20478,7 @@ class UpdateUpstreamAccountRequest {
       'defaultBaseUrl': defaultBaseUrl,
       'environment': environment,
       'externalAccountId': externalAccountId,
+      'memberships': memberships?.map((item) => item.toJson()).toList(),
       'mockEnabled': mockEnabled,
       'preferredEndpointId': preferredEndpointId,
       'protocols': protocols?.map((item) => item.toJson()).toList(),
@@ -19390,6 +20618,7 @@ class UpstreamAccount {
   final String? defaultBaseUrl;
   final int? environment;
   final String? externalAccountId;
+  final List<String> groupIds;
   final int healthStatus;
   final String id;
   final bool mockEnabled;
@@ -19418,6 +20647,7 @@ class UpstreamAccount {
     required this.defaultBaseUrl,
     required this.environment,
     required this.externalAccountId,
+    required this.groupIds,
     required this.healthStatus,
     required this.id,
     required this.mockEnabled,
@@ -19522,6 +20752,16 @@ class UpstreamAccount {
         }
         return value;
       })();
+      })(),
+      groupIds: (() {
+        final list = _sdkworkAsList(json['groupIds']);
+        if (list == null) {
+          throw FormatException('UpstreamAccount.groupIds is required');
+        }
+        return list
+            .map((item) => item?.toString())
+            .whereType<String>()
+            .toList();
       })(),
       healthStatus: (() {
         final value = json['healthStatus'];
@@ -19740,6 +20980,7 @@ class UpstreamAccount {
       'defaultBaseUrl': defaultBaseUrl,
       'environment': environment,
       'externalAccountId': externalAccountId,
+      'groupIds': groupIds.map((item) => item).toList(),
       'healthStatus': healthStatus,
       'id': id,
       'mockEnabled': mockEnabled,
@@ -20007,6 +21248,147 @@ class UpstreamAccountCredentialListResponse {
     return <String, dynamic>{
       'items': items.map((item) => item.toJson()).toList(),
       'pageInfo': pageInfo.toJson(),
+    };
+  }
+}
+
+class UpstreamAccountCredentialSecret {
+  final String accountId;
+  final String authMethodCode;
+  final String credentialName;
+  final String credentialVersion;
+  final String id;
+  final bool isActive;
+  final String? maskedLabel;
+  final String secret;
+  final int status;
+
+  UpstreamAccountCredentialSecret({
+    required this.accountId,
+    required this.authMethodCode,
+    required this.credentialName,
+    required this.credentialVersion,
+    required this.id,
+    required this.isActive,
+    required this.maskedLabel,
+    required this.secret,
+    required this.status
+  });
+
+  factory UpstreamAccountCredentialSecret.fromJson(Map<String, dynamic> json) {
+    return UpstreamAccountCredentialSecret(
+      accountId: (() {
+        final value = json['accountId']?.toString();
+        if (value == null) {
+          throw FormatException('UpstreamAccountCredentialSecret.accountId is required');
+        }
+        return value;
+      })(),
+      authMethodCode: (() {
+        final value = json['authMethodCode']?.toString();
+        if (value == null) {
+          throw FormatException('UpstreamAccountCredentialSecret.authMethodCode is required');
+        }
+        return value;
+      })(),
+      credentialName: (() {
+        final value = json['credentialName']?.toString();
+        if (value == null) {
+          throw FormatException('UpstreamAccountCredentialSecret.credentialName is required');
+        }
+        return value;
+      })(),
+      credentialVersion: (() {
+        final value = json['credentialVersion']?.toString();
+        if (value == null) {
+          throw FormatException('UpstreamAccountCredentialSecret.credentialVersion is required');
+        }
+        return value;
+      })(),
+      id: (() {
+        final value = json['id']?.toString();
+        if (value == null) {
+          throw FormatException('UpstreamAccountCredentialSecret.id is required');
+        }
+        return value;
+      })(),
+      isActive: (() {
+        final value = json['isActive'];
+        if (value is! bool) {
+          throw FormatException('UpstreamAccountCredentialSecret.isActive is required');
+        }
+        return value;
+      })(),
+      maskedLabel: (() {
+        if (!json.containsKey('maskedLabel')) {
+          throw FormatException('UpstreamAccountCredentialSecret.maskedLabel is required');
+        }
+        final _sdkworkRequiredValue = json['maskedLabel'];
+        if (_sdkworkRequiredValue == null) {
+          return null;
+        }
+        return (() {
+        final value = _sdkworkRequiredValue?.toString();
+        if (value == null) {
+          throw FormatException('UpstreamAccountCredentialSecret.maskedLabel is required');
+        }
+        return value;
+      })();
+      })(),
+      secret: (() {
+        final value = json['secret']?.toString();
+        if (value == null) {
+          throw FormatException('UpstreamAccountCredentialSecret.secret is required');
+        }
+        return value;
+      })(),
+      status: (() {
+        final value = json['status'];
+        if (value is! int) {
+          throw FormatException('UpstreamAccountCredentialSecret.status is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'accountId': accountId,
+      'authMethodCode': authMethodCode,
+      'credentialName': credentialName,
+      'credentialVersion': credentialVersion,
+      'id': id,
+      'isActive': isActive,
+      'maskedLabel': maskedLabel,
+      'secret': secret,
+      'status': status,
+    };
+  }
+}
+
+class UpstreamAccountCredentialSecretItemResponse {
+  final UpstreamAccountCredentialSecret item;
+
+  UpstreamAccountCredentialSecretItemResponse({
+    required this.item
+  });
+
+  factory UpstreamAccountCredentialSecretItemResponse.fromJson(Map<String, dynamic> json) {
+    return UpstreamAccountCredentialSecretItemResponse(
+      item: (() {
+        final map = _sdkworkAsMap(json['item']);
+        if (map == null) {
+          throw FormatException('UpstreamAccountCredentialSecretItemResponse.item is required');
+        }
+        return UpstreamAccountCredentialSecret.fromJson(map);
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'item': item.toJson(),
     };
   }
 }
@@ -20569,6 +21951,7 @@ class UpstreamAccountGroupMember {
   final int priority;
   final int routingWeight;
   final int status;
+  final List<UpstreamAccountGroupModelListEntry> supportedModels;
 
   UpstreamAccountGroupMember({
     required this.accountCode,
@@ -20578,7 +21961,8 @@ class UpstreamAccountGroupMember {
     required this.id,
     required this.priority,
     required this.routingWeight,
-    required this.status
+    required this.status,
+    required this.supportedModels
   });
 
   factory UpstreamAccountGroupMember.fromJson(Map<String, dynamic> json) {
@@ -20638,6 +22022,19 @@ class UpstreamAccountGroupMember {
           throw FormatException('UpstreamAccountGroupMember.status is required');
         }
         return value;
+      })(),
+      supportedModels: (() {
+        final list = _sdkworkAsList(json['supportedModels']);
+        if (list == null) {
+          throw FormatException('UpstreamAccountGroupMember.supportedModels is required');
+        }
+        return list
+            .map((item) => (() {
+        final map = _sdkworkAsMap(item);
+        return map == null ? null : UpstreamAccountGroupModelListEntry.fromJson(map);
+      })())
+            .whereType<UpstreamAccountGroupModelListEntry>()
+            .toList();
       })()
     );
   }
@@ -20652,6 +22049,7 @@ class UpstreamAccountGroupMember {
       'priority': priority,
       'routingWeight': routingWeight,
       'status': status,
+      'supportedModels': supportedModels.map((item) => item.toJson()).toList(),
     };
   }
 }
@@ -20730,13 +22128,15 @@ class UpstreamAccountGroupMemberInput {
   final int? priority;
   final int? routingWeight;
   final int? status;
+  final List<UpstreamAccountGroupModelListEntry>? supportedModels;
 
   UpstreamAccountGroupMemberInput({
     required this.accountId,
     this.enabled,
     this.priority,
     this.routingWeight,
-    this.status
+    this.status,
+    this.supportedModels
   });
 
   factory UpstreamAccountGroupMemberInput.fromJson(Map<String, dynamic> json) {
@@ -20751,7 +22151,20 @@ class UpstreamAccountGroupMemberInput {
       enabled: json['enabled'] is bool ? json['enabled'] : null,
       priority: json['priority'] is int ? json['priority'] : null,
       routingWeight: json['routingWeight'] is int ? json['routingWeight'] : null,
-      status: json['status'] is int ? json['status'] : null
+      status: json['status'] is int ? json['status'] : null,
+      supportedModels: (() {
+        final list = _sdkworkAsList(json['supportedModels']);
+        if (list == null) {
+          return null;
+        }
+        return list
+            .map((item) => (() {
+        final map = _sdkworkAsMap(item);
+        return map == null ? null : UpstreamAccountGroupModelListEntry.fromJson(map);
+      })())
+            .whereType<UpstreamAccountGroupModelListEntry>()
+            .toList();
+      })()
     );
   }
 
@@ -20762,6 +22175,7 @@ class UpstreamAccountGroupMemberInput {
       'priority': priority,
       'routingWeight': routingWeight,
       'status': status,
+      'supportedModels': supportedModels?.map((item) => item.toJson()).toList(),
     };
   }
 }
@@ -22013,6 +23427,46 @@ class UpstreamAccountGroupsInitializationPreviewResult {
   }
 }
 
+class UpstreamAccountGroupsInitializeOfficialResult {
+  final int code;
+  final dynamic data;
+  final String traceId;
+
+  UpstreamAccountGroupsInitializeOfficialResult({
+    required this.code,
+    required this.data,
+    required this.traceId
+  });
+
+  factory UpstreamAccountGroupsInitializeOfficialResult.fromJson(Map<String, dynamic> json) {
+    return UpstreamAccountGroupsInitializeOfficialResult(
+      code: (() {
+        final value = json['code'];
+        if (value is! int) {
+          throw FormatException('UpstreamAccountGroupsInitializeOfficialResult.code is required');
+        }
+        return value;
+      })(),
+      data: json['data'],
+      traceId: (() {
+        final value = json['traceId']?.toString();
+        if (value == null) {
+          throw FormatException('UpstreamAccountGroupsInitializeOfficialResult.traceId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'data': data,
+      'traceId': traceId,
+    };
+  }
+}
+
 class UpstreamAccountGroupsListResult {
   final int code;
   final dynamic data;
@@ -22847,6 +24301,126 @@ class UpstreamAccountsCredentialsReactivateResult {
         final value = json['traceId']?.toString();
         if (value == null) {
           throw FormatException('UpstreamAccountsCredentialsReactivateResult.traceId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'data': data,
+      'traceId': traceId,
+    };
+  }
+}
+
+class UpstreamAccountsCredentialsSecretsRetrieveResult {
+  final int code;
+  final dynamic data;
+  final String traceId;
+
+  UpstreamAccountsCredentialsSecretsRetrieveResult({
+    required this.code,
+    required this.data,
+    required this.traceId
+  });
+
+  factory UpstreamAccountsCredentialsSecretsRetrieveResult.fromJson(Map<String, dynamic> json) {
+    return UpstreamAccountsCredentialsSecretsRetrieveResult(
+      code: (() {
+        final value = json['code'];
+        if (value is! int) {
+          throw FormatException('UpstreamAccountsCredentialsSecretsRetrieveResult.code is required');
+        }
+        return value;
+      })(),
+      data: json['data'],
+      traceId: (() {
+        final value = json['traceId']?.toString();
+        if (value == null) {
+          throw FormatException('UpstreamAccountsCredentialsSecretsRetrieveResult.traceId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'data': data,
+      'traceId': traceId,
+    };
+  }
+}
+
+class UpstreamAccountsDiscoverModelsResult {
+  final int code;
+  final dynamic data;
+  final String traceId;
+
+  UpstreamAccountsDiscoverModelsResult({
+    required this.code,
+    required this.data,
+    required this.traceId
+  });
+
+  factory UpstreamAccountsDiscoverModelsResult.fromJson(Map<String, dynamic> json) {
+    return UpstreamAccountsDiscoverModelsResult(
+      code: (() {
+        final value = json['code'];
+        if (value is! int) {
+          throw FormatException('UpstreamAccountsDiscoverModelsResult.code is required');
+        }
+        return value;
+      })(),
+      data: json['data'],
+      traceId: (() {
+        final value = json['traceId']?.toString();
+        if (value == null) {
+          throw FormatException('UpstreamAccountsDiscoverModelsResult.traceId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'data': data,
+      'traceId': traceId,
+    };
+  }
+}
+
+class UpstreamAccountsInitializeDefaultsResult {
+  final int code;
+  final dynamic data;
+  final String traceId;
+
+  UpstreamAccountsInitializeDefaultsResult({
+    required this.code,
+    required this.data,
+    required this.traceId
+  });
+
+  factory UpstreamAccountsInitializeDefaultsResult.fromJson(Map<String, dynamic> json) {
+    return UpstreamAccountsInitializeDefaultsResult(
+      code: (() {
+        final value = json['code'];
+        if (value is! int) {
+          throw FormatException('UpstreamAccountsInitializeDefaultsResult.code is required');
+        }
+        return value;
+      })(),
+      data: json['data'],
+      traceId: (() {
+        final value = json['traceId']?.toString();
+        if (value == null) {
+          throw FormatException('UpstreamAccountsInitializeDefaultsResult.traceId is required');
         }
         return value;
       })()
@@ -25182,6 +26756,88 @@ class UpstreamSupplierEndpointListResponse {
   }
 }
 
+class UpstreamSupplierInitialization {
+  final int created;
+  final int skipped;
+  final int total;
+  final int updated;
+
+  UpstreamSupplierInitialization({
+    required this.created,
+    required this.skipped,
+    required this.total,
+    required this.updated
+  });
+
+  factory UpstreamSupplierInitialization.fromJson(Map<String, dynamic> json) {
+    return UpstreamSupplierInitialization(
+      created: (() {
+        final value = json['created'];
+        if (value is! int) {
+          throw FormatException('UpstreamSupplierInitialization.created is required');
+        }
+        return value;
+      })(),
+      skipped: (() {
+        final value = json['skipped'];
+        if (value is! int) {
+          throw FormatException('UpstreamSupplierInitialization.skipped is required');
+        }
+        return value;
+      })(),
+      total: (() {
+        final value = json['total'];
+        if (value is! int) {
+          throw FormatException('UpstreamSupplierInitialization.total is required');
+        }
+        return value;
+      })(),
+      updated: (() {
+        final value = json['updated'];
+        if (value is! int) {
+          throw FormatException('UpstreamSupplierInitialization.updated is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'created': created,
+      'skipped': skipped,
+      'total': total,
+      'updated': updated,
+    };
+  }
+}
+
+class UpstreamSupplierInitializationResponse {
+  final UpstreamSupplierInitialization item;
+
+  UpstreamSupplierInitializationResponse({
+    required this.item
+  });
+
+  factory UpstreamSupplierInitializationResponse.fromJson(Map<String, dynamic> json) {
+    return UpstreamSupplierInitializationResponse(
+      item: (() {
+        final map = _sdkworkAsMap(json['item']);
+        if (map == null) {
+          throw FormatException('UpstreamSupplierInitializationResponse.item is required');
+        }
+        return UpstreamSupplierInitialization.fromJson(map);
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'item': item.toJson(),
+    };
+  }
+}
+
 class UpstreamSupplierItemResponse {
   final UpstreamSupplier item;
 
@@ -25885,6 +27541,46 @@ class UpstreamSuppliersEndpointsUpdateResult {
   }
 }
 
+class UpstreamSuppliersInitializeResult {
+  final int code;
+  final dynamic data;
+  final String traceId;
+
+  UpstreamSuppliersInitializeResult({
+    required this.code,
+    required this.data,
+    required this.traceId
+  });
+
+  factory UpstreamSuppliersInitializeResult.fromJson(Map<String, dynamic> json) {
+    return UpstreamSuppliersInitializeResult(
+      code: (() {
+        final value = json['code'];
+        if (value is! int) {
+          throw FormatException('UpstreamSuppliersInitializeResult.code is required');
+        }
+        return value;
+      })(),
+      data: json['data'],
+      traceId: (() {
+        final value = json['traceId']?.toString();
+        if (value == null) {
+          throw FormatException('UpstreamSuppliersInitializeResult.traceId is required');
+        }
+        return value;
+      })()
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'code': code,
+      'data': data,
+      'traceId': traceId,
+    };
+  }
+}
+
 class UpstreamSuppliersListResult {
   final int code;
   final dynamic data;
@@ -26217,6 +27913,10 @@ class UsageAttributionView {
   final String? commerceSubscriptionId;
   final String? enterpriseOrderId;
   final String? enterpriseOrderNo;
+  final String? membershipSeatAssignmentId;
+  final String? membershipSeatNo;
+  final String? membershipSubscriptionId;
+  final String? membershipSubscriptionStatus;
   final String? reasonCode;
   final String? resolvedAtEpochMillis;
   final String? seatAllocationMethod;
@@ -26243,6 +27943,10 @@ class UsageAttributionView {
     this.commerceSubscriptionId,
     this.enterpriseOrderId,
     this.enterpriseOrderNo,
+    this.membershipSeatAssignmentId,
+    this.membershipSeatNo,
+    this.membershipSubscriptionId,
+    this.membershipSubscriptionStatus,
     this.reasonCode,
     this.resolvedAtEpochMillis,
     this.seatAllocationMethod,
@@ -26271,6 +27975,10 @@ class UsageAttributionView {
       commerceSubscriptionId: json['commerceSubscriptionId']?.toString(),
       enterpriseOrderId: json['enterpriseOrderId']?.toString(),
       enterpriseOrderNo: json['enterpriseOrderNo']?.toString(),
+      membershipSeatAssignmentId: json['membershipSeatAssignmentId']?.toString(),
+      membershipSeatNo: json['membershipSeatNo']?.toString(),
+      membershipSubscriptionId: json['membershipSubscriptionId']?.toString(),
+      membershipSubscriptionStatus: json['membershipSubscriptionStatus']?.toString(),
       reasonCode: json['reasonCode']?.toString(),
       resolvedAtEpochMillis: json['resolvedAtEpochMillis']?.toString(),
       seatAllocationMethod: json['seatAllocationMethod']?.toString(),
@@ -26325,6 +28033,10 @@ class UsageAttributionView {
       'commerceSubscriptionId': commerceSubscriptionId,
       'enterpriseOrderId': enterpriseOrderId,
       'enterpriseOrderNo': enterpriseOrderNo,
+      'membershipSeatAssignmentId': membershipSeatAssignmentId,
+      'membershipSeatNo': membershipSeatNo,
+      'membershipSubscriptionId': membershipSubscriptionId,
+      'membershipSubscriptionStatus': membershipSubscriptionStatus,
       'reasonCode': reasonCode,
       'resolvedAtEpochMillis': resolvedAtEpochMillis,
       'seatAllocationMethod': seatAllocationMethod,
