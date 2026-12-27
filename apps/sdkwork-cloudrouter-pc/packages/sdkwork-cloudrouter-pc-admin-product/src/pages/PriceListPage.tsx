@@ -421,6 +421,17 @@ export function PriceListPage({ service }: ProductCenterPageProps) {
       cell: (row) => <span className="font-medium">{row.name}</span>,
     },
     {
+      key: 'organizationId',
+      header: t('admin.productCenter.common.organization', 'Owner organization'),
+      cell: (row) => (
+        <span className="font-mono text-xs">
+          {(row.organizationId ?? '').trim() === '0'
+            ? t('admin.productCenter.common.tenantGlobal', 'Tenant-global')
+            : ((row.organizationId ?? '').trim() || '-')}
+        </span>
+      ),
+    },
+    {
       key: 'currency',
       header: t('admin.productCenter.priceLists.column.currency', 'Currency'),
       cell: (row) => row.currencyCode,
