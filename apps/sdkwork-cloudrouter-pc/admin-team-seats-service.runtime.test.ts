@@ -63,8 +63,9 @@ function installBackendMock(options: {
   const requested: string[] = []
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
-    const path = new URL(url, 'http://sdkwork.test').pathname
-    requested.push(`${init?.method ?? 'GET'} ${path}`)
+    const parsed = new URL(url, 'http://sdkwork.test')
+    const path = parsed.pathname
+    requested.push(`${init?.method ?? 'GET'} ${path}${parsed.search}`)
 
     const json = (data: unknown, status = 200) =>
       new Response(JSON.stringify({ code: 0, data, traceId: 'test-trace' }), {
@@ -182,8 +183,27 @@ describe('admin team seat service', () => {
     expect(page.items[0]?.supportingSources).toEqual(['direct'])
     expect(page.items[1]?.state).toBe('suspended')
     expect(page.total).toBe(2)
-    // The organization travels as a camelCase query parameter, never a header.
-    expect(requested.some((entry) => entry.endsWith('/memberships/team_seats'))).toBe(true)
+    // The organization travels as a query parameter, never a header.
+    expect(requested.some((entry) => entry.includes('/memberships/team_seats?'))).toBe(true)
+    expect(requested.some((entry) => entry.includes('organization_id=iamorg-seat-service'))).toBe(true)
+  })
+
+  it('forwards search, state and source seat filters to the backend list', async () => {
+    const requested = installBackendMock({ seats: [] })
+    await fetchMembershipsAdminTeamSeats(ORGANIZATION_ID, {
+      page: 2,
+      pageSize: 20,
+      q: 'ada',
+      state: 'suspended',
+      source: 'direct',
+    })
+    const seatRequest = requested.find((entry) => entry.includes('/memberships/team_seats?'))
+    expect(seatRequest).toBeDefined()
+    expect(seatRequest).toContain('page=2')
+    expect(seatRequest).toContain('page_size=20')
+    expect(seatRequest).toContain('q=ada')
+    expect(seatRequest).toContain('state=suspended')
+    expect(seatRequest).toContain('source=direct')
   })
 
   it('assigns a seat to an active member', async () => {
