@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { type JSX, useEffect, useState } from 'react';
 import { AlertCircle, Check, Copy, Loader2 } from 'lucide-react';
 import { copyTextToClipboard } from '../clipboard.ts';
 
@@ -51,7 +51,7 @@ export function CopyButton({
   disabled = false,
   variant = 'icon',
   onCopied,
-}: CopyButtonProps) {
+}: CopyButtonProps) : JSX.Element {
   const [status, setStatus] = useState<CopyButtonStatus>('idle');
   const [message, setMessage] = useState('');
   const isDisabled = disabled || status === 'copying';

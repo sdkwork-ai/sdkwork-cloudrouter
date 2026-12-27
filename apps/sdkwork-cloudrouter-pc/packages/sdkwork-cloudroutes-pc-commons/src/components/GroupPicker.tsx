@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import {
+import { type JSX,
   useEffect,
   useImperativeHandle,
   useMemo,
@@ -176,7 +176,7 @@ export function GroupPicker({
   disableTriggerOpen = false,
   closeOnClickOutside = true,
   ref,
-}: GroupPickerProps) {
+}: GroupPickerProps) : JSX.Element {
   const [open, setOpen] = useState(false);
   const [draftValue, setDraftValue] = useState<string[]>([]);
   /** 厂商筛选多选；空数组表示全部厂商 */

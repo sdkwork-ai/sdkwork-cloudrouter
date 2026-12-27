@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { type JSX, useEffect, useMemo, useState } from 'react';
 import Editor, { loader } from '@monaco-editor/react';
 import editorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
 import jsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker';
@@ -50,7 +50,7 @@ interface ConfigCodeEditorProps {
   value: string;
 }
 
-export function ConfigCodeEditor({ toolId, value }: ConfigCodeEditorProps) {
+export function ConfigCodeEditor({ toolId, value }: ConfigCodeEditorProps) : JSX.Element {
   const [dark, setDark] = useState(
     () => window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false,
   );

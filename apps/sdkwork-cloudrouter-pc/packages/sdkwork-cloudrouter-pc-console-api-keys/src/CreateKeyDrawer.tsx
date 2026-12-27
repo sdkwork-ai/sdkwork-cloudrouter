@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { type JSX, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   Calendar,
   Check,
@@ -114,7 +114,7 @@ export function CreateKeyDrawer({
   onRequestGroups,
   onSubmit,
   closeOnClickOutside = true,
-}: KeyFormDrawerProps) {
+}: KeyFormDrawerProps) : JSX.Element {
   const { t, i18n } = useTranslation();
   const isView = mode === 'view';
   const isEdit = mode === 'edit';

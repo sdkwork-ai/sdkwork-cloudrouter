@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { type JSX, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
   Check,
@@ -110,7 +110,7 @@ export function QuickImportAppPickerDialog({
   showAppSelection = true,
   confirmLabel,
   requiredModel = false,
-}: QuickImportAppPickerDialogProps) {
+}: QuickImportAppPickerDialogProps) : JSX.Element {
   const { t } = useTranslation();
   const [name, setName] = useState(keyName || 'Cloud Router');
   const [model, setModel] = useState('');

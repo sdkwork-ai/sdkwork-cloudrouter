@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { type JSX, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Layers, Loader2, Search } from 'lucide-react';
 
@@ -137,7 +137,7 @@ export function GroupSelector({
   onOpen,
   title,
   className,
-}: GroupSelectorProps) {
+}: GroupSelectorProps) : JSX.Element {
   const [open, setOpen] = useState(false);
   const [filterQuery, setFilterQuery] = useState('');
   const [panelStyle, setPanelStyle] = useState<{ top: number; left: number; width: number } | null>(null);
@@ -545,7 +545,7 @@ export function OptionIconTile({
 }: {
   option: Pick<GroupSelectorOption, 'value' | 'label' | 'icon'>;
   size: 'tiny' | 'sm' | 'md';
-}) {
+}) : JSX.Element {
   const palette = GROUP_ICON_PALETTE[hashOptionColorKey(option.value)] ?? GROUP_ICON_PALETTE[0];
   const sizeClass =
     size === 'tiny'

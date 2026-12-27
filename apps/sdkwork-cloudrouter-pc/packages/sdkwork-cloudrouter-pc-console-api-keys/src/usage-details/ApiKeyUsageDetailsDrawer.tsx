@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { type JSX, useEffect, useMemo, useState } from 'react';
 import { BookOpen, CheckSquare, ChevronDown, Key, Terminal, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { CopyButton } from '@sdkwork/cloudroutes-pc-commons/components/CopyButton';
@@ -30,7 +30,7 @@ export function ApiKeyUsageDetailsDrawer({
   apiKey,
   onClose,
   closeOnClickOutside = true,
-}: ApiKeyUsageDetailsDrawerProps) {
+}: ApiKeyUsageDetailsDrawerProps) : JSX.Element {
   const { t } = useTranslation();
   const [activeToolId, setActiveToolId] = useState<ApiKeyUsageToolId>('codex');
   const [modelId, setModelId] = useState(FALLBACK_MODEL_ID);

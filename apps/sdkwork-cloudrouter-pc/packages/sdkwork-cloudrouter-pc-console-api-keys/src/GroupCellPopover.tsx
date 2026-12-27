@@ -1,4 +1,4 @@
-import {
+import { type JSX,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -68,7 +68,7 @@ export function GroupCellPopover({
   onHoverOpen,
   onEdit,
   disabled = false,
-}: GroupCellPopoverProps) {
+}: GroupCellPopoverProps) : JSX.Element {
   const triggerRef = useRef<HTMLSpanElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const showTimerRef = useRef<number | null>(null);

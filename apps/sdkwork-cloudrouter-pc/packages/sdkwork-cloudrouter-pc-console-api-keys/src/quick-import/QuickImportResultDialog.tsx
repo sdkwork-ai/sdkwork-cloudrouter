@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { AlertTriangle, Check, Download, ExternalLink, FolderOpen, Key, ListChecks, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { CopyButton } from '@sdkwork/cloudroutes-pc-commons/components/CopyButton';
@@ -23,7 +24,7 @@ interface QuickImportResultDialogProps {
   closeOnClickOutside?: boolean;
 }
 
-export function QuickImportResultDialog({ result, appUnavailable, onRetryOpen, onClose, closeOnClickOutside = true }: QuickImportResultDialogProps) {
+export function QuickImportResultDialog({ result, appUnavailable, onRetryOpen, onClose, closeOnClickOutside = true }: QuickImportResultDialogProps) : JSX.Element {
   const { t } = useTranslation();
   const target = resolveQuickImportTarget(result.targetId);
   const steps = t(target.stepsKey, target.fallbackSteps).split('\n');
