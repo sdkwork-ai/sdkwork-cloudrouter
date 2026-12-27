@@ -166,6 +166,19 @@ development lifecycle history stays readable.
   admitted organization requests persist the verified seat evidence. The
   baseline carries the same columns, constraints, and indexes for clean installs.
 
+- `0078_usage_request_large_field_details.up.sql` moves large per-record JSON
+  payloads into 1:1 detail side tables so list/statistics queries scan narrow
+  fact rows: `ai_metering_usage_detail` (pricing/attribution snapshots,
+  metadata), `ai_metering_request_trace_detail` (attribution snapshot), 
+  `cloudrouter_rating_decision_detail` (pricing snapshot, metadata), and
+  `ai_runtime_invocation_detail` (request/response/usage JSON, metadata). It
+  also adds scalar columns used by list/statistics projections
+  (`ai_metering_usage.unit_size`, `cloudrouter_rating_decision.requested_model`,
+  `provider_native_model`, `sale_multiplier`), backfills them from existing
+  JSONB snapshots, and dual-writes both the legacy main-table columns and the
+  new detail rows during the expand phase. A later reviewed contract migration
+  drops the legacy columns.
+
 ## Historical migrations
 
 Folded into the baseline (`0001_cloudrouter_baseline.sql`) during pre-release
