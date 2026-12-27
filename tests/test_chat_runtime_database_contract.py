@@ -78,11 +78,18 @@ class ChatRuntimeDatabaseContractTest(unittest.TestCase):
 
     def test_fragment_declares_exactly_the_ten_user_scoped_authorities(self) -> None:
         tables = {table["table"]: table for table in self.fragment["tables"]}
-        self.assertEqual(CHAT_RUNTIME_TABLES, set(tables))
-        for table_name, table in tables.items():
+        self.assertEqual(
+            CHAT_RUNTIME_TABLES | {"ai_runtime_invocation_detail"},
+            set(tables),
+        )
+        for table_name in CHAT_RUNTIME_TABLES:
+            table = tables[table_name]
             self.assertEqual("user_entity", table["profile"], table_name)
             self.assertEqual("user_runtime_entity", table["common_columns"], table_name)
             self.assertTrue(table["system_of_record"], table_name)
+        detail = tables["ai_runtime_invocation_detail"]
+        self.assertEqual("user_runtime_entity", detail["profile"])
+        self.assertTrue(detail["system_of_record"])
 
     def test_materialized_contract_preserves_subject_scope_and_unique_sequences(self) -> None:
         tables = {table["name"]: table for table in self.contract["tables"]}

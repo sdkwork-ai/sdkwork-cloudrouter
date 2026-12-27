@@ -136,7 +136,8 @@ class DatabaseContractMaterializerTest(unittest.TestCase):
             self.assertEqual("authoritative-server", manifest["databaseRole"])
             self.assertEqual(["postgres"], manifest["engines"])
             self.assertEqual(
-                ["ai_", "iam_user_", "integration_"], manifest["tablePrefixes"]
+                ["ai_", "iam_user_", "integration_", "storage_", "dc_"],
+                manifest["tablePrefixes"],
             )
             self.assertNotIn("tablePrefix", manifest)
             self.assertEqual("ai_upstream_supplier", manifest["baselineAnchorTable"])

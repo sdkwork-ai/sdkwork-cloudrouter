@@ -71,6 +71,56 @@ ROOT_MATERIALIZED_RETENTION_TABLES = {
     "ai_metering_usage",
 }
 
+SEAT_ATTRIBUTION_INDEXES = {
+    "ai_metering_usage": (
+        (
+            "idx_ai_metering_usage_membership_seat",
+            ["tenant_id", "membership_seat_assignment_id", "occurred_at", "id"],
+            "membership_seat_assignment_id IS NOT NULL",
+        ),
+        (
+            "idx_ai_metering_usage_attribution_seat",
+            ["tenant_id", "seat_id", "occurred_at", "id"],
+            "seat_id IS NOT NULL",
+        ),
+        (
+            "idx_ai_metering_usage_attribution_order",
+            ["tenant_id", "enterprise_order_id", "occurred_at", "id"],
+            "enterprise_order_id IS NOT NULL",
+        ),
+    ),
+    "ai_metering_request_trace": (
+        (
+            "idx_ai_metering_request_trace_membership_seat",
+            ["tenant_id", "membership_seat_assignment_id", "started_at", "id"],
+            "membership_seat_assignment_id IS NOT NULL",
+        ),
+        (
+            "idx_ai_metering_request_trace_attribution_seat",
+            ["tenant_id", "seat_id", "started_at", "id"],
+            "seat_id IS NOT NULL",
+        ),
+        (
+            "idx_ai_metering_request_trace_attribution_order",
+            ["tenant_id", "enterprise_order_id", "started_at", "id"],
+            "enterprise_order_id IS NOT NULL",
+        ),
+    ),
+    "ai_chat_message": (
+        (
+            "idx_ai_chat_message_membership_seat",
+            ["tenant_id", "organization_id", "membership_seat_assignment_id", "id"],
+            "membership_seat_assignment_id IS NOT NULL",
+        ),
+    ),
+}
+
+SEAT_ATTRIBUTION_CHECK_TABLES = (
+    ("ai_metering_usage", "ck_ai_metering_usage_membership_seat"),
+    ("ai_metering_request_trace", "ck_ai_metering_request_trace_membership_seat"),
+    ("ai_chat_message", "ck_ai_chat_message_membership_seat"),
+)
+
 
 class DatabaseLifecycleIndexesTest(unittest.TestCase):
     @classmethod
@@ -162,6 +212,46 @@ class DatabaseLifecycleIndexesTest(unittest.TestCase):
                     for item in self.tables[table_name]["indexes"]
                 }
                 self.assertEqual(expected_columns, indexes[index_name])
+
+    def test_seat_attribution_indexes_are_partial_and_match_query_order(self) -> None:
+        for table_name, expected in SEAT_ATTRIBUTION_INDEXES.items():
+            indexes = {
+                item["name"]: item for item in self.tables[table_name]["indexes"]
+            }
+            for index_name, columns, predicate in expected:
+                with self.subTest(table=table_name, index=index_name):
+                    index = indexes[index_name]
+                    self.assertEqual(columns, index["columns"])
+                    self.assertEqual(predicate, index.get("where"))
+
+    def test_seat_attribution_checks_reject_orphan_fields_and_blank_ids(self) -> None:
+        for table_name, constraint_name in SEAT_ATTRIBUTION_CHECK_TABLES:
+            with self.subTest(table=table_name):
+                constraints = {
+                    item["name"]: item
+                    for item in self.tables[table_name]["check_constraints"]
+                }
+                expression = constraints[constraint_name]["expression"]
+                for required in (
+                    "membership_seat_no IS NULL OR membership_seat_no > 0",
+                    "length(trim(membership_subscription_id)) BETWEEN 1 AND 64",
+                    "length(trim(membership_seat_assignment_id)) BETWEEN 1 AND 64",
+                    "membership_seat_no IS NULL OR membership_seat_assignment_id IS NOT NULL",
+                    "membership_seat_assignment_id IS NULL OR membership_subscription_id IS NOT NULL",
+                    "membership_subscription_status IS NULL OR membership_subscription_id IS NOT NULL",
+                ):
+                    self.assertIn(required, expression)
+
+    def test_compiler_emits_seat_attribution_partial_indexes_in_baseline(self) -> None:
+        postgres_sql = self.compiler.compile_postgres()
+        for table_name, expected in SEAT_ATTRIBUTION_INDEXES.items():
+            for index_name, columns, predicate in expected:
+                with self.subTest(table=table_name, index=index_name):
+                    self.assertIn(
+                        f"CREATE INDEX IF NOT EXISTS {index_name} ON {table_name} "
+                        f"({', '.join(columns)}) WHERE {predicate};",
+                        postgres_sql,
+                    )
 
     def test_compiler_emits_lifecycle_and_ops_query_indexes_for_both_engines(self) -> None:
         expected_indexes = {

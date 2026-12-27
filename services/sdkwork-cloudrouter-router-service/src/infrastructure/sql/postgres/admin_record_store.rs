@@ -518,18 +518,18 @@ const SUMMARIZE_ADMIN_RECORD_LOGS: &str = r#"
       ON w.first_request_at IS NOT NULL
      AND t.started_at >= w.first_request_at
      AND t.started_at <= w.last_request_at
+    JOIN (
+        -- Group the seat's users once instead of re-scanning scoped_traces
+        -- through a correlated EXISTS for every unresolved candidate row.
+        SELECT DISTINCT user_id FROM scoped_traces
+    ) s
+      ON s.user_id IS NOT DISTINCT FROM t.user_id
     WHERE t.status = 1
       AND t.tenant_id = $1
       AND (COALESCE(t.authorization_organization_id, t.organization_id) = $2)
       AND COALESCE(t.seat_attribution_status, 'legacy_unresolved') <> 'resolved'
       AND ($6::text IS NULL OR t.membership_seat_assignment_id IS NULL)
       AND ($5::text IS NULL OR t.enterprise_order_id = $5)
-      AND EXISTS (
-          SELECT 1
-          FROM scoped_traces s
-          WHERE s.user_id IS NOT DISTINCT FROM t.user_id
-            AND COALESCE(s.authorization_organization_id, s.organization_id) = COALESCE(t.authorization_organization_id, t.organization_id)
-      )
 )
 , usage_tokens_by_request AS (
     SELECT

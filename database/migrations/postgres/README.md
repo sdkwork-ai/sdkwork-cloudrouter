@@ -179,6 +179,16 @@ development lifecycle history stays readable.
   new detail rows during the expand phase. A later reviewed contract migration
   drops the legacy columns.
 
+- `0079_membership_seat_attribution_index_hardening.up.sql` backfills the
+  membership subscription/seat-assignment ids captured in pre-0077 attribution
+  snapshots, converts the membership-seat and enterprise-seat/order indexes on
+  `ai_metering_usage`, `ai_metering_request_trace`, and `ai_chat_message` to
+  partial indexes over attributed rows only (removing seat-index write
+  amplification for personal traffic), and strengthens the membership-seat
+  checks against blank ids and orphan `membership_seat_no` /
+  `membership_subscription_status` values. The baseline carries the same index
+  and check definitions for clean installs.
+
 ## Historical migrations
 
 Folded into the baseline (`0001_cloudrouter_baseline.sql`) during pre-release

@@ -46,30 +46,30 @@ SET statement_timeout = '30min';
 UPDATE ai_metering_usage
 SET membership_subscription_id = COALESCE(
         membership_subscription_id,
-        NULLIF(usage_attribution_snapshot->'attribution'->>'membership_subscription_id', '')
+        NULLIF(BTRIM(usage_attribution_snapshot->'attribution'->>'membership_subscription_id'), '')
     ),
     membership_seat_assignment_id = COALESCE(
         membership_seat_assignment_id,
-        NULLIF(usage_attribution_snapshot->'attribution'->>'membership_seat_assignment_id', '')
+        NULLIF(BTRIM(usage_attribution_snapshot->'attribution'->>'membership_seat_assignment_id'), '')
     )
 WHERE membership_seat_assignment_id IS NULL
   AND usage_attribution_snapshot IS NOT NULL
-  AND NULLIF(usage_attribution_snapshot->'attribution'->>'membership_subscription_id', '') IS NOT NULL
-  AND NULLIF(usage_attribution_snapshot->'attribution'->>'membership_seat_assignment_id', '') IS NOT NULL;
+  AND length(BTRIM(COALESCE(usage_attribution_snapshot->'attribution'->>'membership_subscription_id', ''))) BETWEEN 1 AND 64
+  AND length(BTRIM(COALESCE(usage_attribution_snapshot->'attribution'->>'membership_seat_assignment_id', ''))) BETWEEN 1 AND 64;
 
 UPDATE ai_metering_request_trace
 SET membership_subscription_id = COALESCE(
         membership_subscription_id,
-        NULLIF(usage_attribution_snapshot->'attribution'->>'membership_subscription_id', '')
+        NULLIF(BTRIM(usage_attribution_snapshot->'attribution'->>'membership_subscription_id'), '')
     ),
     membership_seat_assignment_id = COALESCE(
         membership_seat_assignment_id,
-        NULLIF(usage_attribution_snapshot->'attribution'->>'membership_seat_assignment_id', '')
+        NULLIF(BTRIM(usage_attribution_snapshot->'attribution'->>'membership_seat_assignment_id'), '')
     )
 WHERE membership_seat_assignment_id IS NULL
   AND usage_attribution_snapshot IS NOT NULL
-  AND NULLIF(usage_attribution_snapshot->'attribution'->>'membership_subscription_id', '') IS NOT NULL
-  AND NULLIF(usage_attribution_snapshot->'attribution'->>'membership_seat_assignment_id', '') IS NOT NULL;
+  AND length(BTRIM(COALESCE(usage_attribution_snapshot->'attribution'->>'membership_subscription_id', ''))) BETWEEN 1 AND 64
+  AND length(BTRIM(COALESCE(usage_attribution_snapshot->'attribution'->>'membership_seat_assignment_id', ''))) BETWEEN 1 AND 64;
 
 -- 2. Build partial replacements under temporary names first so there is no
 --    window without a membership-seat lookup index while existing indexes are
