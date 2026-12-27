@@ -23,6 +23,8 @@ import {
   releaseMembershipsAdminTeamSeat,
   updateMembershipsAdminTeamSeatPolicy,
   type MembershipsAdminTeamSeat,
+  type MembershipsAdminTeamSeatSource,
+  type MembershipsAdminTeamSeatState,
   type MembershipsAdminTeamSubscription,
 } from '../membershipsService';
 
@@ -62,6 +64,8 @@ export function MembershipTeamSeatsPage() {
   const [seatHasMore, setSeatHasMore] = useState(false);
   const [seatSearchDraft, setSeatSearchDraft] = useState('');
   const [seatSearch, setSeatSearch] = useState('');
+  const [seatStateFilter, setSeatStateFilter] = useState<'' | MembershipsAdminTeamSeatState>('');
+  const [seatSourceFilter, setSeatSourceFilter] = useState<'' | MembershipsAdminTeamSeatSource>('');
   const [assignUserId, setAssignUserId] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isMutating, setIsMutating] = useState(false);
@@ -75,7 +79,12 @@ export function MembershipTeamSeatsPage() {
     setIsLoading(true);
     setError(null);
     try {
-      const list = await fetchMembershipsAdminTeamSubscriptions({ pageSize: 200 });
+      const list: MembershipsAdminTeamSubscription[] = [];
+      for (let page = 1; page <= 20; page += 1) {
+        const batch = await fetchMembershipsAdminTeamSubscriptions({ page, pageSize: 200 });
+        list.push(...batch);
+        if (batch.length < 200) break;
+      }
       if (requestId !== organizationsRequestIdRef.current) return;
       setSubscriptions(list);
       setOrganizationId((current) => current || list[0]?.organizationId || '');
@@ -100,9 +109,13 @@ export function MembershipTeamSeatsPage() {
   const loadSeats = useCallback(
     async (
       nextOrganizationId: string,
-      nextPage = 1,
-      nextPageSize = SEAT_PAGE_SIZE,
-      nextQuery = '',
+      query: {
+        page: number;
+        pageSize: number;
+        q: string;
+        state?: MembershipsAdminTeamSeatState;
+        source?: MembershipsAdminTeamSeatSource;
+      },
     ) => {
       if (!nextOrganizationId) {
         setSubscription(undefined);
@@ -118,15 +131,17 @@ export function MembershipTeamSeatsPage() {
         const [overview, page] = await Promise.all([
           fetchMembershipsAdminTeamSubscription(nextOrganizationId),
           fetchMembershipsAdminTeamSeats(nextOrganizationId, {
-            page: nextPage,
-            pageSize: nextPageSize,
-            ...(nextQuery ? { q: nextQuery } : {}),
+            page: query.page,
+            pageSize: query.pageSize,
+            ...(query.q ? { q: query.q } : {}),
+            ...(query.state ? { state: query.state } : {}),
+            ...(query.source ? { source: query.source } : {}),
           }),
         ]);
         if (requestId !== seatsRequestIdRef.current) return;
-        if (page.items.length === 0 && page.total > 0 && nextPage > 1) {
+        if (page.items.length === 0 && page.total > 0 && query.page > 1) {
           const maxPage = Math.max(1, Math.ceil(page.total / Math.max(1, page.pageSize)));
-          setSeatPage(Math.min(nextPage - 1, maxPage));
+          setSeatPage(Math.min(query.page - 1, maxPage));
           return;
         }
         setSubscription(overview);
@@ -163,9 +178,27 @@ export function MembershipTeamSeatsPage() {
     };
   }, [loadOrganizations]);
 
+  const currentSeatQuery = {
+    page: seatPage,
+    pageSize: seatPageSize,
+    q: seatSearch,
+    ...(seatStateFilter ? { state: seatStateFilter } : {}),
+    ...(seatSourceFilter ? { source: seatSourceFilter } : {}),
+  };
+
   useEffect(() => {
-    void loadSeats(organizationId, seatPage, seatPageSize, seatSearch);
-  }, [loadSeats, organizationId, seatPage, seatPageSize, seatSearch]);
+    void loadSeats(organizationId, currentSeatQuery);
+    // The query object is derived from the scalar dependencies listed below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    loadSeats,
+    organizationId,
+    seatPage,
+    seatPageSize,
+    seatSearch,
+    seatStateFilter,
+    seatSourceFilter,
+  ]);
 
   const runMutation = async (
     action: () => Promise<string | void>,
@@ -176,7 +209,7 @@ export function MembershipTeamSeatsPage() {
     setNotice(null);
     try {
       const actionNotice = await action();
-      await loadSeats(organizationId, seatPage, seatPageSize, seatSearch);
+      await loadSeats(organizationId, currentSeatQuery);
       await loadOrganizations();
       setNotice(
         typeof actionNotice === 'string' && actionNotice.length > 0
@@ -284,6 +317,18 @@ export function MembershipTeamSeatsPage() {
     setSeatPage(1);
     setSeatSearchDraft('');
     setSeatSearch('');
+    setSeatStateFilter('');
+    setSeatSourceFilter('');
+  };
+
+  const handleStateFilterChange = (value: '' | MembershipsAdminTeamSeatState) => {
+    setSeatPage(1);
+    setSeatStateFilter(value);
+  };
+
+  const handleSourceFilterChange = (value: '' | MembershipsAdminTeamSeatSource) => {
+    setSeatPage(1);
+    setSeatSourceFilter(value);
   };
 
   const overSeatCount = subscription
@@ -307,7 +352,7 @@ export function MembershipTeamSeatsPage() {
       isLoading={isLoading && subscriptions.length === 0}
       onRefresh={() => {
         void loadOrganizations();
-        void loadSeats(organizationId, seatPage, seatPageSize, seatSearch);
+        void loadSeats(organizationId, currentSeatQuery);
       }}
       actions={
         <>
@@ -385,6 +430,55 @@ export function MembershipTeamSeatsPage() {
                 {t('common.actions.search', 'Search')}
               </button>
             </div>
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-slate-600 dark:text-slate-300">
+              {t('admin.commerce.memberships.teamSeats.stateFilterLabel', 'Seat state')}
+            </span>
+            <select
+              className="min-w-36 rounded-md border px-3 py-1.5 text-sm"
+              onChange={(event) =>
+                handleStateFilterChange(
+                  event.target.value as '' | MembershipsAdminTeamSeatState,
+                )
+              }
+              value={seatStateFilter}
+            >
+              <option value="">
+                {t('admin.commerce.memberships.teamSeats.filterAll', 'All')}
+              </option>
+              <option value="active">
+                {t('admin.commerce.memberships.status.active', 'Active')}
+              </option>
+              <option value="suspended">
+                {t('admin.commerce.memberships.status.suspended', 'Suspended')}
+              </option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-slate-600 dark:text-slate-300">
+              {t('admin.commerce.memberships.teamSeats.sourceFilterLabel', 'Seat source')}
+            </span>
+            <select
+              className="min-w-44 rounded-md border px-3 py-1.5 text-sm"
+              onChange={(event) =>
+                handleSourceFilterChange(
+                  event.target.value as '' | MembershipsAdminTeamSeatSource,
+                )
+              }
+              value={seatSourceFilter}
+            >
+              <option value="">
+                {t('admin.commerce.memberships.teamSeats.filterAll', 'All')}
+              </option>
+              {(
+                ['direct', 'dept_auto', 'dept_login', 'external'] as const
+              ).map((source) => (
+                <option key={source} value={source}>
+                  {t(`admin.commerce.memberships.teamSeats.source.${source}`, source)}
+                </option>
+              ))}
+            </select>
           </label>
         </div>
 
@@ -528,7 +622,16 @@ export function MembershipTeamSeatsPage() {
               }
             >
               {seats.length === 0 ? (
-                <MembershipEmptyState title={t('admin.commerce.memberships.teamSeats.empty', 'No seat assigned yet')} />
+                <MembershipEmptyState
+                  title={
+                    seatSearch || seatStateFilter || seatSourceFilter
+                      ? t(
+                          'admin.commerce.memberships.teamSeats.emptyFiltered',
+                          'No seat matches the current filters.',
+                        )
+                      : t('admin.commerce.memberships.teamSeats.empty', 'No seat assigned yet')
+                  }
+                />
               ) : (
                 <table className="w-full text-sm">
                   <thead>
