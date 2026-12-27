@@ -1,6 +1,6 @@
 -- Generated from docs/schema-registry/sdkwork-cloudrouter.tables.yaml.
 -- Registry version: 0.5.0.
--- Registry SHA-256: 21a145d5366209b66bef94d8323cebc8b2ab966521e95caf8917190301722e04.
+-- Registry SHA-256: cddd19032494de2e018624ba58166e17448988fe06f2bbef42e0d4cd69d847be.
 -- Dialect: postgres.
 -- Materialize: python -B -m tools.schema_compiler --dialect postgres --materialize.
 -- Do not edit by hand; update Schema Registry and regenerate.
@@ -376,8 +376,7 @@ CREATE TABLE IF NOT EXISTS cloudrouter_rating_decision_detail (
     metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT ck_cloudrouter_rating_decision_detail_tenant_scope CHECK (tenant_id > 0 AND organization_id >= 0),
-    CONSTRAINT ck_cloudrouter_rating_decision_detail_scope CHECK (tenant_id > 0 AND organization_id >= 0)
+    CONSTRAINT ck_cloudrouter_rating_decision_detail_tenant_scope CHECK (tenant_id > 0 AND organization_id >= 0)
 );
 
 CREATE INDEX IF NOT EXISTS idx_cloudrouter_rating_decision_detail_scope ON cloudrouter_rating_decision_detail (tenant_id, organization_id, decision_id);

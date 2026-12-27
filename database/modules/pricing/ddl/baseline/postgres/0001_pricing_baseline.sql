@@ -1,6 +1,6 @@
 -- Generated from docs/schema-registry/sdkwork-cloudrouter.tables.yaml.
 -- Registry version: 0.5.0.
--- Registry SHA-256: 21a145d5366209b66bef94d8323cebc8b2ab966521e95caf8917190301722e04.
+-- Registry SHA-256: cddd19032494de2e018624ba58166e17448988fe06f2bbef42e0d4cd69d847be.
 -- Dialect: postgres.
 -- Materialize: python -B -m tools.schema_compiler --dialect postgres --materialize.
 -- Do not edit by hand; update Schema Registry and regenerate.

@@ -176,7 +176,7 @@ mod tests {
             "t.membership_seat_no AS attribution_membership_seat_no",
             "t.membership_subscription_status AS attribution_membership_subscription_status",
             "t.attribution_resolved_at_epoch_millis",
-            "trace_detail.usage_attribution_snapshot AS attribution_snapshot",
+            "trace_detail.usage_attribution_snapshot",
             "COALESCE(t.usage_attribution_status, 'legacy_unresolved')",
             "COALESCE(t.seat_attribution_status, 'legacy_unresolved')",
         ] {

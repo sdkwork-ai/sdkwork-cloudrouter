@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS ai_metering_usage (
     billing_tier VARCHAR(64),
     billable_quantity NUMERIC(38, 12) NOT NULL,
     billable_unit INTEGER,
+    unit_size NUMERIC(38, 12),
     prompt_tokens BIGINT,
     completion_tokens BIGINT,
     cached_tokens BIGINT,

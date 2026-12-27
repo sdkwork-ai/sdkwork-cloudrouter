@@ -368,6 +368,9 @@ WHERE cloudrouter_rating_decision.idempotency_key IS NOT DISTINCT FROM excluded.
   AND cloudrouter_rating_decision.billing_components = excluded.billing_components
   AND cloudrouter_rating_decision.pricing_snapshot = excluded.pricing_snapshot
   AND cloudrouter_rating_decision.pricing_layer IS NOT DISTINCT FROM excluded.pricing_layer
+  AND cloudrouter_rating_decision.requested_model IS NOT DISTINCT FROM excluded.requested_model
+  AND cloudrouter_rating_decision.provider_native_model IS NOT DISTINCT FROM excluded.provider_native_model
+  AND cloudrouter_rating_decision.sale_multiplier IS NOT DISTINCT FROM excluded.sale_multiplier
 RETURNING id, decision_status, pricing_layer, billability
 "#;
 

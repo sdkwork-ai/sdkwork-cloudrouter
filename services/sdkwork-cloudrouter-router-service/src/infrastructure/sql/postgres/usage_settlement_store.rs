@@ -249,7 +249,14 @@ async fn load_settleable_usage_facts(
             u.billing_meter_code,
             CAST(COALESCE(NULLIF(CAST(u.customer_charge_amount AS TEXT), ''), '0') AS TEXT) AS amount,
             COALESCE(NULLIF(u.currency, ''), 'USD') AS currency,
-            CAST(octet_length(CAST(COALESCE(detail.pricing_snapshot, '{}'::jsonb) AS TEXT)) AS TEXT) AS pricing_snapshot_bytes,
+            CAST(
+                CASE
+                    WHEN detail.usage_id IS NULL THEN 9223372036854775807::bigint
+                    ELSE octet_length(
+                        CAST(COALESCE(detail.pricing_snapshot, '{}'::jsonb) AS TEXT)
+                    )
+                END AS TEXT
+            ) AS pricing_snapshot_bytes,
             CAST(EXTRACT(EPOCH FROM COALESCE(u.occurred_at, CURRENT_TIMESTAMP)) AS BIGINT) AS occurred_at_epoch
         FROM ai_metering_usage u
         LEFT JOIN ai_metering_usage_detail detail

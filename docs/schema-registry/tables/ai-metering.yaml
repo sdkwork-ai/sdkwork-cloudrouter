@@ -380,9 +380,6 @@ tables:
     updated_at:
       type: instant
       constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
-  check_constraints:
-  - name: ck_ai_metering_usage_detail_scope
-    expression: tenant_id > 0 AND organization_id >= 0
   indexes:
   - name: idx_ai_metering_usage_detail_scope
     columns:
@@ -698,9 +695,6 @@ tables:
     updated_at:
       type: instant
       constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
-  check_constraints:
-  - name: ck_ai_metering_request_trace_detail_scope
-    expression: tenant_id > 0 AND organization_id >= 0
   indexes:
   - name: idx_ai_metering_request_trace_detail_scope
     columns:

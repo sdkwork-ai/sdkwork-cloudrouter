@@ -3701,10 +3701,6 @@ tables:
           - tenant_id
           - organization_id
         expression: tenant_id > 0 AND organization_id >= 0
-      - name: ck_ai_metering_request_trace_detail_scope
-        type: check
-        columns: []
-        expression: tenant_id > 0 AND organization_id >= 0
     indexes:
       - name: idx_ai_metering_request_trace_detail_scope
         columns:
@@ -4600,10 +4596,6 @@ tables:
         columns:
           - tenant_id
           - organization_id
-        expression: tenant_id > 0 AND organization_id >= 0
-      - name: ck_ai_metering_usage_detail_scope
-        type: check
-        columns: []
         expression: tenant_id > 0 AND organization_id >= 0
     indexes:
       - name: idx_ai_metering_usage_detail_scope

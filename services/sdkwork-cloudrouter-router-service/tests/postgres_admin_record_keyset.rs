@@ -197,6 +197,43 @@ async fn seed_trace(
     .execute(pool)
     .await
     .expect("seed request trace");
+    sqlx::query(
+        r#"
+        INSERT INTO ai_metering_request_trace_detail
+            (request_trace_id, tenant_id, organization_id, usage_attribution_snapshot,
+             metadata, created_at, updated_at)
+        VALUES ($1, $2, $3, NULL, '{"userAgent":"Mozilla/5.0"}'::jsonb,
+                CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        "#,
+    )
+    .bind(id)
+    .bind(TENANT_ID)
+    .bind(ORGANIZATION_ID)
+    .execute(pool)
+    .await
+    .expect("seed request trace detail");
+}
+
+async fn sync_trace_detail_snapshot(pool: &PgPool, id: i64, snapshot: &str) {
+    sqlx::query(
+        r#"
+        INSERT INTO ai_metering_request_trace_detail
+            (request_trace_id, tenant_id, organization_id, usage_attribution_snapshot,
+             metadata, created_at, updated_at)
+        VALUES ($1, $2, $3, $4::jsonb, '{}'::jsonb,
+                CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        ON CONFLICT (request_trace_id) DO UPDATE SET
+            usage_attribution_snapshot = excluded.usage_attribution_snapshot,
+            updated_at = CURRENT_TIMESTAMP
+        "#,
+    )
+    .bind(id)
+    .bind(TENANT_ID)
+    .bind(ORGANIZATION_ID)
+    .bind(snapshot)
+    .execute(pool)
+    .await
+    .expect("sync request trace detail snapshot");
 }
 
 async fn mark_unresolved_trace(pool: &PgPool, id: i64) {
@@ -216,6 +253,12 @@ async fn mark_unresolved_trace(pool: &PgPool, id: i64) {
     .execute(pool)
     .await
     .expect("mark unresolved attribution");
+    sync_trace_detail_snapshot(
+        pool,
+        id,
+        r#"{"schemaVersion":"1","status":"unresolved","seatStatus":"unresolved"}"#,
+    )
+    .await;
 }
 
 #[tokio::test]
@@ -340,6 +383,12 @@ async fn admin_record_store_scopes_cross_org_attribution_and_filters_seats() {
         .execute(&context.pool)
         .await
         .expect("seed attribution");
+        sync_trace_detail_snapshot(
+            &context.pool,
+            id,
+            r#"{"schemaVersion":"1","status":"resolved","seatStatus":"resolved"}"#,
+        )
+        .await;
     }
 
     let store = PostgresAdminRecordStore::new(context.pool.clone());

@@ -281,9 +281,6 @@ tables:
     updated_at:
       type: instant
       constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
-  check_constraints:
-  - name: ck_cloudrouter_rating_decision_detail_scope
-    expression: tenant_id > 0 AND organization_id >= 0
   indexes:
   - name: idx_cloudrouter_rating_decision_detail_scope
     columns:

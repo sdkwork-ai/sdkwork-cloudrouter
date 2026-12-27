@@ -993,6 +993,28 @@ async fn insert_usage_fact(
     .bind(organization_id)
     .execute(pool)
     .await?;
+    sqlx::query(
+        r#"
+        INSERT INTO ai_metering_usage_detail
+            (usage_id, tenant_id, organization_id, pricing_snapshot,
+             usage_attribution_snapshot, metadata, created_at, updated_at)
+        VALUES ($1, $2, $3, '{}'::jsonb,
+                jsonb_build_object(
+                    'schemaVersion', '1.0',
+                    'status', 'not_applicable',
+                    'seatStatus', 'not_applicable',
+                    'authorizationOrganizationId', CAST($2 AS TEXT),
+                    'billingOrganizationId', CAST($2 AS TEXT)
+                ),
+                '{}'::jsonb, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        ON CONFLICT (usage_id) DO NOTHING
+        "#,
+    )
+    .bind(id)
+    .bind(organization_id)
+    .bind(organization_id)
+    .execute(pool)
+    .await?;
     Ok(())
 }
 
@@ -1113,6 +1135,20 @@ async fn insert_billing_ledger_chain(pool: &PgPool, request_id: &str) -> Result<
     .bind(TENANT_ID)
     .bind(ORGANIZATION_ID)
     .bind(request_id)
+    .execute(&mut *connection)
+    .await?;
+    sqlx::query(
+        r#"
+        INSERT INTO cloudrouter_rating_decision_detail
+            (decision_id, tenant_id, organization_id, pricing_snapshot, metadata,
+             created_at, updated_at)
+        VALUES (1, $1, $2, '{}'::jsonb, '{}'::jsonb,
+                CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        ON CONFLICT (decision_id) DO NOTHING
+        "#,
+    )
+    .bind(TENANT_ID)
+    .bind(ORGANIZATION_ID)
     .execute(&mut *connection)
     .await?;
     sqlx::query(

@@ -32,10 +32,46 @@ fn runtime_invocation_sql_scopes_every_primary_query_by_trusted_subject() {
 #[test]
 fn runtime_invocation_execution_snapshot_sql_preserves_trusted_user_boundary() {
     for expected in [
-        "request_json::text AS request_json",
-        "metadata::text AS metadata",
+        "LEFT JOIN ai_runtime_invocation_detail d",
+        "d.request_json::text AS request_json",
+        "d.metadata::text AS metadata",
         "AND user_id = $3",
         "AND uuid = $4",
+    ] {
+        assert_sql_contains(POSTGRES_APP_RUNTIME_STORE, expected);
+    }
+}
+
+#[test]
+fn runtime_invocation_list_select_never_reads_payload_columns() {
+    let list_select = POSTGRES_APP_RUNTIME_STORE
+        .split("fn invocation_select_sql(")
+        .nth(1)
+        .expect("invocation_select_sql must exist")
+        .split("fn invocation_execution_select_sql(")
+        .next()
+        .expect("execution selector must follow list selector");
+    for forbidden in [
+        "request_json",
+        "response_json",
+        "usage_json",
+        "metadata",
+        "ai_runtime_invocation_detail",
+    ] {
+        assert!(
+            !list_select.contains(forbidden),
+            "runtime invocation list selector must not touch `{forbidden}`; payload belongs to the detail table"
+        );
+    }
+}
+
+#[test]
+fn runtime_invocation_writes_keep_the_detail_side_table_in_step() {
+    for expected in [
+        "INSERT INTO ai_runtime_invocation_detail",
+        "ON CONFLICT (invocation_id) DO UPDATE SET",
+        "response_json = excluded.response_json",
+        "usage_json = excluded.usage_json",
     ] {
         assert_sql_contains(POSTGRES_APP_RUNTIME_STORE, expected);
     }
