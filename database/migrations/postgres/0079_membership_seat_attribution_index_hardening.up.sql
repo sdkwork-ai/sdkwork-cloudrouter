@@ -12,9 +12,8 @@
 -- reversible: true
 -- rollback: down-migration (restores non-partial indexes and the previous check
 --   expressions; scalar values backfilled from snapshots are kept)
--- transactional: false
--- CREATE/DROP INDEX CONCURRENTLY and NOT VALID check validation cannot run
--- inside one transaction.
+-- transactional: false (CREATE/DROP INDEX CONCURRENTLY and NOT VALID check
+--   validation cannot run inside one transaction)
 -- lock: share-update-exclusive for concurrent index builds and check
 --   validation; brief access-exclusive when swapping index/constraint names
 -- lock_timeout: 5s

@@ -7,8 +7,7 @@
 --   stay in place because they are valid data.
 -- reversible: true
 -- rollback: up-migration
--- transactional: false
--- CREATE/DROP INDEX CONCURRENTLY cannot run inside a transaction.
+-- transactional: false (CREATE/DROP INDEX CONCURRENTLY cannot run inside a transaction)
 -- lock: share-update-exclusive for concurrent index builds; brief
 --   access-exclusive when swapping index/constraint names
 -- lock_timeout: 5s
