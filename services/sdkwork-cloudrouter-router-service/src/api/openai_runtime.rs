@@ -6,7 +6,7 @@ use std::sync::Arc;
 use crate::api::openai_error::openai_error;
 use crate::application::{
     admit_team_service_credit, describe_base_url_missing, protocol_code_from_api_code,
-    ApiKeyAuthenticator, ApiKeySecretHasher, AuthenticateApiKeyQuery,
+    resolve_upstream_overrides, ApiKeyAuthenticator, ApiKeySecretHasher, AuthenticateApiKeyQuery,
     AuthenticatedApiKeyContext, SelectUpstreamModelRouteQuery, SelectedUpstreamModelRoute,
     TeamServiceCreditAdmission, TeamServiceCreditDenial, UpstreamRouteSelectionError,
     UpstreamRouteSelectionErrorKind, UpstreamRouteSelector,
@@ -680,7 +680,7 @@ fn resolve_model_route(
         context.organization_id,
     );
     let protocol = protocol_code_from_api_code(model_route.api_code.as_deref());
-    let provider_base_url = crate::application::upstream_base_url::resolve_upstream_overrides(
+    let provider_base_url = resolve_upstream_overrides(
         protocol,
         account_config.as_ref(),
         supplier_default_base_url.as_deref(),

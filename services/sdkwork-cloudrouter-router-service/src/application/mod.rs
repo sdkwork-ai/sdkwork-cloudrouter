@@ -297,6 +297,7 @@ pub use stripe_payment_adapter::{
 };
 pub(crate) use upstream_base_url::{
     describe_base_url_missing, protocol_code_from_api_code, resolve_upstream_base_url,
+    resolve_upstream_overrides,
 };
 pub use upstream_cache_invalidation::AiRoutingCacheInvalidatingAdminUpstreamStore;
 pub use upstream_credential_rotation::{
