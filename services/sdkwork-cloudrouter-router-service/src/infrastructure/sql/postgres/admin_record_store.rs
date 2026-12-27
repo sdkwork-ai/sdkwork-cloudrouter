@@ -512,6 +512,11 @@ const SUMMARIZE_ADMIN_RECORD_LOGS: &str = r#"
     -- the same tenant/authorization-organization slice, same seat user, same
     -- enterprise order (when provided), inside the seat's own request window,
     -- whose seat attribution never resolved.
+    -- Two disjoint org-scope arms let the user/seat lookup use the ordered
+    -- attribution-user and owning-organization indexes. A single COALESCE
+    -- predicate cannot drive either index and scans the whole tenant slice for
+    -- every summary call. The distinct seat-user set is joined once instead of
+    -- re-running a correlated EXISTS for every unresolved candidate.
     SELECT t.id
     FROM ai_metering_request_trace t
     JOIN seat_window w
@@ -519,14 +524,30 @@ const SUMMARIZE_ADMIN_RECORD_LOGS: &str = r#"
      AND t.started_at >= w.first_request_at
      AND t.started_at <= w.last_request_at
     JOIN (
-        -- Group the seat's users once instead of re-scanning scoped_traces
-        -- through a correlated EXISTS for every unresolved candidate row.
         SELECT DISTINCT user_id FROM scoped_traces
     ) s
       ON s.user_id IS NOT DISTINCT FROM t.user_id
     WHERE t.status = 1
       AND t.tenant_id = $1
-      AND (COALESCE(t.authorization_organization_id, t.organization_id) = $2)
+      AND t.authorization_organization_id = $2
+      AND COALESCE(t.seat_attribution_status, 'legacy_unresolved') <> 'resolved'
+      AND ($6::text IS NULL OR t.membership_seat_assignment_id IS NULL)
+      AND ($5::text IS NULL OR t.enterprise_order_id = $5)
+    UNION ALL
+    SELECT t.id
+    FROM ai_metering_request_trace t
+    JOIN seat_window w
+      ON w.first_request_at IS NOT NULL
+     AND t.started_at >= w.first_request_at
+     AND t.started_at <= w.last_request_at
+    JOIN (
+        SELECT DISTINCT user_id FROM scoped_traces
+    ) s
+      ON s.user_id IS NOT DISTINCT FROM t.user_id
+    WHERE t.status = 1
+      AND t.tenant_id = $1
+      AND t.authorization_organization_id IS NULL
+      AND t.organization_id = $2
       AND COALESCE(t.seat_attribution_status, 'legacy_unresolved') <> 'resolved'
       AND ($6::text IS NULL OR t.membership_seat_assignment_id IS NULL)
       AND ($5::text IS NULL OR t.enterprise_order_id = $5)
@@ -1248,6 +1269,12 @@ mod tests {
         assert!(
             unresolved_cte.contains("s.user_id IS NOT DISTINCT FROM t.user_id"),
             "unresolved requests must share the seat user"
+        );
+        assert!(
+            unresolved_cte.contains("t.authorization_organization_id = $2")
+                && unresolved_cte.contains("t.authorization_organization_id IS NULL")
+                && unresolved_cte.contains("t.organization_id = $2"),
+            "unresolved requests must use index-friendly organization branches"
         );
     }
 

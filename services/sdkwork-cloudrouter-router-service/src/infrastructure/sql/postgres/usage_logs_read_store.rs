@@ -22,22 +22,57 @@ const USAGE_SPEND_DECIMAL_DIGITS: u32 = 9;
 /// cost O(history); now the store walks batches and stops once the page
 /// is full (see `load_usage_logs`).
 const LIST_USAGE_LOG_CANDIDATES: &str = r#"
-SELECT
-    id,
-    COALESCE(NULLIF(request_id, ''), CAST(id AS TEXT)) AS rk,
-    started_at
-FROM ai_metering_request_trace t
-WHERE t.status = 1
-  AND t.tenant_id = $1
-  AND COALESCE(t.authorization_organization_id, t.organization_id) = $2
-  AND t.user_id = $3
-  AND t.started_at IS NOT NULL
-  AND ($4::text IS NULL OR t.started_at >= $4::timestamptz)
-  AND ($5::text IS NULL OR t.started_at <= $5::timestamptz)
-  AND ($6::bigint IS NULL
-       OR (t.started_at, t.id) < (TIMESTAMPTZ 'epoch' + ($6::bigint * INTERVAL '1 microsecond'), $7::bigint))
-  AND ($9::text IS NULL OR t.membership_seat_assignment_id = $9)
-ORDER BY t.started_at DESC NULLS LAST, t.id DESC
+-- The effective organization is COALESCE(authorization_organization_id,
+-- organization_id). Expressing that as two disjoint ordered arms lets each
+-- arm use its own composite index:
+--   * authorization branch -> idx_ai_metering_request_trace_attribution_user
+--   * legacy owning-organization fallback -> idx_ai_metering_request_trace_user_status_started
+-- A single COALESCE predicate cannot drive either index and degrades the
+-- hottest usage-log page into a tenant-wide scan plus sort.
+SELECT id, rk, started_at
+FROM (
+    (
+        SELECT
+            t.id,
+            COALESCE(NULLIF(t.request_id, ''), CAST(t.id AS TEXT)) AS rk,
+            t.started_at
+        FROM ai_metering_request_trace t
+        WHERE t.status = 1
+          AND t.tenant_id = $1
+          AND t.authorization_organization_id = $2
+          AND t.user_id = $3
+          AND t.started_at IS NOT NULL
+          AND ($4::text IS NULL OR t.started_at >= $4::timestamptz)
+          AND ($5::text IS NULL OR t.started_at <= $5::timestamptz)
+          AND ($6::bigint IS NULL
+               OR (t.started_at, t.id) < (TIMESTAMPTZ 'epoch' + ($6::bigint * INTERVAL '1 microsecond'), $7::bigint))
+          AND ($9::text IS NULL OR t.membership_seat_assignment_id = $9)
+        ORDER BY t.started_at DESC, t.id DESC
+        LIMIT $8
+    )
+    UNION ALL
+    (
+        SELECT
+            t.id,
+            COALESCE(NULLIF(t.request_id, ''), CAST(t.id AS TEXT)) AS rk,
+            t.started_at
+        FROM ai_metering_request_trace t
+        WHERE t.status = 1
+          AND t.tenant_id = $1
+          AND t.authorization_organization_id IS NULL
+          AND t.organization_id = $2
+          AND t.user_id = $3
+          AND t.started_at IS NOT NULL
+          AND ($4::text IS NULL OR t.started_at >= $4::timestamptz)
+          AND ($5::text IS NULL OR t.started_at <= $5::timestamptz)
+          AND ($6::bigint IS NULL
+               OR (t.started_at, t.id) < (TIMESTAMPTZ 'epoch' + ($6::bigint * INTERVAL '1 microsecond'), $7::bigint))
+          AND ($9::text IS NULL OR t.membership_seat_assignment_id = $9)
+        ORDER BY t.started_at DESC, t.id DESC
+        LIMIT $8
+    )
+) candidates
+ORDER BY started_at DESC, id DESC
 LIMIT $8
 "#;
 
@@ -670,7 +705,9 @@ mod tests {
         // aggregation scoping stays in the page query.
         for predicate in [
             "t.tenant_id = $1",
-            "COALESCE(t.authorization_organization_id, t.organization_id) = $2",
+            "t.authorization_organization_id = $2",
+            "t.authorization_organization_id IS NULL",
+            "t.organization_id = $2",
             "t.user_id = $3",
         ] {
             assert!(
@@ -678,6 +715,12 @@ mod tests {
                 "candidate scan must include subject predicate {predicate}"
             );
         }
+        assert!(
+            !LIST_USAGE_LOG_CANDIDATES.contains(
+                "COALESCE(t.authorization_organization_id, t.organization_id) = $2"
+            ),
+            "candidate scan must use index-friendly organization branches"
+        );
         for predicate in [
             "tenant_id = $1",
             "COALESCE(authorization_organization_id, organization_id) = $2",
