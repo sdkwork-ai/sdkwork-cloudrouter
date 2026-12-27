@@ -1003,15 +1003,15 @@ async fn insert_usage_fact(
                     'schemaVersion', '1.0',
                     'status', 'not_applicable',
                     'seatStatus', 'not_applicable',
-                    'authorizationOrganizationId', CAST($2 AS TEXT),
-                    'billingOrganizationId', CAST($2 AS TEXT)
+                    'authorizationOrganizationId', CAST($3 AS TEXT),
+                    'billingOrganizationId', CAST($3 AS TEXT)
                 ),
                 '{}'::jsonb, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
         ON CONFLICT (usage_id) DO NOTHING
         "#,
     )
     .bind(id)
-    .bind(organization_id)
+    .bind(TENANT_ID)
     .bind(organization_id)
     .execute(pool)
     .await?;

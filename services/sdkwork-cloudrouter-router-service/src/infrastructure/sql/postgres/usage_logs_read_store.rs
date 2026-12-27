@@ -49,7 +49,7 @@ const LOAD_USAGE_LOGS: &str = r#"
     -- lives in ai_metering_request_trace_detail and is joined by the page.
     SELECT
         t.id, t.uuid, t.tenant_id, t.organization_id, t.user_id, t.request_id,
-        t.trace_id, t.status, t.metadata, t.created_at, t.retention_until, t.legal_hold,
+        t.trace_id, t.status, t.created_at, t.retention_until, t.legal_hold,
         t.authorization_organization_id, t.billing_organization_id, t.application_id,
         t.enterprise_order_id, t.enterprise_order_no, t.seat_id, t.seat_name_snapshot,
         t.seat_assigned_at_epoch_millis, t.seat_allocation_method, t.seat_policy_id,
@@ -174,7 +174,7 @@ SELECT
     COALESCE(NULLIF(t.request_path, ''), NULLIF(t.endpoint, ''), '-') AS request_path,
     COALESCE(NULLIF(t.reasoning_effort, ''), '-') AS reasoning_effort,
     COALESCE(NULLIF(t.client_ip_masked, ''), '-') AS client_ip_masked,
-    COALESCE(NULLIF(t.metadata->>'userAgent', ''), '') AS user_agent,
+    COALESCE(NULLIF(trace_detail.metadata->>'userAgent', ''), '') AS user_agent,
     __ATTRIBUTION_PROJECTION__
 FROM selected_trace t
 LEFT JOIN ai_metering_request_trace_detail trace_detail
@@ -210,7 +210,7 @@ WHERE (
     OR lower(COALESCE(u.provider_native_model, '')) LIKE $6
     OR lower(COALESCE(t.request_path, '')) LIKE $6
     OR lower(COALESCE(t.client_ip_masked, '')) LIKE $6
-    OR lower(COALESCE(t.metadata->>'userAgent', '')) LIKE $6
+    OR lower(COALESCE(trace_detail.metadata->>'userAgent', '')) LIKE $6
     OR lower(COALESCE(t.provider_error_code, '')) LIKE $6
     OR lower(COALESCE(t.error_message_masked, '')) LIKE $6
 )
@@ -697,6 +697,29 @@ mod tests {
     }
 
     #[test]
+    fn usage_logs_page_joins_the_trace_detail_table_instead_of_reading_the_wide_snapshot() {
+        assert!(
+            LOAD_USAGE_LOGS.contains("LEFT JOIN ai_metering_request_trace_detail trace_detail"),
+            "usage logs page must join the detail side table for attribution snapshot"
+        );
+        let selected_trace = LOAD_USAGE_LOGS
+            .split("selected_trace AS (")
+            .nth(1)
+            .expect("selected_trace CTE must exist")
+            .split("usage_by_request AS (")
+            .next()
+            .expect("usage_by_request CTE must follow selected_trace");
+        assert!(
+            !selected_trace.contains("SELECT t.*"),
+            "usage logs page must not select the wide trace row"
+        );
+        assert!(
+            !selected_trace.contains("usage_attribution_snapshot"),
+            "usage logs trace page projection must not read the legacy main-table attribution snapshot"
+        );
+    }
+
+    #[test]
     fn usage_logs_query_projects_only_masked_client_identity_and_billing_fields() {
         for projection in [
             "api_key_name_snapshot",
@@ -827,8 +850,12 @@ mod tests {
     #[test]
     fn usage_logs_query_projects_user_agent_from_trace_metadata() {
         assert!(
-            LOAD_USAGE_LOGS.contains("t.metadata->>'userAgent'"),
-            "usage logs Postgres SQL must project the full User-Agent from trace metadata"
+            LOAD_USAGE_LOGS.contains("trace_detail.metadata->>'userAgent'"),
+            "usage logs Postgres SQL must project the full User-Agent from the trace detail metadata"
+        );
+        assert!(
+            !LOAD_USAGE_LOGS.contains("t.metadata->>'userAgent'"),
+            "usage logs Postgres SQL must not detoast the legacy main-table trace metadata"
         );
         assert!(
             LOAD_USAGE_LOGS.contains("AS user_agent"),

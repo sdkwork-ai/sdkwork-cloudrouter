@@ -395,7 +395,7 @@ SELECT
     COALESCE(NULLIF(t.request_path, ''), NULLIF(t.endpoint, ''), '-') AS request_path,
     COALESCE(NULLIF(t.reasoning_effort, ''), '-') AS reasoning_effort,
     COALESCE(NULLIF(t.client_ip_masked, ''), '-') AS client_ip_masked,
-    COALESCE(NULLIF(t.metadata->>'userAgent', ''), '') AS user_agent,
+    COALESCE(NULLIF(trace_detail.metadata->>'userAgent', ''), '') AS user_agent,
     __ATTRIBUTION_PROJECTION__,
     CAST(TRUNC(EXTRACT(EPOCH FROM t.started_at) * 1000000) AS BIGINT) AS cursor_started_at_micros,
     t.id AS cursor_id
@@ -1076,10 +1076,30 @@ mod tests {
     }
 
     #[test]
-    fn list_logs_projects_user_agent_from_trace_metadata() {
+    fn list_logs_joins_trace_detail_and_summary_avoids_wide_trace_rows() {
         assert!(
-            LIST_ADMIN_RECORD_LOGS.contains("t.metadata->>'userAgent'"),
-            "admin record Postgres SQL must project the full User-Agent from trace metadata"
+            LIST_ADMIN_RECORD_LOGS.contains("LEFT JOIN ai_metering_request_trace_detail trace_detail"),
+            "admin record list must join the trace detail side table for attribution snapshot"
+        );
+        assert!(
+            !LIST_ADMIN_RECORD_LOGS.contains("SELECT t.*"),
+            "admin record list must not select the wide trace row"
+        );
+        assert!(
+            !SUMMARIZE_ADMIN_RECORD_LOGS.contains("SELECT t.*"),
+            "admin record summary must project only the scalar trace columns it aggregates"
+        );
+    }
+
+    #[test]
+    fn list_logs_projects_user_agent_from_trace_detail_metadata() {
+        assert!(
+            LIST_ADMIN_RECORD_LOGS.contains("trace_detail.metadata->>'userAgent'"),
+            "admin record Postgres SQL must project the full User-Agent from trace detail metadata"
+        );
+        assert!(
+            !LIST_ADMIN_RECORD_LOGS.contains("t.metadata->>'userAgent'"),
+            "admin record Postgres SQL must not detoast the legacy main-table trace metadata"
         );
         assert!(
             LIST_ADMIN_RECORD_LOGS.contains("AS user_agent"),

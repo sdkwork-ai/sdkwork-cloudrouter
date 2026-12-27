@@ -255,5 +255,9 @@ mod tests {
         );
         assert!(BILLABLE_USAGE_SELECT.contains("legacy.unit_size"),
             "legacy billable_usage must read unit_size from the scalar usage column");
+        assert!(
+            !BILLABLE_USAGE_SELECT.contains("pricing_snapshot"),
+            "billable_usage projections must not parse pricing_snapshot JSONB on list/statistics reads"
+        );
     }
 }
