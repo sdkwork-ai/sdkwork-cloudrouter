@@ -20,6 +20,8 @@ const ADMIN_TRANSACTION_CENTER_STORE: &str =
     include_str!("../src/infrastructure/sql/postgres/admin_transaction_center_store.rs");
 const ADMIN_FINANCE_STORE: &str =
     include_str!("../src/infrastructure/sql/postgres/admin_finance_store.rs");
+const PAYMENT_PROVIDER_ROUTE_RESOLVER: &str =
+    include_str!("../src/infrastructure/sql/postgres/payment_provider_route_resolver.rs");
 
 fn assert_absent(source_name: &str, source: &str, forbidden: &[&str]) {
     for pattern in forbidden {
@@ -151,5 +153,26 @@ fn admin_payment_reads_bind_exact_owner_scope_without_tenant_global_widening() {
             .count()
             >= 4,
         "transaction center provider/account reads and writes must bind the exact organization scope"
+    );
+}
+
+#[test]
+fn database_payment_route_resolver_is_preferred_over_static_registry() {
+    let secret_map_position = PAYMENT_PROVIDER_ROUTE_RESOLVER
+        .find("ProviderSecretMapConfig::from_env_or_runtime_toml")
+        .expect("postgres route resolver must load the runtime provider secret map");
+    let registry_position = PAYMENT_PROVIDER_ROUTE_RESOLVER
+        .find("supported_supplier_codes()")
+        .expect("postgres route resolver must retain the sandbox registry fallback check");
+    assert!(
+        secret_map_position < registry_position,
+        "the organization-aware Postgres resolver must be selected before consulting a static registry"
+    );
+    assert_eq!(
+        PAYMENT_PROVIDER_ROUTE_RESOLVER
+            .matches("PostgresPaymentProviderRouteResolver::new(")
+            .count(),
+        1,
+        "the configured secret map path must construct the Postgres route resolver"
     );
 }

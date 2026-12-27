@@ -159,20 +159,14 @@ pub fn payment_provider_route_resolver_for_postgres(
     runtime_toml: Option<&RuntimeTomlConfig>,
     target_environment: &str,
 ) -> Arc<dyn PaymentProviderRouteResolver> {
+    // The organization-aware database resolver is authoritative whenever the
+    // runtime provider secret map is configured. A deployment/static registry
+    // holds synthetic or process-global adapters and cannot bind the exact
+    // paying organization, so it must never shadow the database route resolver.
     let deployment_registry = resolve_payment_provider_registry_for_deployment();
-    if !deployment_registry.supported_supplier_codes().is_empty() {
-        return Arc::new(RegistryPaymentProviderRouteResolver::new(
-            deployment_registry,
-        ));
-    }
-
     let secret_map = match ProviderSecretMapConfig::from_env_or_runtime_toml(runtime_toml) {
-        Ok(Some(secret_map)) => secret_map,
-        Ok(None) => {
-            return Arc::new(UnavailablePaymentProviderRouteResolver::new(
-                "provider secret map is not configured",
-            ));
-        }
+        Ok(Some(secret_map)) => Some(secret_map),
+        Ok(None) => None,
         Err(error) => {
             tracing::warn!(
                 %error,
@@ -182,6 +176,16 @@ pub fn payment_provider_route_resolver_for_postgres(
                 "provider secret map configuration is invalid",
             ));
         }
+    };
+    let Some(secret_map) = secret_map else {
+        if !deployment_registry.supported_supplier_codes().is_empty() {
+            return Arc::new(RegistryPaymentProviderRouteResolver::new(
+                deployment_registry,
+            ));
+        }
+        return Arc::new(UnavailablePaymentProviderRouteResolver::new(
+            "provider secret map is not configured",
+        ));
     };
     let secret_resolver = Arc::new(ProviderSecretMapResolver::from_config(secret_map))
         as Arc<dyn crate::ports::ProviderSecretResolver>;
