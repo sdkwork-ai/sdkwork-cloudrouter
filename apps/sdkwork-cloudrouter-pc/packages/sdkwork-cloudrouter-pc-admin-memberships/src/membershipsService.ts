@@ -531,13 +531,31 @@ export interface MembershipsAdminTeamSubscription {
   ownerUserId: string;
 }
 
-/** One active seat assignment. */
+/** One occupied seat assignment (active or suspended). */
+export type MembershipsAdminTeamSeatState = 'active' | 'suspended';
+
+/** Effective source claims that support one occupied seat. */
+export type MembershipsAdminTeamSeatSource =
+  | 'direct'
+  | 'dept_auto'
+  | 'dept_login'
+  | 'external';
+
 export interface MembershipsAdminTeamSeat {
   userId: string;
   membershipId?: string;
-  seatNo: number;
+  /** Seat number as a decimal SQL int64 string. */
+  seatNo: string;
   assignedAt: string;
+  state: MembershipsAdminTeamSeatState;
   memberDisplayName?: string;
+  memberName?: string;
+  memberUsername?: string;
+  memberEmail?: string;
+  memberPhone?: string;
+  primarySource?: MembershipsAdminTeamSeatSource;
+  supportingSources: MembershipsAdminTeamSeatSource[];
+  firstSource?: MembershipsAdminTeamSeatSource;
   assignedByUserId?: string;
 }
 
@@ -560,6 +578,19 @@ function toInt64Number(value: unknown, fallback = 0): number {
 
 function toSeatPolicy(value: unknown): 'strict' | 'flex_overflow' {
   return value === 'flex_overflow' ? 'flex_overflow' : 'strict';
+}
+
+function toSeatSource(value: unknown): MembershipsAdminTeamSeatSource | undefined {
+  return value === 'direct'
+    || value === 'dept_auto'
+    || value === 'dept_login'
+    || value === 'external'
+    ? value
+    : undefined;
+}
+
+function toSeatState(value: unknown): MembershipsAdminTeamSeatState {
+  return value === 'suspended' ? 'suspended' : 'active';
 }
 
 /** Reads an optional string field, dropping blanks. */
@@ -594,13 +625,32 @@ function toMembershipsAdminTeamSubscription(
 function toMembershipsAdminTeamSeat(item: ApiRecord): MembershipsAdminTeamSeat {
   const membershipId = optionalField(item, 'membershipId');
   const memberDisplayName = optionalField(item, 'memberDisplayName');
+  const memberName = optionalField(item, 'memberName');
+  const memberUsername = optionalField(item, 'memberUsername');
+  const memberEmail = optionalField(item, 'memberEmail');
+  const memberPhone = optionalField(item, 'memberPhone');
+  const primarySource = toSeatSource(item.primarySource);
+  const firstSource = toSeatSource(item.firstSource);
   const assignedByUserId = optionalField(item, 'assignedByUserId');
+  const supportingSources = Array.isArray(item.supportingSources)
+    ? item.supportingSources
+        .map((value) => toSeatSource(value))
+        .filter((value): value is MembershipsAdminTeamSeatSource => value !== undefined)
+    : [];
   return {
     userId: readString(item, 'userId'),
     ...(membershipId ? { membershipId } : {}),
-    seatNo: toInt64Number(item.seatNo, 0),
+    seatNo: readString(item, 'seatNo'),
     assignedAt: readString(item, 'assignedAt'),
+    state: toSeatState(item.state),
     ...(memberDisplayName ? { memberDisplayName } : {}),
+    ...(memberName ? { memberName } : {}),
+    ...(memberUsername ? { memberUsername } : {}),
+    ...(memberEmail ? { memberEmail } : {}),
+    ...(memberPhone ? { memberPhone } : {}),
+    ...(primarySource ? { primarySource } : {}),
+    supportingSources,
+    ...(firstSource ? { firstSource } : {}),
     ...(assignedByUserId ? { assignedByUserId } : {}),
   };
 }
@@ -634,16 +684,24 @@ export async function fetchMembershipsAdminTeamSubscription(
   return items.find((item) => item.organizationId === organizationId) ?? items[0];
 }
 
-/** Lists the active seat assignments of one organization. */
+/** Lists the seat assignments of one organization. */
 export async function fetchMembershipsAdminTeamSeats(
   organizationId: string,
-  params?: { q?: string; page?: number; pageSize?: number },
+  params?: {
+    q?: string;
+    page?: number;
+    pageSize?: number;
+    source?: MembershipsAdminTeamSeatSource;
+    state?: MembershipsAdminTeamSeatState;
+  },
 ): Promise<MembershipsAdminTeamSeatPage> {
   const page = params?.page ?? 1;
   const pageSize = params?.pageSize ?? 50;
   const result = await getSdkworkMembershipBackendSdkClient().memberships.teamSeats.list({
     organizationId,
     ...(params?.q?.trim() ? { q: params.q.trim() } : {}),
+    ...(params?.source ? { source: params.source } : {}),
+    ...(params?.state ? { state: params.state } : {}),
     page,
     pageSize,
   });

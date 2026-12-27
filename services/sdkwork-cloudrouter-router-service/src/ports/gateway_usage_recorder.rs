@@ -291,6 +291,13 @@ impl GatewayUsageAttribution {
         if let Some(value) = self.membership_seat_no {
             positive_i64("membership_seat_no", value)?;
         }
+        if self.membership_seat_assignment_id.is_some()
+            && self.membership_subscription_id.is_none()
+        {
+            return Err(DomainError::new(
+                "membership seat assignment requires a membership subscription id",
+            ));
+        }
         for (field, value, max_characters) in [
             (
                 "seat_name_snapshot",
@@ -1712,6 +1719,11 @@ mod tests {
         let mut seat = resolved.clone();
         seat.seat_status = GatewaySeatAttributionStatus::Resolved;
         assert!(seat.validate().is_err());
+
+        let mut membership_without_subscription = resolved.clone();
+        membership_without_subscription.membership_seat_assignment_id =
+            Some("membership-seat-1".to_owned());
+        assert!(membership_without_subscription.validate().is_err());
 
         seat.application_id = Some("app-installation".to_owned());
         seat.enterprise_order_id = Some("enterprise-order".to_owned());

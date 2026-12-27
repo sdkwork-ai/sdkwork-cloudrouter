@@ -168,15 +168,19 @@ describe('admin team seat service', () => {
   it('lists seats with camelCase paging and an int64-safe total', async () => {
     const requested = installBackendMock({
       seats: [
-        { userId: '11', membershipId: 'm-11', seatNo: '1', assignedAt: '2026-02-01T00:00:00Z', memberDisplayName: 'Ada' },
-        { userId: '12', seatNo: '2', assignedAt: '2026-02-01T00:00:00Z' },
+        { userId: '11', membershipId: 'm-11', seatNo: '1', assignedAt: '2026-02-01T00:00:00Z', memberDisplayName: 'Ada', state: 'active', supportingSources: ['direct'], primarySource: 'direct' },
+        { userId: '12', seatNo: '2', assignedAt: '2026-02-01T00:00:00Z', state: 'suspended' },
       ],
     })
     const page = await fetchMembershipsAdminTeamSeats(ORGANIZATION_ID, { pageSize: 50 })
 
     expect(page.items).toHaveLength(2)
-    expect(page.items[0]?.seatNo).toBe(1)
-    expect(page.items[1]?.seatNo).toBe(2)
+    expect(page.items[0]?.seatNo).toBe('1')
+    expect(page.items[1]?.seatNo).toBe('2')
+    expect(page.items[0]?.state).toBe('active')
+    expect(page.items[0]?.primarySource).toBe('direct')
+    expect(page.items[0]?.supportingSources).toEqual(['direct'])
+    expect(page.items[1]?.state).toBe('suspended')
     expect(page.total).toBe(2)
     // The organization travels as a camelCase query parameter, never a header.
     expect(requested.some((entry) => entry.endsWith('/memberships/team_seats'))).toBe(true)
@@ -186,7 +190,7 @@ describe('admin team seat service', () => {
     installBackendMock()
     const seat = await assignMembershipsAdminTeamSeat(ORGANIZATION_ID, '14')
     expect(seat.userId).toBe('14')
-    expect(seat.seatNo).toBe(5)
+    expect(seat.seatNo).toBe('5')
   })
 
   it('releases a seat without expecting a response body', async () => {

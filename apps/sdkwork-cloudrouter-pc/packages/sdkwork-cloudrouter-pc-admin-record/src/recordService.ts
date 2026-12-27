@@ -91,6 +91,7 @@ export interface SeatRecordSummary {
 
 export interface SeatRecordSummaryFilters {
   readonly seatId?: unknown;
+  readonly membershipSeatAssignmentId?: unknown;
   readonly enterpriseOrderId?: unknown;
   readonly user?: unknown;
 }
@@ -121,15 +122,25 @@ export class RecordService {
   }
 }
 
-export function buildSeatRecordSummaryParams(filters: SeatRecordSummaryFilters): { seatId: string; user?: string; enterpriseOrderId?: string } {
+export function buildSeatRecordSummaryParams(filters: SeatRecordSummaryFilters): {
+  seatId?: string;
+  membershipSeatAssignmentId?: string;
+  user?: string;
+  enterpriseOrderId?: string;
+} {
   const seatId = optionalAttributionId(filters.seatId, 'seatId');
-  if (!seatId) {
-    throw new Error('seatId is required');
+  const membershipSeatAssignmentId = optionalAttributionId(
+    filters.membershipSeatAssignmentId,
+    'membershipSeatAssignmentId',
+  );
+  if (!seatId && !membershipSeatAssignmentId) {
+    throw new Error('seatId or membershipSeatAssignmentId is required');
   }
   const user = optionalVisibleAsciiText(filters.user, 'user');
   const enterpriseOrderId = optionalAttributionId(filters.enterpriseOrderId, 'enterpriseOrderId');
   return {
-    seatId,
+    ...(seatId === undefined ? {} : { seatId }),
+    ...(membershipSeatAssignmentId === undefined ? {} : { membershipSeatAssignmentId }),
     ...(user === undefined ? {} : { user }),
     ...(enterpriseOrderId === undefined ? {} : { enterpriseOrderId }),
   };

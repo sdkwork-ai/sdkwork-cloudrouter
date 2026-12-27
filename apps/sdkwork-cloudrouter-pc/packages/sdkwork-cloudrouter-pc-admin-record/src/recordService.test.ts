@@ -22,10 +22,13 @@ test('seat summary builds exact attribution filters', () => {
   assert.deepEqual(buildSeatRecordSummaryParams({ seatId: ' seat-1 ', enterpriseOrderId: ' enterprise-order-1 ', user: ' owner@example.com ' }), {
     seatId: 'seat-1', enterpriseOrderId: 'enterprise-order-1', user: 'owner@example.com',
   });
+  assert.deepEqual(buildSeatRecordSummaryParams({ membershipSeatAssignmentId: ' membership-seat-1 ' }), {
+    membershipSeatAssignmentId: 'membership-seat-1',
+  });
 });
 
 test('seat summary requires a seat id and rejects malformed filters', () => {
-  assert.throws(() => buildSeatRecordSummaryParams({}), /seatId is required/);
+  assert.throws(() => buildSeatRecordSummaryParams({}), /seatId or membershipSeatAssignmentId is required/);
   assert.throws(() => buildSeatRecordSummaryParams({ seatId: 'seat-1', enterpriseOrderId: 'order\n1' }), /visible ASCII/);
   assert.throws(() => buildSeatRecordSummaryParams({ seatId: 'seat-1', user: 'x'.repeat(129) }), /at most 128/);
 });

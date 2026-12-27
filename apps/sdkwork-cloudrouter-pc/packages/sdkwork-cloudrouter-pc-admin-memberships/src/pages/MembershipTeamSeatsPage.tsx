@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, RefreshCw, Trash2, UserPlus } from 'lucide-react';
-import { resolveProblemMessage } from '@sdkwork/cloudroutes-pc-commons';
+import { BottomPagination, resolveProblemMessage } from '@sdkwork/cloudroutes-pc-commons';
 import { MembershipAdminPageShell } from '../components/MembershipAdminPageShell';
 import { MembershipEmptyState } from '../components/MembershipEmptyState';
 import { MembershipStatusBadge } from '../components/MembershipStatusBadge';
@@ -10,6 +10,7 @@ import {
   MembershipTableActions,
   MembershipTablePanel,
   confirmMembershipAction,
+  membershipPageLabel,
 } from '../components/MembershipPageControls';
 import { formatMembershipDateTime } from '../membershipFormat';
 import {
@@ -56,24 +57,30 @@ export function MembershipTeamSeatsPage() {
   const [subscription, setSubscription] = useState<MembershipsAdminTeamSubscription>();
   const [seats, setSeats] = useState<SeatRow[]>([]);
   const [seatTotal, setSeatTotal] = useState(0);
+  const [seatPage, setSeatPage] = useState(1);
+  const [seatPageSize, setSeatPageSize] = useState(SEAT_PAGE_SIZE);
+  const [seatHasMore, setSeatHasMore] = useState(false);
+  const [seatSearchDraft, setSeatSearchDraft] = useState('');
+  const [seatSearch, setSeatSearch] = useState('');
   const [assignUserId, setAssignUserId] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isMutating, setIsMutating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const requestIdRef = useRef(0);
+  const organizationsRequestIdRef = useRef(0);
+  const seatsRequestIdRef = useRef(0);
 
   const loadOrganizations = useCallback(async () => {
-    const requestId = ++requestIdRef.current;
+    const requestId = ++organizationsRequestIdRef.current;
     setIsLoading(true);
     setError(null);
     try {
       const list = await fetchMembershipsAdminTeamSubscriptions({ pageSize: 200 });
-      if (requestId !== requestIdRef.current) return;
+      if (requestId !== organizationsRequestIdRef.current) return;
       setSubscriptions(list);
       setOrganizationId((current) => current || list[0]?.organizationId || '');
     } catch (loadError) {
-      if (requestId === requestIdRef.current) {
+      if (requestId === organizationsRequestIdRef.current) {
         setError(
           resolveProblemMessage(
             loadError,
@@ -86,32 +93,50 @@ export function MembershipTeamSeatsPage() {
         );
       }
     } finally {
-      if (requestId === requestIdRef.current) setIsLoading(false);
+      if (requestId === organizationsRequestIdRef.current) setIsLoading(false);
     }
   }, [t]);
 
   const loadSeats = useCallback(
-    async (nextOrganizationId: string) => {
+    async (
+      nextOrganizationId: string,
+      nextPage = 1,
+      nextPageSize = SEAT_PAGE_SIZE,
+      nextQuery = '',
+    ) => {
       if (!nextOrganizationId) {
         setSubscription(undefined);
         setSeats([]);
         setSeatTotal(0);
+        setSeatHasMore(false);
         return;
       }
-      const requestId = ++requestIdRef.current;
+      const requestId = ++seatsRequestIdRef.current;
       setIsLoading(true);
       setError(null);
       try {
         const [overview, page] = await Promise.all([
           fetchMembershipsAdminTeamSubscription(nextOrganizationId),
-          fetchMembershipsAdminTeamSeats(nextOrganizationId, { pageSize: SEAT_PAGE_SIZE }),
+          fetchMembershipsAdminTeamSeats(nextOrganizationId, {
+            page: nextPage,
+            pageSize: nextPageSize,
+            ...(nextQuery ? { q: nextQuery } : {}),
+          }),
         ]);
-        if (requestId !== requestIdRef.current) return;
+        if (requestId !== seatsRequestIdRef.current) return;
+        if (page.items.length === 0 && page.total > 0 && nextPage > 1) {
+          const maxPage = Math.max(1, Math.ceil(page.total / Math.max(1, page.pageSize)));
+          setSeatPage(Math.min(nextPage - 1, maxPage));
+          return;
+        }
         setSubscription(overview);
         setSeats(page.items.map((seat) => ({ seat })));
         setSeatTotal(page.total);
+        setSeatPage(page.page);
+        setSeatPageSize(page.pageSize);
+        setSeatHasMore(page.hasMore);
       } catch (loadError) {
-        if (requestId === requestIdRef.current) {
+        if (requestId === seatsRequestIdRef.current) {
           setError(
             resolveProblemMessage(
               loadError,
@@ -124,7 +149,7 @@ export function MembershipTeamSeatsPage() {
           );
         }
       } finally {
-        if (requestId === requestIdRef.current) setIsLoading(false);
+        if (requestId === seatsRequestIdRef.current) setIsLoading(false);
       }
     },
     [t],
@@ -133,23 +158,31 @@ export function MembershipTeamSeatsPage() {
   useEffect(() => {
     void loadOrganizations();
     return () => {
-      requestIdRef.current += 1;
+      organizationsRequestIdRef.current += 1;
+      seatsRequestIdRef.current += 1;
     };
   }, [loadOrganizations]);
 
   useEffect(() => {
-    void loadSeats(organizationId);
-  }, [loadSeats, organizationId]);
+    void loadSeats(organizationId, seatPage, seatPageSize, seatSearch);
+  }, [loadSeats, organizationId, seatPage, seatPageSize, seatSearch]);
 
-  const runMutation = async (action: () => Promise<void>, successMessage: string) => {
+  const runMutation = async (
+    action: () => Promise<string | void>,
+    successMessage: string,
+  ) => {
     setIsMutating(true);
     setError(null);
     setNotice(null);
     try {
-      await action();
-      await loadSeats(organizationId);
+      const actionNotice = await action();
+      await loadSeats(organizationId, seatPage, seatPageSize, seatSearch);
       await loadOrganizations();
-      setNotice(successMessage);
+      setNotice(
+        typeof actionNotice === 'string' && actionNotice.length > 0
+          ? actionNotice
+          : successMessage,
+      );
     } catch (actionError) {
       setError(
         resolveProblemMessage(
@@ -173,7 +206,11 @@ export function MembershipTeamSeatsPage() {
   };
 
   const handleRelease = (seat: MembershipsAdminTeamSeat) => {
-    const name = seat.memberDisplayName || seat.userId;
+    const name = seat.memberDisplayName
+      || seat.memberName
+      || seat.memberUsername
+      || seat.memberEmail
+      || seat.userId;
     const confirmed = confirmMembershipAction(
       t(
         'admin.commerce.memberships.teamSeats.releaseConfirm',
@@ -207,18 +244,16 @@ export function MembershipTeamSeatsPage() {
     if (!organizationId) return;
     void runMutation(async () => {
       const outcome = await reconcileMembershipsAdminTeamSeats(organizationId);
-      setNotice(
-        outcome.revokedCount > 0
-          ? t(
-              'admin.commerce.memberships.teamSeats.reconcileRevoked',
-              '{{count}} seat assignment(s) revoked because the member left the organization.',
-              { count: outcome.revokedCount },
-            )
-          : t(
-              'admin.commerce.memberships.teamSeats.reconcileClean',
-              'Every seat still belongs to an active organization member.',
-            ),
-      );
+      return outcome.revokedCount > 0
+        ? t(
+            'admin.commerce.memberships.teamSeats.reconcileRevoked',
+            '{{count}} seat assignment(s) revoked because the member left the organization.',
+            { count: outcome.revokedCount },
+          )
+        : t(
+            'admin.commerce.memberships.teamSeats.reconcileClean',
+            'Every seat still belongs to an active organization member.',
+          );
     }, t('admin.commerce.memberships.teamSeats.reconcileDone', 'Seat ledger reconciled.'));
   };
 
@@ -226,19 +261,29 @@ export function MembershipTeamSeatsPage() {
     if (!organizationId) return;
     void runMutation(async () => {
       const granted = await allocateMembershipsAdminTeamSeats(organizationId);
-      setNotice(
-        granted.length > 0
-          ? t(
-              'admin.commerce.memberships.teamSeats.allocateGranted',
-              '{{count}} member(s) received a free seat.',
-              { count: granted.length },
-            )
-          : t(
-              'admin.commerce.memberships.teamSeats.allocateNone',
-              'No free seat was available to allocate.',
-            ),
-      );
+      return granted.length > 0
+        ? t(
+            'admin.commerce.memberships.teamSeats.allocateGranted',
+            '{{count}} member(s) received a free seat.',
+            { count: granted.length },
+          )
+        : t(
+            'admin.commerce.memberships.teamSeats.allocateNone',
+            'No free seat was available to allocate.',
+          );
     }, t('admin.commerce.memberships.teamSeats.allocateDone', 'Free seats allocated.'));
+  };
+
+  const applySeatSearch = () => {
+    setSeatPage(1);
+    setSeatSearch(seatSearchDraft.trim());
+  };
+
+  const handleOrganizationChange = (nextOrganizationId: string) => {
+    setOrganizationId(nextOrganizationId);
+    setSeatPage(1);
+    setSeatSearchDraft('');
+    setSeatSearch('');
   };
 
   const overSeatCount = subscription
@@ -262,7 +307,7 @@ export function MembershipTeamSeatsPage() {
       isLoading={isLoading && subscriptions.length === 0}
       onRefresh={() => {
         void loadOrganizations();
-        void loadSeats(organizationId);
+        void loadSeats(organizationId, seatPage, seatPageSize, seatSearch);
       }}
       actions={
         <>
@@ -300,7 +345,7 @@ export function MembershipTeamSeatsPage() {
             </span>
             <select
               className="min-w-64 rounded-md border px-3 py-1.5 text-sm"
-              onChange={(event) => setOrganizationId(event.target.value)}
+              onChange={(event) => handleOrganizationChange(event.target.value)}
               value={organizationId}
             >
               {organizationOptions.length === 0 ? (
@@ -314,6 +359,32 @@ export function MembershipTeamSeatsPage() {
                 </option>
               ))}
             </select>
+          </label>
+          <label className="flex min-w-64 flex-1 flex-col gap-1 text-sm">
+            <span className="text-slate-600 dark:text-slate-300">
+              {t('admin.commerce.memberships.teamSeats.searchLabel', 'Search seats')}
+            </span>
+            <div className="flex items-center gap-2">
+              <input
+                className="min-w-0 flex-1 rounded-md border px-3 py-1.5 text-sm"
+                onChange={(event) => setSeatSearchDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') applySeatSearch();
+                }}
+                placeholder={t(
+                  'admin.commerce.memberships.teamSeats.searchPlaceholder',
+                  'Search member name, email, or user id',
+                )}
+                value={seatSearchDraft}
+              />
+              <button
+                className="rounded-md border px-3 py-1.5 text-sm"
+                onClick={applySeatSearch}
+                type="button"
+              >
+                {t('common.actions.search', 'Search')}
+              </button>
+            </div>
           </label>
         </div>
 
@@ -424,8 +495,27 @@ export function MembershipTeamSeatsPage() {
 
             <MembershipTablePanel
               footer={
-                <span className="text-sm text-slate-500">
-                  {t(
+                <BottomPagination
+                  disabled={isLoading || isMutating}
+                  hasNextPage={seatHasMore}
+                  itemCount={seats.length}
+                  nextLabel={t('common.pagination.next', 'Next page')}
+                  onNextPage={() => setSeatPage((current) => current + 1)}
+                  onPageSizeChange={(nextPageSize) => {
+                    setSeatPage(1);
+                    setSeatPageSize(nextPageSize);
+                  }}
+                  onPreviousPage={() => setSeatPage((current) => Math.max(1, current - 1))}
+                  page={seatPage}
+                  pageLabel={membershipPageLabel(t, seatPage, {
+                    totalPages: Math.max(1, Math.ceil(seatTotal / Math.max(1, seatPageSize))),
+                  })}
+                  pageSize={seatPageSize}
+                  pageSizeLabel={t('common.pagination.rows', 'Rows')}
+                  pageSizeOptions={[20, 50, 100]}
+                  previousLabel={t('common.pagination.previous', 'Previous page')}
+                  showingLabel={t('common.pagination.showing', 'Showing')}
+                  summary={t(
                     'admin.commerce.memberships.teamSeats.assignedCount',
                     '{{assigned}} of {{purchased}} seats assigned to {{total}} recorded assignment(s)',
                     {
@@ -434,7 +524,7 @@ export function MembershipTeamSeatsPage() {
                       total: seatTotal,
                     },
                   )}
-                </span>
+                />
               }
             >
               {seats.length === 0 ? (
@@ -450,6 +540,12 @@ export function MembershipTeamSeatsPage() {
                         {t('admin.commerce.memberships.teamSeats.member', 'Member')}
                       </th>
                       <th className="py-2 pr-3 font-medium">
+                        {t('admin.commerce.memberships.teamSeats.state', 'State')}
+                      </th>
+                      <th className="py-2 pr-3 font-medium">
+                        {t('admin.commerce.memberships.teamSeats.source', 'Source')}
+                      </th>
+                      <th className="py-2 pr-3 font-medium">
                         {t('admin.commerce.memberships.teamSeats.assignedAt', 'Assigned')}
                       </th>
                       <th className="py-2 pr-3 font-medium">
@@ -458,31 +554,56 @@ export function MembershipTeamSeatsPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {seats.map(({ seat }) => (
-                      <tr className="border-b last:border-0" key={seat.userId}>
-                        <td className="py-2 pr-3 tabular-nums">{seat.seatNo}</td>
-                        <td className="py-2 pr-3">
-                          <div>{seat.memberDisplayName || seat.userId}</div>
-                          <div className="text-xs text-slate-500">{seat.userId}</div>
-                        </td>
-                        <td className="py-2 pr-3">
-                          {formatMembershipDateTime(seat.assignedAt, displayLocale)}
-                        </td>
-                        <td className="py-2 pr-3">
-                          <MembershipTableActions>
-                            <MembershipIconActionButton
-                              disabled={isMutating}
-                              icon={<Trash2 className="h-4 w-4" />}
-                              label={t(
-                                'admin.commerce.memberships.teamSeats.release',
-                                'Release seat',
-                              )}
-                              onClick={() => handleRelease(seat)}
-                            />
-                          </MembershipTableActions>
-                        </td>
-                      </tr>
-                    ))}
+                    {seats.map(({ seat }) => {
+                      const displayName = seat.memberDisplayName
+                        || seat.memberName
+                        || seat.memberUsername
+                        || seat.memberEmail
+                        || seat.userId;
+                      const secondaryParts = [
+                        seat.userId !== displayName ? seat.userId : '',
+                        seat.memberEmail && seat.memberEmail !== displayName ? seat.memberEmail : '',
+                      ].filter(Boolean);
+                      const primarySource = seat.primarySource;
+                      return (
+                        <tr className="border-b last:border-0" key={`${seat.userId}-${seat.seatNo}`}>
+                          <td className="py-2 pr-3 tabular-nums">{seat.seatNo}</td>
+                          <td className="py-2 pr-3">
+                            <div>{displayName}</div>
+                            {secondaryParts.length > 0 ? (
+                              <div className="text-xs text-slate-500">{secondaryParts.join(' · ')}</div>
+                            ) : null}
+                          </td>
+                          <td className="py-2 pr-3">
+                            <MembershipStatusBadge status={seat.state} />
+                          </td>
+                          <td className="py-2 pr-3">
+                            {primarySource
+                              ? t(
+                                  `admin.commerce.memberships.teamSeats.source.${primarySource}`,
+                                  primarySource,
+                                )
+                              : '-'}
+                          </td>
+                          <td className="py-2 pr-3">
+                            {formatMembershipDateTime(seat.assignedAt, displayLocale)}
+                          </td>
+                          <td className="py-2 pr-3">
+                            <MembershipTableActions>
+                              <MembershipIconActionButton
+                                disabled={isMutating}
+                                icon={<Trash2 className="h-4 w-4" />}
+                                label={t(
+                                  'admin.commerce.memberships.teamSeats.release',
+                                  'Release seat',
+                                )}
+                                onClick={() => handleRelease(seat)}
+                              />
+                            </MembershipTableActions>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               )}
