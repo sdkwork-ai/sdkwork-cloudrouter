@@ -318,7 +318,7 @@ fn session_account_group_unavailable_error(
         .filter(|model| !model.is_empty())
         .map(|model| format!(" for model '{model}'"))
         .unwrap_or_default();
-    let scoped_group_count = groups
+    let scoped_groups = groups
         .iter()
         .filter(|group| {
             crate::domain::upstream_account_group_in_subject_scope(
@@ -327,7 +327,23 @@ fn session_account_group_unavailable_error(
                 organization_id,
             )
         })
-        .count();
+        .collect::<Vec<_>>();
+    let scoped_group_count = scoped_groups.len();
+    // Count the scoped groups that actually serve the request modality. A
+    // group that exists for another capability (for example a video-only pool
+    // on a chat request) is not a routing candidate; a modality-capable group
+    // that is simply not marked default needs a different remediation than a
+    // missing group.
+    let capability_group_count = modality
+        .map(|modality| {
+            scoped_groups
+                .iter()
+                .filter(|group| {
+                    group.modality_scope.serves(modality) || group.modality_scope.is_mixed()
+                })
+                .count()
+        })
+        .unwrap_or(scoped_group_count);
     if organization_id > 0 {
         let message = if scoped_group_count == 0 {
             format!(
@@ -337,13 +353,22 @@ fn session_account_group_unavailable_error(
                  for capability '{capability}'{model_suffix}; tenant-level account \
                  groups are not used by an organization login"
             )
-        } else {
+        } else if capability_group_count == 0 {
             format!(
                 "organization login scope has {scoped_group_count} organization-scoped \
                  upstream account group(s), but none can serve capability \
-                 '{capability}'{model_suffix} as a usable default; mark one of this \
+                 '{capability}'{model_suffix}; create or enable an organization-scoped \
+                 upstream account group for that capability; tenant-level account \
+                 groups are not used by an organization login"
+            )
+        } else {
+            format!(
+                "organization login scope has {capability_group_count} organization-scoped \
+                 upstream account group(s) serving capability '{capability}'{model_suffix}, \
+                 but none is selected as the default for this request; mark one of this \
                  organization's account groups as the default for that capability or \
-                 configure a model routing rule to one of them"
+                 configure a model routing rule to one of them; tenant-level account \
+                 groups are not used by an organization login"
             )
         };
         return Box::new(openai_error(
@@ -359,12 +384,19 @@ fn session_account_group_unavailable_error(
              '{capability}'{model_suffix}; create a tenant-level account group or keep a \
              mixed default group before signed-in sessions can route"
         )
-    } else {
+    } else if capability_group_count == 0 {
         format!(
             "tenant-level login scope has {scoped_group_count} upstream account group(s), \
-             but none can serve capability '{capability}'{model_suffix} as a default; \
-             mark a tenant-level default group (or keep a mixed default group) before \
-             signed-in sessions can route"
+             but none can serve capability '{capability}'{model_suffix}; create or enable \
+             a tenant-level account group for that capability before signed-in sessions \
+             can route"
+        )
+    } else {
+        format!(
+            "tenant-level login scope has {capability_group_count} upstream account group(s) \
+             serving capability '{capability}'{model_suffix}, but none is selected as the \
+             default for this request; mark a tenant-level default group (or keep a mixed \
+             default group) before signed-in sessions can route"
         )
     };
     Box::new(openai_error(
@@ -793,6 +825,54 @@ mod tests {
         assert!(message.contains("capability 'llm'"), "{message}");
         assert!(message.contains("organization login scope"), "{message}");
         assert!(!message.contains("organization_id"), "{message}");
+    }
+
+    #[tokio::test]
+    async fn organization_login_distinguishes_missing_default_from_missing_capability() {
+        let mut catalog = InMemoryPricingCatalog::default();
+        let group = UpstreamAccountGroup::new_scoped(
+            20,
+            TENANT_ID,
+            7,
+            "official.deepseek.llm.1x",
+            "standard",
+            DecimalValue::ONE,
+        );
+        assert!(!group.is_default);
+        catalog.add_upstream_account_group(group);
+        catalog.set_upstream_account_group_modality_scope(
+            20,
+            AccountGroupModalityScope::new("llm", vec!["text".to_owned()]),
+        );
+        let mut identity = identity();
+        identity.organization_id = 7;
+        let error = authenticated_context_from_auth_token_identity_with_routing(
+            &catalog,
+            identity,
+            Some(RoutingCapability::Chat),
+            Some("deepseek/deepseek-flash"),
+            None,
+        )
+        .expect_err("a capable organization group without a default must fail closed");
+        let body = error_body(error).await;
+        assert_eq!(
+            "organization_account_group_unavailable",
+            body["error"]["code"].as_str().expect("code")
+        );
+        let message = body["error"]["message"].as_str().expect("message");
+        assert!(
+            message.contains("1 organization-scoped upstream account group(s) serving capability 'llm'"),
+            "{message}"
+        );
+        assert!(message.contains("none is selected as the default"), "{message}");
+        assert!(
+            message.contains("configure a model routing rule to one of them"),
+            "{message}"
+        );
+        assert!(
+            message.contains("tenant-level account groups are not used"),
+            "{message}"
+        );
     }
 
     #[tokio::test]

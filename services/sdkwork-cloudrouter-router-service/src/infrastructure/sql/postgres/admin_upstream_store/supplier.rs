@@ -7,6 +7,7 @@ use super::shared::{
     DEFAULT_DATA_SCOPE,
 };
 use crate::domain::{DomainError, DomainResult};
+use crate::infrastructure::sql::ai_routing_seed::DefaultSupplierInitializationSeed;
 use crate::infrastructure::sql::runtime_id::next_cloud_runtime_id;
 use crate::ports::{
     AdminUpstreamListQuery, AdminUpstreamPage, AdminUpstreamSubject, AdminUpstreamSupplierItem,
@@ -301,13 +302,15 @@ pub(super) async fn save(
 }
 
 /// Idempotently initializes the bundled official-vendor and third-party
-/// suppliers for one tenant + organization.
+/// suppliers for one tenant + organization, together with each supplier's
+/// default `api_key` auth method so default accounts can bind to it.
 ///
 /// Inserts the canonical rows on first run. A later run leaves operator edits
 /// untouched: only rows still missing `default_vendor_code`,
-/// `supported_vendor_codes`, or `protocols` are backfilled. Rows that were
-/// soft-deleted are never revived, and every statement is scoped by the
-/// authenticated subject.
+/// `supported_vendor_codes`, or `protocols` are backfilled, and a missing
+/// default auth method is restored without overwriting an existing one. Rows
+/// that were soft-deleted are never revived, and every statement is scoped by
+/// the authenticated subject.
 pub(super) async fn initialize(
     pool: &PgPool,
     subject: AdminUpstreamSubject,
@@ -501,6 +504,8 @@ pub(super) async fn initialize(
             )
             .await?;
         }
+
+        ensure_default_supplier_auth_method(&mut tx, &subject, seed, &requested_at).await?;
     }
 
     tx.commit()
@@ -512,6 +517,58 @@ pub(super) async fn initialize(
         updated,
         skipped,
     })
+}
+
+/// Ensures every initialized supplier carries the default `api_key` auth method
+/// that default-account initialization binds to (`authMethodCode: "api_key"`).
+///
+/// The auth method row is only inserted when missing, so an operator's own
+/// configuration (or deliberate removal) is left untouched on repeated runs.
+async fn ensure_default_supplier_auth_method(
+    tx: &mut Transaction<'_, Postgres>,
+    subject: &AdminUpstreamSubject,
+    seed: &DefaultSupplierInitializationSeed,
+    requested_at: &str,
+) -> DomainResult<()> {
+    let auth_method_id = next_cloud_runtime_id("upstream supplier auth method")?;
+    sqlx::query(
+        r#"
+        INSERT INTO ai_upstream_supplier_auth_method (
+            id, uuid, tenant_id, organization_id, data_scope, status,
+            created_at, updated_at, version, metadata,
+            supplier_id, supplier_code, auth_method_code, auth_method_name,
+            auth_type, config_schema, runtime_auth_config, priority
+        )
+        SELECT
+            $1, $2, $3, $4, $5, 1,
+            $6::timestamptz, $6::timestamptz, 0, '{}'::jsonb,
+            supplier.id, supplier.supplier_code, $7, 'API Key',
+            'api_key',
+            '{"type":"object","required":["apiKey"],"properties":{"apiKey":{"type":"string","writeOnly":true}}}'::jsonb,
+            '{"credentialTransport":"bearer","defaultHeaders":{}}'::jsonb,
+            100
+        FROM ai_upstream_supplier supplier
+        WHERE supplier.tenant_id = $3
+          AND supplier.organization_id = $4
+          AND supplier.supplier_code = $8
+          AND supplier.supplier_type = $9
+          AND supplier.deleted_at IS NULL
+        ON CONFLICT (tenant_id, organization_id, supplier_id, auth_method_code) DO NOTHING
+        "#,
+    )
+    .bind(auth_method_id)
+    .bind(generated_uuid())
+    .bind(subject.tenant_id)
+    .bind(subject.organization_id)
+    .bind(DEFAULT_DATA_SCOPE)
+    .bind(requested_at)
+    .bind("api_key")
+    .bind(seed.supplier_code.as_str())
+    .bind(seed.supplier_type.as_str())
+    .execute(&mut **tx)
+    .await
+    .map_err(|error| store_error("failed to initialize upstream supplier auth method", error))?;
+    Ok(())
 }
 
 pub(super) async fn delete(

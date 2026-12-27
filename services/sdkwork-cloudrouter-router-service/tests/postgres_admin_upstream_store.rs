@@ -2279,6 +2279,147 @@ async fn postgres_supplier_initialization_is_idempotent_and_filterable() {
         .any(|supplier| supplier.supplier_code == "china-telecom"));
 }
 
+#[tokio::test]
+async fn postgres_supplier_initialization_seeds_default_auth_methods_for_default_accounts() {
+    let Some(context) = PostgresTestContext::new("supplier_initialize_auth_methods").await else {
+        return;
+    };
+    let codec = Arc::new(
+        RingAeadCredentialSecretCodec::new("0123456789abcdef0123456789abcdef")
+            .expect("credential codec"),
+    );
+    let store = PostgresAdminUpstreamStore::new(context.pool.clone(), codec);
+    let subject = upstream_subject(100001, 200001);
+
+    store
+        .initialize_suppliers(subject.clone(), REQUESTED_AT.to_owned())
+        .await
+        .expect("initialize suppliers");
+
+    let suppliers_without_api_key = sqlx::query_scalar::<_, i64>(
+        r#"
+        SELECT COUNT(*)
+        FROM ai_upstream_supplier supplier
+        WHERE supplier.tenant_id = $1
+          AND supplier.organization_id = $2
+          AND supplier.deleted_at IS NULL
+          AND NOT EXISTS (
+              SELECT 1
+              FROM ai_upstream_supplier_auth_method auth_method
+              WHERE auth_method.tenant_id = supplier.tenant_id
+                AND auth_method.organization_id = supplier.organization_id
+                AND auth_method.supplier_id = supplier.id
+                AND auth_method.auth_method_code = 'api_key'
+                AND auth_method.status = 1
+                AND auth_method.deleted_at IS NULL
+          )
+        "#,
+    )
+    .bind(subject.tenant_id)
+    .bind(subject.organization_id)
+    .fetch_one(&context.pool)
+    .await
+    .expect("count suppliers missing default auth method");
+    assert_eq!(
+        0, suppliers_without_api_key,
+        "every initialized supplier must expose the default api_key auth method"
+    );
+
+    // Simulate suppliers initialized by an older build that did not seed auth
+    // methods: re-initialization must repair them so default accounts can bind.
+    sqlx::query(
+        r#"
+        DELETE FROM ai_upstream_supplier_auth_method
+        WHERE tenant_id = $1 AND organization_id = $2
+        "#,
+    )
+    .bind(subject.tenant_id)
+    .bind(subject.organization_id)
+    .execute(&context.pool)
+    .await
+    .expect("simulate suppliers created without auth methods");
+
+    let repaired = store
+        .initialize_suppliers(subject.clone(), REQUESTED_AT.to_owned())
+        .await
+        .expect("repair supplier auth methods");
+    assert_eq!(0, repaired.created);
+
+    let official = store
+        .list_suppliers(AdminUpstreamListQuery {
+            subject: subject.clone(),
+            q: None,
+            vendor_code: Some("openai".to_owned()),
+            supplier_type: Some("official".to_owned()),
+            page: 1,
+            page_size: 100,
+            offset: 0,
+        })
+        .await
+        .expect("list official suppliers");
+    let openai = official
+        .items
+        .iter()
+        .find(|supplier| supplier.supplier_code == "openai")
+        .expect("official openai supplier");
+    let auth_methods = store
+        .list_supplier_auth_methods(subject.clone(), openai.id)
+        .await
+        .expect("list supplier auth methods");
+    let api_key = auth_methods
+        .iter()
+        .find(|method| method.auth_method_code == "api_key")
+        .expect("default api_key auth method");
+    assert_eq!(1, api_key.status);
+    assert_eq!("api_key", api_key.auth_type);
+    assert_eq!(100, api_key.priority);
+    assert_eq!(
+        Some("bearer"),
+        api_key
+            .runtime_auth_config
+            .get("credentialTransport")
+            .and_then(serde_json::Value::as_str)
+    );
+
+    let account = store
+        .save_account(SaveAdminUpstreamAccountCommand {
+            subject: subject.clone(),
+            account_id: None,
+            expected_version: None,
+            uuid: "test-default-account-openai".to_owned(),
+            supplier_id: openai.id,
+            preferred_endpoint_id: None,
+            default_base_url: openai.default_base_url.clone(),
+            protocols: Vec::new(),
+            account_code: "openai-default".to_owned(),
+            account_name: "OpenAI 默认账号".to_owned(),
+            account_type: "standard".to_owned(),
+            auth_method_code: "api_key".to_owned(),
+            external_account_id: None,
+            environment: Some(1),
+            region_code: openai.region_code.clone(),
+            quota_limit: None,
+            upstream_balance_currency: None,
+            contract_cost_multiplier: "1".to_owned(),
+            rpm_limit: None,
+            timeout_ms: None,
+            status: 1,
+            billing_mode: "prepay".to_owned(),
+            mock_enabled: Some(false),
+            model_blacklist: Vec::new(),
+            model_whitelist: Vec::new(),
+            api_key: None,
+            memberships: None,
+            requested_at: REQUESTED_AT.to_owned(),
+        })
+        .await
+        .expect("default account binds to the seeded api_key auth method");
+    assert_eq!("api_key", account.auth_method_code);
+    assert_eq!("openai-default", account.account_code);
+
+    context.cleanup().await;
+}
+
 /// Default ordering for every backend-admin upstream list used by the console's
 /// model-group page. The lists expose no caller sort parameter, so the default
 /// order is the contract: operator-configured ordering keys first, then newest

@@ -64,39 +64,44 @@ pub(crate) fn error_body(
 
 fn anthropic_error_type(status: u16) -> &'static str {
     match status {
-        400 => "invalid_request_error",
+        400 | 422 => "invalid_request_error",
         401 => "authentication_error",
         402 => "billing_error",
         403 => "permission_error",
         404 => "not_found_error",
+        408 | 504 => "timeout_error",
         409 => "conflict_error",
         413 => "request_too_large",
         429 => "rate_limit_error",
-        500..=599 => "api_error",
-        _ => "invalid_request_error",
+        503 | 529 => "overloaded_error",
+        _ => "api_error",
     }
 }
 
 fn google_rpc_status(status: u16) -> &'static str {
     match status {
-        400 => "INVALID_ARGUMENT",
+        400 | 413 | 422 => "INVALID_ARGUMENT",
         401 => "UNAUTHENTICATED",
+        402 => "FAILED_PRECONDITION",
         403 => "PERMISSION_DENIED",
         404 => "NOT_FOUND",
+        408 | 504 => "DEADLINE_EXCEEDED",
+        409 => "ABORTED",
         429 => "RESOURCE_EXHAUSTED",
-        500..=599 => "INTERNAL",
+        499 => "CANCELLED",
+        500 => "INTERNAL",
+        501 => "UNIMPLEMENTED",
+        502 | 503 => "UNAVAILABLE",
         _ => "UNKNOWN",
     }
 }
 
 fn openai_error_type(status: u16) -> &'static str {
     match status {
-        400 => "invalid_request_error",
+        400 | 404 | 409 | 422 => "invalid_request_error",
         401 => "authentication_error",
-        403 => "permission_error",
-        404 => "invalid_request_error",
-        409 => "conflict_error",
         402 => "insufficient_quota",
+        403 => "permission_error",
         429 => "rate_limit_error",
         500..=599 => "server_error",
         _ => "invalid_request_error",
@@ -144,6 +149,18 @@ mod tests {
         )
         .expect("Anthropic billing mapping");
         assert_eq!("billing_error", anthropic_billing["error"]["type"]);
+        for (status, expected) in [
+            (409, "conflict_error"),
+            (429, "rate_limit_error"),
+            (500, "api_error"),
+            (503, "overloaded_error"),
+            (504, "timeout_error"),
+            (529, "overloaded_error"),
+        ] {
+            let error = error_body("anthropic-messages", status, "gateway_error", "failed", "req-1")
+                .expect("Anthropic mapping");
+            assert_eq!(expected, error["error"]["type"], "status {status}");
+        }
 
         let google = error_body(
             "google-gemini-v1beta",
@@ -160,13 +177,13 @@ mod tests {
         for (status, expected) in [
             (401, "UNAUTHENTICATED"),
             (403, "PERMISSION_DENIED"),
-            (409, "UNKNOWN"),
-            (408, "UNKNOWN"),
-            (413, "UNKNOWN"),
+            (408, "DEADLINE_EXCEEDED"),
+            (409, "ABORTED"),
+            (413, "INVALID_ARGUMENT"),
             (429, "RESOURCE_EXHAUSTED"),
-            (501, "INTERNAL"),
-            (503, "INTERNAL"),
-            (504, "INTERNAL"),
+            (501, "UNIMPLEMENTED"),
+            (503, "UNAVAILABLE"),
+            (504, "DEADLINE_EXCEEDED"),
         ] {
             let error = error_body(
                 "google-gemini-v1beta",
