@@ -1,4 +1,6 @@
 import {
+  allowedAuthProjectionBodySelectorKeysForPath,
+  allowedAuthProjectionQuerySelectorKeysForPath,
   omitAuthProjectionBody,
   omitAuthProjectionHeaders,
   omitAuthProjectionQuery,
@@ -77,6 +79,7 @@ export function sanitizeSdkHttpRequestOptions(path: string, options: unknown): u
     if ('params' in requestOptions) {
       const params = omitAuthProjectionQuery(
         requestOptions.params as Record<string, string | number | boolean | undefined> | undefined,
+        allowedAuthProjectionQuerySelectorKeysForPath(path),
       );
       if (params) {
         next.params = params;
@@ -85,7 +88,10 @@ export function sanitizeSdkHttpRequestOptions(path: string, options: unknown): u
       }
     }
     if ('body' in requestOptions) {
-      next.body = omitAuthProjectionBody(requestOptions.body);
+      next.body = omitAuthProjectionBody(
+        requestOptions.body,
+        allowedAuthProjectionBodySelectorKeysForPath(path),
+      );
     }
   }
   return next;

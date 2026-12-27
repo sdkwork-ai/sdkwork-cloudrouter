@@ -17,7 +17,74 @@ const AUTH_PROJECTION_QUERY_KEYS = new Set([
   'session_id',
 ]);
 
-const AUTH_PROJECTION_BODY_KEYS = AUTH_PROJECTION_QUERY_KEYS;
+const EMPTY_SELECTOR_KEY_SET: ReadonlySet<string> = new Set();
+
+function normalizeSelectorKey(key: string): string {
+  return key.replace(/[_-]/g, '').toLowerCase();
+}
+
+const NORMALIZED_AUTH_PROJECTION_QUERY_KEYS: ReadonlySet<string> = new Set(
+  [...AUTH_PROJECTION_QUERY_KEYS].map(normalizeSelectorKey),
+);
+
+const LOGIN_CONTEXT_SELECTION_PATH = '/app/v3/api/auth/sessions/login_context_selection';
+const TEAM_SEAT_TARGET_USER_PATHS: ReadonlySet<string> = new Set([
+  '/app/v3/api/memberships/team/seats',
+  '/app/v3/api/memberships/team/seats/login',
+  '/app/v3/api/memberships/team/seat_blacklist',
+]);
+const TEAM_SUBSCRIPTION_BIND_PATH = '/app/v3/api/memberships/team/subscription/bind';
+const PUBLIC_APP_RUNTIME_PATH = '/app/v3/api/system/app/runtime';
+
+const ORGANIZATION_SELECTOR_KEYS: ReadonlySet<string> = new Set(['organizationid']);
+const USER_SELECTOR_KEYS: ReadonlySet<string> = new Set(['userid']);
+const APP_SELECTOR_KEYS: ReadonlySet<string> = new Set(['appid']);
+
+function normalizeProjectionPath(path: string): string {
+  const withoutQuery = path.split('?')[0] ?? '';
+  const pathname = withoutQuery.replace(/^https?:\/\/[^/]+/i, '');
+  return pathname.toLowerCase().replace(/\/+$/g, '');
+}
+
+/**
+ * Server-approved target selectors carried in request bodies on app surfaces.
+ *
+ * The Web Framework rejects ambient identity context selectors, but its API
+ * contracts declare a few resource-target fields that are authorized by the
+ * route itself: the organization chosen for a login continuation, the member
+ * targeted by a team-seat command, and the organization targeted when binding a
+ * team subscription. The SDK projection wrapper must keep those fields or it
+ * silently turns a valid command into a missing-field rejection.
+ */
+export function allowedAuthProjectionBodySelectorKeysForPath(
+  path: string,
+): ReadonlySet<string> {
+  const normalizedPath = normalizeProjectionPath(path);
+  if (normalizedPath === LOGIN_CONTEXT_SELECTION_PATH) {
+    return ORGANIZATION_SELECTOR_KEYS;
+  }
+  if (TEAM_SEAT_TARGET_USER_PATHS.has(normalizedPath)) {
+    return USER_SELECTOR_KEYS;
+  }
+  if (normalizedPath === TEAM_SUBSCRIPTION_BIND_PATH) {
+    return ORGANIZATION_SELECTOR_KEYS;
+  }
+  return EMPTY_SELECTOR_KEY_SET;
+}
+
+/**
+ * Server-approved target selectors carried in query strings on app surfaces.
+ *
+ * The anonymous application-runtime document declares `app_id` as a public
+ * resource selector; every other context selector on that route stays stripped.
+ */
+export function allowedAuthProjectionQuerySelectorKeysForPath(
+  path: string,
+): ReadonlySet<string> {
+  return normalizeProjectionPath(path) === PUBLIC_APP_RUNTIME_PATH
+    ? APP_SELECTOR_KEYS
+    : EMPTY_SELECTOR_KEY_SET;
+}
 
 // Canonical `x-sdkwork-*` identity projection headers (API_SPEC §10.2) plus the
 // legacy `X-Tenant-Id`/`X-Platform`/`X-User-Id` family emitted by old
@@ -63,6 +130,7 @@ const RETIRED_PROTOCOL_HEADER_NAMES = new Set(['x-sdkwork-locale']); // i18n-ret
 
 export function omitAuthProjectionQuery(
   query?: Record<string, string | number | boolean | undefined>,
+  allowedSelectorKeys: ReadonlySet<string> = EMPTY_SELECTOR_KEY_SET,
 ): Record<string, string | number | boolean | undefined> | undefined {
   if (!query) {
     return undefined;
@@ -70,14 +138,21 @@ export function omitAuthProjectionQuery(
 
   const next: Record<string, string | number | boolean | undefined> = {};
   for (const [key, value] of Object.entries(query)) {
-    if (!AUTH_PROJECTION_QUERY_KEYS.has(key)) {
+    const normalizedKey = normalizeSelectorKey(key);
+    if (
+      !NORMALIZED_AUTH_PROJECTION_QUERY_KEYS.has(normalizedKey)
+      || allowedSelectorKeys.has(normalizedKey)
+    ) {
       next[key] = value;
     }
   }
   return Object.keys(next).length > 0 ? next : undefined;
 }
 
-export function omitAuthProjectionBody(body: unknown): unknown {
+export function omitAuthProjectionBody(
+  body: unknown,
+  allowedSelectorKeys: ReadonlySet<string> = EMPTY_SELECTOR_KEY_SET,
+): unknown {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) {
     return body;
   }
@@ -85,7 +160,11 @@ export function omitAuthProjectionBody(body: unknown): unknown {
   const record = body as Record<string, unknown>;
   const next: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(record)) {
-    if (!AUTH_PROJECTION_BODY_KEYS.has(key)) {
+    const normalizedKey = normalizeSelectorKey(key);
+    if (
+      !NORMALIZED_AUTH_PROJECTION_QUERY_KEYS.has(normalizedKey)
+      || allowedSelectorKeys.has(normalizedKey)
+    ) {
       next[key] = value;
     }
   }
