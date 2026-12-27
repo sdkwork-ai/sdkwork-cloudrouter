@@ -21,6 +21,9 @@ const { resetCloudRouterSdkClients } = await import(
 )
 const {
   assignMembershipsAdminTeamSeat,
+  bulkReleaseMembershipsAdminTeamSeats,
+  exportMembershipsAdminTeamSeats,
+  fetchMembershipsAdminTeamSeatAudit,
   fetchMembershipsAdminTeamSeats,
   fetchMembershipsAdminTeamSubscription,
   fetchMembershipsAdminTeamSubscriptions,
@@ -59,6 +62,9 @@ function installBackendMock(options: {
   subscription?: Record<string, unknown>
   seats?: Record<string, unknown>[]
   reconcile?: Record<string, unknown>
+  audit?: Record<string, unknown>[]
+  exportResult?: Record<string, unknown>
+  bulkRelease?: Record<string, unknown>
 } = {}): string[] {
   const requested: string[] = []
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -88,6 +94,30 @@ function installBackendMock(options: {
     }
     if (path.endsWith('/memberships/team_seats/reconcile')) {
       return json(options.reconcile ?? { revokedCount: '2', seatsUsed: '2', seatsPurchased: '10' })
+    }
+    if (path.endsWith('/memberships/team_seats/audit')) {
+      const items = options.audit ?? []
+      return json({
+        items,
+        pageInfo: { mode: 'offset', page: 1, pageSize: 20, totalItems: String(items.length), totalPages: 1, hasMore: false },
+      })
+    }
+    if (path.endsWith('/memberships/team_seats/export')) {
+      return json(options.exportResult ?? { fileName: 'team-seats.csv', csv: 'seat_no\n1', rowCount: '1', truncated: false })
+    }
+    if (path.endsWith('/memberships/team_seats/bulk_release')) {
+      return json(options.bulkRelease ?? {
+        batchId: 'batch-1',
+        items: [
+          { userId: '11', status: 'success', reason: null },
+          { userId: '12', status: 'skipped', reason: 'not_assigned' },
+        ],
+        successCount: '1',
+        skippedCount: '1',
+        failedCount: '0',
+        seatsUsed: '2',
+        seatsPurchased: '10',
+      })
     }
     if (path.endsWith('/memberships/team_seats')) {
       if (init?.method === 'POST') {
@@ -225,5 +255,82 @@ describe('admin team seat service', () => {
     expect(outcome.revokedCount).toBe(2)
     expect(outcome.seatsUsed).toBe(2)
     expect(outcome.seatsPurchased).toBe(10)
+  })
+
+  it('loads the append-only seat audit page with int64-safe totals', async () => {
+    const requested = installBackendMock({
+      audit: [
+        {
+          id: 'audit-1',
+          action: 'seat_claim',
+          outcome: 'success',
+          reason: null,
+          userId: '11',
+          actorUserId: '7',
+          actorType: 'user',
+          actorRole: 'owner',
+          actorScope: 'all_organization',
+          batchId: null,
+          detail: { sourceType: 'direct' },
+          createdAt: '2026-02-01T00:00:00Z',
+          subscriptionId: 'sub-1',
+        },
+      ],
+    })
+    const page = await fetchMembershipsAdminTeamSeatAudit(ORGANIZATION_ID, { page: 1, pageSize: 20 })
+    expect(page.items).toHaveLength(1)
+    expect(page.items[0]?.action).toBe('seat_claim')
+    expect(page.items[0]?.outcome).toBe('success')
+    expect(page.items[0]?.userId).toBe('11')
+    expect(page.total).toBe(1)
+    expect(requested.some((entry) => entry.includes('/memberships/team_seats/audit?'))).toBe(true)
+  })
+
+  it('bulk releases deduplicated users and parses per-item results', async () => {
+    const requested = installBackendMock()
+    const result = await bulkReleaseMembershipsAdminTeamSeats({
+      organizationId: ORGANIZATION_ID,
+      userIds: [' 11 ', '12', '11', ''],
+      idempotencyKey: 'batch-key',
+    })
+    expect(result.batchId).toBe('batch-1')
+    expect(result.items.map((item) => [item.userId, item.status])).toEqual([
+      ['11', 'success'],
+      ['12', 'skipped'],
+    ])
+    expect(result.successCount).toBe(1)
+    expect(result.skippedCount).toBe(1)
+    expect(result.failedCount).toBe(0)
+    expect(result.seatsUsed).toBe(2)
+    const request = requested.find((entry) => entry.includes('/memberships/team_seats/bulk_release'))
+    expect(request).toBeDefined()
+  })
+
+  it('rejects invalid bulk release inputs before dispatch', async () => {
+    await expect(
+      bulkReleaseMembershipsAdminTeamSeats({ organizationId: ORGANIZATION_ID, userIds: [] }),
+    ).rejects.toThrow(/at least one member/)
+    await expect(
+      bulkReleaseMembershipsAdminTeamSeats({
+        organizationId: ORGANIZATION_ID,
+        userIds: Array.from({ length: 201 }, (_, index) => String(index + 1)),
+      }),
+    ).rejects.toThrow(/more than 200/)
+  })
+
+  it('exports seat assignments with the active filters', async () => {
+    const requested = installBackendMock()
+    const result = await exportMembershipsAdminTeamSeats({
+      organizationId: ORGANIZATION_ID,
+      q: 'ada',
+      state: 'active',
+      source: 'direct',
+    })
+    expect(result.fileName).toBe('team-seats.csv')
+    expect(result.csv).toContain('seat_no')
+    expect(result.rowCount).toBe(1)
+    expect(result.truncated).toBe(false)
+    const request = requested.find((entry) => entry.includes('/memberships/team_seats/export'))
+    expect(request).toBeDefined()
   })
 })

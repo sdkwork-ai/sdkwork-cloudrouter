@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, RefreshCw, Trash2, UserPlus } from 'lucide-react';
+import { AlertTriangle, Download, RefreshCw, Trash2, UserPlus } from 'lucide-react';
 import { BottomPagination, resolveProblemMessage } from '@sdkwork/cloudroutes-pc-commons';
 import { MembershipAdminPageShell } from '../components/MembershipAdminPageShell';
 import { MembershipEmptyState } from '../components/MembershipEmptyState';
@@ -16,6 +16,9 @@ import { formatMembershipDateTime } from '../membershipFormat';
 import {
   allocateMembershipsAdminTeamSeats,
   assignMembershipsAdminTeamSeat,
+  bulkReleaseMembershipsAdminTeamSeats,
+  exportMembershipsAdminTeamSeats,
+  fetchMembershipsAdminTeamSeatAudit,
   fetchMembershipsAdminTeamSeats,
   fetchMembershipsAdminTeamSubscription,
   fetchMembershipsAdminTeamSubscriptions,
@@ -23,6 +26,7 @@ import {
   releaseMembershipsAdminTeamSeat,
   updateMembershipsAdminTeamSeatPolicy,
   type MembershipsAdminTeamSeat,
+  type MembershipsAdminTeamSeatAuditEntry,
   type MembershipsAdminTeamSeatSource,
   type MembershipsAdminTeamSeatState,
   type MembershipsAdminTeamSubscription,
@@ -49,6 +53,7 @@ interface SeatRow {
 }
 
 const SEAT_PAGE_SIZE = 50;
+const SEAT_AUDIT_PAGE_SIZE = 20;
 
 export function MembershipTeamSeatsPage() {
   const { t, i18n } = useTranslation();
@@ -66,6 +71,13 @@ export function MembershipTeamSeatsPage() {
   const [seatSearch, setSeatSearch] = useState('');
   const [seatStateFilter, setSeatStateFilter] = useState<'' | MembershipsAdminTeamSeatState>('');
   const [seatSourceFilter, setSeatSourceFilter] = useState<'' | MembershipsAdminTeamSeatSource>('');
+  const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
+  const [seatAudit, setSeatAudit] = useState<MembershipsAdminTeamSeatAuditEntry[]>([]);
+  const [seatAuditTotal, setSeatAuditTotal] = useState(0);
+  const [seatAuditPage, setSeatAuditPage] = useState(1);
+  const [seatAuditHasMore, setSeatAuditHasMore] = useState(false);
+  const [auditRefreshKey, setAuditRefreshKey] = useState(0);
+  const [isExporting, setIsExporting] = useState(false);
   const [assignUserId, setAssignUserId] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isMutating, setIsMutating] = useState(false);
@@ -73,6 +85,7 @@ export function MembershipTeamSeatsPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const organizationsRequestIdRef = useRef(0);
   const seatsRequestIdRef = useRef(0);
+  const auditRequestIdRef = useRef(0);
 
   const loadOrganizations = useCallback(async () => {
     const requestId = ++organizationsRequestIdRef.current;
@@ -170,13 +183,59 @@ export function MembershipTeamSeatsPage() {
     [t],
   );
 
+  const loadAudit = useCallback(
+    async (nextOrganizationId: string, page: number) => {
+      if (!nextOrganizationId) {
+        setSeatAudit([]);
+        setSeatAuditTotal(0);
+        setSeatAuditHasMore(false);
+        return;
+      }
+      const requestId = ++auditRequestIdRef.current;
+      try {
+        const result = await fetchMembershipsAdminTeamSeatAudit(nextOrganizationId, {
+          page,
+          pageSize: SEAT_AUDIT_PAGE_SIZE,
+        });
+        if (requestId !== auditRequestIdRef.current) return;
+        if (result.items.length === 0 && result.total > 0 && page > 1) {
+          const maxPage = Math.max(1, Math.ceil(result.total / Math.max(1, result.pageSize)));
+          setSeatAuditPage(Math.min(page - 1, maxPage));
+          return;
+        }
+        setSeatAudit(result.items);
+        setSeatAuditTotal(result.total);
+        setSeatAuditHasMore(result.hasMore);
+      } catch (loadError) {
+        if (requestId === auditRequestIdRef.current) {
+          setError(
+            resolveProblemMessage(
+              loadError,
+              t,
+              t(
+                'admin.commerce.memberships.teamSeats.auditLoadError',
+                'Seat audit history could not be loaded.',
+              ),
+            ),
+          );
+        }
+      }
+    },
+    [t],
+  );
+
   useEffect(() => {
     void loadOrganizations();
     return () => {
       organizationsRequestIdRef.current += 1;
       seatsRequestIdRef.current += 1;
+      auditRequestIdRef.current += 1;
     };
   }, [loadOrganizations]);
+
+  useEffect(() => {
+    void loadAudit(organizationId, seatAuditPage);
+  }, [loadAudit, organizationId, seatAuditPage, auditRefreshKey]);
 
   const currentSeatQuery = {
     page: seatPage,
@@ -209,8 +268,10 @@ export function MembershipTeamSeatsPage() {
     setNotice(null);
     try {
       const actionNotice = await action();
+      setSelectedUserIds([]);
       await loadSeats(organizationId, currentSeatQuery);
       await loadOrganizations();
+      setAuditRefreshKey((value) => value + 1);
       setNotice(
         typeof actionNotice === 'string' && actionNotice.length > 0
           ? actionNotice
@@ -307,14 +368,105 @@ export function MembershipTeamSeatsPage() {
     }, t('admin.commerce.memberships.teamSeats.allocateDone', 'Free seats allocated.'));
   };
 
+  const handleBulkRelease = () => {
+    if (!organizationId || selectedUserIds.length === 0) return;
+    const confirmed = confirmMembershipAction(
+      t(
+        'admin.commerce.memberships.teamSeats.bulkReleaseConfirm',
+        'Release {{count}} selected seat(s)? Those members keep their organization membership but lose subscription benefits.',
+        { count: selectedUserIds.length },
+      ),
+    );
+    if (!confirmed) return;
+    void runMutation(async () => {
+      const result = await bulkReleaseMembershipsAdminTeamSeats({
+        organizationId,
+        userIds: selectedUserIds,
+        idempotencyKey: newRequestId(),
+      });
+      return t(
+        'admin.commerce.memberships.teamSeats.bulkReleaseResult',
+        '{{success}} released, {{skipped}} skipped, {{failed}} failed.',
+        {
+          success: result.successCount,
+          skipped: result.skippedCount,
+          failed: result.failedCount,
+        },
+      );
+    }, t('admin.commerce.memberships.teamSeats.bulkReleaseDone', 'Selected seats released.'));
+  };
+
+  const handleExport = async () => {
+    if (!organizationId || isExporting) return;
+    setIsExporting(true);
+    setError(null);
+    try {
+      const result = await exportMembershipsAdminTeamSeats({
+        organizationId,
+        ...(seatSearch ? { q: seatSearch } : {}),
+        ...(seatStateFilter ? { state: seatStateFilter } : {}),
+        ...(seatSourceFilter ? { source: seatSourceFilter } : {}),
+      });
+      downloadCsvFile(result.fileName, result.csv);
+      setNotice(
+        result.truncated
+          ? t(
+              'admin.commerce.memberships.teamSeats.exportTruncated',
+              'Exported {{count}} seat row(s); the export was truncated.',
+              { count: result.rowCount },
+            )
+          : t(
+              'admin.commerce.memberships.teamSeats.exportDone',
+              'Exported {{count}} seat row(s).',
+              { count: result.rowCount },
+            ),
+      );
+    } catch (exportError) {
+      setError(
+        resolveProblemMessage(
+          exportError,
+          t,
+          t(
+            'admin.commerce.memberships.teamSeats.exportFailed',
+            'Seat export failed.',
+          ),
+        ),
+      );
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const toggleSeatSelected = (userId: string) => {
+    setSelectedUserIds((current) =>
+      current.includes(userId)
+        ? current.filter((value) => value !== userId)
+        : [...current, userId],
+    );
+  };
+
+  const toggleAllVisibleSeats = () => {
+    const visibleIds = seats.map(({ seat }) => seat.userId);
+    const allSelected = visibleIds.length > 0
+      && visibleIds.every((userId) => selectedUserIds.includes(userId));
+    setSelectedUserIds((current) =>
+      allSelected
+        ? current.filter((userId) => !visibleIds.includes(userId))
+        : Array.from(new Set([...current, ...visibleIds])),
+    );
+  };
+
   const applySeatSearch = () => {
+    setSelectedUserIds([]);
     setSeatPage(1);
     setSeatSearch(seatSearchDraft.trim());
   };
 
   const handleOrganizationChange = (nextOrganizationId: string) => {
     setOrganizationId(nextOrganizationId);
+    setSelectedUserIds([]);
     setSeatPage(1);
+    setSeatAuditPage(1);
     setSeatSearchDraft('');
     setSeatSearch('');
     setSeatStateFilter('');
@@ -322,11 +474,13 @@ export function MembershipTeamSeatsPage() {
   };
 
   const handleStateFilterChange = (value: '' | MembershipsAdminTeamSeatState) => {
+    setSelectedUserIds([]);
     setSeatPage(1);
     setSeatStateFilter(value);
   };
 
   const handleSourceFilterChange = (value: '' | MembershipsAdminTeamSeatSource) => {
+    setSelectedUserIds([]);
     setSeatPage(1);
     setSeatSourceFilter(value);
   };
@@ -373,6 +527,27 @@ export function MembershipTeamSeatsPage() {
           >
             <RefreshCw className="h-4 w-4" />
             {t('admin.commerce.memberships.teamSeats.reconcile', 'Reconcile seats')}
+          </button>
+          <button
+            className="inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm disabled:opacity-50"
+            disabled={isMutating || isExporting || !organizationId}
+            onClick={() => void handleExport()}
+            type="button"
+          >
+            <Download className="h-4 w-4" />
+            {isExporting
+              ? t('admin.commerce.memberships.teamSeats.exporting', 'Exporting...')
+              : t('admin.commerce.memberships.teamSeats.export', 'Export CSV')}
+          </button>
+          <button
+            className="inline-flex items-center gap-2 rounded-md border border-red-200 px-3 py-1.5 text-sm text-red-600 disabled:opacity-50"
+            disabled={isMutating || selectedUserIds.length === 0}
+            onClick={handleBulkRelease}
+            type="button"
+          >
+            <Trash2 className="h-4 w-4" />
+            {t('admin.commerce.memberships.teamSeats.bulkRelease', 'Release selected')}
+            {selectedUserIds.length > 0 ? ` (${selectedUserIds.length})` : ''}
           </button>
         </>
       }
@@ -594,12 +769,19 @@ export function MembershipTeamSeatsPage() {
                   hasNextPage={seatHasMore}
                   itemCount={seats.length}
                   nextLabel={t('common.pagination.next', 'Next page')}
-                  onNextPage={() => setSeatPage((current) => current + 1)}
+                  onNextPage={() => {
+                    setSelectedUserIds([]);
+                    setSeatPage((current) => current + 1);
+                  }}
                   onPageSizeChange={(nextPageSize) => {
+                    setSelectedUserIds([]);
                     setSeatPage(1);
                     setSeatPageSize(nextPageSize);
                   }}
-                  onPreviousPage={() => setSeatPage((current) => Math.max(1, current - 1))}
+                  onPreviousPage={() => {
+                    setSelectedUserIds([]);
+                    setSeatPage((current) => Math.max(1, current - 1));
+                  }}
                   page={seatPage}
                   pageLabel={membershipPageLabel(t, seatPage, {
                     totalPages: Math.max(1, Math.ceil(seatTotal / Math.max(1, seatPageSize))),
@@ -636,6 +818,21 @@ export function MembershipTeamSeatsPage() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b text-left text-slate-500">
+                      <th className="w-8 py-2 pr-2 font-medium">
+                        <input
+                          aria-label={t(
+                            'admin.commerce.memberships.teamSeats.selectAll',
+                            'Select all visible seats',
+                          )}
+                          checked={
+                            seats.length > 0
+                            && seats.every(({ seat }) => selectedUserIds.includes(seat.userId))
+                          }
+                          disabled={isMutating}
+                          onChange={toggleAllVisibleSeats}
+                          type="checkbox"
+                        />
+                      </th>
                       <th className="py-2 pr-3 font-medium">
                         {t('admin.commerce.memberships.teamSeats.seatNo', 'Seat')}
                       </th>
@@ -670,6 +867,19 @@ export function MembershipTeamSeatsPage() {
                       const primarySource = seat.primarySource;
                       return (
                         <tr className="border-b last:border-0" key={`${seat.userId}-${seat.seatNo}`}>
+                          <td className="w-8 py-2 pr-2">
+                            <input
+                              aria-label={t(
+                                'admin.commerce.memberships.teamSeats.selectSeat',
+                                'Select seat for {{name}}',
+                                { name: displayName },
+                              )}
+                              checked={selectedUserIds.includes(seat.userId)}
+                              disabled={isMutating}
+                              onChange={() => toggleSeatSelected(seat.userId)}
+                              type="checkbox"
+                            />
+                          </td>
                           <td className="py-2 pr-3 tabular-nums">{seat.seatNo}</td>
                           <td className="py-2 pr-3">
                             <div>{displayName}</div>
@@ -711,6 +921,121 @@ export function MembershipTeamSeatsPage() {
                 </table>
               )}
             </MembershipTablePanel>
+
+            <div className="rounded-xl border border-slate-200 bg-white dark:border-white/10 dark:bg-white/5">
+              <div className="border-b border-slate-200 px-4 py-3 dark:border-white/10">
+                <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                  {t('admin.commerce.memberships.teamSeats.auditTitle', 'Seat audit trail')}
+                </div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">
+                  {t(
+                    'admin.commerce.memberships.teamSeats.auditDescription',
+                    'Append-only record of seat assignments, releases, policy and batch changes.',
+                  )}
+                </div>
+              </div>
+              {seatAudit.length === 0 ? (
+                <div className="px-4 py-6 text-center text-sm text-slate-500">
+                  {t(
+                    'admin.commerce.memberships.teamSeats.auditEmpty',
+                    'No seat audit entries yet.',
+                  )}
+                </div>
+              ) : (
+                <div className="overflow-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead>
+                      <tr className="border-b text-xs uppercase text-slate-500">
+                        <th className="px-4 py-2 font-medium">
+                          {t('admin.commerce.memberships.teamSeats.auditTime', 'Time')}
+                        </th>
+                        <th className="px-4 py-2 font-medium">
+                          {t('admin.commerce.memberships.teamSeats.auditAction', 'Action')}
+                        </th>
+                        <th className="px-4 py-2 font-medium">
+                          {t('admin.commerce.memberships.teamSeats.auditOutcome', 'Outcome')}
+                        </th>
+                        <th className="px-4 py-2 font-medium">
+                          {t('admin.commerce.memberships.teamSeats.auditMember', 'Member')}
+                        </th>
+                        <th className="px-4 py-2 font-medium">
+                          {t('admin.commerce.memberships.teamSeats.auditActor', 'Actor')}
+                        </th>
+                        <th className="px-4 py-2 font-medium">
+                          {t('admin.commerce.memberships.teamSeats.auditReason', 'Reason')}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {seatAudit.map((entry) => (
+                        <tr
+                          className="border-b last:border-0"
+                          key={entry.id}
+                        >
+                          <td className="px-4 py-2 tabular-nums text-slate-500">
+                            {formatMembershipDateTime(entry.createdAt, displayLocale)}
+                          </td>
+                          <td className="px-4 py-2">
+                            <div>{entry.action}</div>
+                            {entry.batchId ? (
+                              <div className="text-xs text-slate-500">{entry.batchId}</div>
+                            ) : null}
+                          </td>
+                          <td className="px-4 py-2">
+                            <span
+                              className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
+                                entry.outcome === 'success'
+                                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'
+                                  : entry.outcome === 'skipped'
+                                    ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300'
+                                    : 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300'
+                              }`}
+                            >
+                              {t(
+                                `admin.commerce.memberships.teamSeats.auditOutcome.${entry.outcome}`,
+                                entry.outcome,
+                              )}
+                            </span>
+                          </td>
+                          <td className="px-4 py-2">
+                            {entry.userId || '-'}
+                          </td>
+                          <td className="px-4 py-2">
+                            {entry.actorUserId || entry.actorType || '-'}
+                          </td>
+                          <td className="px-4 py-2 text-slate-500">
+                            {entry.reason || '-'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <BottomPagination
+                disabled={isMutating}
+                hasNextPage={seatAuditHasMore}
+                itemCount={seatAudit.length}
+                nextLabel={t('common.pagination.next', 'Next page')}
+                onNextPage={() => setSeatAuditPage((current) => current + 1)}
+                onPageSizeChange={() => undefined}
+                onPreviousPage={() =>
+                  setSeatAuditPage((current) => Math.max(1, current - 1))
+                }
+                page={seatAuditPage}
+                pageLabel={membershipPageLabel(t, seatAuditPage, {
+                  totalPages: Math.max(
+                    1,
+                    Math.ceil(seatAuditTotal / Math.max(1, SEAT_AUDIT_PAGE_SIZE)),
+                  ),
+                })}
+                pageSize={SEAT_AUDIT_PAGE_SIZE}
+                pageSizeLabel={t('common.pagination.rows', 'Rows')}
+                pageSizeOptions={[SEAT_AUDIT_PAGE_SIZE]}
+                previousLabel={t('common.pagination.previous', 'Previous page')}
+                showingLabel={t('common.pagination.showing', 'Showing')}
+              />
+            </div>
           </>
         ) : (
           <MembershipEmptyState title={t('admin.commerce.memberships.teamSeats.noSubscription', 'No team subscription for this organization')} />
@@ -727,4 +1052,26 @@ function Stat({ label, value }: { label: string; value: number | string }) {
       <div className="text-lg font-semibold tabular-nums">{value}</div>
     </div>
   );
+}
+
+function newRequestId(): string {
+  const cryptoApi = globalThis.crypto;
+  if (cryptoApi && typeof cryptoApi.randomUUID === 'function') {
+    return cryptoApi.randomUUID();
+  }
+  return `req-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function downloadCsvFile(fileName: string, csv: string): void {
+  if (typeof document === 'undefined' || typeof URL === 'undefined') return;
+  if (typeof URL.createObjectURL !== 'function') return;
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
 }

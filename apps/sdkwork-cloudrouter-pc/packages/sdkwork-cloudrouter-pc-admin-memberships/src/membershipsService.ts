@@ -786,6 +786,187 @@ export async function allocateMembershipsAdminTeamSeats(
   );
 }
 
+/** Append-only seat audit entry as the backend exposes it. */
+export interface MembershipsAdminTeamSeatAuditEntry {
+  id: string;
+  action: string;
+  outcome: 'success' | 'skipped' | 'failure';
+  reason?: string;
+  userId?: string;
+  actorUserId?: string;
+  actorType?: string;
+  actorRole?: string;
+  actorScope?: string;
+  batchId?: string;
+  createdAt: string;
+  subscriptionId: string;
+}
+
+export interface MembershipsAdminTeamSeatAuditPage {
+  items: MembershipsAdminTeamSeatAuditEntry[];
+  total: number;
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
+}
+
+function toAuditOutcome(value: unknown): 'success' | 'skipped' | 'failure' {
+  return value === 'skipped' || value === 'failure' ? value : 'success';
+}
+
+function toMembershipsAdminTeamSeatAuditEntry(
+  item: ApiRecord,
+): MembershipsAdminTeamSeatAuditEntry {
+  const reason = optionalField(item, 'reason');
+  const userId = optionalField(item, 'userId');
+  const actorUserId = optionalField(item, 'actorUserId');
+  const actorType = optionalField(item, 'actorType');
+  const actorRole = optionalField(item, 'actorRole');
+  const actorScope = optionalField(item, 'actorScope');
+  const batchId = optionalField(item, 'batchId');
+  return {
+    id: readString(item, 'id'),
+    action: readString(item, 'action'),
+    outcome: toAuditOutcome(item.outcome),
+    ...(reason ? { reason } : {}),
+    ...(userId ? { userId } : {}),
+    ...(actorUserId ? { actorUserId } : {}),
+    ...(actorType ? { actorType } : {}),
+    ...(actorRole ? { actorRole } : {}),
+    ...(actorScope ? { actorScope } : {}),
+    ...(batchId ? { batchId } : {}),
+    createdAt: readString(item, 'createdAt'),
+    subscriptionId: readString(item, 'subscriptionId'),
+  };
+}
+
+/** Lists the append-only seat change log of one organization. */
+export async function fetchMembershipsAdminTeamSeatAudit(
+  organizationId: string,
+  params?: { page?: number; pageSize?: number },
+): Promise<MembershipsAdminTeamSeatAuditPage> {
+  const page = params?.page ?? 1;
+  const pageSize = params?.pageSize ?? 20;
+  const result = await getSdkworkMembershipBackendSdkClient().memberships.teamSeatAudit.list({
+    organizationId,
+    page,
+    pageSize,
+  });
+  const items = result.items.map((item) =>
+    toMembershipsAdminTeamSeatAuditEntry(item as unknown as ApiRecord),
+  );
+  return {
+    items,
+    total: toInt64Number(result.pageInfo?.totalItems, items.length),
+    page,
+    pageSize,
+    hasMore: result.pageInfo?.hasMore === true,
+  };
+}
+
+export interface MembershipsAdminTeamBulkReleaseItem {
+  userId: string;
+  status: 'success' | 'skipped' | 'failed';
+  reason?: string;
+}
+
+export interface MembershipsAdminTeamBulkReleaseResult {
+  batchId: string;
+  items: MembershipsAdminTeamBulkReleaseItem[];
+  successCount: number;
+  skippedCount: number;
+  failedCount: number;
+  seatsUsed: number;
+  seatsPurchased: number;
+}
+
+/** Releases up to 200 seats in one idempotent batch with per-member results. */
+export async function bulkReleaseMembershipsAdminTeamSeats(
+  input: {
+    organizationId: string;
+    userIds: string[];
+    idempotencyKey?: string;
+  },
+): Promise<MembershipsAdminTeamBulkReleaseResult> {
+  const organizationId = input.organizationId.trim();
+  if (!organizationId) {
+    throw new Error('organizationId is required');
+  }
+  const userIds = Array.from(
+    new Set(input.userIds.map((value) => value.trim()).filter((value) => value.length > 0)),
+  );
+  if (userIds.length === 0) {
+    throw new Error('userIds must contain at least one member');
+  }
+  if (userIds.length > 200) {
+    throw new Error('userIds must not contain more than 200 members');
+  }
+  const idempotencyKey = input.idempotencyKey?.trim();
+  const result = await getSdkworkMembershipBackendSdkClient().memberships.teamSeats.bulkRelease({
+    organizationId,
+    userIds,
+    ...(idempotencyKey ? { idempotencyKey } : {}),
+  });
+  const record = result as unknown as ApiRecord & { items?: unknown };
+  const items = Array.isArray(record.items)
+    ? record.items.map((raw) => {
+        const item = raw as ApiRecord;
+        const status = readString(item, 'status');
+        const reason = optionalField(item, 'reason');
+        return {
+          userId: readString(item, 'userId'),
+          status: status === 'skipped' || status === 'failed' ? status : 'success',
+          ...(reason ? { reason } : {}),
+        } satisfies MembershipsAdminTeamBulkReleaseItem;
+      })
+    : [];
+  return {
+    batchId: readString(record, 'batchId'),
+    items,
+    successCount: toInt64Number(record.successCount),
+    skippedCount: toInt64Number(record.skippedCount),
+    failedCount: toInt64Number(record.failedCount),
+    seatsUsed: toInt64Number(record.seatsUsed),
+    seatsPurchased: toInt64Number(record.seatsPurchased),
+  };
+}
+
+export interface MembershipsAdminTeamSeatExportResult {
+  fileName: string;
+  csv: string;
+  rowCount: number;
+  truncated: boolean;
+}
+
+/** Exports the filtered seat assignments of one organization as CSV. */
+export async function exportMembershipsAdminTeamSeats(
+  input: {
+    organizationId: string;
+    q?: string;
+    state?: MembershipsAdminTeamSeatState;
+    source?: MembershipsAdminTeamSeatSource;
+  },
+): Promise<MembershipsAdminTeamSeatExportResult> {
+  const organizationId = input.organizationId.trim();
+  if (!organizationId) {
+    throw new Error('organizationId is required');
+  }
+  const query = input.q?.trim();
+  const result = await getSdkworkMembershipBackendSdkClient().memberships.teamSeats.export({
+    organizationId,
+    ...(query ? { q: query } : {}),
+    ...(input.state ? { state: input.state } : {}),
+    ...(input.source ? { source: input.source } : {}),
+  });
+  const record = result as unknown as ApiRecord;
+  return {
+    fileName: readString(record, 'fileName') || 'team-seats.csv',
+    csv: readString(record, 'csv'),
+    rowCount: toInt64Number(record.rowCount),
+    truncated: record.truncated === true,
+  };
+}
+
 /**
  * Operator input for opening an organization seat subscription.
  *
