@@ -655,7 +655,7 @@ const PRICED_PER_CALL: &[(&str, &str)] = &[
 /// （音色克隆一次性建号，收入计在随后的语音合成上）；`/v1/recharge/*`
 /// 八条为充值面 Free 操作（余额/选项/下单/订单查询/优惠券兑换/订阅套餐/订阅下单/订阅查询，收入货币本身不计费）。
 #[tokio::test]
-async fn commercial_readiness_counts_are_exactly_220_of_230() {
+async fn commercial_readiness_counts_are_exactly_224_of_230() {
     let matrix = collect_matrix().await;
     let (mut free, mut metered, mut api_request, mut unsellable) = (0, 0, 0, 0);
     for shape in matrix.values() {
@@ -705,7 +705,7 @@ async fn commercial_readiness_counts_are_exactly_220_of_230() {
     }
 
     assert_eq!(
-        220,
+        224,
         free + metered + 1 + PRICED_PER_CALL.len(),
         "sellable count = Free + metered + sound-generation + priced per-call"
     );
