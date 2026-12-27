@@ -2152,12 +2152,14 @@ tables:
     - seat_id
     - started_at
     - id
+    where: seat_id IS NOT NULL
   - name: idx_ai_metering_request_trace_attribution_order
     columns:
     - tenant_id
     - enterprise_order_id
     - started_at
     - id
+    where: enterprise_order_id IS NOT NULL
   - name: idx_ai_metering_request_trace_commerce_order
     columns:
     - tenant_id
@@ -2513,12 +2515,14 @@ tables:
     - seat_id
     - occurred_at
     - id
+    where: seat_id IS NOT NULL
   - name: idx_ai_metering_usage_attribution_order
     columns:
     - tenant_id
     - enterprise_order_id
     - occurred_at
     - id
+    where: enterprise_order_id IS NOT NULL
   - name: idx_ai_metering_usage_commerce_order
     columns:
     - tenant_id
