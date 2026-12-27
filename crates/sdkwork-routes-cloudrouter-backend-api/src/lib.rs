@@ -30,6 +30,7 @@ pub use web_bootstrap::{
     maybe_wrap_router_with_web_framework, maybe_wrap_router_with_web_framework_and_database_config,
     maybe_wrap_router_with_web_framework_and_iam_pool,
     maybe_wrap_router_with_web_framework_and_iam_pool_with_injectors,
+    maybe_wrap_router_with_web_framework_and_iam_pool_with_injectors_and_audiences,
     wrap_router_with_web_framework_and_injectors,
 };
 

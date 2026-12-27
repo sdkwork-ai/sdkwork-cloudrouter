@@ -23,7 +23,8 @@ pub use database::{
 };
 pub use deploy_application_id::{
     application_audience_allow_list, deploy_application_id_from_configured_value,
-    resolve_deploy_application_id, DeployApplicationIdNotConfigured, DEPLOY_APPLICATION_ID_ENV,
+    resolve_deploy_application_id, resolve_iam_allowed_audiences,
+    DeployApplicationIdNotConfigured, DEPLOY_APPLICATION_ID_ENV,
 };
 pub use deployment::is_active_region_code;
 pub use deployment::{

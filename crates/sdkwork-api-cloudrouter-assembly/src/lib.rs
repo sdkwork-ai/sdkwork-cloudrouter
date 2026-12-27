@@ -8,7 +8,9 @@ mod generated;
 mod generated_open_http_route_manifest;
 
 pub use bootstrap::{
-    assemble_api_router, web_module, web_module_with_context, ApiAssembly, ApiAssemblyContext,
+    assemble_api_router, assemble_api_router_with_iam_audiences, web_module,
+    web_module_with_context, web_module_with_context_and_iam_audiences, ApiAssembly,
+    ApiAssemblyContext,
 };
 
 /// Credit estimator the Cloud Router runtime built from its shared pricing

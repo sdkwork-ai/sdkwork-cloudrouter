@@ -96,6 +96,45 @@ pub fn application_audience_allow_list(deploy_application_id: &str) -> Vec<Strin
     vec![deploy_application_id.trim().to_owned()]
 }
 
+/// Resolves the IAM audience allow-list for this process.
+///
+/// A standalone Cloud Router installation uses its deploy application anchor.
+/// When Cloud Router is embedded in the platform cloud gateway there is no
+/// single deployment anchor (the gateway accepts every enabled installation's
+/// audience); that host publishes the same allow-list through
+/// `SDKWORK_API_CLOUD_GATEWAY_IAM_ALLOWED_AUDIENCES`, which route-level IAM
+/// resolvers must mirror.
+pub fn resolve_iam_allowed_audiences() -> Result<Vec<String>, String> {
+    if let Ok(raw) = std::env::var("SDKWORK_IAM_ALLOWED_AUDIENCES") {
+        let audiences = parse_audience_list(&raw);
+        if !audiences.is_empty() {
+            return Ok(audiences);
+        }
+    }
+    match resolve_deploy_application_id() {
+        Ok(deploy_application_id) => Ok(application_audience_allow_list(&deploy_application_id)),
+        Err(deploy_error) => {
+            if let Ok(raw) = std::env::var("SDKWORK_API_CLOUD_GATEWAY_IAM_ALLOWED_AUDIENCES") {
+                let audiences = parse_audience_list(&raw);
+                if !audiences.is_empty() {
+                    return Ok(audiences);
+                }
+            }
+            Err(format!(
+                "{deploy_error}; or set SDKWORK_API_CLOUD_GATEWAY_IAM_ALLOWED_AUDIENCES for an embedded platform gateway host"
+            ))
+        }
+    }
+}
+
+fn parse_audience_list(raw: &str) -> Vec<String> {
+    raw.split(',')
+        .map(str::trim)
+        .filter(|audience| !audience.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::{

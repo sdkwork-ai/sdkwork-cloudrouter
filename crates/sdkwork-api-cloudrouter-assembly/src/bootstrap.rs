@@ -150,13 +150,22 @@ impl ReadinessCheck for RouterReadinessCheck {
 pub async fn assemble_api_router(
     context: ApiAssemblyContext,
 ) -> Result<ApiAssembly, ApiAssemblyError> {
+    assemble_api_router_with_iam_audiences(context, None).await
+}
+
+pub async fn assemble_api_router_with_iam_audiences(
+    context: ApiAssemblyContext,
+    iam_allowed_audiences: Option<&[String]>,
+) -> Result<ApiAssembly, ApiAssemblyError> {
     // Fail closed on a non-PostgreSQL server engine BEFORE any dependency
     // domain bootstraps its own database: the models host builds a pool and
     // migrates straight from the shared environment, so it must never observe
     // a `sqlite:` URL the Cloud Router guard is about to reject.
     let upstreams =
-        sdkwork_cloudrouter_edge_runtime::runtime::all_in_one_in_process_upstreams_from_env()
-            .await?;
+        sdkwork_cloudrouter_edge_runtime::runtime::all_in_one_in_process_upstreams_from_env_with_iam_audiences(
+            iam_allowed_audiences,
+        )
+        .await?;
     sdkwork_api_models_assembly::bootstrap_database_from_env()
         .await
         .map_err(anyhow::Error::msg)?;
@@ -927,7 +936,17 @@ fn is_feeds_path(path: &str) -> bool {
 /// Installs this application as a Web Module with caller-supplied assembly
 /// context (API_ASSEMBLY_SPEC §4.1.1).
 pub async fn web_module_with_context(context: ApiAssemblyContext) -> Result<WebModule, String> {
-    let assembly = assemble_api_router(context)
+    web_module_with_context_and_iam_audiences(context, None).await
+}
+
+/// Installs this application as a Web Module for a host that owns the
+/// authoritative IAM audience allow-list (for example the platform cloud
+/// gateway, which accepts many application installations in one process).
+pub async fn web_module_with_context_and_iam_audiences(
+    context: ApiAssemblyContext,
+    iam_allowed_audiences: Option<&[String]>,
+) -> Result<WebModule, String> {
+    let assembly = assemble_api_router_with_iam_audiences(context, iam_allowed_audiences)
         .await
         .map_err(|error| error.to_string())?;
     // The module owns its complete OpenAPI definition: stamp the owner and the

@@ -13,7 +13,8 @@ use sdkwork_iam_web_adapter::{
 };
 use sdkwork_web_axum::{with_web_request_context, WebFrameworkLayer};
 use sdkwork_web_core::{
-    DomainContextInjector, HttpRouteManifest, WebRequestContext, WebRequestContextProfile,
+    DomainContextInjector, HttpRouteManifest, WebEnvironment, WebRequestContext,
+    WebRequestContextProfile,
 };
 use sqlx::PgPool;
 
@@ -143,13 +144,39 @@ pub async fn iam_web_resolver_from_env(
     database_config: Option<&DatabaseConfig>,
     postgres_pool: Option<Arc<PgPool>>,
 ) -> IamWebRequestContextResolver {
+    iam_web_resolver_from_env_with_audiences(database_config, postgres_pool, None).await
+}
+
+async fn iam_web_resolver_from_env_with_audiences(
+    database_config: Option<&DatabaseConfig>,
+    postgres_pool: Option<Arc<PgPool>>,
+    iam_allowed_audiences: Option<&[String]>,
+) -> IamWebRequestContextResolver {
     if let Some(config) = database_config {
         ensure_workspace_database_env_from_config(config);
     }
-    match postgres_pool {
+    let resolver = match postgres_pool {
         Some(pool) => IamWebRequestContextResolver::new(Some(pool)),
         None => iam_web_request_context_resolver_from_env().await,
+    };
+    if !matches!(
+        resolve_cloud_web_environment_from_process_env(),
+        WebEnvironment::Prod
+    ) {
+        return resolver;
     }
+    let audiences = match iam_allowed_audiences {
+        Some(audiences) if !audiences.is_empty() => audiences.to_vec(),
+        _ => sdkwork_cloudrouter_config::resolve_iam_allowed_audiences().unwrap_or_else(|error| {
+            panic!("Cloud Router production IAM audience configuration failed: {error}")
+        }),
+    };
+    let audience_refs = audiences.iter().map(String::as_str).collect::<Vec<_>>();
+    resolver
+        .try_with_saas_production_claim_policy_for_audiences(&audience_refs)
+        .unwrap_or_else(|error| {
+            panic!("Cloud Router production IAM claim policy failed: {error}")
+        })
 }
 
 pub async fn wrap_router_with_web_framework_from_env(router: Router) -> Router {
@@ -195,8 +222,30 @@ pub async fn maybe_wrap_router_with_web_framework_and_iam_pool_with_injectors(
     postgres_pool: Option<Arc<PgPool>>,
     extra_domain_injectors: Vec<Arc<dyn DomainContextInjector>>,
 ) -> Router {
+    maybe_wrap_router_with_web_framework_and_iam_pool_with_injectors_and_audiences(
+        router,
+        database_config,
+        postgres_pool,
+        extra_domain_injectors,
+        None,
+    )
+    .await
+}
+
+pub async fn maybe_wrap_router_with_web_framework_and_iam_pool_with_injectors_and_audiences(
+    router: Router,
+    database_config: &DatabaseConfig,
+    postgres_pool: Option<Arc<PgPool>>,
+    extra_domain_injectors: Vec<Arc<dyn DomainContextInjector>>,
+    iam_allowed_audiences: Option<&[String]>,
+) -> Router {
     let router = if web_framework_enabled_from_env() {
-        let resolver = iam_web_resolver_from_env(Some(database_config), postgres_pool).await;
+        let resolver = iam_web_resolver_from_env_with_audiences(
+            Some(database_config),
+            postgres_pool,
+            iam_allowed_audiences,
+        )
+        .await;
         wrap_router_with_web_framework_and_injectors(resolver, router, extra_domain_injectors)
     } else {
         router

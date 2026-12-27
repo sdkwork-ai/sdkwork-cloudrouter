@@ -2042,29 +2042,38 @@ async fn finalize_all_in_one_route_surfaces(
     backend_router: Router,
     app_router: Router,
     backend_domain_injectors: Vec<Arc<dyn sdkwork_web_core::DomainContextInjector>>,
+    iam_allowed_audiences: Option<&[String]>,
 ) -> (Router, Router) {
     let postgres_pool = database_pool
         .as_postgres()
         .cloned()
         .map(std::sync::Arc::new);
     (
-        sdkwork_routes_cloudrouter_backend_api::maybe_wrap_router_with_web_framework_and_iam_pool_with_injectors(
+        sdkwork_routes_cloudrouter_backend_api::maybe_wrap_router_with_web_framework_and_iam_pool_with_injectors_and_audiences(
             backend_router,
             database_config,
             postgres_pool.clone(),
             backend_domain_injectors,
+            iam_allowed_audiences,
         )
         .await,
-        sdkwork_routes_cloudrouter_app_api::maybe_wrap_router_with_web_framework_and_iam_pool(
+        sdkwork_routes_cloudrouter_app_api::maybe_wrap_router_with_web_framework_and_iam_pool_with_audiences(
             app_router,
             database_config,
             postgres_pool,
+            iam_allowed_audiences,
         )
         .await,
     )
 }
 
 pub async fn all_in_one_in_process_upstreams_from_env() -> anyhow::Result<EdgeInProcessUpstreams> {
+    all_in_one_in_process_upstreams_from_env_with_iam_audiences(None).await
+}
+
+pub async fn all_in_one_in_process_upstreams_from_env_with_iam_audiences(
+    iam_allowed_audiences: Option<&[String]>,
+) -> anyhow::Result<EdgeInProcessUpstreams> {
     let context = all_in_one_runtime_context_from_env().await?;
     let gateway_router = build_gateway_router_from_all_in_one_context(&context).await?;
     let pool = context
@@ -2411,6 +2420,7 @@ pub async fn all_in_one_in_process_upstreams_from_env() -> anyhow::Result<EdgeIn
             .chain(plugins_backend_contribution.domain_context_injectors)
             .chain(memory_backend_contribution.domain_context_injectors)
             .collect(),
+        iam_allowed_audiences,
     )
     .await;
     // Open-api surface request logging: every request that reaches the gateway
