@@ -76,12 +76,14 @@ impl AdminUpstreamStore for AiRoutingCacheInvalidatingAdminUpstreamStore {
         requested_at: String,
     ) -> AdminUpstreamFuture<'a, AdminUpstreamSupplierInitialization> {
         Box::pin(async move {
-            let result = self.inner.initialize_suppliers(subject, requested_at).await?;
-            if result.created > 0 || result.updated > 0 {
-                self.invalidate_after(result).await
-            } else {
-                Ok(result)
-            }
+            let result = self
+                .inner
+                .initialize_suppliers(subject, requested_at)
+                .await?;
+            // Initialization also repairs missing nested defaults (protocols and
+            // the supplier's default auth method), so invalidate even when the
+            // supplier row counts themselves are all "skipped".
+            self.invalidate_after(result).await
         })
     }
 
@@ -203,6 +205,13 @@ impl AdminUpstreamStore for AiRoutingCacheInvalidatingAdminUpstreamStore {
         query: AdminUpstreamListQuery,
     ) -> AdminUpstreamFuture<'a, AdminUpstreamPage<AdminUpstreamAccountItem>> {
         self.inner.list_accounts(query)
+    }
+
+    fn list_account_codes_including_deleted<'a>(
+        &'a self,
+        subject: AdminUpstreamSubject,
+    ) -> AdminUpstreamFuture<'a, Vec<String>> {
+        self.inner.list_account_codes_including_deleted(subject)
     }
 
     fn get_account<'a>(

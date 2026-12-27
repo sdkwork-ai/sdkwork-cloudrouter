@@ -2371,6 +2371,36 @@ async fn postgres_supplier_initialization_seeds_default_auth_methods_for_default
         .find(|method| method.auth_method_code == "api_key")
         .expect("default api_key auth method");
     assert_eq!(1, api_key.status);
+
+    // A retired default auth method must also be restored by re-initialization.
+    sqlx::query(
+        r#"
+        UPDATE ai_upstream_supplier_auth_method
+        SET deleted_at = $1::timestamptz, deleted_by = 999, status = 0
+        WHERE tenant_id = $2 AND organization_id = $3
+          AND supplier_id = $4 AND auth_method_code = 'api_key'
+        "#,
+    )
+    .bind(REQUESTED_AT)
+    .bind(subject.tenant_id)
+    .bind(subject.organization_id)
+    .bind(openai.id)
+    .execute(&context.pool)
+    .await
+    .expect("soft-delete default auth method");
+    store
+        .initialize_suppliers(subject.clone(), REQUESTED_AT.to_owned())
+        .await
+        .expect("restore default auth method");
+    let restored = store
+        .list_supplier_auth_methods(subject.clone(), openai.id)
+        .await
+        .expect("list restored supplier auth methods");
+    let api_key = restored
+        .iter()
+        .find(|method| method.auth_method_code == "api_key")
+        .expect("default api_key auth method must be restored");
+    assert_eq!(1, api_key.status);
     assert_eq!("api_key", api_key.auth_type);
     assert_eq!(100, api_key.priority);
     assert_eq!(
@@ -2416,6 +2446,28 @@ async fn postgres_supplier_initialization_seeds_default_auth_methods_for_default
         .expect("default account binds to the seeded api_key auth method");
     assert_eq!("api_key", account.auth_method_code);
     assert_eq!("openai-default", account.account_code);
+
+    // A soft-deleted default account keeps its scope-wide unique account_code;
+    // initialization must treat it as existing instead of colliding on insert.
+    sqlx::query(
+        r#"
+        UPDATE ai_upstream_account
+        SET deleted_at = $1::timestamptz, deleted_by = 999, status = 0
+        WHERE tenant_id = $2 AND organization_id = $3 AND id = $4
+        "#,
+    )
+    .bind(REQUESTED_AT)
+    .bind(subject.tenant_id)
+    .bind(subject.organization_id)
+    .bind(account.id)
+    .execute(&context.pool)
+    .await
+    .expect("soft-delete default account");
+    let codes = store
+        .list_account_codes_including_deleted(subject.clone())
+        .await
+        .expect("list account codes including deleted");
+    assert_eq!(vec!["openai-default".to_owned()], codes);
 
     context.cleanup().await;
 }

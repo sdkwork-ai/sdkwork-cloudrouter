@@ -703,6 +703,14 @@ pub trait AdminUpstreamStore: Send + Sync {
         &'a self,
         query: AdminUpstreamListQuery,
     ) -> AdminUpstreamFuture<'a, AdminUpstreamPage<AdminUpstreamAccountItem>>;
+    /// Lists every account code in the subject scope, including soft-deleted
+    /// rows. The account-code unique index is scope-wide, so idempotent
+    /// initialization must avoid those codes rather than colliding with them
+    /// or reviving a deliberately deleted account.
+    fn list_account_codes_including_deleted<'a>(
+        &'a self,
+        subject: AdminUpstreamSubject,
+    ) -> AdminUpstreamFuture<'a, Vec<String>>;
     fn get_account<'a>(
         &'a self,
         subject: AdminUpstreamSubject,

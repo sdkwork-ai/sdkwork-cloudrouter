@@ -23,10 +23,9 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use sdkwork_cloudrouter_router_service::api::admin_sql_subject::RequiredAdminSqlScopedSubject;
 use sdkwork_cloudrouter_router_service::ports::{
-    AdminUpstreamAccountGroupItem, AdminUpstreamAccountItem, AdminUpstreamAccountMembershipInput,
-    AdminUpstreamListQuery, AdminUpstreamModelListEntry, AdminUpstreamSubject,
-    AdminUpstreamSupplierItem, SaveAdminUpstreamAccountCommand,
-    SaveAdminUpstreamAccountGroupCommand,
+    AdminUpstreamAccountGroupItem, AdminUpstreamAccountMembershipInput, AdminUpstreamListQuery,
+    AdminUpstreamModelListEntry, AdminUpstreamSubject, AdminUpstreamSupplierItem,
+    SaveAdminUpstreamAccountCommand, SaveAdminUpstreamAccountGroupCommand,
 };
 use sdkwork_models_contract_service::{
     AdminAiModelItem, AdminModelSubject, AdminModelVendorItem, ListAdminModelVendorsQuery,
@@ -47,11 +46,12 @@ const MAX_INITIALIZATION_PAGES: i64 = 100;
 
 /// Bundled relay suppliers that receive a default relay account. `brand` keys
 /// the relay group family (`relay.<brand>.<modality>.1x`).
-const DEFAULT_RELAY_SUPPLIERS: [(&str, &str, &str); 4] = [
+const DEFAULT_RELAY_SUPPLIERS: [(&str, &str, &str); 5] = [
     ("sdkwork-global", "sdkwork", "SDKWork"),
     ("sdkwork-cn", "sdkwork", "SDKWork"),
     ("birdcoder-global", "birdcoder", "BirdCoder"),
     ("birdcoder-cn", "birdcoder", "BirdCoder"),
+    ("antdigital", "antdigital", "AntDigital MaaS"),
 ];
 
 struct RelayGroupShape {
@@ -364,6 +364,9 @@ fn build_default_account_plans(
     let mut plans = Vec::new();
     let mut handled_vendors: HashSet<String> = HashSet::new();
     for supplier in suppliers {
+        if supplier.status != 1 {
+            continue;
+        }
         if !supplier.supplier_type.eq_ignore_ascii_case("official") {
             continue;
         }
@@ -383,7 +386,8 @@ fn build_default_account_plans(
         let mut memberships: Vec<&AdminUpstreamAccountGroupItem> = groups
             .iter()
             .filter(|group| {
-                sale_multiplier_is_one(&group.sale_multiplier)
+                group.status == 1
+                    && sale_multiplier_is_one(&group.sale_multiplier)
                     && normalized_code(&group.group_code) != "default-group"
                     && !normalized_code(&group.group_code).starts_with("relay.")
                     && group_declares_vendor(group, &vendor_code)
@@ -407,7 +411,8 @@ fn build_default_account_plans(
 
     for (supplier_code, brand, _) in DEFAULT_RELAY_SUPPLIERS {
         let Some(supplier) = suppliers.iter().find(|supplier| {
-            supplier.supplier_type.eq_ignore_ascii_case("relay")
+            supplier.status == 1
+                && supplier.supplier_type.eq_ignore_ascii_case("relay")
                 && normalized_code(&supplier.supplier_code) == supplier_code
         }) else {
             continue;
@@ -423,7 +428,8 @@ fn build_default_account_plans(
         let mut memberships: Vec<&AdminUpstreamAccountGroupItem> = groups
             .iter()
             .filter(|group| {
-                sale_multiplier_is_one(&group.sale_multiplier)
+                group.status == 1
+                    && sale_multiplier_is_one(&group.sale_multiplier)
                     && normalized_code(&group.group_code).starts_with(&prefix)
             })
             .collect();
@@ -547,39 +553,6 @@ async fn list_all_suppliers(
     Ok(items)
 }
 
-async fn list_all_accounts(
-    state: &UpstreamState,
-    subject: &AdminUpstreamSubject,
-) -> Result<Vec<AdminUpstreamAccountItem>, Response> {
-    let mut items = Vec::new();
-    let mut page = 1_i64;
-    loop {
-        let result = state
-            .store
-            .list_accounts(AdminUpstreamListQuery {
-                subject: subject.clone(),
-                q: None,
-                vendor_code: None,
-                supplier_type: None,
-                page,
-                page_size: MAX_LIST_PAGE_SIZE,
-                offset: (page - 1).saturating_mul(MAX_LIST_PAGE_SIZE),
-            })
-            .await
-            .map_err(domain_error)?;
-        let fetched = result.items.len();
-        items.extend(result.items);
-        if fetched == 0
-            || i64::try_from(items.len()).unwrap_or(i64::MAX) >= result.total
-            || page >= MAX_INITIALIZATION_PAGES
-        {
-            break;
-        }
-        page += 1;
-    }
-    Ok(items)
-}
-
 pub(super) async fn initialize_default_accounts(
     State(state): State<UpstreamState>,
     RequiredAdminSqlScopedSubject(scoped): RequiredAdminSqlScopedSubject,
@@ -680,14 +653,17 @@ pub(super) async fn initialize_default_accounts(
         Ok(suppliers) => suppliers,
         Err(response) => return response,
     };
-    let accounts = match list_all_accounts(&state, &upstream_subject).await {
-        Ok(accounts) => accounts,
-        Err(response) => return response,
+    let existing_account_codes: HashSet<String> = match state
+        .store
+        .list_account_codes_including_deleted(upstream_subject.clone())
+        .await
+    {
+        Ok(codes) => codes
+            .into_iter()
+            .map(|code| normalized_code(&code))
+            .collect(),
+        Err(error) => return domain_error(error),
     };
-    let existing_account_codes: HashSet<String> = accounts
-        .iter()
-        .map(|account| normalized_code(&account.account_code))
-        .collect();
     let plans = build_default_account_plans(
         &vendors,
         &suppliers,
@@ -707,6 +683,14 @@ pub(super) async fn initialize_default_accounts(
         }
         let command = default_account_command(upstream_subject.clone(), &plan, requested.clone());
         if let Err(error) = state.store.save_account(command).await {
+            tracing::warn!(
+                operation_id = "upstreamAccounts.initializeDefaults",
+                account_code = %plan.account_code,
+                supplier_code = %plan.supplier.supplier_code,
+                group_count = plan.group_ids.len(),
+                error = %error,
+                "default account initialization failed while saving an account"
+            );
             return domain_error(error);
         }
         accounts_created = accounts_created.saturating_add(1);
@@ -827,7 +811,7 @@ mod tests {
             .iter()
             .map(|command| command.group_code.as_str())
             .collect();
-        for brand in ["birdcoder", "sdkwork"] {
+        for brand in ["antdigital", "birdcoder", "sdkwork"] {
             for shape in ["llm", "video", "image", "music", "audio", "sound-effect"] {
                 let code = format!("relay.{brand}.{shape}.1x");
                 assert!(codes.contains(code.as_str()), "missing {code}");
@@ -851,6 +835,10 @@ mod tests {
         assert_eq!(
             relay_brand_for_account("birdcoder-cn-default"),
             Some("birdcoder")
+        );
+        assert_eq!(
+            relay_brand_for_account("antdigital-default"),
+            Some("antdigital")
         );
         assert_eq!(relay_brand_for_account("openai-default"), None);
     }
@@ -968,7 +956,8 @@ mod tests {
             .any(|code| code.starts_with("relay.sdkwork.llm.1x-")));
         assert!(!codes.contains("relay.sdkwork.video.1x"));
         assert!(codes.contains("relay.birdcoder.llm.1x"));
-        assert_eq!(commands.len(), 1);
+        assert!(codes.contains("relay.antdigital.llm.1x"));
+        assert_eq!(commands.len(), 2);
     }
 
     #[test]
@@ -979,7 +968,7 @@ mod tests {
             model("elevenlabs", "eleven-sfx", "SoundEffect"),
         ];
         let zh = build_relay_group_commands(&vendors, &models, &[], &subject(), "zh-CN");
-        assert_eq!(zh.len(), 4);
+        assert_eq!(zh.len(), 6);
         let voice = zh
             .iter()
             .find(|command| command.group_code == "relay.birdcoder.audio.1x")
@@ -1034,6 +1023,7 @@ mod tests {
             ),
             supplier_item(6, "sdkwork-global", "SDKWork Relay (Global)", "relay", None),
             supplier_item(7, "birdcoder-cn", "BirdCoder Relay (China)", "relay", None),
+            supplier_item(8, "antdigital", "AntDigital MaaS", "relay", None),
         ];
         let groups = vec![
             group_item(11, "official.openai.llm.1x", "llm", "1.0", &["openai"]),
@@ -1059,10 +1049,11 @@ mod tests {
                 &["bytedance"],
             ),
             group_item(25, "relay.sdkwork.premium.1x", "llm", "1.2", &["openai"]),
+            group_item(26, "relay.antdigital.llm.1x", "llm", "1.0", &["openai"]),
         ];
         let plans =
             build_default_account_plans(&vendors, &suppliers, &groups, &HashSet::new(), "zh-CN");
-        assert_eq!(plans.len(), 6);
+        assert_eq!(plans.len(), 7);
 
         let openai = plans
             .iter()
@@ -1103,6 +1094,14 @@ mod tests {
             birdcoder.group_codes,
             vec!["relay.birdcoder.llm.1x", "relay.birdcoder.video.1x"]
         );
+
+        let antdigital = plans
+            .iter()
+            .find(|plan| plan.account_code == "antdigital-default")
+            .expect("antdigital relay default plan must exist");
+        assert_eq!(antdigital.vendor_code, "antdigital");
+        assert_eq!(antdigital.group_codes, vec!["relay.antdigital.llm.1x"]);
+        assert_eq!(antdigital.group_ids, vec![26]);
     }
 
     #[test]
@@ -1125,6 +1124,69 @@ mod tests {
         assert!(plans
             .iter()
             .all(|plan| plan.supplier.supplier_type == "official"));
+    }
+
+    #[test]
+    fn configured_relay_suppliers_are_all_bundled_initialization_seeds() {
+        let seeds = sdkwork_cloudrouter_router_service::infrastructure::sql::ai_routing_seed::default_supplier_initialization_seeds();
+        let seeded: BTreeSet<String> = seeds.into_iter().map(|seed| seed.supplier_code).collect();
+        for (supplier_code, _, _) in DEFAULT_RELAY_SUPPLIERS {
+            assert!(
+                seeded.contains(supplier_code),
+                "default relay supplier `{supplier_code}` must be bundled by supplier initialization"
+            );
+        }
+    }
+
+    #[test]
+    fn disabled_official_group_does_not_satisfy_the_initialization_plan() {
+        let vendors = vec![vendor("openai", "OpenAI")];
+        let models = vec![model("openai", "gpt-4o", "Chat")];
+        let mut disabled = group_item(11, "official.openai.llm.1x", "llm", "1.0", &["openai"]);
+        disabled.status = 0;
+        let (planned, skipped) =
+            build_official_group_plan(&vendors, &models, &[disabled], &subject(), "en-US");
+        assert!(skipped.is_empty());
+        assert_eq!(planned.len(), 1);
+        assert_eq!(planned[0].command.group_code, "official.openai.llm.1x-2");
+    }
+
+    #[test]
+    fn disabled_suppliers_are_skipped_by_default_account_planning() {
+        let vendors = vec![vendor("openai", "OpenAI")];
+        let mut official = supplier_item(1, "openai", "OpenAI", "official", Some("openai"));
+        official.status = 0;
+        let mut relay = supplier_item(2, "sdkwork-global", "SDKWork Relay (Global)", "relay", None);
+        relay.status = 0;
+        let plans = build_default_account_plans(
+            &vendors,
+            &[official, relay],
+            &[],
+            &HashSet::new(),
+            "en-US",
+        );
+        assert!(plans.is_empty());
+    }
+
+    #[test]
+    fn disabled_groups_are_not_bound_to_default_accounts() {
+        let vendors = vec![vendor("openai", "OpenAI")];
+        let official = supplier_item(1, "openai", "OpenAI", "official", Some("openai"));
+        let relay = supplier_item(2, "sdkwork-global", "SDKWork Relay (Global)", "relay", None);
+        let mut official_group =
+            group_item(11, "official.openai.llm.1x", "llm", "1.0", &["openai"]);
+        official_group.status = 0;
+        let mut relay_group = group_item(21, "relay.sdkwork.llm.1x", "llm", "1.0", &["openai"]);
+        relay_group.status = 0;
+        let plans = build_default_account_plans(
+            &vendors,
+            &[official, relay],
+            &[official_group, relay_group],
+            &HashSet::new(),
+            "en-US",
+        );
+        assert_eq!(2, plans.len());
+        assert!(plans.iter().all(|plan| plan.group_ids.is_empty()));
     }
 
     #[test]

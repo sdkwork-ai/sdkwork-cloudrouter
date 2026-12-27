@@ -157,6 +157,25 @@ pub(super) async fn list(
     })
 }
 
+pub(super) async fn list_codes_including_deleted(
+    pool: &PgPool,
+    subject: AdminUpstreamSubject,
+) -> DomainResult<Vec<String>> {
+    sqlx::query_scalar::<_, String>(
+        r#"
+        SELECT account_code
+        FROM ai_upstream_account
+        WHERE tenant_id = $1 AND organization_id = $2
+        ORDER BY account_code
+        "#,
+    )
+    .bind(subject.tenant_id)
+    .bind(subject.organization_id)
+    .fetch_all(pool)
+    .await
+    .map_err(|error| store_error("failed to list upstream account codes", error))
+}
+
 pub(super) async fn get(
     pool: &PgPool,
     subject: AdminUpstreamSubject,

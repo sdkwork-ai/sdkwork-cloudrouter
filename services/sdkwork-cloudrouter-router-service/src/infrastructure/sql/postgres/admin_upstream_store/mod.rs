@@ -207,6 +207,13 @@ impl AdminUpstreamStore for PostgresAdminUpstreamStore {
         Box::pin(async move { account::list(&self.pool, query).await })
     }
 
+    fn list_account_codes_including_deleted<'a>(
+        &'a self,
+        subject: AdminUpstreamSubject,
+    ) -> AdminUpstreamFuture<'a, Vec<String>> {
+        Box::pin(async move { account::list_codes_including_deleted(&self.pool, subject).await })
+    }
+
     fn get_account<'a>(
         &'a self,
         subject: AdminUpstreamSubject,

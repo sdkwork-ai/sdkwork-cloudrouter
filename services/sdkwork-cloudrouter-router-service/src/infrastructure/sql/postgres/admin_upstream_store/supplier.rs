@@ -307,9 +307,9 @@ pub(super) async fn save(
 ///
 /// Inserts the canonical rows on first run. A later run leaves operator edits
 /// untouched: only rows still missing `default_vendor_code`,
-/// `supported_vendor_codes`, or `protocols` are backfilled, and a missing
-/// default auth method is restored without overwriting an existing one. Rows
-/// that were soft-deleted are never revived, and every statement is scoped by
+/// `supported_vendor_codes`, or `protocols` are backfilled, and a missing or
+/// retired default auth method is restored without overwriting an active one.
+/// Soft-deleted suppliers are never revived, and every statement is scoped by
 /// the authenticated subject.
 pub(super) async fn initialize(
     pool: &PgPool,
@@ -522,8 +522,9 @@ pub(super) async fn initialize(
 /// Ensures every initialized supplier carries the default `api_key` auth method
 /// that default-account initialization binds to (`authMethodCode: "api_key"`).
 ///
-/// The auth method row is only inserted when missing, so an operator's own
-/// configuration (or deliberate removal) is left untouched on repeated runs.
+/// An active operator-configured row is left untouched. A missing or retired
+/// default row is restored so one-click account initialization cannot fail
+/// with a missing-auth-method error after an earlier deletion/disable.
 async fn ensure_default_supplier_auth_method(
     tx: &mut Transaction<'_, Postgres>,
     subject: &AdminUpstreamSubject,
@@ -552,8 +553,16 @@ async fn ensure_default_supplier_auth_method(
           AND supplier.organization_id = $4
           AND supplier.supplier_code = $8
           AND supplier.supplier_type = $9
+          AND supplier.status = 1
           AND supplier.deleted_at IS NULL
-        ON CONFLICT (tenant_id, organization_id, supplier_id, auth_method_code) DO NOTHING
+        ON CONFLICT (tenant_id, organization_id, supplier_id, auth_method_code) DO UPDATE SET
+            deleted_at = NULL,
+            deleted_by = NULL,
+            status = 1,
+            version = ai_upstream_supplier_auth_method.version + 1,
+            updated_at = EXCLUDED.updated_at
+        WHERE ai_upstream_supplier_auth_method.deleted_at IS NOT NULL
+           OR ai_upstream_supplier_auth_method.status <> 1
         "#,
     )
     .bind(auth_method_id)

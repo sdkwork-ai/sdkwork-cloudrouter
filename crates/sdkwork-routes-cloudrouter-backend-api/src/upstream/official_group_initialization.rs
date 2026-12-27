@@ -174,7 +174,8 @@ fn group_satisfies_official_plan(
         )
         .chain(group.model_whitelist.iter().map(|entry| &entry.vendor_code))
         .any(|code| code.trim().to_ascii_lowercase() == vendor);
-    group.group_type.trim().eq_ignore_ascii_case(group_type)
+    group.status == 1
+        && group.group_type.trim().eq_ignore_ascii_case(group_type)
         && declares_vendor
         && sale_multiplier_is_one(&group.sale_multiplier)
 }
