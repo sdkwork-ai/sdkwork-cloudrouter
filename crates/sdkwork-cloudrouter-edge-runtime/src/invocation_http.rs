@@ -2568,6 +2568,38 @@ mod protocol_error_mapping_tests {
         assert_eq!("invalid_request_error", body["error"]["type"]);
         assert_eq!("invalid input", body["error"]["message"]);
     }
+
+    #[tokio::test]
+    async fn marked_organization_account_group_error_keeps_the_actionable_message() {
+        let message = "organization login scope has 16 organization-scoped upstream account group(s) serving capability 'llm' for model 'deepseek/deepseek-flash', but none is selected as the default for this request; mark one of this organization's account groups as the default for that capability or configure a model routing rule to one of them";
+        let mut response = Response::new(Body::from(
+            serde_json::to_vec(&serde_json::json!({
+                "error": {
+                    "message": message,
+                    "type": "server_error",
+                    "param": null,
+                    "code": "organization_account_group_unavailable"
+                }
+            }))
+            .expect("error body"),
+        ));
+        *response.status_mut() = StatusCode::SERVICE_UNAVAILABLE;
+        response.headers_mut().insert(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("application/json"),
+        );
+        sdkwork_cloudrouter_http::mark_gateway_generated_error_response(&mut response);
+        normalize_gateway_error_protocol(&mut response, Some("anthropic-messages"), None).await;
+        assert_eq!(StatusCode::SERVICE_UNAVAILABLE, response.status());
+        let body = axum::body::to_bytes(response.into_body(), 4096)
+            .await
+            .expect("gateway response body");
+        let body: serde_json::Value = serde_json::from_slice(&body).expect("JSON error");
+        assert_eq!("error", body["type"]);
+        assert_eq!("overloaded_error", body["error"]["type"]);
+        assert_eq!(message, body["error"]["message"]);
+        assert!(body["request_id"].as_str().is_some());
+    }
 }
 
 #[cfg(test)]

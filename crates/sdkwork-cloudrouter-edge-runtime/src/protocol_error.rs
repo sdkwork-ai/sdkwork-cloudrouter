@@ -157,8 +157,14 @@ mod tests {
             (504, "timeout_error"),
             (529, "overloaded_error"),
         ] {
-            let error = error_body("anthropic-messages", status, "gateway_error", "failed", "req-1")
-                .expect("Anthropic mapping");
+            let error = error_body(
+                "anthropic-messages",
+                status,
+                "gateway_error",
+                "failed",
+                "req-1",
+            )
+            .expect("Anthropic mapping");
             assert_eq!(expected, error["error"]["type"], "status {status}");
         }
 

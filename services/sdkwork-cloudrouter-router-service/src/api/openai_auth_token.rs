@@ -95,7 +95,11 @@ where
         return Err(format!(
             "api key default account group {} is owned by tenant/organization scope \
              ({}, {}) and is not in the key's resolved scope ({}, {})",
-            group.id, group.tenant_id, group.organization_id, context.tenant_id, context.organization_id
+            group.id,
+            group.tenant_id,
+            group.organization_id,
+            context.tenant_id,
+            context.organization_id
         ));
     }
     Ok(())
@@ -861,10 +865,15 @@ mod tests {
         );
         let message = body["error"]["message"].as_str().expect("message");
         assert!(
-            message.contains("1 organization-scoped upstream account group(s) serving capability 'llm'"),
+            message.contains(
+                "1 organization-scoped upstream account group(s) serving capability 'llm'"
+            ),
             "{message}"
         );
-        assert!(message.contains("none is selected as the default"), "{message}");
+        assert!(
+            message.contains("none is selected as the default"),
+            "{message}"
+        );
         assert!(
             message.contains("configure a model routing rule to one of them"),
             "{message}"
@@ -946,7 +955,10 @@ mod tests {
         };
         let error = validate_api_key_context_scope(&catalog, &out_of_scope)
             .expect_err("an organization-bound key must not read another organization's group");
-        assert!(error.contains("is not in the key's resolved scope"), "{error}");
+        assert!(
+            error.contains("is not in the key's resolved scope"),
+            "{error}"
+        );
 
         let in_scope = AuthenticatedApiKeyContext {
             api_key_id: 102,
