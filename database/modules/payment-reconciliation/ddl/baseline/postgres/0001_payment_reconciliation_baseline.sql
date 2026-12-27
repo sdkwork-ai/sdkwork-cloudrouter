@@ -43,11 +43,15 @@ CREATE TABLE IF NOT EXISTS commerce_payment_statement (
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_payment_statement_idempotency
-    ON commerce_payment_statement (tenant_id, idempotency_key)
+    ON commerce_payment_statement (tenant_id, organization_id, idempotency_key)
+    WHERE deleted_at IS NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_payment_statement_no
+    ON commerce_payment_statement (tenant_id, organization_id, statement_no)
     WHERE deleted_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_commerce_payment_statement_run_match
-    ON commerce_payment_statement (tenant_id, supplier_code, period_start, period_end)
+    ON commerce_payment_statement (tenant_id, organization_id, supplier_code, period_start, period_end)
     WHERE deleted_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS commerce_payment_statement_item (
@@ -80,19 +84,19 @@ CREATE TABLE IF NOT EXISTS commerce_payment_statement_item (
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_payment_statement_item_row
-    ON commerce_payment_statement_item (tenant_id, statement_id, row_no)
+    ON commerce_payment_statement_item (tenant_id, organization_id, statement_id, row_no)
     WHERE deleted_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_commerce_payment_statement_item_statement
-    ON commerce_payment_statement_item (tenant_id, statement_id)
+    ON commerce_payment_statement_item (tenant_id, organization_id, statement_id, transaction_type)
     WHERE deleted_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_commerce_payment_statement_item_trade_no
-    ON commerce_payment_statement_item (tenant_id, sdkwork_out_trade_no)
+    ON commerce_payment_statement_item (tenant_id, organization_id, sdkwork_out_trade_no)
     WHERE deleted_at IS NULL AND sdkwork_out_trade_no IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_commerce_payment_statement_item_refund_no
-    ON commerce_payment_statement_item (tenant_id, sdkwork_out_refund_no)
+    ON commerce_payment_statement_item (tenant_id, organization_id, sdkwork_out_refund_no)
     WHERE deleted_at IS NULL AND sdkwork_out_refund_no IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS commerce_payment_reconciliation_item (
@@ -125,11 +129,15 @@ CREATE TABLE IF NOT EXISTS commerce_payment_reconciliation_item (
 );
 
 CREATE INDEX IF NOT EXISTS idx_commerce_payment_reconciliation_item_run
-    ON commerce_payment_reconciliation_item (tenant_id, reconciliation_run_id, difference_type)
+    ON commerce_payment_reconciliation_item (tenant_id, organization_id, reconciliation_run_id, resolution_status)
+    WHERE deleted_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_commerce_payment_reconciliation_item_statement
+    ON commerce_payment_reconciliation_item (tenant_id, organization_id, statement_id, statement_item_id)
     WHERE deleted_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_commerce_payment_reconciliation_item_unresolved
-    ON commerce_payment_reconciliation_item (tenant_id, resolution_status, created_at)
+    ON commerce_payment_reconciliation_item (tenant_id, organization_id, resolution_status, created_at)
     WHERE deleted_at IS NULL AND resolution_status = 'unresolved';
 
 -- -----------------------------------------------------------------------------
@@ -153,12 +161,19 @@ BEGIN
         ALTER TABLE commerce_payment_reconciliation_run ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ NULL;
 
         CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_payment_reconciliation_run_no
-            ON commerce_payment_reconciliation_run (tenant_id, run_no)
+            ON commerce_payment_reconciliation_run (tenant_id, organization_id, run_no)
+            WHERE deleted_at IS NULL;
+
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_payment_reconciliation_run_idempotency
+            ON commerce_payment_reconciliation_run (tenant_id, organization_id, idempotency_key)
             WHERE deleted_at IS NULL;
 
         CREATE INDEX IF NOT EXISTS idx_commerce_payment_reconciliation_run_claim
-            ON commerce_payment_reconciliation_run (tenant_id, status, created_at)
+            ON commerce_payment_reconciliation_run (tenant_id, organization_id, status, created_at)
             WHERE deleted_at IS NULL;
+
+        CREATE INDEX IF NOT EXISTS idx_commerce_payment_reconciliation_run_period
+            ON commerce_payment_reconciliation_run (tenant_id, organization_id, provider_code, period_start, period_end);
     END IF;
 END
 $$;

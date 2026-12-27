@@ -20,7 +20,7 @@ tables:
     columns:
       id: { type: string(64), required: true, postgres_type: TEXT, constraints: NOT NULL PRIMARY KEY }
       tenant_id: { type: string(64), required: true, postgres_type: TEXT, constraints: NOT NULL }
-      organization_id: { type: string(64), required: false, postgres_type: TEXT, constraints: '' }
+      organization_id: { type: string(64), required: true, postgres_type: TEXT, constraints: "NOT NULL DEFAULT '0'" }
       statement_no: { type: string(128), required: true, postgres_type: TEXT, constraints: NOT NULL }
       supplier_code: { type: string(64), required: true, postgres_type: TEXT, constraints: NOT NULL }
       provider_account_id: { type: string(128), required: false, postgres_type: TEXT, constraints: '' }
@@ -56,7 +56,7 @@ tables:
     columns:
       id: { type: string(64), required: true, postgres_type: TEXT, constraints: NOT NULL PRIMARY KEY }
       tenant_id: { type: string(64), required: true, postgres_type: TEXT, constraints: NOT NULL }
-      organization_id: { type: string(64), required: false, postgres_type: TEXT, constraints: '' }
+      organization_id: { type: string(64), required: true, postgres_type: TEXT, constraints: "NOT NULL DEFAULT '0'" }
       statement_id: { type: string(64), required: true, postgres_type: TEXT, constraints: NOT NULL }
       supplier_code: { type: string(64), required: true, postgres_type: TEXT, constraints: NOT NULL }
       provider_account_id: { type: string(128), required: false, postgres_type: TEXT, constraints: '' }
@@ -91,7 +91,7 @@ tables:
     columns:
       id: { type: string(64), required: true, postgres_type: TEXT, constraints: NOT NULL PRIMARY KEY }
       tenant_id: { type: string(64), required: true, postgres_type: TEXT, constraints: NOT NULL }
-      organization_id: { type: string(64), required: false, postgres_type: TEXT, constraints: '' }
+      organization_id: { type: string(64), required: true, postgres_type: TEXT, constraints: "NOT NULL DEFAULT '0'" }
       reconciliation_run_id: { type: string(64), required: true, postgres_type: TEXT, constraints: NOT NULL }
       statement_id: { type: string(64), required: true, postgres_type: TEXT, constraints: NOT NULL }
       statement_item_id: { type: string(64), required: false, postgres_type: TEXT, constraints: '' }

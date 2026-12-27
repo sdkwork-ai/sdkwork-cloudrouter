@@ -1,6 +1,6 @@
 -- Generated from docs/schema-registry/sdkwork-cloudrouter.tables.yaml.
 -- Registry version: 0.5.0.
--- Registry SHA-256: c92be0d0773df4d02176cf1a2939c4f53c87dc25254e184edd3e6cf112478cc1.
+-- Registry SHA-256: be0566829966b2b102e19a9dee336fc0676c1df6a7232f19debbfc2850bfd868.
 -- Dialect: postgres.
 -- Materialize: python -B -m tools.schema_compiler --dialect postgres --materialize.
 -- Do not edit by hand; update Schema Registry and regenerate.
@@ -2255,8 +2255,9 @@ CREATE TABLE IF NOT EXISTS commerce_payment_operation_attempt (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_commerce_payment_operation_attempt_no ON commerce_payment_operation_attempt (tenant_id, operation_no);
-CREATE INDEX IF NOT EXISTS idx_commerce_payment_operation_attempt_resource ON commerce_payment_operation_attempt (tenant_id, sdkwork_resource_type, sdkwork_resource_id);
+CREATE INDEX IF NOT EXISTS idx_commerce_payment_operation_attempt_no ON commerce_payment_operation_attempt (tenant_id, organization_id, operation_no);
+CREATE INDEX IF NOT EXISTS idx_commerce_payment_operation_attempt_resource ON commerce_payment_operation_attempt (tenant_id, organization_id, sdkwork_resource_type, sdkwork_resource_id);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_payment_operation_attempt_idempotency ON commerce_payment_operation_attempt (tenant_id, organization_id, idempotency_key);
 
 CREATE TABLE IF NOT EXISTS commerce_payment_reconciliation_item (
     id VARCHAR(64) NOT NULL PRIMARY KEY,
@@ -2290,8 +2291,9 @@ CREATE TABLE IF NOT EXISTS commerce_payment_reconciliation_item (
     CONSTRAINT ck_commerce_payment_reconciliation_item_resolution_status CHECK (resolution_status IN ('unresolved', 'resolved', 'ignored'))
 );
 
-CREATE INDEX IF NOT EXISTS idx_commerce_payment_reconciliation_item_run ON commerce_payment_reconciliation_item (tenant_id, reconciliation_run_id, resolution_status);
-CREATE INDEX IF NOT EXISTS idx_commerce_payment_reconciliation_item_statement ON commerce_payment_reconciliation_item (tenant_id, statement_id, statement_item_id);
+CREATE INDEX IF NOT EXISTS idx_commerce_payment_reconciliation_item_run ON commerce_payment_reconciliation_item (tenant_id, organization_id, reconciliation_run_id, resolution_status);
+CREATE INDEX IF NOT EXISTS idx_commerce_payment_reconciliation_item_statement ON commerce_payment_reconciliation_item (tenant_id, organization_id, statement_id, statement_item_id);
+CREATE INDEX IF NOT EXISTS idx_commerce_payment_reconciliation_item_unresolved ON commerce_payment_reconciliation_item (tenant_id, organization_id, resolution_status, created_at) WHERE deleted_at IS NULL AND resolution_status = 'unresolved';
 
 CREATE TABLE IF NOT EXISTS commerce_payment_reconciliation_run (
     id VARCHAR(64) NOT NULL PRIMARY KEY,
@@ -2322,8 +2324,9 @@ CREATE TABLE IF NOT EXISTS commerce_payment_reconciliation_run (
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_payment_reconciliation_run_no ON commerce_payment_reconciliation_run (tenant_id, organization_id, run_no) WHERE deleted_at IS NULL;
-CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_payment_reconciliation_run_idempotency ON commerce_payment_reconciliation_run (tenant_id, idempotency_key) WHERE deleted_at IS NULL;
-CREATE INDEX IF NOT EXISTS idx_commerce_payment_reconciliation_run_period ON commerce_payment_reconciliation_run (tenant_id, provider_code, period_start, period_end);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_payment_reconciliation_run_idempotency ON commerce_payment_reconciliation_run (tenant_id, organization_id, idempotency_key) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_commerce_payment_reconciliation_run_claim ON commerce_payment_reconciliation_run (tenant_id, organization_id, status, created_at) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_commerce_payment_reconciliation_run_period ON commerce_payment_reconciliation_run (tenant_id, organization_id, provider_code, period_start, period_end);
 
 CREATE TABLE IF NOT EXISTS commerce_payment_route_decision (
     id TEXT NOT NULL PRIMARY KEY,
@@ -2346,7 +2349,7 @@ CREATE TABLE IF NOT EXISTS commerce_payment_route_decision (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_commerce_payment_route_decision_intent ON commerce_payment_route_decision (tenant_id, payment_intent_id);
+CREATE INDEX IF NOT EXISTS idx_commerce_payment_route_decision_intent ON commerce_payment_route_decision (tenant_id, organization_id, payment_intent_id);
 
 CREATE TABLE IF NOT EXISTS commerce_payment_statement (
     id VARCHAR(64) NOT NULL PRIMARY KEY,
@@ -2380,10 +2383,10 @@ CREATE TABLE IF NOT EXISTS commerce_payment_statement (
     CONSTRAINT ck_commerce_payment_statement_row_count CHECK (row_count >= 0)
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_payment_statement_idempotency ON commerce_payment_statement (tenant_id, idempotency_key) WHERE deleted_at IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_payment_statement_idempotency ON commerce_payment_statement (tenant_id, organization_id, idempotency_key) WHERE deleted_at IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_payment_statement_no ON commerce_payment_statement (tenant_id, organization_id, statement_no) WHERE deleted_at IS NULL;
-CREATE INDEX IF NOT EXISTS idx_commerce_payment_statement_period ON commerce_payment_statement (tenant_id, supplier_code, period_start, period_end) WHERE deleted_at IS NULL;
-CREATE INDEX IF NOT EXISTS idx_commerce_payment_statement_run_match ON commerce_payment_statement (tenant_id, supplier_code, period_start, period_end) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_commerce_payment_statement_period ON commerce_payment_statement (tenant_id, organization_id, supplier_code, period_start, period_end) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_commerce_payment_statement_run_match ON commerce_payment_statement (tenant_id, organization_id, supplier_code, period_start, period_end) WHERE deleted_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS commerce_payment_statement_item (
     id VARCHAR(64) NOT NULL PRIMARY KEY,
@@ -2415,9 +2418,11 @@ CREATE TABLE IF NOT EXISTS commerce_payment_statement_item (
     version BIGINT NOT NULL DEFAULT 0
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_payment_statement_item_row ON commerce_payment_statement_item (tenant_id, statement_id, row_no) WHERE deleted_at IS NULL;
-CREATE INDEX IF NOT EXISTS idx_commerce_payment_statement_item_statement ON commerce_payment_statement_item (tenant_id, statement_id, transaction_type);
-CREATE INDEX IF NOT EXISTS idx_commerce_payment_statement_item_trade ON commerce_payment_statement_item (tenant_id, native_trade_id, native_refund_id);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_payment_statement_item_row ON commerce_payment_statement_item (tenant_id, organization_id, statement_id, row_no) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_commerce_payment_statement_item_statement ON commerce_payment_statement_item (tenant_id, organization_id, statement_id, transaction_type);
+CREATE INDEX IF NOT EXISTS idx_commerce_payment_statement_item_trade ON commerce_payment_statement_item (tenant_id, organization_id, native_trade_id, native_refund_id);
+CREATE INDEX IF NOT EXISTS idx_commerce_payment_statement_item_trade_no ON commerce_payment_statement_item (tenant_id, organization_id, sdkwork_out_trade_no) WHERE deleted_at IS NULL AND sdkwork_out_trade_no IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_commerce_payment_statement_item_refund_no ON commerce_payment_statement_item (tenant_id, organization_id, sdkwork_out_refund_no) WHERE deleted_at IS NULL AND sdkwork_out_refund_no IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS commerce_refund_attempt (
     id TEXT NOT NULL PRIMARY KEY,
@@ -2441,7 +2446,9 @@ CREATE TABLE IF NOT EXISTS commerce_refund_attempt (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_commerce_refund_attempt_refund ON commerce_refund_attempt (tenant_id, refund_id);
+CREATE INDEX IF NOT EXISTS idx_commerce_refund_attempt_refund ON commerce_refund_attempt (tenant_id, organization_id, refund_id);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_refund_attempt_no ON commerce_refund_attempt (tenant_id, organization_id, refund_attempt_no);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_refund_attempt_out_refund_no ON commerce_refund_attempt (tenant_id, organization_id, out_refund_no) WHERE out_refund_no <> '';
 
 CREATE TABLE IF NOT EXISTS commerce_refund_item (
     id TEXT NOT NULL PRIMARY KEY,
@@ -2456,7 +2463,8 @@ CREATE TABLE IF NOT EXISTS commerce_refund_item (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_commerce_refund_item_refund ON commerce_refund_item (tenant_id, refund_id);
+CREATE INDEX IF NOT EXISTS idx_commerce_refund_item_refund ON commerce_refund_item (tenant_id, organization_id, refund_id);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_refund_item_refund_order_item ON commerce_refund_item (tenant_id, organization_id, refund_id, order_item_id);
 
 CREATE TABLE IF NOT EXISTS dc_audit_log (
     id BIGINT NOT NULL PRIMARY KEY,

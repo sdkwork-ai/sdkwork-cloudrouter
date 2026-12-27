@@ -153,25 +153,39 @@ BEGIN
         ALTER TABLE commerce_payment_reconciliation_run ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ NULL;
 
         CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_payment_reconciliation_run_no
-            ON commerce_payment_reconciliation_run (tenant_id, run_no)
+            ON commerce_payment_reconciliation_run (tenant_id, organization_id, run_no)
+            WHERE deleted_at IS NULL;
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_payment_reconciliation_run_idempotency
+            ON commerce_payment_reconciliation_run (tenant_id, organization_id, idempotency_key)
             WHERE deleted_at IS NULL;
         CREATE INDEX IF NOT EXISTS idx_commerce_payment_reconciliation_run_claim
-            ON commerce_payment_reconciliation_run (tenant_id, status, created_at)
+            ON commerce_payment_reconciliation_run (tenant_id, organization_id, status, created_at)
             WHERE deleted_at IS NULL;
+        CREATE INDEX IF NOT EXISTS idx_commerce_payment_reconciliation_run_period
+            ON commerce_payment_reconciliation_run (tenant_id, organization_id, provider_code, period_start, period_end);
     END IF;
 END
 $$;
 
 CREATE INDEX IF NOT EXISTS idx_commerce_payment_route_decision_intent
-    ON commerce_payment_route_decision (tenant_id, payment_intent_id);
+    ON commerce_payment_route_decision (tenant_id, organization_id, payment_intent_id);
 CREATE INDEX IF NOT EXISTS idx_commerce_payment_operation_attempt_no
-    ON commerce_payment_operation_attempt (tenant_id, operation_no);
+    ON commerce_payment_operation_attempt (tenant_id, organization_id, operation_no);
 CREATE INDEX IF NOT EXISTS idx_commerce_payment_operation_attempt_resource
-    ON commerce_payment_operation_attempt (tenant_id, sdkwork_resource_type, sdkwork_resource_id);
+    ON commerce_payment_operation_attempt (tenant_id, organization_id, sdkwork_resource_type, sdkwork_resource_id);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_payment_operation_attempt_idempotency
+    ON commerce_payment_operation_attempt (tenant_id, organization_id, idempotency_key);
 CREATE INDEX IF NOT EXISTS idx_commerce_refund_attempt_refund
-    ON commerce_refund_attempt (tenant_id, refund_id);
+    ON commerce_refund_attempt (tenant_id, organization_id, refund_id);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_refund_attempt_no
+    ON commerce_refund_attempt (tenant_id, organization_id, refund_attempt_no);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_refund_attempt_out_refund_no
+    ON commerce_refund_attempt (tenant_id, organization_id, out_refund_no)
+    WHERE out_refund_no <> '';
 CREATE INDEX IF NOT EXISTS idx_commerce_refund_item_refund
-    ON commerce_refund_item (tenant_id, refund_id);
+    ON commerce_refund_item (tenant_id, organization_id, refund_id);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_commerce_refund_item_refund_order_item
+    ON commerce_refund_item (tenant_id, organization_id, refund_id, order_item_id);
 
 -- Cloud Router projects a provider-dispatch payload and two pre-confirmation
 -- statuses onto the federated `commerce_payment_intent` / `attempt` facts. The

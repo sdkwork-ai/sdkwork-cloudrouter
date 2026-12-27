@@ -37,7 +37,7 @@ tables:
       fallback_from_account_id: { type: string(128), required: false, postgres_type: TEXT, constraints: '' }
       created_at: { type: instant, required: true, postgres_type: TIMESTAMPTZ, constraints: NOT NULL DEFAULT NOW() }
     indexes:
-      - idx_commerce_payment_route_decision_intent (tenant_id, payment_intent_id)
+      - idx_commerce_payment_route_decision_intent (tenant_id, organization_id, payment_intent_id)
   - name: commerce_payment_operation_attempt
     lifecycle_status: active
     owner: sdkwork-cloudrouter
@@ -72,8 +72,9 @@ tables:
       completed_at: { type: instant, required: false, postgres_type: TIMESTAMPTZ, constraints: '' }
       created_at: { type: instant, required: true, postgres_type: TIMESTAMPTZ, constraints: NOT NULL DEFAULT NOW() }
     indexes:
-      - idx_commerce_payment_operation_attempt_no (tenant_id, operation_no)
-      - idx_commerce_payment_operation_attempt_resource (tenant_id, sdkwork_resource_type, sdkwork_resource_id)
+      - idx_commerce_payment_operation_attempt_no (tenant_id, organization_id, operation_no)
+      - idx_commerce_payment_operation_attempt_resource (tenant_id, organization_id, sdkwork_resource_type, sdkwork_resource_id)
+      - ux_commerce_payment_operation_attempt_idempotency UNIQUE (tenant_id, organization_id, idempotency_key)
   - name: commerce_refund_attempt
     lifecycle_status: active
     owner: sdkwork-cloudrouter
@@ -103,7 +104,9 @@ tables:
       created_at: { type: instant, required: true, postgres_type: TIMESTAMPTZ, constraints: NOT NULL DEFAULT NOW() }
       updated_at: { type: instant, required: true, postgres_type: TIMESTAMPTZ, constraints: NOT NULL DEFAULT NOW() }
     indexes:
-      - idx_commerce_refund_attempt_refund (tenant_id, refund_id)
+      - idx_commerce_refund_attempt_refund (tenant_id, organization_id, refund_id)
+      - ux_commerce_refund_attempt_no UNIQUE (tenant_id, organization_id, refund_attempt_no)
+      - ux_commerce_refund_attempt_out_refund_no UNIQUE (tenant_id, organization_id, out_refund_no) WHERE out_refund_no <> ''
   - name: commerce_refund_item
     lifecycle_status: active
     owner: sdkwork-cloudrouter
@@ -124,4 +127,5 @@ tables:
       shipping_refund_amount: { type: string(32), required: true, postgres_type: TEXT, constraints: NOT NULL DEFAULT '0.00' }
       created_at: { type: instant, required: true, postgres_type: TIMESTAMPTZ, constraints: NOT NULL DEFAULT NOW() }
     indexes:
-      - idx_commerce_refund_item_refund (tenant_id, refund_id)
+      - idx_commerce_refund_item_refund (tenant_id, organization_id, refund_id)
+      - ux_commerce_refund_item_refund_order_item UNIQUE (tenant_id, organization_id, refund_id, order_item_id)

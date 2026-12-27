@@ -38,6 +38,7 @@ fn payment_intent_runtime_loads_by_owner_scoped_idempotency_and_id() {
         ".or(Some(\"0\"))",
         "WHERE tenant_id = $1 AND idempotency_key = $2",
         "WHERE tenant_id = $1 AND id = $2",
+        "ON CONFLICT (tenant_id, order_id, idempotency_key)",
     ] {
         assert_sql_not_contains(POSTGRES_PAYMENT_INTENT_RUNTIME_STORE, unexpected);
     }
@@ -118,6 +119,7 @@ fn payment_refund_runtime_writes_refund_attempt_event_and_operation_contract() {
         "WHERE id = $3 AND tenant_id = $4 AND organization_id = $5",
         "INSERT INTO commerce_refund_event",
         "(id, tenant_id, organization_id, event_no, refund_id, event_type, from_status, to_status, actor_type, reason, idempotency_key, created_at)",
+        "ON CONFLICT (tenant_id, organization_id, order_id, idempotency_key) WHERE deleted_at IS NULL",
         "WHERE r.tenant_id = $1 AND r.organization_id = $2 AND r.idempotency_key = $3 LIMIT 1",
         "WHERE r.tenant_id = $1 AND r.organization_id = $2 AND r.id = $3 LIMIT 1",
         "i.organization_id = r.organization_id",

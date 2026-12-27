@@ -667,8 +667,8 @@ async fn insert_refund(
         .await
         .map_err(|error| store_error("failed to begin payment refund transaction", error))?;
     // Atomic idempotency against the federated `sdkwork-payment` arbiter
-    // (`ux_commerce_refund_idempotency`: tenant_id, order_id, idempotency_key
-    // WHERE deleted_at IS NULL). The row is written in the federated column
+    // (`ux_commerce_refund_idempotency`: tenant_id, organization_id, order_id,
+    // idempotency_key WHERE deleted_at IS NULL). The row is written in the federated column
     // contract: `order_id` carries the intent's commerce order reference,
     // `request_no` carries the Cloud Router intent id so reads can recover the
     // refund→intent linkage, and `refund_reason_code` carries the reason. A
@@ -687,7 +687,7 @@ async fn insert_refund(
                 AND i.organization_id = $3
                 AND i.id = $4),
              $5, $6, $7, $8, $9, $10, $4, $11, $12::timestamptz, $13::timestamptz)
-        ON CONFLICT (tenant_id, order_id, idempotency_key) WHERE deleted_at IS NULL
+        ON CONFLICT (tenant_id, organization_id, order_id, idempotency_key) WHERE deleted_at IS NULL
         DO NOTHING
         "#,
     )

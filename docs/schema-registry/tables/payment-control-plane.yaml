@@ -81,6 +81,7 @@ tables:
   - name: idx_commerce_payment_route_decision_intent
     columns:
     - tenant_id
+    - organization_id
     - payment_intent_id
 - table: commerce_payment_operation_attempt
   domain: payment
@@ -156,12 +157,20 @@ tables:
   - name: idx_commerce_payment_operation_attempt_no
     columns:
     - tenant_id
+    - organization_id
     - operation_no
   - name: idx_commerce_payment_operation_attempt_resource
     columns:
     - tenant_id
+    - organization_id
     - sdkwork_resource_type
     - sdkwork_resource_id
+  - name: ux_commerce_payment_operation_attempt_idempotency
+    unique: true
+    columns:
+    - tenant_id
+    - organization_id
+    - idempotency_key
 - table: commerce_refund_attempt
   domain: payment
   profile: payment_control_plane_entity
@@ -225,7 +234,21 @@ tables:
   - name: idx_commerce_refund_attempt_refund
     columns:
     - tenant_id
+    - organization_id
     - refund_id
+  - name: ux_commerce_refund_attempt_no
+    unique: true
+    columns:
+    - tenant_id
+    - organization_id
+    - refund_attempt_no
+  - name: ux_commerce_refund_attempt_out_refund_no
+    unique: true
+    columns:
+    - tenant_id
+    - organization_id
+    - out_refund_no
+    where: out_refund_no <> ''
 - table: commerce_refund_item
   domain: payment
   profile: payment_control_plane_entity
@@ -269,4 +292,12 @@ tables:
   - name: idx_commerce_refund_item_refund
     columns:
     - tenant_id
+    - organization_id
     - refund_id
+  - name: ux_commerce_refund_item_refund_order_item
+    unique: true
+    columns:
+    - tenant_id
+    - organization_id
+    - refund_id
+    - order_item_id

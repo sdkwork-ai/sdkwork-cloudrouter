@@ -106,6 +106,7 @@ tables:
     unique: true
     columns:
     - tenant_id
+    - organization_id
     - idempotency_key
     where: deleted_at IS NULL
   - name: ux_commerce_payment_statement_no
@@ -118,6 +119,7 @@ tables:
   - name: idx_commerce_payment_statement_period
     columns:
     - tenant_id
+    - organization_id
     - supplier_code
     - period_start
     - period_end
@@ -125,6 +127,7 @@ tables:
   - name: idx_commerce_payment_statement_run_match
     columns:
     - tenant_id
+    - organization_id
     - supplier_code
     - period_start
     - period_end
@@ -209,19 +212,34 @@ tables:
     unique: true
     columns:
     - tenant_id
+    - organization_id
     - statement_id
     - row_no
     where: deleted_at IS NULL
   - name: idx_commerce_payment_statement_item_statement
     columns:
     - tenant_id
+    - organization_id
     - statement_id
     - transaction_type
   - name: idx_commerce_payment_statement_item_trade
     columns:
     - tenant_id
+    - organization_id
     - native_trade_id
     - native_refund_id
+  - name: idx_commerce_payment_statement_item_trade_no
+    columns:
+    - tenant_id
+    - organization_id
+    - sdkwork_out_trade_no
+    where: deleted_at IS NULL AND sdkwork_out_trade_no IS NOT NULL
+  - name: idx_commerce_payment_statement_item_refund_no
+    columns:
+    - tenant_id
+    - organization_id
+    - sdkwork_out_refund_no
+    where: deleted_at IS NULL AND sdkwork_out_refund_no IS NOT NULL
 - table: commerce_payment_reconciliation_item
   domain: payment
   profile: reconciliation_difference
@@ -294,13 +312,22 @@ tables:
   - name: idx_commerce_payment_reconciliation_item_run
     columns:
     - tenant_id
+    - organization_id
     - reconciliation_run_id
     - resolution_status
   - name: idx_commerce_payment_reconciliation_item_statement
     columns:
     - tenant_id
+    - organization_id
     - statement_id
     - statement_item_id
+  - name: idx_commerce_payment_reconciliation_item_unresolved
+    columns:
+    - tenant_id
+    - organization_id
+    - resolution_status
+    - created_at
+    where: deleted_at IS NULL AND resolution_status = 'unresolved'
 - table: commerce_payment_reconciliation_run
   domain: payment
   profile: reconciliation_run
@@ -388,11 +415,20 @@ tables:
     unique: true
     columns:
     - tenant_id
+    - organization_id
     - idempotency_key
+    where: deleted_at IS NULL
+  - name: idx_commerce_payment_reconciliation_run_claim
+    columns:
+    - tenant_id
+    - organization_id
+    - status
+    - created_at
     where: deleted_at IS NULL
   - name: idx_commerce_payment_reconciliation_run_period
     columns:
     - tenant_id
+    - organization_id
     - provider_code
     - period_start
     - period_end
