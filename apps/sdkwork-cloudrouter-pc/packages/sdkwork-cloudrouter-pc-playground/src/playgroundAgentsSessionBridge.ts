@@ -14,7 +14,10 @@
  * and clears account-scoped workbench data on sign-out and on an
  * organization-scope change.
  */
-import { creativeModelCatalogService } from '@sdkwork/agents-pc-commons';
+import {
+  creativeModelCatalogService,
+  resetAgentLlmModelsCache,
+} from '@sdkwork/agents-pc-commons';
 import {
   clearAccountScopedStorage,
   clearAppSdkSessionTokens,
@@ -192,6 +195,11 @@ function resetWorkbenchCatalogCache(): void {
     creativeModelCatalogService.reset();
   } catch {
     // Catalog reset only touches browser storage and in-memory layers.
+  }
+  try {
+    resetAgentLlmModelsCache();
+  } catch {
+    // The session-scoped LLM model cache only holds a promise result.
   }
   removeStorageItem('sdkwork_creative_model_catalog_remote_v4');
   removeStorageItem('sdkwork_creative_selected_models_v1');

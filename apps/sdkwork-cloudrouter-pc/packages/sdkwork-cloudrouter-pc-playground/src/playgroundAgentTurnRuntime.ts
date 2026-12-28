@@ -289,13 +289,16 @@ function readArtifactUrl(record: Record<string, unknown>): string | undefined {
 
 function readArtifactIdentity(
   record: Record<string, unknown>,
-  key: 'resultId' | 'assetId',
+  key: 'resultId' | 'assetId' | 'generationId',
 ): string | undefined {
-  // Generations results expose the result identity under `id`/`resultId` and
-  // the saved-catalog identity under `assetId`/`savedAssetId`.
+  // Generations results expose the result identity under `id`/`resultId`, the
+  // owning record under `generationId`/`generation_id`, and the saved-catalog
+  // identity under `assetId`/`savedAssetId`.
   const keys = key === 'resultId'
     ? ['resultId', 'id']
-    : ['assetId', 'savedAssetId'];
+    : key === 'generationId'
+      ? ['generationId', 'generation_id']
+      : ['assetId', 'savedAssetId'];
   for (const candidate of keys) {
     const value = record[candidate];
     if (typeof value === 'string' && value.trim()) {
@@ -350,6 +353,9 @@ export function extractAgentToolMedia(
     return [];
   }
   const generation = readRecord(root.generation);
+  const generationId = readArtifactIdentity(root, 'generationId')
+    ?? readArtifactIdentity(generation ?? {}, 'generationId')
+    ?? readArtifactIdentity(generation ?? {}, 'resultId');
   const generationKind = normalizeMediaKind(
     generation?.modality ?? generation?.outputModality ?? generation?.type,
     fallbackKind,
@@ -368,9 +374,11 @@ export function extractAgentToolMedia(
         record.resultType ?? record.kind ?? snapshot?.kind ?? snapshot?.mimeType,
         generationKind,
       );
+      const resultGenerationId = readArtifactIdentity(record, 'generationId') ?? generationId;
       appendAgentArtifact(artifacts, {
         kind: kind ?? fallbackKind,
         url: url ?? '',
+        ...(resultGenerationId ? { generationId: resultGenerationId } : {}),
         ...(readArtifactIdentity(record, 'resultId')
           ? { resultId: readArtifactIdentity(record, 'resultId') }
           : {}),
@@ -389,9 +397,11 @@ export function extractAgentToolMedia(
       }
       const url = readArtifactUrl(record);
       const kind = normalizeMediaKind(record.kind, fallbackKind);
+      const resultGenerationId = readArtifactIdentity(record, 'generationId') ?? generationId;
       appendAgentArtifact(artifacts, {
         kind: kind ?? fallbackKind,
         url: url ?? '',
+        ...(resultGenerationId ? { generationId: resultGenerationId } : {}),
         ...(readArtifactIdentity(record, 'resultId')
           ? { resultId: readArtifactIdentity(record, 'resultId') }
           : {}),
@@ -408,6 +418,7 @@ export function extractAgentToolMedia(
       appendAgentArtifact(artifacts, url ? {
         kind: generationKind ?? fallbackKind,
         url,
+        ...(generationId ? { generationId } : {}),
       } : undefined);
     }
   }

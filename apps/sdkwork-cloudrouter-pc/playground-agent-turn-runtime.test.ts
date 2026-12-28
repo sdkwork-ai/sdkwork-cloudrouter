@@ -125,6 +125,7 @@ test('extracts generations-MCP result media and dedupes the response', () => {
     {
       kind: 'image',
       url: 'https://cdn.example/a.png',
+      generationId: 'gen-1',
       resultId: 'result-1',
       assetId: 'asset-1',
     },
@@ -169,6 +170,7 @@ test('maps every voice/music/sfx generation modality to audio artifacts', () => 
     assert.deepEqual(media, [{
       kind: 'audio',
       url: `https://cdn.example/${modality}.mp3`,
+      generationId: `gen-${modality}`,
       resultId: `result-${modality}`,
     }]);
   }
@@ -227,6 +229,7 @@ test('runs one turn through the managed agent runtime and streams artifacts', as
   assert.deepEqual(result.artifacts, [{
     kind: 'image',
     url: 'https://cdn.example/poster.png',
+    generationId: 'gen-1',
     resultId: 'result-1',
   }]);
   assert.equal(result.text, 'final answer');
