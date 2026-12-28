@@ -13,6 +13,7 @@
 # Usage:
 #   deploy.sh --environment <development|test|staging|demo|production> [options]
 #     --replicas <N>     instances to run (default 1; every env supports N)
+#     --oem-domain <d>   verify and run the OEM-bound bundle for domain <d>
 #     --external         use external postgres/redis (default; env-file hosts)
 #     --embedded         opt in to embedded postgres/redis containers instead
 #     --image-tag <tag>  override SDKWORK_CLOUDROUTER_IMAGE_TAG
@@ -74,6 +75,11 @@ else
   BUNDLE_IMAGE_ENV=""
 fi
 COMPOSE_FILE="${COMPOSE_DIR}/docker-compose.bundle.yml"
+BUNDLE_OEM_DIR=""
+if [ -d "${SCRIPT_DIR}/oem" ]; then
+  BUNDLE_OEM_DIR="${SCRIPT_DIR}/oem"
+fi
+REQUESTED_OEM_DOMAIN="${SDKWORK_OEM_DOMAIN:-}"
 
 # --- defaults ------------------------------------------------------------------
 ENVIRONMENT=""
@@ -91,6 +97,7 @@ DEPS_MODE_FLAG=""
 ACTION="apply"
 PURGE="0"
 IMAGE_TAG=""
+OEM_DOMAIN=""
 DRY_RUN="0"
 OPT_ENV_FILE=""
 SET_KEY=""
@@ -104,6 +111,7 @@ while [ $# -gt 0 ]; do
     --external)    DEPS_MODE_FLAG="external"; shift ;;
     --embedded)    DEPS_MODE_FLAG="embedded"; shift ;;
     --image-tag)   IMAGE_TAG="$2"; shift 2 ;;
+    --oem-domain)  OEM_DOMAIN="$2"; shift 2 ;;
     --env-file)    OPT_ENV_FILE="$2"; shift 2 ;;
     --down)        ACTION="down"; shift ;;
     --purge)       PURGE="1"; shift ;;
@@ -152,6 +160,67 @@ fi
 env_key() {
   sed -n "s/^${1}=//p" "${ENV_FILE}" | tail -1 | tr -d '\r'
 }
+
+if [ -n "${OEM_DOMAIN}" ]; then
+  REQUESTED_OEM_DOMAIN="${OEM_DOMAIN}"
+fi
+
+# --- OEM artifact identity verification --------------------------------------------
+# The install bundle carries oem/<environment>.env generated from the selected
+# release context and the immutable binding. Deployment selects the same domain
+# explicitly, verifies the bundle identity, and exports the OEM runtime
+# identity to the cloudrouter container.
+load_bundle_oem_contract() {
+  local selected requested oem_env oem_manifest oem_key key domain binding public_hosts line
+  case "${ACTION}" in
+    apply|check-config) ;;
+    *) return 0 ;;
+  esac
+  if [ -z "${BUNDLE_OEM_DIR}" ]; then
+    requested="${OEM_DOMAIN:-${REQUESTED_OEM_DOMAIN:-}}"
+    if [ -n "${BUNDLE_IMAGE_ENV}" ] && [ -n "${requested}" ]; then
+      die "bundle has no oem/${ENVIRONMENT}.env identity; repackage with the OEM-aware packager"
+    fi
+    return 0
+  fi
+
+  oem_env="${BUNDLE_OEM_DIR}/${ENVIRONMENT}.env"
+  [ -f "${oem_env}" ] || die "bundle OEM env missing for ${ENVIRONMENT}: ${oem_env}"
+  oem_manifest="${BUNDLE_OEM_DIR}/manifest.json"
+  [ -f "${oem_manifest}" ] || die "bundle OEM manifest is missing: ${oem_manifest}"
+  requested="${OEM_DOMAIN:-${REQUESTED_OEM_DOMAIN:-}}"
+  [ -n "${requested}" ] || die "OEM-bound bundle requires --oem-domain <domain> (or SDKWORK_OEM_DOMAIN)"
+  selected="$(printf '%s' "${requested}" | tr '[:upper:]' '[:lower:]' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+
+  oem_key="$(sed -n 's/^SDKWORK_OEM=//p' "${oem_env}" | tail -1 | tr -d '\r')"
+  key="$(sed -n 's/^SDKWORK_OEM_DOMAIN=//p' "${oem_env}" | tail -1 | tr -d '\r' | tr '[:upper:]' '[:lower:]')"
+  binding="$(sed -n 's/^SDKWORK_OEM_BINDING_SHA256=//p' "${oem_env}" | tail -1 | tr -d '\r')"
+  public_hosts="$(sed -n 's/^SDKWORK_OEM_PUBLIC_HOSTS=//p' "${oem_env}" | tail -1 | tr -d '\r')"
+  [ -n "${oem_key}" ] || die "bundle OEM env does not record SDKWORK_OEM"
+  [ -n "${key}" ] || die "bundle OEM env does not record SDKWORK_OEM_DOMAIN"
+  [[ "${binding}" =~ ^[a-f0-9]{64}$ ]] \
+    || die "bundle OEM env has an invalid SDKWORK_OEM_BINDING_SHA256"
+  [ "${selected}" = "${key}" ] \
+    || die "OEM domain mismatch: requested ${selected}, bundle is bound to ${key}"
+  [ -n "${public_hosts}" ] || die "bundle OEM env does not record SDKWORK_OEM_PUBLIC_HOSTS"
+  grep -Fq "\"key\": \"${oem_key}\"" "${oem_manifest}" \
+    && grep -Fq "\"domain\": \"${key}\"" "${oem_manifest}" \
+    && grep -Fq "\"bindingSha256\": \"${binding}\"" "${oem_manifest}" \
+    || die "bundle OEM manifest does not match oem/${ENVIRONMENT}.env"
+
+  while IFS= read -r line; do
+    case "${line}" in
+      ''|'#'*) continue ;;
+      SDKWORK_OEM*=*|SDKWORK_DEPLOY_APPLICATION_*=*) export "${line}" ;;
+    esac
+  done < "${oem_env}"
+  export SDKWORK_OEM_DOMAIN="${key}"
+  info "OEM release binding verified: ${oem_key}/${key} sha256=${binding}"
+  info "OEM public hosts verified: ${public_hosts}"
+  info "OEM env configuration: ${oem_env}"
+}
+
+load_bundle_oem_contract
 
 # --- env preflight (fail-closed, collects ALL gaps) -------------------------------
 # Read-only: configured values are kept as-is; every missing required key is

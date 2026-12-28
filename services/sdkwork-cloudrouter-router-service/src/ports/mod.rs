@@ -47,6 +47,7 @@ mod api_key_management_read_store;
 mod app_gateway_traces_read_store;
 mod app_invite_store;
 mod app_model_group_store;
+mod app_model_provider_config_store;
 mod app_notification_store;
 mod app_routing_read_store;
 mod app_runtime_gateway_client;
@@ -222,7 +223,7 @@ pub use admin_pricing_store::{
 pub use admin_record_store::{
     AdminRecordCurrencyAmount, AdminRecordCursor, AdminRecordListPage, AdminRecordLogItem,
     AdminRecordReadFuture, AdminRecordStore, AdminRecordSubject, AdminRecordSummary,
-    AdminRecordSummaryQuery, ListAdminRecordLogsQuery,
+    AdminRecordSummaryBatchQuery, AdminRecordSummaryQuery, ListAdminRecordLogsQuery,
 };
 pub use admin_referral_store::{
     AdminReferralCommandFuture, AdminReferralListPage, AdminReferralRelationItem,
@@ -286,6 +287,10 @@ pub use app_invite_store::{
 pub use app_model_group_store::{
     AppModelGroupCatalogQuery, AppModelGroupDefaultItem, AppModelGroupFuture, AppModelGroupStore,
     AppModelGroupSubject, SetAppModelGroupDefaultCommand,
+};
+pub use app_model_provider_config_store::{
+    AppModelProvider, AppModelProviderConfig, AppModelProviderConfigFuture,
+    AppModelProviderConfigStore, AppModelProviderConfigSubject, AppModelProviderModel,
 };
 pub use app_notification_store::{
     AcknowledgeAppNotificationCommand, AppNotificationCursor, AppNotificationFuture,

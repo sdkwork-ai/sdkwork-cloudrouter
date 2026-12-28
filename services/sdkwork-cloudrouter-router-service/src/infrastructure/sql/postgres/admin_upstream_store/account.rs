@@ -11,8 +11,9 @@ use crate::domain::{DomainError, DomainResult};
 use crate::infrastructure::sql::runtime_id::next_cloud_runtime_id;
 use crate::ports::{
     AdminUpstreamAccountCredentialItem, AdminUpstreamAccountCredentialSecretItem,
-    AdminUpstreamAccountItem, AdminUpstreamListQuery, AdminUpstreamPage, AdminUpstreamSubject,
-    CreateAdminUpstreamAccountCredentialCommand, SaveAdminUpstreamAccountCommand,
+    AdminUpstreamAccountItem, AdminUpstreamAccountMembershipItem, AdminUpstreamListQuery,
+    AdminUpstreamPage, AdminUpstreamSubject, CreateAdminUpstreamAccountCredentialCommand,
+    SaveAdminUpstreamAccountCommand,
 };
 
 const MAX_CREDENTIAL_SECRET_BYTES: usize = 32 * 1024;
@@ -140,14 +141,14 @@ pub(super) async fn list(
             account.model_whitelist = whitelist.clone();
         }
     }
-    let group_ids = load_account_group_ids(
+    let memberships = super::account_group_member::list_for_accounts(
         pool,
         &query.subject,
         &items.iter().map(|account| account.id).collect::<Vec<_>>(),
     )
     .await?;
     for account in &mut items {
-        account.group_ids = group_ids.get(&account.id).cloned().unwrap_or_default();
+        apply_account_memberships(account, &memberships);
     }
     Ok(AdminUpstreamPage {
         items,
@@ -210,8 +211,9 @@ pub(super) async fn get(
             account.model_blacklist = blacklist;
             account.model_whitelist = whitelist;
         }
-        let group_ids = load_account_group_ids(pool, &subject, &[account.id]).await?;
-        account.group_ids = group_ids.get(&account.id).cloned().unwrap_or_default();
+        let memberships =
+            super::account_group_member::list_for_accounts(pool, &subject, &[account.id]).await?;
+        apply_account_memberships(account, &memberships);
     }
     Ok(item)
 }
@@ -1531,64 +1533,29 @@ async fn get_in_transaction(
             account.model_blacklist = blacklist;
             account.model_whitelist = whitelist;
         }
-        let group_ids = load_account_group_ids(&mut **tx, subject, &[account.id]).await?;
-        account.group_ids = group_ids.get(&account.id).cloned().unwrap_or_default();
+        let memberships =
+            super::account_group_member::list_for_accounts(&mut **tx, subject, &[account.id])
+                .await?;
+        apply_account_memberships(account, &memberships);
     }
     Ok(item)
 }
 
-/// Loads the current account→group memberships for a set of accounts in one
-/// query. Membership rows are soft-deleted, so the join table keeps at most one
-/// row per `(group, account)` and a group may contain many accounts while an
-/// account may belong to many groups.
-async fn load_account_group_ids<'e, E>(
-    executor: E,
-    subject: &AdminUpstreamSubject,
-    account_ids: &[i64],
-) -> DomainResult<std::collections::HashMap<i64, Vec<i64>>>
-where
-    E: sqlx::Executor<'e, Database = Postgres>,
-{
-    if account_ids.is_empty() {
-        return Ok(std::collections::HashMap::new());
-    }
-    let rows = sqlx::query(
-        r#"
-        SELECT member.account_id, member.account_group_id
-        FROM ai_upstream_account_group_member member
-        JOIN ai_upstream_account_group account_group
-          ON account_group.tenant_id = member.tenant_id
-         AND account_group.organization_id = member.organization_id
-         AND account_group.id = member.account_group_id
-         AND account_group.deleted_at IS NULL
-        WHERE member.tenant_id = $1 AND member.organization_id = $2
-          AND member.account_id = ANY($3::bigint[])
-          AND member.deleted_at IS NULL
-        ORDER BY member.account_id ASC, member.account_group_id ASC
-        "#,
-    )
-    .bind(subject.tenant_id)
-    .bind(subject.organization_id)
-    .bind(account_ids)
-    .fetch_all(executor)
-    .await
-    .map_err(|error| store_error("failed to load upstream account group memberships", error))?;
-    let mut memberships = std::collections::HashMap::<i64, Vec<i64>>::new();
-    for row in rows {
-        memberships
-            .entry(column(
-                &row,
-                "account_id",
-                "failed to map upstream account group membership account",
-            )?)
-            .or_default()
-            .push(column(
-                &row,
-                "account_group_id",
-                "failed to map upstream account group membership group",
-            )?);
-    }
-    Ok(memberships)
+/// Loads the current account memberships for a set of accounts in one query.
+/// Membership rows are soft-deleted, so the join table keeps at most one row
+/// per `(group, account)`; the same rows project both `groupIds` and the full
+/// per-membership configuration so list/detail callers never need one members
+/// request per group.
+fn apply_account_memberships(
+    account: &mut AdminUpstreamAccountItem,
+    memberships: &std::collections::HashMap<i64, Vec<AdminUpstreamAccountMembershipItem>>,
+) {
+    let entries = memberships.get(&account.id).cloned().unwrap_or_default();
+    account.group_ids = entries
+        .iter()
+        .map(|membership| membership.account_group_id)
+        .collect();
+    account.memberships = entries;
 }
 
 async fn get_credential_in_transaction(
@@ -1765,6 +1732,7 @@ fn map_account_row(row: PgRow) -> DomainResult<AdminUpstreamAccountItem> {
         model_blacklist: Vec::new(),
         model_whitelist: Vec::new(),
         group_ids: Vec::new(),
+        memberships: Vec::new(),
         health_status: column(
             &row,
             "health_status",

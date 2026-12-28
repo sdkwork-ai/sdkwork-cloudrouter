@@ -8,10 +8,13 @@ import process from 'node:process';
 import { promisify } from 'node:util';
 import { RELEASE_ENVIRONMENT_CONTRACT } from './release-environment-contract.mjs';
 import {
-  checkCloudRouterOemContext,
   resolveCloudRouterOem,
   splitOemDomainArgs,
 } from './lib/oem-domain.mjs';
+import {
+  resolveOemReleaseContext,
+  verifyOemReleaseContext,
+} from './oem-release-context.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -59,6 +62,7 @@ Options:
   --check              Alias for --strict; also enforces pnpm verify evidence.
   --strict-root-clean  Fail when the repository root has unrelated dirty files.
   --env-file <path>    Merge release environment values from a dotenv file.
+  --build-container <image>  Accepted for container release composition.
   --json               Print machine-readable JSON.
   --dry-run            Print the check plan without running local probes.
   --oem-domain <domain>  Explicit OEM domain for the release binding (required).
@@ -73,6 +77,7 @@ function parseArgs(argv) {
     dryRun: false,
     strictRootClean: false,
     envFile: '',
+    buildContainer: '',
     help: false,
   };
 
@@ -101,6 +106,13 @@ function parseArgs(argv) {
           throw new Error('--env-file requires a path');
         }
         settings.envFile = argv[index];
+        break;
+      case '--build-container':
+        index += 1;
+        if (!argv[index]) {
+          throw new Error('--build-container requires an image');
+        }
+        settings.buildContainer = argv[index];
         break;
       case '--help':
       case '-h':
@@ -890,7 +902,10 @@ async function main() {
     rootDir: workspaceRoot,
     required: true,
   });
-  checkCloudRouterOemContext({ rootDir: workspaceRoot, domain: oem.domain });
+  // Server/container release preflight validates the explicit binding through
+  // the release-context gate; it must not require the developer topology
+  // carriers to be rewritten to the selected OEM.
+  verifyOemReleaseContext({ appRoot: workspaceRoot, oemDomain: oem.domain });
   let env = process.env;
   if (settings.envFile) {
     const envFileContent = await readReleaseEnvFile(settings.envFile, workspaceRoot);

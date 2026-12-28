@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildSeatRecordSummaryParams, normalizeSeatRecordSummary } from './recordService';
+import {
+  buildSeatRecordSummaryBatchParams,
+  buildSeatRecordSummaryParams,
+  normalizeSeatRecordSummary,
+} from './recordService';
 
 const summary = {
   seatId: 'seat-1',
@@ -25,6 +29,25 @@ test('seat summary builds exact attribution filters', () => {
   assert.deepEqual(buildSeatRecordSummaryParams({ membershipSeatAssignmentId: ' membership-seat-1 ' }), {
     membershipSeatAssignmentId: 'membership-seat-1',
   });
+});
+
+test('seat summary batch deduplicates ids, preserves order and validates bounds', () => {
+  assert.deepEqual(buildSeatRecordSummaryBatchParams({
+    membershipSeatAssignmentIds: [' assignment-1 ', 'assignment-2', 'assignment-1'],
+    enterpriseOrderId: ' enterprise-order-1 ',
+  }), {
+    membershipSeatAssignmentIds: ['assignment-1', 'assignment-2'],
+    enterpriseOrderId: 'enterprise-order-1',
+  });
+  assert.throws(() => buildSeatRecordSummaryBatchParams({ membershipSeatAssignmentIds: [] }), /membershipSeatAssignmentIds is required/);
+  assert.throws(() => buildSeatRecordSummaryBatchParams({ membershipSeatAssignmentIds: ['   '] }), /non-empty seat assignment ids/);
+  assert.throws(() => buildSeatRecordSummaryBatchParams({ membershipSeatAssignmentIds: ['bad id'] }), /visible ASCII/);
+  assert.throws(
+    () => buildSeatRecordSummaryBatchParams({
+      membershipSeatAssignmentIds: Array.from({ length: 101 }, (_, index) => `assignment-${index}`),
+    }),
+    /at most 100 ids/,
+  );
 });
 
 test('seat summary requires a seat id and rejects malformed filters', () => {

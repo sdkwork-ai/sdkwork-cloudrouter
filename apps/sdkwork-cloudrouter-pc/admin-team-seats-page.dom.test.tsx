@@ -133,19 +133,25 @@ function installPageMock(): void {
         pageInfo: pageInfo(1),
       })
     }
-    if (path.endsWith('/system/records/summary')) {
-      const assignmentId = parsed.searchParams.get('membership_seat_assignment_id') ?? ''
+    if (path.endsWith('/system/records/summaries')) {
+      const ids = (parsed.searchParams.get('membership_seat_assignment_ids') ?? '')
+        .split(',')
+        .map((value) => value.trim())
+        .filter((value) => value.length > 0)
       return json({
-        seatId: assignmentId,
-        requestCount: '3',
-        inputTokens: '100',
-        cacheReadTokens: '20',
-        outputTokens: '30',
-        totalTokens: '150',
-        points: '12.500000',
-        costs: [],
-        resolvedSeatRequestCount: '3',
-        unresolvedSeatRequestCount: '0',
+        items: ids.map((assignmentId) => ({
+          seatId: assignmentId,
+          requestCount: '3',
+          inputTokens: '100',
+          cacheReadTokens: '20',
+          outputTokens: '30',
+          totalTokens: '150',
+          points: '12.500000',
+          costs: [],
+          resolvedSeatRequestCount: '3',
+          unresolvedSeatRequestCount: '0',
+        })),
+        pageInfo: pageInfo(ids.length),
       })
     }
     if (path.endsWith('/memberships/team_seat_policies')) {

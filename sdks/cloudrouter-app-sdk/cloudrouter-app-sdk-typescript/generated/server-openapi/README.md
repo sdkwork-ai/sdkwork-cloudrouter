@@ -27,7 +27,7 @@ client.setAuthToken('your-auth-token');
 client.setAccessToken('your-access-token');
 
 // Use the SDK
-const result = await client.ai.routing.modelGroupDefaults.retrieve();
+const result = await client.ai.modelProviderConfig.retrieve();
 ```
 
 ## Authentication
@@ -65,8 +65,8 @@ const client = new SdkworkAppClient({
 ### ai
 
 ```typescript
-// List model group defaults
-const result = await client.ai.routing.modelGroupDefaults.retrieve();
+// List model provider config
+const result = await client.ai.modelProviderConfig.retrieve();
 ```
 
 ### iam
@@ -123,7 +123,7 @@ const result = await client.system.app.runtime.retrieve(params);
 import { SdkworkAppClient, NetworkError, TimeoutError, AuthenticationError } from '@sdkwork/cloudrouter-app-sdk';
 
 try {
-  const result = await client.ai.routing.modelGroupDefaults.retrieve();
+  const result = await client.ai.modelProviderConfig.retrieve();
 } catch (error) {
   if (error instanceof AuthenticationError) {
     console.error('Authentication failed:', error.message);

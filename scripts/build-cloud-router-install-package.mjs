@@ -28,10 +28,18 @@ import {
 } from './plan-cloud-router-install-packages.mjs';
 import { resolveRegionDefaultLocale } from './lib/cloud-router-region.mjs';
 import {
-  prepareCloudRouterOemContext,
   resolveCloudRouterOem,
   splitOemDomainArgs,
 } from './lib/oem-domain.mjs';
+import {
+  artifactOemMetadata,
+  resolveOemReleaseContext,
+  verifyOemArtifactFiles,
+  verifyOemReleaseContext,
+  writeOemArtifactFiles,
+} from './oem-release-context.mjs';
+
+const OEM_ENVIRONMENTS = Object.freeze(['development', 'test', 'staging', 'demo', 'production']);
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -168,6 +176,7 @@ function createInstallPackageBuildPlan({
   version = DEFAULT_VERSION,
   root = workspaceRoot,
   requireStagedFiles = true,
+  oemContext = null,
 } = {}) {
   const installPlan = createInstallPackagePlan({ version });
   const planIssues = validateInstallPackagePlan(installPlan);
@@ -179,21 +188,39 @@ function createInstallPackageBuildPlan({
   if (!packageItem) {
     throw new Error(`Unknown install package id: ${packageId}`);
   }
+  // The canonical container image must stay OEM-neutral: the selected
+  // binding's runtime identity is written into the domain-isolated install
+  // bundle, never into the shared image/install-package payload. Host-native
+  // packages still carry their own oem/ identity for host-native deployment.
+  const embedOem = Boolean(oemContext && packageItem.deploymentMode !== 'container');
+  const scopedPackageItem = embedOem
+    ? {
+      ...packageItem,
+      archiveName: packageItem.archiveName.replace(
+        `cloudrouter-${packageItem.artifactId}-${packageItem.version}.`,
+        `cloudrouter-${packageItem.artifactId}-${oemContext.domain}-${packageItem.version}.`,
+      ),
+    }
+    : packageItem;
 
   const absoluteStagingRoot = path.resolve(root, stagingRoot);
   const absoluteOutputDir = path.resolve(root, outputDir);
-  const entries = createArchiveEntriesForPackage(packageItem, absoluteStagingRoot, {
+  const entries = createArchiveEntriesForPackage(scopedPackageItem, absoluteStagingRoot, {
     requireStagedFiles,
+    oemContext: embedOem ? oemContext : null,
   });
-  const archivePath = path.join(absoluteOutputDir, packageItem.archiveName);
+  const archivePath = path.join(absoluteOutputDir, scopedPackageItem.archiveName);
   const manifestPath = path.join(
     absoluteOutputDir,
-    packageItem.archiveName.replace(/\.(zip|tar\.gz)$/u, '.manifest.json'),
+    scopedPackageItem.archiveName.replace(/\.(zip|tar\.gz)$/u, '.manifest.json'),
   );
 
   return {
     schemaVersion: '2026-05-15.install-package-build.v1',
-    package: packageItem,
+    package: scopedPackageItem,
+    embedOem,
+    oem: embedOem ? oemContext : null,
+    oemContext,
     stagingRoot: absoluteStagingRoot,
     outputDir: absoluteOutputDir,
     archivePath,
@@ -203,7 +230,7 @@ function createInstallPackageBuildPlan({
   };
 }
 
-function createArchiveEntriesForPackage(packageItem, stagingRoot, { requireStagedFiles = true } = {}) {
+function createArchiveEntriesForPackage(packageItem, stagingRoot, { requireStagedFiles = true, oemContext = null } = {}) {
   const entries = [];
   const usedArchivePaths = new Set();
   for (const artifact of packageItem.artifacts) {
@@ -239,6 +266,19 @@ function createArchiveEntriesForPackage(packageItem, stagingRoot, { requireStage
       usedArchivePaths,
       requireStagedFiles,
     }));
+  }
+  if (oemContext) {
+    for (const relativePath of [
+      'oem/manifest.json',
+      ...OEM_ENVIRONMENTS.map((environment) => `oem/${environment}.env`),
+    ]) {
+      entries.push(...artifactEntries({
+        artifact: { path: relativePath, required: true },
+        stagingRoot,
+        usedArchivePaths,
+        requireStagedFiles,
+      }));
+    }
   }
   entries.push({
     archivePath: PACKAGE_MANIFEST_FILE,
@@ -496,6 +536,13 @@ async function buildInstallPackageArchive(buildPlan) {
   if (issues.length > 0) {
     throw new Error(`install package build plan is invalid: ${issues.join('; ')}`);
   }
+  if (buildPlan.embedOem && buildPlan.oemContext) {
+    verifyOemArtifactFiles({
+      appRoot: workspaceRoot,
+      outDir: buildPlan.stagingRoot,
+      oemDomain: buildPlan.oemContext.domain,
+    });
+  }
   await mkdir(buildPlan.outputDir, { recursive: true });
 
   const fileEntries = [];
@@ -630,13 +677,9 @@ function createPackageManifest(buildPlan, artifactFiles, generatedArtifacts = []
     artifacts: artifactFiles,
     generatedArtifacts,
     security: buildPlan.package.security,
-    ...(buildPlan.oem
+    ...(buildPlan.embedOem && buildPlan.oem
       ? {
-        oem: {
-          key: buildPlan.oem.key,
-          domain: buildPlan.oem.domain,
-          bindingSha256: buildPlan.oem.digest,
-        },
+        oem: artifactOemMetadata(buildPlan.oem),
       }
       : {}),
   };
@@ -1637,13 +1680,16 @@ function createDesktopMetadata(packageItem) {
 
 function createAggregateManifest(buildPlan, archive, options = {}) {
   const existingArchives = readExistingAggregateArchives(buildPlan.aggregateManifestPath);
+  // Key by package id AND file name: host-native OEM packages share the
+  // platform package id but carry domain-specific archive names, so keying by
+  // package id alone would drop a sibling OEM from the aggregate manifest.
   const archivesByPackageId = new Map();
   for (const existingArchive of existingArchives) {
-    if (existingArchive?.packageId) {
-      archivesByPackageId.set(existingArchive.packageId, existingArchive);
+    if (existingArchive?.packageId && existingArchive?.file) {
+      archivesByPackageId.set(`${existingArchive.packageId}:${existingArchive.file}`, existingArchive);
     }
   }
-  archivesByPackageId.set(archive.packageId, archive);
+  archivesByPackageId.set(`${archive.packageId}:${archive.file}`, archive);
   const generatedAt = options.generatedAt ?? resolveManifestGeneratedAt();
   return {
     schemaVersion: INSTALL_PACKAGES_MANIFEST_SCHEMA_VERSION,
@@ -1793,10 +1839,21 @@ async function main(argv = process.argv.slice(2)) {
     rootDir: workspaceRoot,
     required: !(settings.check || settings.dryRun),
   });
-  if (oem && !settings.check && !settings.dryRun) {
-    prepareCloudRouterOemContext({ rootDir: workspaceRoot, domain: oem.domain });
+  const oemContext = oem
+    ? resolveOemReleaseContext({ appRoot: workspaceRoot, oemDomain: oem.domain })
+    : null;
+  if (oemContext) {
+    verifyOemReleaseContext({ appRoot: workspaceRoot, oemDomain: oemContext.domain });
   }
   settings.oem = oem;
+  settings.oemContext = oemContext;
+  const stagingRoot = path.resolve(workspaceRoot, settings.stagingRoot ?? defaultStagingRoot(workspaceRoot));
+  // The container install package/image is OEM-neutral; only host-native
+  // package builds stage oem/ runtime identity files.
+  if (oemContext && !settings.check && !settings.dryRun
+    && (settings.all || !settings.packageId.endsWith('-container'))) {
+    writeOemArtifactFiles({ appRoot: workspaceRoot, context: oemContext, outDir: stagingRoot });
+  }
 
   if (settings.all) {
     return await runAllInstallPackageBuilds(settings);
@@ -1804,13 +1861,13 @@ async function main(argv = process.argv.slice(2)) {
 
   const buildPlan = createInstallPackageBuildPlan({
     packageId: settings.packageId,
-    stagingRoot: settings.stagingRoot ?? defaultStagingRoot(workspaceRoot),
+    stagingRoot,
     outputDir: settings.outputDir ?? defaultInstallPackageOutputDir(workspaceRoot),
     version: settings.version,
     root: workspaceRoot,
     requireStagedFiles: !settings.dryRun,
+    oemContext,
   });
-  buildPlan.oem = oem;
   const issues = validateInstallPackageBuildPlan(buildPlan);
 
   if (settings.json && (settings.dryRun || settings.check)) {
@@ -1854,20 +1911,23 @@ async function main(argv = process.argv.slice(2)) {
 }
 
 async function runAllInstallPackageBuilds(settings) {
+  const oemContext = settings.oemContext ?? null;
+  const stagingRoot = path.resolve(workspaceRoot, settings.stagingRoot ?? defaultStagingRoot(workspaceRoot));
+  if (oemContext && !settings.check && !settings.dryRun) {
+    writeOemArtifactFiles({ appRoot: workspaceRoot, context: oemContext, outDir: stagingRoot });
+  }
   const packageIds = createInstallPackagePlan({ version: settings.version })
     .packages
     .map((packageItem) => packageItem.id);
   const plans = packageIds.map((packageId) => createInstallPackageBuildPlan({
     packageId,
-    stagingRoot: settings.stagingRoot ?? defaultStagingRoot(workspaceRoot),
+    stagingRoot,
     outputDir: settings.outputDir ?? defaultInstallPackageOutputDir(workspaceRoot),
     version: settings.version,
     root: workspaceRoot,
     requireStagedFiles: !settings.dryRun,
+    oemContext,
   }));
-  for (const plan of plans) {
-    plan.oem = settings.oem ?? null;
-  }
   const issues = plans.flatMap((plan) =>
     validateInstallPackageBuildPlan(plan).map((issue) => `${plan.package.id}: ${issue}`)
   );

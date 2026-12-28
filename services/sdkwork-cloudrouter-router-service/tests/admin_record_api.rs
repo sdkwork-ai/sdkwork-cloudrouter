@@ -6,8 +6,8 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use sdkwork_cloudrouter_router_service::ports::{
     AdminRecordCursor, AdminRecordListPage, AdminRecordLogItem, AdminRecordReadFuture,
-    AdminRecordStore, AdminRecordSummary, AdminRecordSummaryQuery, ListAdminRecordLogsQuery,
-    UsageAttributionView,
+    AdminRecordStore, AdminRecordSummary, AdminRecordSummaryBatchQuery, AdminRecordSummaryQuery,
+    ListAdminRecordLogsQuery, UsageAttributionView,
 };
 use serde_json::Value;
 use tower::ServiceExt;
@@ -269,16 +269,84 @@ async fn admin_record_summary_requires_seat_and_returns_complete_totals() {
         ),
     )
     .await;
-    assert_eq!(
-        "membership-seat-1",
-        membership_payload["data"]["seatId"]
-    );
+    assert_eq!("membership-seat-1", membership_payload["data"]["seatId"]);
     let captured = store.captured_summary.lock().unwrap();
     let query = captured.as_ref().expect("summary store should be called");
     assert_eq!(None, query.seat_id);
     assert_eq!(
         Some("membership-seat-1".to_owned()),
         query.membership_seat_assignment_id
+    );
+}
+
+#[tokio::test]
+async fn admin_record_summaries_batch_requires_ids_and_returns_every_requested_seat() {
+    let store = Arc::new(TestAdminRecordStore::default());
+    let router =
+        sdkwork_cloudrouter_router_service::api::admin_record_router_with_store(store.clone());
+
+    let missing = router
+        .clone()
+        .oneshot(signed_request(
+            "GET",
+            "/backend/v3/api/system/records/summaries",
+        ))
+        .await
+        .unwrap();
+    assert_eq!(StatusCode::BAD_REQUEST, missing.status());
+    assert!(store.captured_summary_batch.lock().unwrap().is_none());
+
+    let too_many = (0..101)
+        .map(|index| format!("membership-seat-{index}"))
+        .collect::<Vec<_>>()
+        .join(",");
+    let over_bound = router
+        .clone()
+        .oneshot(signed_request(
+            "GET",
+            &format!("/backend/v3/api/system/records/summaries?membership_seat_assignment_ids={too_many}"),
+        ))
+        .await
+        .unwrap();
+    assert_eq!(StatusCode::BAD_REQUEST, over_bound.status());
+    assert!(store.captured_summary_batch.lock().unwrap().is_none());
+
+    let payload = request_json(
+        router.clone(),
+        signed_request(
+            "GET",
+            "/backend/v3/api/system/records/summaries?membership_seat_assignment_ids=membership-seat-1,%20membership-seat-2,membership-seat-1&enterprise_order_id=enterprise-order-1",
+        ),
+    )
+    .await;
+    let items = payload["data"]["items"].as_array().expect("items array");
+    assert_eq!(2, items.len());
+    assert_eq!("membership-seat-1", items[0]["seatId"]);
+    assert_eq!("membership-seat-2", items[1]["seatId"]);
+    assert_eq!("offset", payload["data"]["pageInfo"]["mode"]);
+    assert_eq!(
+        2,
+        payload["data"]["pageInfo"]["totalItems"]
+            .as_str()
+            .unwrap()
+            .parse::<i64>()
+            .unwrap()
+    );
+
+    let captured = store.captured_summary_batch.lock().unwrap();
+    let query = captured
+        .as_ref()
+        .expect("batch summary store should be called");
+    assert_eq!(
+        vec![
+            "membership-seat-1".to_owned(),
+            "membership-seat-2".to_owned()
+        ],
+        query.membership_seat_assignment_ids
+    );
+    assert_eq!(
+        Some("enterprise-order-1".to_owned()),
+        query.enterprise_order_id
     );
 }
 
@@ -402,6 +470,7 @@ async fn json_payload(response: axum::response::Response) -> Value {
 struct TestAdminRecordStore {
     captured: Mutex<Option<ListAdminRecordLogsQuery>>,
     captured_summary: Mutex<Option<AdminRecordSummaryQuery>>,
+    captured_summary_batch: Mutex<Option<AdminRecordSummaryBatchQuery>>,
 }
 
 impl AdminRecordStore for TestAdminRecordStore {
@@ -517,6 +586,40 @@ impl AdminRecordStore for TestAdminRecordStore {
                 resolved_seat_request_count: 1,
                 unresolved_seat_request_count: 1,
             })
+        })
+    }
+
+    fn summarize_membership_seats<'a>(
+        &'a self,
+        query: AdminRecordSummaryBatchQuery,
+    ) -> AdminRecordReadFuture<'a, Vec<AdminRecordSummary>> {
+        Box::pin(async move {
+            let enterprise_order_id = query.enterprise_order_id.clone();
+            *self.captured_summary_batch.lock().unwrap() = Some(query.clone());
+            Ok(query
+                .membership_seat_assignment_ids
+                .into_iter()
+                .map(|seat_id| AdminRecordSummary {
+                    seat_id,
+                    enterprise_order_id: enterprise_order_id.clone(),
+                    request_count: 2,
+                    input_tokens: 1200,
+                    cache_read_tokens: 128,
+                    output_tokens: 300,
+                    total_tokens: 1628,
+                    points: "70.000000".to_owned(),
+                    costs: vec![
+                        sdkwork_cloudrouter_router_service::ports::AdminRecordCurrencyAmount {
+                            currency: "USD".to_owned(),
+                            amount: "0.024600".to_owned(),
+                        },
+                    ],
+                    first_request_at: Some("2026-04-29 09:30:00".to_owned()),
+                    last_request_at: Some("2026-04-29 09:31:00".to_owned()),
+                    resolved_seat_request_count: 1,
+                    unresolved_seat_request_count: 1,
+                })
+                .collect())
         })
     }
 }

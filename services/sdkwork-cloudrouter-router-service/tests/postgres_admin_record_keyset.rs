@@ -12,8 +12,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use sdkwork_cloudrouter_router_service::infrastructure::sql::postgres::PostgresAdminRecordStore;
 use sdkwork_cloudrouter_router_service::ports::{
-    AdminRecordCursor, AdminRecordStore, AdminRecordSubject, AdminRecordSummaryQuery,
-    ListAdminRecordLogsQuery,
+    AdminRecordCursor, AdminRecordStore, AdminRecordSubject, AdminRecordSummaryBatchQuery,
+    AdminRecordSummaryQuery, ListAdminRecordLogsQuery,
 };
 use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
@@ -499,6 +499,165 @@ async fn admin_record_store_scopes_cross_org_attribution_and_filters_seats() {
     assert_eq!(2, summary.request_count);
     assert_eq!(1, summary.resolved_seat_request_count);
     assert_eq!(1, summary.unresolved_seat_request_count);
+
+    context.cleanup().await;
+}
+
+async fn mark_membership_seat_trace(pool: &PgPool, id: i64, assignment_id: &str, seat_id: &str) {
+    sqlx::query(
+        r#"
+        UPDATE ai_metering_request_trace
+           SET authorization_organization_id = 700,
+               billing_organization_id = 900,
+               application_id = 'deploy-app-1',
+               enterprise_order_id = 'enterprise-order-1',
+               seat_id = $3,
+               seat_assigned_at_epoch_millis = 1000,
+               seat_allocation_method = 'manual',
+               attribution_resolved_at_epoch_millis = 2000,
+               membership_subscription_id = 'membership-subscription-1',
+               membership_seat_assignment_id = $2,
+               membership_seat_no = 1,
+               membership_subscription_status = 'active',
+               usage_attribution_status = 'resolved',
+               seat_attribution_status = 'resolved',
+               usage_attribution_snapshot =
+                   '{"schemaVersion":"1","status":"resolved","seatStatus":"resolved"}'::jsonb
+         WHERE id = $1
+        "#,
+    )
+    .bind(id)
+    .bind(assignment_id)
+    .bind(seat_id)
+    .execute(pool)
+    .await
+    .expect("mark membership seat attribution");
+    sync_trace_detail_snapshot(
+        pool,
+        id,
+        r#"{"schemaVersion":"1","status":"resolved","seatStatus":"resolved"}"#,
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn admin_record_store_batches_membership_seat_summaries_in_one_query() {
+    let Some(context) = PostgresTestContext::new("membership_seat_batch").await else {
+        return;
+    };
+    for (id, request_id, user_id, owner, started_at) in [
+        (
+            21,
+            "req-batch-seat-1",
+            30,
+            "Owner One",
+            "2026-01-01T00:01:00Z",
+        ),
+        (
+            23,
+            "req-batch-seat-2",
+            31,
+            "Owner Two",
+            "2026-01-01T00:03:00Z",
+        ),
+    ] {
+        seed_trace(
+            &context.pool,
+            id,
+            request_id,
+            user_id,
+            owner,
+            started_at,
+            200,
+        )
+        .await;
+    }
+    mark_membership_seat_trace(&context.pool, 21, "membership-seat-1", "seat-1").await;
+    mark_membership_seat_trace(&context.pool, 23, "membership-seat-2", "seat-2").await;
+    for (id, request_id, user_id, owner, started_at) in [
+        (
+            22,
+            "req-batch-seat-1-unresolved",
+            30,
+            "Owner One",
+            "2026-01-01T00:01:00Z",
+        ),
+        (
+            24,
+            "req-batch-seat-2-unresolved",
+            31,
+            "Owner Two",
+            "2026-01-01T00:03:00Z",
+        ),
+        (
+            25,
+            "req-batch-decoy",
+            30,
+            "Owner One",
+            "2026-01-01T00:05:00Z",
+        ),
+    ] {
+        seed_trace(
+            &context.pool,
+            id,
+            request_id,
+            user_id,
+            owner,
+            started_at,
+            200,
+        )
+        .await;
+        mark_unresolved_trace(&context.pool, id).await;
+    }
+
+    let store = PostgresAdminRecordStore::new(context.pool.clone());
+    let summaries = store
+        .summarize_membership_seats(AdminRecordSummaryBatchQuery {
+            subject: AdminRecordSubject {
+                tenant_id: TENANT_ID,
+                organization_id: 700,
+                operator_id: 30,
+                operator_type: 1,
+            },
+            enterprise_order_id: Some("enterprise-order-1".to_owned()),
+            membership_seat_assignment_ids: vec![
+                "membership-seat-1".to_owned(),
+                "membership-seat-2".to_owned(),
+                "membership-seat-3".to_owned(),
+            ],
+        })
+        .await
+        .expect("batched membership seat summaries");
+    assert_eq!(3, summaries.len());
+    assert_eq!("membership-seat-1", summaries[0].seat_id);
+    assert_eq!(2, summaries[0].request_count);
+    assert_eq!(1, summaries[0].resolved_seat_request_count);
+    assert_eq!(1, summaries[0].unresolved_seat_request_count);
+    assert_eq!("membership-seat-2", summaries[1].seat_id);
+    assert_eq!(2, summaries[1].request_count);
+    assert_eq!(1, summaries[1].resolved_seat_request_count);
+    assert_eq!(1, summaries[1].unresolved_seat_request_count);
+    assert_eq!("membership-seat-3", summaries[2].seat_id);
+    assert_eq!(0, summaries[2].request_count);
+    assert_eq!(0, summaries[2].resolved_seat_request_count);
+    assert_eq!(0, summaries[2].unresolved_seat_request_count);
+
+    let single = store
+        .summarize_logs(AdminRecordSummaryQuery {
+            subject: AdminRecordSubject {
+                tenant_id: TENANT_ID,
+                organization_id: 700,
+                operator_id: 30,
+                operator_type: 1,
+            },
+            user: None,
+            seat_id: None,
+            enterprise_order_id: Some("enterprise-order-1".to_owned()),
+            membership_seat_assignment_id: Some("membership-seat-2".to_owned()),
+        })
+        .await
+        .expect("single membership seat summary");
+    assert_eq!(single, summaries[1]);
 
     context.cleanup().await;
 }

@@ -8,7 +8,7 @@
 //     the archive (no stale chunk references)
 //
 // Usage:
-//   node scripts/validate-cloud-router-web-artifacts.mjs
+//   node scripts/validate-cloud-router-web-artifacts.mjs --oem-domain <domain>
 //     [--environment <test|production>] [--version <version>]
 //     [--output-dir <dir>] [--check] [--json]
 
@@ -16,6 +16,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+
+import {
+  resolveCloudRouterOem,
+  splitOemDomainArgs,
+} from './lib/oem-domain.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -97,16 +102,46 @@ Options:
   --environment <test|production>  Lifecycle environment (default production)
   --version <version>              Release version (default $env:SDKWORK_PACKAGE_VERSION)
   --output-dir <dir>               Output directory (default dist/install-packages)
+  --oem-domain <domain>            Explicit OEM binding domain (required)
   --check                          Fail with exit code 1 on violations
   --json                           Print the validation report as JSON
   -h, --help                       Show this help
 `);
 }
 
-function archiveNameFor(environment, version) {
-  return environment === 'test'
-    ? `cloudrouter-web-test-${version}.zip`
-    : `cloudrouter-web-${version}.zip`;
+function archiveNameFor(environment, version, domain) {
+  const prefix = environment === 'test' ? 'cloudrouter-web-test' : 'cloudrouter-web';
+  return `${prefix}-${domain}-${version}.zip`;
+}
+
+function validateBundleManifest(manifestPath, { environment, version, oem }) {
+  const issues = [];
+  if (!existsSync(manifestPath)) {
+    return [`missing cloud web bundle manifest: ${manifestPath}`];
+  }
+  let manifest;
+  try {
+    manifest = JSON.parse(readFileSync(manifestPath, 'utf8').replace(/^\uFEFF/u, ''));
+  } catch (error) {
+    return [`invalid cloud web bundle manifest: ${error instanceof Error ? error.message : String(error)}`];
+  }
+  if (manifest.environment !== environment) {
+    issues.push(`manifest environment ${manifest.environment ?? '<none>'} does not match ${environment}`);
+  }
+  if (manifest.version !== version) {
+    issues.push(`manifest version ${manifest.version ?? '<none>'} does not match ${version}`);
+  }
+  if (
+    manifest.oem?.key !== oem.key
+    || manifest.oem?.domain !== oem.domain
+    || manifest.oem?.bindingSha256 !== oem.digest
+  ) {
+    issues.push(
+      `manifest OEM identity ${manifest.oem?.key ?? '<none>'}/${manifest.oem?.domain ?? '<none>'} `
+      + `does not match selected ${oem.key}/${oem.domain}`,
+    );
+  }
+  return issues;
 }
 
 // createZip (scripts/archive-cloud-router-sdks.mjs) writes stored (uncompressed)
@@ -221,27 +256,40 @@ function validateArchive(archivePath) {
   return { ok: issues.length === 0, issues, report };
 }
 
-function main() {
-  const settings = parseArgs(process.argv.slice(2));
+function main(argv = process.argv.slice(2)) {
+  const { args: parserArgs } = splitOemDomainArgs(argv);
+  const settings = parseArgs(parserArgs);
   if (settings.help) {
     printHelp();
     return;
   }
+  const oem = resolveCloudRouterOem({ argv, rootDir: REPO_ROOT, required: true });
 
-  const archivePath = path.join(
+  const archiveName = archiveNameFor(settings.environment, settings.version, oem.domain);
+  const archivePath = path.join(settings.outputDir, archiveName);
+  const manifestPath = path.join(
     settings.outputDir,
-    archiveNameFor(settings.environment, settings.version),
+    archiveName.replace(/\.zip$/u, '.manifest.json'),
   );
   const result = validateArchive(archivePath);
+  result.issues.push(...validateBundleManifest(manifestPath, {
+    environment: settings.environment,
+    version: settings.version,
+    oem,
+  }));
+  result.ok = result.issues.length === 0;
   if (settings.json) {
-    console.log(JSON.stringify({ ...result, issues: result.issues }, null, 2));
+    console.log(JSON.stringify({
+      ...result,
+      oem: { key: oem.key, domain: oem.domain, bindingSha256: oem.digest },
+    }, null, 2));
   } else {
     for (const issue of result.issues) {
       console.error(`error: ${issue}`);
     }
     if (result.ok) {
       console.log(
-        `cloud web bundle ok: ${archivePath} (${result.report.entries.length} files, runtime-env injected: ${result.report.runtimeEnvInjected})`,
+        `cloud web bundle ok: ${archivePath} (${oem.key}/${oem.domain}, ${result.report.entries.length} files, runtime-env injected: ${result.report.runtimeEnvInjected})`,
       );
     }
   }
@@ -250,4 +298,6 @@ function main() {
   }
 }
 
-main();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main();
+}

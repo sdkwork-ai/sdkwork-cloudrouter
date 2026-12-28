@@ -1,6 +1,10 @@
 import { createTokenManager, type AuthTokenManager, type AuthTokens } from '@sdkwork/sdk-common';
 
-import { readCloudRouterSession, writeCloudRouterSession } from './sessionStore.js';
+import {
+  normalizeCloudRouterSessionExpiresAt,
+  readCloudRouterSession,
+  writeCloudRouterSession,
+} from './sessionStore.js';
 
 let tokenManager: AuthTokenManager | null = null;
 
@@ -54,8 +58,13 @@ export function resetCloudRouterTokenManager(): void {
  * `Authorization` header.
  * @param accessToken - session access token (`Access-Token`).
  * @param authToken - session auth token (`Authorization: Bearer`).
+ * @param expiresAt - server-issued session expiry (ISO string or epoch).
  */
-export function applyCloudRouterSessionTokens(accessToken: string, authToken: string): void {
+export function applyCloudRouterSessionTokens(
+  accessToken: string,
+  authToken: string,
+  expiresAt?: number | string | null,
+): void {
   const manager = getCloudRouterTokenManager();
   manager.setTokens({ accessToken, authToken });
   writeCloudRouterSession({
@@ -63,5 +72,6 @@ export function applyCloudRouterSessionTokens(accessToken: string, authToken: st
     authenticated: true,
     accessToken,
     authToken,
+    expiresAt: normalizeCloudRouterSessionExpiresAt(expiresAt),
   });
 }

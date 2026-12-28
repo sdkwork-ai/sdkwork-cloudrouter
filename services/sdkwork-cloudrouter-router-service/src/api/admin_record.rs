@@ -14,13 +14,17 @@ use crate::api::admin_sql_subject::{
     map_required_admin_sql_subject, RequiredAdminSqlScopedSubject,
 };
 use crate::api::command_error::system_error_response;
-use crate::api::response::{bad_request, json_success_list_response, json_success_response};
+use crate::api::response::{
+    bad_request, json_success_list_response, json_success_response, offset_page_info,
+};
 use crate::ports::{
-    AdminRecordCursor, AdminRecordStore, AdminRecordSummaryQuery, ListAdminRecordLogsQuery,
+    AdminRecordCursor, AdminRecordStore, AdminRecordSummaryBatchQuery, AdminRecordSummaryQuery,
+    ListAdminRecordLogsQuery,
 };
 
 const MAX_FILTER_LEN: usize = 128;
 const MAX_ATTRIBUTION_FILTER_LEN: usize = 64;
+const MAX_BATCH_SUMMARY_SEATS: usize = 100;
 const DEFAULT_RECORD_PAGE_SIZE: i64 = 20;
 const MAX_RECORD_PAGE_SIZE: i64 = 200;
 const MAX_RECORD_CURSOR_LEN: usize = 512;
@@ -53,6 +57,13 @@ struct AdminRecordSummaryQueryRequest {
     membership_seat_assignment_id: Option<String>,
 }
 
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AdminRecordSummaryBatchQueryRequest {
+    membership_seat_assignment_ids: Option<String>,
+    enterprise_order_id: Option<String>,
+}
+
 /// Opaque base64url cursor payload (PAGINATION_SPEC §3: clients never parse or
 /// construct cursor values).
 #[derive(Debug, Deserialize, Serialize)]
@@ -64,6 +75,10 @@ struct AdminRecordCursorPayload {
 pub fn admin_record_router_with_store(store: Arc<dyn AdminRecordStore + Send + Sync>) -> Router {
     Router::new()
         .route("/backend/v3/api/system/records", get(fetch_logs))
+        .route(
+            "/backend/v3/api/system/records/summaries",
+            get(fetch_summaries),
+        )
         .route("/backend/v3/api/system/records/summary", get(fetch_summary))
         .with_state(AdminRecordState { store })
 }
@@ -127,6 +142,28 @@ async fn fetch_summary(
     }
 }
 
+async fn fetch_summaries(
+    State(state): State<AdminRecordState>,
+    RequiredAdminSqlScopedSubject(subject): RequiredAdminSqlScopedSubject,
+    query: Result<Query<AdminRecordSummaryBatchQueryRequest>, QueryRejection>,
+) -> Response {
+    let Ok(Query(request)) = query else {
+        return bad_request("query parameters are invalid");
+    };
+    let subject = map_required_admin_sql_subject(subject, |scoped| scoped.into());
+    let query = match build_summary_batch_query(subject, request) {
+        Ok(query) => query,
+        Err(message) => return bad_request(message),
+    };
+    match state.store.summarize_membership_seats(query).await {
+        Ok(items) => {
+            let total = i64::try_from(items.len()).unwrap_or(i64::MAX);
+            json_success_list_response(None, items, offset_page_info(1, total.max(1), total))
+        }
+        Err(error) => system_error_response("admin record summaries are unavailable", error),
+    }
+}
+
 fn build_query(
     subject: crate::ports::AdminRecordSubject,
     request: AdminRecordListQuery,
@@ -176,6 +213,62 @@ fn build_summary_query(
         )?,
         membership_seat_assignment_id,
     })
+}
+
+fn build_summary_batch_query(
+    subject: crate::ports::AdminRecordSubject,
+    request: AdminRecordSummaryBatchQueryRequest,
+) -> Result<AdminRecordSummaryBatchQuery, String> {
+    let membership_seat_assignment_ids = normalize_attribution_ids(
+        request.membership_seat_assignment_ids,
+        "membership_seat_assignment_ids",
+        MAX_ATTRIBUTION_FILTER_LEN,
+        MAX_BATCH_SUMMARY_SEATS,
+    )?;
+    if membership_seat_assignment_ids.is_empty() {
+        return Err("membership_seat_assignment_ids is required".to_owned());
+    }
+    Ok(AdminRecordSummaryBatchQuery {
+        subject,
+        enterprise_order_id: normalize_filter(
+            request.enterprise_order_id,
+            "enterprise_order_id",
+            MAX_ATTRIBUTION_FILTER_LEN,
+        )?,
+        membership_seat_assignment_ids,
+    })
+}
+
+fn normalize_attribution_ids(
+    value: Option<String>,
+    field: &str,
+    max_len: usize,
+    max_items: usize,
+) -> Result<Vec<String>, String> {
+    let Some(value) = value else {
+        return Ok(Vec::new());
+    };
+    let mut items: Vec<String> = Vec::new();
+    for raw in value.split(',') {
+        let item = raw.trim();
+        if item.is_empty() {
+            continue;
+        }
+        if item.chars().count() > max_len || !item.bytes().all(|byte| (0x21..=0x7e).contains(&byte))
+        {
+            return Err(format!(
+                "{field} values must be visible ASCII and at most {max_len} characters"
+            ));
+        }
+        if items.iter().any(|existing| existing == item) {
+            continue;
+        }
+        items.push(item.to_owned());
+        if items.len() > max_items {
+            return Err(format!("{field} accepts at most {max_items} values"));
+        }
+    }
+    Ok(items)
 }
 
 fn parse_page_size(value: Option<i64>) -> Result<i64, String> {

@@ -12,7 +12,8 @@ use crate::ports::points_per_currency_unit_string;
 use crate::ports::{
     AdminMarketingSubject, AdminRecordCurrencyAmount, AdminRecordCursor, AdminRecordListPage,
     AdminRecordLogItem, AdminRecordReadFuture, AdminRecordStore, AdminRecordSubject,
-    AdminRecordSummary, AdminRecordSummaryQuery, ListAdminRecordLogsQuery,
+    AdminRecordSummary, AdminRecordSummaryBatchQuery, AdminRecordSummaryQuery,
+    ListAdminRecordLogsQuery,
 };
 
 const LIST_ADMIN_RECORD_LOGS: &str = r#"
@@ -611,6 +612,158 @@ SELECT
     (SELECT COUNT(*) FROM unresolved_traces) AS unresolved_seat_request_count
 "#;
 
+/// Batch seat summary for membership team seat assignments.
+///
+/// One statement serves a bounded requested seat id set (`$4`): it resolves
+/// each seat's own traces, user set and request window once, then computes the
+/// unresolved denominator for every seat from the shared trace table. Statement
+/// count is constant (`1`) independent of the requested seat count.
+const SUMMARIZE_ADMIN_RECORD_LOGS_BY_SEAT: &str = r#"
+, requested_seats AS (
+    SELECT
+        requested.id AS membership_seat_assignment_id,
+        requested.ordinality
+    FROM unnest($4::text[]) WITH ORDINALITY AS requested(id, ordinality)
+)
+, scoped_traces AS (
+    SELECT
+        t.id,
+        t.membership_seat_assignment_id AS seat_assignment_id,
+        t.user_id,
+        t.organization_id,
+        t.authorization_organization_id,
+        t.request_id,
+        t.started_at
+    FROM ai_metering_request_trace t
+    JOIN requested_seats requested
+      ON requested.membership_seat_assignment_id = t.membership_seat_assignment_id
+    WHERE t.status = 1
+      AND t.tenant_id = $1
+      AND (COALESCE(t.authorization_organization_id, t.organization_id) = $2)
+      AND t.started_at IS NOT NULL
+      AND ($3::text IS NULL OR t.enterprise_order_id = $3)
+)
+, resolved_by_seat AS (
+    SELECT
+        seat_assignment_id,
+        COUNT(*) AS resolved_count,
+        MIN(started_at) AS first_request_at,
+        MAX(started_at) AS last_request_at
+    FROM scoped_traces
+    GROUP BY seat_assignment_id
+)
+, seat_users AS (
+    SELECT DISTINCT seat_assignment_id, user_id
+    FROM scoped_traces
+)
+, unresolved_by_seat AS (
+    -- Mirrors the single-seat unresolved denominator once per requested seat:
+    -- a resolved membership attribution always carries a membership assignment
+    -- id, so candidate unresolved rows have no membership assignment id.
+    SELECT
+        windows.seat_assignment_id,
+        COUNT(DISTINCT t.id) AS unresolved_count
+    FROM resolved_by_seat windows
+    JOIN seat_users users
+      ON users.seat_assignment_id = windows.seat_assignment_id
+    JOIN ai_metering_request_trace t
+      ON t.user_id IS NOT DISTINCT FROM users.user_id
+     AND t.tenant_id = $1
+     AND (
+         t.authorization_organization_id = $2
+         OR (t.authorization_organization_id IS NULL AND t.organization_id = $2)
+     )
+     AND t.started_at >= windows.first_request_at
+     AND t.started_at <= windows.last_request_at
+    WHERE t.status = 1
+      AND COALESCE(t.seat_attribution_status, 'legacy_unresolved') <> 'resolved'
+      AND t.membership_seat_assignment_id IS NULL
+      AND ($3::text IS NULL OR t.enterprise_order_id = $3)
+    GROUP BY windows.seat_assignment_id
+)
+, scoped_requests AS (
+    SELECT DISTINCT
+        traces.seat_assignment_id,
+        traces.request_id,
+        traces.organization_id,
+        COALESCE(traces.authorization_organization_id, traces.organization_id) AS effective_organization_id
+    FROM scoped_traces traces
+    WHERE NULLIF(traces.request_id, '') IS NOT NULL
+)
+, seat_billable_usage AS (
+    SELECT
+        requests.seat_assignment_id,
+        usage.request_id,
+        usage.currency,
+        usage.prompt_tokens,
+        usage.cached_tokens,
+        usage.completion_tokens,
+        usage.debit_points,
+        usage.customer_charge_amount
+    FROM scoped_requests requests
+    JOIN billable_usage usage
+      ON usage.tenant_id = $1
+     AND usage.request_id = requests.request_id
+     AND usage.organization_id = requests.organization_id
+     AND COALESCE(usage.authorization_organization_id, usage.organization_id)
+         = requests.effective_organization_id
+     AND COALESCE(usage.authorization_organization_id, usage.organization_id) = $2
+)
+, usage_by_seat AS (
+    SELECT
+        seat_assignment_id,
+        CAST(COALESCE(SUM(COALESCE(prompt_tokens, 0)), 0) AS TEXT) AS input_tokens,
+        CAST(COALESCE(SUM(COALESCE(cached_tokens, 0)), 0) AS TEXT) AS cache_read_tokens,
+        CAST(COALESCE(SUM(COALESCE(completion_tokens, 0)), 0) AS TEXT) AS output_tokens,
+        CAST(COALESCE(SUM(COALESCE(debit_points, 0)), 0) AS TEXT) AS points
+    FROM seat_billable_usage
+    GROUP BY seat_assignment_id
+)
+, costs_by_seat AS (
+    SELECT
+        costs.seat_assignment_id,
+        json_agg(
+            json_build_object('currency', costs.currency, 'amount', costs.amount)
+            ORDER BY costs.currency
+        ) AS costs
+    FROM (
+        SELECT
+            seat_assignment_id,
+            currency,
+            CAST(SUM(COALESCE(customer_charge_amount, 0)) AS TEXT) AS amount
+        FROM seat_billable_usage
+        WHERE NULLIF(currency, '') IS NOT NULL
+        GROUP BY seat_assignment_id, currency
+    ) costs
+    GROUP BY costs.seat_assignment_id
+)
+SELECT
+    requested.membership_seat_assignment_id,
+    CAST(
+        COALESCE(resolved.resolved_count, 0) + COALESCE(unresolved.unresolved_count, 0)
+        AS TEXT
+    ) AS request_count,
+    COALESCE(usage.input_tokens, '0') AS input_tokens,
+    COALESCE(usage.cache_read_tokens, '0') AS cache_read_tokens,
+    COALESCE(usage.output_tokens, '0') AS output_tokens,
+    COALESCE(usage.points, '0') AS points,
+    COALESCE(costs.costs, '[]'::json) AS costs,
+    CAST(resolved.first_request_at AS TEXT) AS first_request_at,
+    CAST(resolved.last_request_at AS TEXT) AS last_request_at,
+    CAST(COALESCE(resolved.resolved_count, 0) AS TEXT) AS resolved_seat_request_count,
+    CAST(COALESCE(unresolved.unresolved_count, 0) AS TEXT) AS unresolved_seat_request_count
+FROM requested_seats requested
+LEFT JOIN resolved_by_seat resolved
+  ON resolved.seat_assignment_id = requested.membership_seat_assignment_id
+LEFT JOIN unresolved_by_seat unresolved
+  ON unresolved.seat_assignment_id = requested.membership_seat_assignment_id
+LEFT JOIN usage_by_seat usage
+  ON usage.seat_assignment_id = requested.membership_seat_assignment_id
+LEFT JOIN costs_by_seat costs
+  ON costs.seat_assignment_id = requested.membership_seat_assignment_id
+ORDER BY requested.ordinality
+"#;
+
 #[derive(Debug, Clone)]
 pub struct PostgresAdminRecordStore {
     pool: PgPool,
@@ -693,7 +846,8 @@ impl AdminRecordStore for PostgresAdminRecordStore {
                 }
             }
 
-            let has_more = has_more || collected.len() > usize::try_from(query.page_size).unwrap_or(usize::MAX);
+            let has_more = has_more
+                || collected.len() > usize::try_from(query.page_size).unwrap_or(usize::MAX);
             let rows = collected
                 .into_iter()
                 .take(usize::try_from(query.page_size).unwrap_or(usize::MAX))
@@ -746,6 +900,30 @@ impl AdminRecordStore for PostgresAdminRecordStore {
             )
         })
     }
+
+    fn summarize_membership_seats<'a>(
+        &'a self,
+        query: AdminRecordSummaryBatchQuery,
+    ) -> AdminRecordReadFuture<'a, Vec<AdminRecordSummary>> {
+        Box::pin(async move {
+            let enterprise_order_id = query.enterprise_order_id;
+            let membership_seat_assignment_ids = query.membership_seat_assignment_ids;
+            if membership_seat_assignment_ids.is_empty() {
+                return Ok(Vec::new());
+            }
+            let rows = sqlx::query(with_billable_usage(SUMMARIZE_ADMIN_RECORD_LOGS_BY_SEAT))
+                .bind(query.subject.tenant_id)
+                .bind(query.subject.organization_id)
+                .bind(enterprise_order_id.as_deref())
+                .bind(membership_seat_assignment_ids.as_slice())
+                .fetch_all(&self.pool)
+                .await
+                .map_err(sql_error)?;
+            rows.iter()
+                .map(|row| row_to_batch_summary(row, enterprise_order_id.clone()))
+                .collect()
+        })
+    }
 }
 
 fn row_to_summary(
@@ -753,6 +931,31 @@ fn row_to_summary(
     seat_id: Option<String>,
     enterprise_order_id: Option<String>,
     membership_seat_assignment_id: Option<String>,
+) -> Result<AdminRecordSummary, DomainError> {
+    summary_from_row(
+        row,
+        seat_id
+            .or(membership_seat_assignment_id)
+            .unwrap_or_default(),
+        enterprise_order_id,
+    )
+}
+
+fn row_to_batch_summary(
+    row: &sqlx::postgres::PgRow,
+    enterprise_order_id: Option<String>,
+) -> Result<AdminRecordSummary, DomainError> {
+    summary_from_row(
+        row,
+        string_cell(row, "membership_seat_assignment_id"),
+        enterprise_order_id,
+    )
+}
+
+fn summary_from_row(
+    row: &sqlx::postgres::PgRow,
+    seat_id: String,
+    enterprise_order_id: Option<String>,
 ) -> Result<AdminRecordSummary, DomainError> {
     let costs = row
         .try_get::<Option<serde_json::Value>, _>("costs")
@@ -764,9 +967,7 @@ fn row_to_summary(
     let cache_read_tokens = summary_integer(row, "cache_read_tokens")?;
     let output_tokens = summary_integer(row, "output_tokens")?;
     Ok(AdminRecordSummary {
-        seat_id: seat_id
-            .or(membership_seat_assignment_id)
-            .unwrap_or_default(),
+        seat_id,
         enterprise_order_id,
         request_count: summary_integer(row, "request_count")?,
         input_tokens,
@@ -1099,7 +1300,8 @@ mod tests {
     #[test]
     fn list_logs_joins_trace_detail_and_summary_avoids_wide_trace_rows() {
         assert!(
-            LIST_ADMIN_RECORD_LOGS.contains("LEFT JOIN ai_metering_request_trace_detail trace_detail"),
+            LIST_ADMIN_RECORD_LOGS
+                .contains("LEFT JOIN ai_metering_request_trace_detail trace_detail"),
             "admin record list must join the trace detail side table for attribution snapshot"
         );
         assert!(
@@ -1176,7 +1378,10 @@ mod tests {
             "a row authorized and billed to the same organization must still yield one row"
         );
         assert!(LIST_ADMIN_RECORD_LOGS.contains("__ATTRIBUTION_PROJECTION__"));
-        let compacts: String = LIST_ADMIN_RECORD_LOGS.split_whitespace().collect::<Vec<_>>().join(" ");
+        let compacts: String = LIST_ADMIN_RECORD_LOGS
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
         assert!(compacts.contains(
             "COALESCE(u.authorization_organization_id, u.organization_id) = COALESCE(t.authorization_organization_id, t.organization_id)"
         ));
@@ -1204,7 +1409,9 @@ mod tests {
             "billable usage must be restricted to the request ids present on the page"
         );
         assert!(
-            !LIST_ADMIN_RECORD_LOGS.contains("GROUP BY tenant_id, organization_id, authorization_organization_id, request_id"),
+            !LIST_ADMIN_RECORD_LOGS.contains(
+                "GROUP BY tenant_id, organization_id, authorization_organization_id, request_id"
+            ),
             "billable usage must not be aggregated over the tenant's whole history"
         );
     }

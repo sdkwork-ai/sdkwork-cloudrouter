@@ -17,6 +17,7 @@ const MAX_RECORD_LOG_PAGE_SIZE = 200;
 const MAX_RECORD_LOG_FILTER_LENGTH = 128;
 const MAX_RECORD_ATTRIBUTION_FILTER_LENGTH = 64;
 const MAX_RECORD_LOG_CURSOR_LENGTH = 512;
+const MAX_SEAT_SUMMARY_BATCH_IDS = 100;
 
 type RecordLogFilters = Record<string, unknown>;
 type LogRecordStatus = 'success' | 'error';
@@ -96,6 +97,11 @@ export interface SeatRecordSummaryFilters {
   readonly user?: unknown;
 }
 
+export interface SeatRecordSummaryBatchFilters {
+  readonly membershipSeatAssignmentIds: readonly unknown[];
+  readonly enterpriseOrderId?: unknown;
+}
+
 export class RecordService {
   static async fetchLogs(
     filters: RecordLogFilters = {},
@@ -120,6 +126,62 @@ export class RecordService {
     ensureSdkworkApiSuccess(result, 'Failed to fetch seat record summary');
     return normalizeSeatRecordSummary(readApiRecord(result));
   }
+
+  static async fetchSeatSummaries(
+    filters: SeatRecordSummaryBatchFilters,
+  ): Promise<SeatRecordSummary[]> {
+    const params = buildSeatRecordSummaryBatchParams(filters);
+    const result = await getCloudRouterBackendSdkClient().system.records.seatSummaries.list(params);
+    ensureSdkworkApiSuccess(result, 'Failed to fetch seat record summaries');
+    const data = readApiRecord(result);
+    if (!Array.isArray(data.items)) {
+      throw new Error('Seat record summary items are required');
+    }
+    const summaries = data.items.map((value) => normalizeSeatRecordSummary(
+      readRequiredRecord(value, 'Seat record summary is required'),
+    ));
+    const requested = new Set(params.membershipSeatAssignmentIds);
+    if (
+      summaries.length !== requested.size
+      || summaries.some((summary) => !requested.has(summary.seatId))
+    ) {
+      throw new Error('Seat record summary batch does not match the requested seats');
+    }
+    return summaries;
+  }
+}
+
+export function buildSeatRecordSummaryBatchParams(filters: SeatRecordSummaryBatchFilters): {
+  membershipSeatAssignmentIds: string[];
+  enterpriseOrderId?: string;
+} {
+  if (!Array.isArray(filters.membershipSeatAssignmentIds)) {
+    throw new Error('membershipSeatAssignmentIds must be an array');
+  }
+  const membershipSeatAssignmentIds: string[] = [];
+  for (const raw of filters.membershipSeatAssignmentIds) {
+    const id = optionalAttributionId(raw, 'membershipSeatAssignmentIds');
+    if (id === undefined) {
+      throw new Error('membershipSeatAssignmentIds must contain non-empty seat assignment ids');
+    }
+    if (!/^[\x21-\x7E]+$/.test(id)) {
+      throw new Error('membershipSeatAssignmentIds values must be visible ASCII and at most 64 characters');
+    }
+    if (!membershipSeatAssignmentIds.includes(id)) {
+      membershipSeatAssignmentIds.push(id);
+    }
+  }
+  if (membershipSeatAssignmentIds.length === 0) {
+    throw new Error('membershipSeatAssignmentIds is required');
+  }
+  if (membershipSeatAssignmentIds.length > MAX_SEAT_SUMMARY_BATCH_IDS) {
+    throw new Error(`membershipSeatAssignmentIds accepts at most ${MAX_SEAT_SUMMARY_BATCH_IDS} ids`);
+  }
+  const enterpriseOrderId = optionalAttributionId(filters.enterpriseOrderId, 'enterpriseOrderId');
+  return {
+    membershipSeatAssignmentIds,
+    ...(enterpriseOrderId === undefined ? {} : { enterpriseOrderId }),
+  };
 }
 
 export function buildSeatRecordSummaryParams(filters: SeatRecordSummaryFilters): {

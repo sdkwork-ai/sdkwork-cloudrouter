@@ -8,6 +8,7 @@ import react from '@vitejs/plugin-react';
 import { createSdkworkCredentialEntryBootstrapVitePlugin, createSdkworkPublicApplicationAccessTokenVitePlugin } from '../../../sdkwork-iam/apps/sdkwork-iam-common/packages/sdkwork-iam-credential-entry/src/vite.ts';
 import { loadEnvFile } from '../../scripts/lib/merge-env-file.mjs';
 import { readOemDevSurfaceEnv, resolveOemDevBrowserApiOrigin } from '../../scripts/lib/oem-dev-surface-env.mjs';
+import { resolveCloudRouterBrowserDeployApplicationId } from '../../scripts/dev/cloud-router-application-env.mjs';
 import { PORTAL_DEV_WATCH_IGNORED } from '../../scripts/lib/portal-dev-watch-ignored.mjs';
 import {
   PORTAL_DEV_NO_STORE_HEADERS,
@@ -35,6 +36,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ADAPTIVE_RENDERER_CACHE_LABEL = path.basename(__dirname);
 
 const RUNTIME_ENV_DOCUMENT_PATH = '/runtime-env.json';
+const H5_SURFACE_ID = 'sdkwork-cloudrouter-h5';
 
 /**
  * Serve-only runtime document (ENVIRONMENT_SPEC.md §5.1.0.1, shared contract in
@@ -119,6 +121,25 @@ function readProfilePublicApplicationAccessToken(
  * is missing or not public, instead of surfacing
  * `access-token-only request requires Access-Token before request dispatch`.
  */
+/**
+ * Resolve the H5 surface deploy application anchor for one Vite mode.
+ *
+ * The public application token's `app_id`/`aud` must name this surface's own
+ * deploy application (`sdkwork-cloudrouter-h5`), not the PC/Flutter anchor or a
+ * sibling OEM's anchor. Passing it to the credential-entry plugin makes a
+ * foreign token fail the build instead of shipping a renderer whose every
+ * pre-login request is rejected with `40103 invalid or expired IAM access token`.
+ */
+function resolveH5DeployApplicationId(mode: string, environment: string): string | undefined {
+  const deploymentProfile = mode.startsWith('cloud.') ? 'cloud' : 'standalone';
+  const anchor = resolveCloudRouterBrowserDeployApplicationId({
+    deploymentProfile,
+    environment,
+    surfaceId: H5_SURFACE_ID,
+  });
+  return anchor || undefined;
+}
+
 function createCredentialEntryPlugins(
   appDir: string,
   mode: string,
@@ -137,6 +158,7 @@ function createCredentialEntryPlugins(
   return [
     createSdkworkPublicApplicationAccessTokenVitePlugin({
       accessToken: readProfilePublicApplicationAccessToken(appDir, mode, process.env, oemDevEnv),
+      applicationId: resolveH5DeployApplicationId(mode, environment),
       environment: lifecycle,
       profileId: mode,
     }),

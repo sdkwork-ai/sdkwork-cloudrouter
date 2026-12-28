@@ -535,6 +535,148 @@
         ],
         "type": "object"
       },
+      "AppModelProvider": {
+        "additionalProperties": false,
+        "description": "App model provider schema exposed by Cloud Router.",
+        "properties": {
+          "api": {
+            "description": "Api field on app model provider.",
+            "enum": [
+              "openai-completions",
+              "openai-responses",
+              "anthropic-messages"
+            ],
+            "maxLength": 64,
+            "type": "string"
+          },
+          "displayName": {
+            "description": "Display name field on app model provider.",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "models": {
+            "description": "Models field on app model provider.",
+            "items": {
+              "$ref": "#/components/schemas/AppModelProviderModel"
+            },
+            "type": "array"
+          },
+          "protocol": {
+            "description": "Protocol field on app model provider.",
+            "enum": [
+              "openai_chat_completions",
+              "openai_responses",
+              "anthropic_messages"
+            ],
+            "maxLength": 64,
+            "type": "string"
+          },
+          "provider": {
+            "description": "Provider field on app model provider.",
+            "maxLength": 160,
+            "type": "string"
+          },
+          "providerCode": {
+            "description": "Provider code field on app model provider.",
+            "maxLength": 128,
+            "type": "string"
+          },
+          "sortOrder": {
+            "description": "Sort order field on app model provider.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "supplierType": {
+            "description": "Supplier type field on app model provider.",
+            "enum": [
+              "official",
+              "relay"
+            ],
+            "maxLength": 32,
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "providerCode",
+          "displayName",
+          "supplierType",
+          "protocol",
+          "api",
+          "sortOrder",
+          "models"
+        ],
+        "type": "object"
+      },
+      "AppModelProviderConfig": {
+        "additionalProperties": false,
+        "description": "App model provider config schema exposed by Cloud Router.",
+        "name": "AppModelProviderConfig",
+        "properties": {
+          "providers": {
+            "description": "Providers field on app model provider config.",
+            "items": {
+              "$ref": "#/components/schemas/AppModelProvider"
+            },
+            "type": "array"
+          },
+          "schemaVersion": {
+            "description": "Schema version field on app model provider config.",
+            "maxLength": 32,
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Updated at field on app model provider config.",
+            "maxLength": 64,
+            "type": "string"
+          },
+          "version": {
+            "description": "Version field on app model provider config.",
+            "maxLength": 128,
+            "type": "string"
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "version",
+          "updatedAt",
+          "providers"
+        ],
+        "type": "object"
+      },
+      "AppModelProviderModel": {
+        "additionalProperties": false,
+        "description": "App model provider model schema exposed by Cloud Router.",
+        "properties": {
+          "id": {
+            "description": "Id field on app model provider model.",
+            "maxLength": 256,
+            "type": "string"
+          },
+          "modelId": {
+            "description": "Model id field on app model provider model.",
+            "maxLength": 256,
+            "type": "string"
+          },
+          "name": {
+            "description": "Name field on app model provider model.",
+            "maxLength": 256,
+            "type": "string"
+          },
+          "vendorCode": {
+            "description": "Vendor code field on app model provider model.",
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "vendorCode",
+          "modelId"
+        ],
+        "type": "object"
+      },
       "AppRoutingAccountGroup": {
         "additionalProperties": false,
         "description": "App routing account group schema exposed by Cloud Router.",
@@ -4109,6 +4251,33 @@
         ],
         "type": "string"
       },
+      "ModelProviderConfigRetrieveResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SdkWorkApiResponse"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Object schema used by model provider config retrieve result.",
+            "properties": {
+              "data": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/AppModelProviderConfig"
+                  }
+                ],
+                "description": "Data field on model provider config retrieve result."
+              }
+            },
+            "required": [
+              "data"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "Model provider config retrieve result schema exposed by Cloud Router.",
+        "x-operation-id": "modelProviderConfig.retrieve"
+      },
       "NoData": {
         "additionalProperties": false,
         "description": "Closed empty payload for operations that complete without business data.",
@@ -7389,6 +7558,98 @@
         "x-sdkwork-request-context": "WebRequestContext",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
         "x-sdkwork-permission": "cloudrouter.gateway_traces.read",
+        "x-sdkwork-required-surface": "organizationMember"
+      }
+    },
+    "/app/v3/api/ai/model_provider_config": {
+      "get": {
+        "description": "List model provider config. Reads ai_upstream_supplier, ai_upstream_account, ai_upstream_account_group, ai_upstream_account_group_member, ai_model_access_policy. Writes none. File targets none.",
+        "operationId": "modelProviderConfig.retrieve",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelProviderConfigRetrieveResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Server Error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "security": [
+          {
+            "AccessToken": [],
+            "AuthToken": []
+          }
+        ],
+        "summary": "List model provider config",
+        "tags": [
+          "ai"
+        ],
+        "x-contract-kind": "read",
+        "x-file-targets": [],
+        "x-read-sources": [
+          "ai_upstream_supplier",
+          "ai_upstream_account",
+          "ai_upstream_account_group",
+          "ai_upstream_account_group_member",
+          "ai_model_access_policy"
+        ],
+        "x-route-scope": "console",
+        "x-sdk-domain": "intelligence",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.app",
+        "x-sdkwork-api-surface": "app-api",
+        "x-sdkwork-auth-mode": "dual-token",
+        "x-sdkwork-domain": "intelligence",
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-resource": "modelProviderConfig",
+        "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-models/src/modelService.ts",
+        "x-write-tables": [],
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-app-api",
+        "x-sdkwork-permission": "cloudrouter.modelProviderConfig.read",
         "x-sdkwork-required-surface": "organizationMember"
       }
     },

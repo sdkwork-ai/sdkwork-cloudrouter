@@ -16,6 +16,12 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         "ai",
         "gateway.traces.list",
     ),
+    HttpRoute::dual_token(
+        HttpMethod::Get,
+        "/app/v3/api/ai/model_provider_config",
+        "ai",
+        "modelProviderConfig.retrieve",
+    ),
     HttpRoute::dual_token_or_anonymous(
         HttpMethod::Get,
         "/app/v3/api/ai/pricing/rates",

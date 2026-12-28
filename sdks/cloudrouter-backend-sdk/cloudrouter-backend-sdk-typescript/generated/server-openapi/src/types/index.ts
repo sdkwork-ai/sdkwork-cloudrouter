@@ -40,6 +40,7 @@ export type { AdminRechargeSettings } from './admin-recharge-settings';
 export type { AdminRecordLogItem } from './admin-record-log-item';
 export type { AdminRecordPage } from './admin-record-page';
 export type { AdminRecordSummary } from './admin-record-summary';
+export type { AdminRecordSummaryListResponse } from './admin-record-summary-list-response';
 export type { AdminReferralRelation } from './admin-referral-relation';
 export type { AdminReferralRelationListResponse } from './admin-referral-relation-list-response';
 export type { AdminReferralStat } from './admin-referral-stat';
@@ -270,6 +271,7 @@ export type { UpstreamAccountGroupTagsUpdateResult } from './upstream-account-gr
 
 export type { UpstreamAccountItemResponse } from './upstream-account-item-response';
 export type { UpstreamAccountListResponse } from './upstream-account-list-response';
+export type { UpstreamAccountMembership } from './upstream-account-membership';
 export type { UpstreamAccountResourceCollection } from './upstream-account-resource-collection';
 export type { UpstreamAccountResourceCollectionResponse } from './upstream-account-resource-collection-response';
 export type { UpstreamAccountResourceListResponse } from './upstream-account-resource-list-response';

@@ -18826,6 +18826,94 @@
     },
     {
       "api_method": "GET",
+      "api_path": "/backend/v3/api/system/records/summaries",
+      "api_surface": "backend",
+      "bounded_collection_max": 100,
+      "description": "Summarize a bounded set of attributed membership team seat assignments in one batched read.",
+      "file_targets": [],
+      "idempotency_required": false,
+      "if_match_required": false,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-record/src/recordService.ts#fetchSeatSummaries@/admin/record",
+      "kind": "read",
+      "module": "pc-admin-record",
+      "openapi_exposed": true,
+      "operation": "fetchSeatSummaries",
+      "operation_id": "records.seatSummaries.list",
+      "path_params": [],
+      "query_parameters": [
+        {
+          "description": "Comma-separated membership team seat-assignment ids to summarize in one batch; at most 100 distinct ids.",
+          "explode": false,
+          "in": "query",
+          "name": "membership_seat_assignment_ids",
+          "required": true,
+          "schema": {
+            "items": {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[\\x21-\\x7E]+$",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
+          "style": "form"
+        },
+        {
+          "description": "Enterprise authorization order filter.",
+          "in": "query",
+          "name": "enterprise_order_id",
+          "required": false,
+          "schema": {
+            "maxLength": 64,
+            "type": "string"
+          }
+        }
+      ],
+      "query_parameters_declared": true,
+      "read_sources": [
+        "ai_request_trace",
+        "ai_usage",
+        "ai_routing_decision_log"
+      ],
+      "request_body_required": null,
+      "request_id_header": false,
+      "response_schema": {
+        "name": "AdminRecordSummaryListResponse",
+        "schema": {
+          "additionalProperties": false,
+          "name": "AdminRecordSummaryListResponse",
+          "properties": {
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/AdminRecordSummary"
+              },
+              "maxItems": 100,
+              "type": "array"
+            },
+            "pageInfo": {
+              "$ref": "#/components/schemas/PageInfo"
+            }
+          },
+          "required": [
+            "items",
+            "pageInfo"
+          ],
+          "type": "object"
+        }
+      },
+      "route": "/admin/record",
+      "route_scope": "admin",
+      "sdk_api_prefix": "/backend/v3/api",
+      "sdk_client": "SdkworkBackendClient",
+      "sdk_domain": "system",
+      "sdk_family": "cloudrouter-backend-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-record/src/recordService.ts",
+      "tag": "system",
+      "write_tables": []
+    },
+    {
+      "api_method": "GET",
       "api_path": "/backend/v3/api/system/records/summary",
       "api_surface": "backend",
       "description": "Summarize one attributed seat's request and consumption totals.",
@@ -27862,6 +27950,80 @@
                     "maxLength": 32,
                     "type": "string"
                   },
+                  "memberships": {
+                    "description": "Active account-group memberships with per-membership routing settings and supported-model overrides, sorted by account group id and bounded to the account's group limit. Read models return them with the account list/detail so clients assemble account rows without one members request per group.",
+                    "items": {
+                      "additionalProperties": false,
+                      "name": "UpstreamAccountMembership",
+                      "properties": {
+                        "accountGroupId": {
+                          "maxLength": 32,
+                          "type": "string"
+                        },
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "maxLength": 32,
+                          "type": "string"
+                        },
+                        "priority": {
+                          "format": "int32",
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "routingWeight": {
+                          "format": "int32",
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "status": {
+                          "format": "int32",
+                          "type": "integer"
+                        },
+                        "supportedModels": {
+                          "description": "Per-membership supported model lists. Same shape as the group declaration: an entry with an empty models array supports every model of that vendor, and an empty array (the default) means the membership is not configured and the group declaration stays the fallback. When configured it overrides the group list for this account in this group.",
+                          "items": {
+                            "additionalProperties": false,
+                            "name": "UpstreamAccountGroupModelListEntry",
+                            "properties": {
+                              "models": {
+                                "items": {
+                                  "maxLength": 256,
+                                  "type": "string"
+                                },
+                                "maxItems": 200,
+                                "type": "array"
+                              },
+                              "vendorCode": {
+                                "maxLength": 64,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "vendorCode",
+                              "models"
+                            ],
+                            "type": "object"
+                          },
+                          "maxItems": 100,
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "accountGroupId",
+                        "priority",
+                        "routingWeight",
+                        "enabled",
+                        "status",
+                        "supportedModels"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 100,
+                    "type": "array"
+                  },
                   "mockEnabled": {
                     "type": "boolean"
                   },
@@ -27947,6 +28109,7 @@
                   "defaultBaseUrl",
                   "protocols",
                   "groupIds",
+                  "memberships",
                   "accountCode",
                   "accountName",
                   "accountType",
@@ -34945,6 +35108,163 @@
       },
       "route": "/models",
       "route_scope": "public",
+      "sdk_api_prefix": "/app/v3/api",
+      "sdk_client": "SdkworkAppClient",
+      "sdk_domain": "intelligence",
+      "sdk_family": "cloudrouter-app-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-models/src/modelService.ts",
+      "tag": "ai",
+      "write_tables": []
+    },
+    {
+      "api_method": "GET",
+      "api_path": "/app/v3/api/ai/model_provider_config",
+      "api_surface": "app",
+      "file_targets": [],
+      "idempotency_required": false,
+      "if_match_required": false,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-models/src/modelService.ts#fetchModelProviderConfig@/console/models",
+      "kind": "read",
+      "module": "pc-models",
+      "openapi_exposed": true,
+      "operation": "fetchModelProviderConfig",
+      "operation_id": "modelProviderConfig.retrieve",
+      "path_params": [],
+      "query_parameters": [],
+      "query_parameters_declared": true,
+      "read_sources": [
+        "ai_upstream_supplier",
+        "ai_upstream_account",
+        "ai_upstream_account_group",
+        "ai_upstream_account_group_member",
+        "ai_model_access_policy"
+      ],
+      "request_body_required": null,
+      "request_id_header": false,
+      "response_schema": {
+        "name": "AppModelProviderConfig",
+        "schema": {
+          "additionalProperties": false,
+          "name": "AppModelProviderConfig",
+          "properties": {
+            "providers": {
+              "items": {
+                "additionalProperties": false,
+                "name": "AppModelProvider",
+                "properties": {
+                  "api": {
+                    "enum": [
+                      "openai-completions",
+                      "openai-responses",
+                      "anthropic-messages"
+                    ],
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  "displayName": {
+                    "maxLength": 200,
+                    "type": "string"
+                  },
+                  "models": {
+                    "items": {
+                      "additionalProperties": false,
+                      "name": "AppModelProviderModel",
+                      "properties": {
+                        "id": {
+                          "maxLength": 256,
+                          "type": "string"
+                        },
+                        "modelId": {
+                          "maxLength": 256,
+                          "type": "string"
+                        },
+                        "name": {
+                          "maxLength": 256,
+                          "type": "string"
+                        },
+                        "vendorCode": {
+                          "maxLength": 64,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "vendorCode",
+                        "modelId"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "protocol": {
+                    "enum": [
+                      "openai_chat_completions",
+                      "openai_responses",
+                      "anthropic_messages"
+                    ],
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  "provider": {
+                    "maxLength": 160,
+                    "type": "string"
+                  },
+                  "providerCode": {
+                    "maxLength": 128,
+                    "type": "string"
+                  },
+                  "sortOrder": {
+                    "format": "int32",
+                    "type": "integer"
+                  },
+                  "supplierType": {
+                    "enum": [
+                      "official",
+                      "relay"
+                    ],
+                    "maxLength": 32,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "provider",
+                  "providerCode",
+                  "displayName",
+                  "supplierType",
+                  "protocol",
+                  "api",
+                  "sortOrder",
+                  "models"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "schemaVersion": {
+              "maxLength": 32,
+              "type": "string"
+            },
+            "updatedAt": {
+              "maxLength": 64,
+              "type": "string"
+            },
+            "version": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "version",
+            "updatedAt",
+            "providers"
+          ],
+          "type": "object"
+        }
+      },
+      "route": "/console/models",
+      "route_scope": "console",
       "sdk_api_prefix": "/app/v3/api",
       "sdk_client": "SdkworkAppClient",
       "sdk_domain": "intelligence",
@@ -42434,24 +42754,24 @@
   "summary": {
     "api_method_counts": {
       "DELETE": 25,
-      "GET": 139,
+      "GET": 141,
       "PATCH": 24,
       "POST": 73,
       "PUT": 17
     },
     "api_surface_counts": {
-      "app": 83,
-      "backend": 195
+      "app": 84,
+      "backend": 196
     },
-    "operation_count": 278,
+    "operation_count": 280,
     "route_scope_counts": {
-      "admin": 195,
-      "console": 39,
+      "admin": 196,
+      "console": 40,
       "public": 44
     },
     "sdk_client_counts": {
-      "SdkworkAppClient": 83,
-      "SdkworkBackendClient": 195
+      "SdkworkAppClient": 84,
+      "SdkworkBackendClient": 196
     }
   }
 }

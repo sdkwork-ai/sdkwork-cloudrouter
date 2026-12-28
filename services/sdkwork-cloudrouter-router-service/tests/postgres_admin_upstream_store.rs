@@ -591,6 +591,23 @@ async fn postgres_upstream_store_enforces_scope_concurrency_and_secret_safety() 
         multi_group_account.group_ids,
         "the create response must list every membership in ascending group-id order"
     );
+    assert_eq!(
+        vec![group.id, second_group.id],
+        multi_group_account
+            .memberships
+            .iter()
+            .map(|membership| membership.account_group_id)
+            .collect::<Vec<_>>(),
+        "the create response must carry every per-membership configuration"
+    );
+    assert_eq!(
+        vec![10, 20],
+        multi_group_account
+            .memberships
+            .iter()
+            .map(|membership| membership.priority)
+            .collect::<Vec<_>>()
+    );
     let listed_multi = store
         .list_accounts(list_query(subject.clone()))
         .await
@@ -604,6 +621,23 @@ async fn postgres_upstream_store_enforces_scope_concurrency_and_secret_safety() 
         vec![group.id, second_group.id],
         listed_multi.group_ids,
         "the list read model must batch-load all group ids for one account"
+    );
+    assert_eq!(
+        vec![group.id, second_group.id],
+        listed_multi
+            .memberships
+            .iter()
+            .map(|membership| membership.account_group_id)
+            .collect::<Vec<_>>(),
+        "the list read model must batch-load every membership configuration"
+    );
+    assert_eq!(
+        vec![10, 20],
+        listed_multi
+            .memberships
+            .iter()
+            .map(|membership| membership.priority)
+            .collect::<Vec<_>>()
     );
     let multi_runtime_rows = sqlx::query(PricingCatalogSql::load_upstream_account_routes())
         .bind(30_i64)
@@ -709,6 +743,21 @@ async fn postgres_upstream_store_enforces_scope_concurrency_and_secret_safety() 
         vec![second_group.id],
         narrowed.group_ids,
         "the removed group must disappear from the account read model"
+    );
+    assert_eq!(1, narrowed.memberships.len());
+    let narrowed_membership = &narrowed.memberships[0];
+    assert_eq!(second_group.id, narrowed_membership.account_group_id);
+    assert_eq!(5, narrowed_membership.priority);
+    assert_eq!(250, narrowed_membership.routing_weight);
+    assert!(narrowed_membership.enabled);
+    assert_eq!(1, narrowed_membership.supported_models.len());
+    assert_eq!(
+        "openai",
+        narrowed_membership.supported_models[0].vendor_code
+    );
+    assert_eq!(
+        vec!["gpt-4.1".to_owned()],
+        narrowed_membership.supported_models[0].models
     );
     let removed_member_count = sqlx::query_scalar::<_, i64>(
         r#"

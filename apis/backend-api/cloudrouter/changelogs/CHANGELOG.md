@@ -11,6 +11,21 @@
 - `GET /backend/v3/api/ai/upstream_suppliers` accepts `supplier_type`
   (`official` or `relay`) and `vendor_code` filters, and the generated
   TypeScript SDK exposes them as `supplierType` and `vendorCode`.
+- New `GET /backend/v3/api/system/records/summaries` (`records.seatSummaries.list`):
+  summarizes up to 100 membership team seat assignment ids in one bounded list
+  response (`items` + `pageInfo`, `x-sdkwork-max-items: 100`). The Postgres read
+  model resolves every requested seat's own traces, user set, request window,
+  unresolved denominator, token/point totals and per-currency costs in one SQL
+  statement, preserving the requested id order. Console seat rosters now issue
+  one batch request per visible page instead of one
+  `system.records.summary.retrieve` request per seat row.
+- `GET /backend/v3/api/ai/upstream_accounts` (`upstreamAccounts.list`), retrieve,
+  create, and update responses now include the account's `memberships` array
+  (`id`, `accountGroupId`, `priority`, `routingWeight`, `enabled`, `status`,
+  `supportedModels`) alongside `groupIds`, loaded for the whole page in one
+  batched query. Console clients assemble account rows and edit forms from the
+  account read model instead of issuing one `upstreamAccountGroups.members.list`
+  request per group.
 - New `POST /backend/v3/api/ai/upstream_suppliers/initialize`
   (`upstreamSuppliers.initialize`) idempotently seeds every bundled official
   vendor supplier plus the SDKWork/BirdCoder/AntDigital and configured

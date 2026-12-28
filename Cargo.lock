@@ -4695,6 +4695,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "sdkwork-agents-growth"
+version = "0.1.0"
+dependencies = [
+ "sdkwork-utils-rust",
+ "serde",
+ "serde_json",
+ "time",
+]
+
+[[package]]
 name = "sdkwork-agents-kernel-bridge"
 version = "0.1.0"
 dependencies = [
@@ -7040,6 +7050,7 @@ dependencies = [
  "reqwest 0.12.28",
  "sdkwork-agent-kernel",
  "sdkwork-agents-contract",
+ "sdkwork-agents-growth",
  "sdkwork-agents-remote-transport",
  "sdkwork-agents-runtime-facade",
  "sdkwork-agents-tool-audio",

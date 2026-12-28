@@ -7,20 +7,31 @@
 //
 // Usage:
 //   node scripts/package-cloud-router-web.mjs [--environment <test|production>]
-//     [--version <version>] [--source-root <dir>] [--output-dir <dir>] [--dry-run]
+//     --oem-domain <domain> [--version <version>] [--source-root <dir>]
+//     [--output-dir <dir>] [--dry-run]
 
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 import { createZip } from './archive-cloud-router-sdks.mjs';
 import {
+  distContainsToken,
+  parseEnv,
+  readJson,
+} from './check-cloud-router-oem-build.mjs';
+import {
   checkCloudRouterOemContext,
   resolveCloudRouterOem,
   splitOemDomainArgs,
 } from './lib/oem-domain.mjs';
+import {
+  oemSurfaceConfigDirectory,
+  oemSurfaceConfigFileName,
+} from '../../sdkwork-specs/tools/oem-surface-config.mjs';
+import { PUBLIC_APP_ACCESS_TOKEN_KEY } from '../../sdkwork-specs/tools/app-access-token.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -31,6 +42,7 @@ const DEFAULT_SOURCE_ROOT = path.join('dist', 'cloud-web');
 const DEFAULT_OUTPUT_DIR = path.join('dist', 'install-packages');
 const AGGREGATE_MANIFEST_FILE = 'install-packages-manifest.json';
 const WEB_BUNDLE_MANIFEST_SCHEMA_VERSION = '2026-08-10.cloud-web-bundle.v1';
+const WEB_CLOUD_SURFACE_ID = 'sdkwork-cloudrouter-pc';
 
 function requireValue(argv, index, flag) {
   const value = argv[index + 1];
@@ -92,11 +104,15 @@ function parseArgs(argv) {
   }
   settings.sourceRoot = settings.sourceRoot
     ? path.resolve(REPO_ROOT, settings.sourceRoot)
-    : path.resolve(REPO_ROOT, DEFAULT_SOURCE_ROOT, settings.environment);
+    : undefined;
   settings.outputDir = settings.outputDir
     ? path.resolve(REPO_ROOT, settings.outputDir)
     : path.resolve(REPO_ROOT, DEFAULT_OUTPUT_DIR);
   return settings;
+}
+
+function defaultWebSourceRoot({ root = REPO_ROOT, oem, environment }) {
+  return path.resolve(root, DEFAULT_SOURCE_ROOT, oem.domain, environment);
 }
 
 function printHelp() {
@@ -107,7 +123,7 @@ Packages the Cloud Router cloud web bundle into dist/install-packages.
 Options:
   --environment <test|production>  Lifecycle environment (default production)
   --version <version>              Release version (default $env:SDKWORK_PACKAGE_VERSION)
-  --source-root <dir>              Bundle source root (default dist/cloud-web/<environment>)
+  --source-root <dir>              Bundle source root (default dist/cloud-web/<domain>/<environment>)
   --output-dir <dir>               Output directory (default dist/install-packages)
   --oem-domain <domain>            Explicit OEM binding domain (required for a package)
   --dry-run                        Print the resolved package plan without writing
@@ -142,29 +158,88 @@ function sha256(data) {
   return createHash('sha256').update(data).digest('hex');
 }
 
-function archiveNameFor(environment, version) {
-  return environment === 'test'
-    ? `cloudrouter-web-test-${version}.zip`
-    : `cloudrouter-web-${version}.zip`;
+function archiveNameFor(environment, version, domain) {
+  const prefix = environment === 'test' ? 'cloudrouter-web-test' : 'cloudrouter-web';
+  return `${prefix}-${domain}-${version}.zip`;
 }
 
-async function main() {
-  const { args: parserArgs } = splitOemDomainArgs(process.argv.slice(2));
+/**
+ * Verify that a built cloud web tree belongs to the selected OEM binding.
+ *
+ * The runtime-env document, the baked public application token and the profile
+ * id must all agree with the explicit domain; re-labelling a sibling OEM's
+ * build or copying the previous dist is rejected before packaging.
+ */
+function assertWebSourceBelongsToOem({ root, selectedOem, environment, sourceRoot }) {
+  const runtimePath = path.join(sourceRoot, 'runtime-env.json');
+  if (!existsSync(runtimePath)) {
+    throw new Error(
+      `missing built runtime env ${path.relative(root, runtimePath)}; build with `
+      + `node scripts/build-cloud-router-web.mjs --environment ${environment} --oem-domain ${selectedOem.domain}`,
+    );
+  }
+  const runtime = readJson(runtimePath);
+  const profileId = `cloud.${environment}`;
+  if (runtime.environment !== environment || runtime.profileId !== profileId) {
+    throw new Error(
+      `${path.relative(root, runtimePath)} is not ${profileId}; it belongs to another environment.`,
+    );
+  }
+  if (runtime.SDKWORK_OEM !== selectedOem.key) {
+    throw new Error(
+      `${path.relative(root, runtimePath)} records SDKWORK_OEM=${runtime.SDKWORK_OEM || '<empty>'}, `
+      + `expected ${selectedOem.key}; do not package a sibling OEM build.`,
+    );
+  }
+  if (runtime.SDKWORK_OEM_BINDING_SHA256 !== selectedOem.digest) {
+    throw new Error(
+      `${path.relative(root, runtimePath)} binding digest does not match ${selectedOem.key}; rebuild the web bundle.`,
+    );
+  }
+  const configDir = oemSurfaceConfigDirectory(selectedOem.key, selectedOem.domain);
+  const configName = oemSurfaceConfigFileName({
+    domain: selectedOem.domain,
+    surfaceId: WEB_CLOUD_SURFACE_ID,
+    profileId,
+    format: 'vite',
+  });
+  const configPath = path.join(root, ...configDir.split('/'), configName);
+  if (!existsSync(configPath)) {
+    throw new Error(
+      `OEM env config missing: ${path.relative(root, configPath)}; run oem-build-context.mjs --oem-domain ${selectedOem.domain}`,
+    );
+  }
+  const token = String(parseEnv(readFileSync(configPath, 'utf8'))[PUBLIC_APP_ACCESS_TOKEN_KEY] ?? '').trim();
+  if (!token) {
+    throw new Error(`${path.relative(root, configPath)} has no ${PUBLIC_APP_ACCESS_TOKEN_KEY}.`);
+  }
+  if (!distContainsToken(sourceRoot, token)) {
+    throw new Error(
+      `${path.relative(root, sourceRoot)} does not contain the ${selectedOem.key} public application token; `
+      + `rebuild with --oem-domain ${selectedOem.domain}.`,
+    );
+  }
+}
+
+async function main(argv = process.argv.slice(2)) {
+  const { args: parserArgs } = splitOemDomainArgs(argv);
   const settings = parseArgs(parserArgs);
   if (settings.help) {
     printHelp();
     return;
   }
   const oem = resolveCloudRouterOem({
-    argv: process.argv.slice(2),
+    argv,
     rootDir: REPO_ROOT,
     required: !settings.dryRun,
   });
+  settings.sourceRoot = settings.sourceRoot
+    ?? defaultWebSourceRoot({ oem: oem ?? { domain: 'unselected' }, environment: settings.environment });
   if (oem && !settings.dryRun) {
     checkCloudRouterOemContext({ rootDir: REPO_ROOT, domain: oem.domain });
   }
-
-  const archiveName = archiveNameFor(settings.environment, settings.version);
+  const archiveDomain = oem?.domain ?? 'unselected';
+  const archiveName = archiveNameFor(settings.environment, settings.version, archiveDomain);
   const archivePath = path.join(settings.outputDir, archiveName);
   const manifestPath = path.join(
     settings.outputDir,
@@ -177,6 +252,12 @@ async function main() {
   if (settings.dryRun) {
     return;
   }
+  assertWebSourceBelongsToOem({
+    root: REPO_ROOT,
+    selectedOem: oem,
+    environment: settings.environment,
+    sourceRoot: settings.sourceRoot,
+  });
 
   const entries = [];
   walkDirectory(settings.sourceRoot, settings.sourceRoot, entries, new Set());
@@ -223,10 +304,11 @@ async function main() {
   } catch {
     // First package in this output directory; create the aggregate manifest.
   }
+  const packagePrefix = settings.environment === 'test'
+    ? 'web-universal-cloud-browser-test'
+    : 'web-universal-cloud-browser';
   const aggregateEntry = {
-    packageId: settings.environment === 'test'
-      ? 'web-universal-cloud-browser-test-zip'
-      : 'web-universal-cloud-browser-zip',
+    packageId: oem ? `${packagePrefix}-${oem.domain}-zip` : `${packagePrefix}-zip`,
     environment: settings.environment,
     version: settings.version,
     ...(oem
@@ -251,7 +333,16 @@ async function main() {
   console.log(`[package-cloud-router-web] wrote ${aggregateManifestPath}`);
 }
 
-main().catch((error) => {
-  console.error(`[package-cloud-router-web] ${error instanceof Error ? error.message : String(error)}`);
-  process.exit(1);
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(`[package-cloud-router-web] ${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 1;
+  });
+}
+
+export {
+  archiveNameFor,
+  assertWebSourceBelongsToOem,
+  defaultWebSourceRoot,
+  main,
+};

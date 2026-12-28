@@ -23,12 +23,16 @@ use crate::application::invocation::{
     catalog_vendor_code, deployment_billing_region, single_catalog_tier_code,
 };
 use crate::application::{PriceResolutionStatus, PriceService};
-use crate::domain::{BillingMeter, DecimalValue, PricingDimensionContext, ResourceDefinition};
+use crate::domain::{
+    select_default_session_account_group, BillingMeter, DecimalValue, PricingDimensionContext,
+    ResourceDefinition, SessionAccountGroupModality,
+};
 use crate::infrastructure::sql::catalog::RefreshableSqlPricingCatalog;
 use crate::infrastructure::sql::postgres::load_recharge_settings_model;
 use crate::ports::{
     AdminMarketingSubject, PricingDefaultRegionProvider, UpstreamAccountRouteCatalog,
 };
+use sdkwork_intelligence_generations_service::domain::models::GenerationModality;
 use sdkwork_intelligence_generations_service::domain::pricing::{
     GenerationPricingError, GenerationPricingEstimate, GenerationPricingEstimateLine,
     GenerationPricingEstimateRequest, GenerationPricingPort, GenerationPricingScope,
@@ -336,6 +340,21 @@ fn vendor_dimension_visibility(vendor: &str, operation: &str) -> (bool, bool) {
     }
 }
 
+/// Maps the generation modality onto the account-group modality used by the
+/// routing catalog's default-group selector.
+fn generation_modality_group_modality(
+    modality: &GenerationModality,
+) -> SessionAccountGroupModality {
+    match modality {
+        GenerationModality::Image => SessionAccountGroupModality::Image,
+        GenerationModality::Video => SessionAccountGroupModality::Video,
+        GenerationModality::Music => SessionAccountGroupModality::Music,
+        GenerationModality::Audio | GenerationModality::Sfx | GenerationModality::Voice => {
+            SessionAccountGroupModality::Audio
+        }
+    }
+}
+
 /// Parses a caller scope id, treating blank or non-numeric values as the
 /// platform default (0) so a personal scope still resolves the catalog's
 /// standard pricing plan.
@@ -492,6 +511,27 @@ impl GenerationPricingPort for SqlGenerationsPricingEstimator {
                 .default_billing_region(tenant_id, organization_id, &catalog_key);
         let region_code =
             self.estimate_billing_region(&catalog_key, configured_default_region.clone());
+        // The pricing resolver is backed by an account-group price plan and
+        // requires the pricing subject's group; the estimate runs on a
+        // signed-in session without an API key, so the caller scope's default
+        // session group is the authoritative group. Keep the lookup exact to
+        // the verified TENANT (`0`) or ORGANIZATION lane: never borrow another
+        // organization's or the tenant-global group for an organization login.
+        let group_modality = generation_modality_group_modality(&request.modality);
+        let Some(default_group) = select_default_session_account_group(
+            &self.catalog.list_session_account_groups(),
+            tenant_id,
+            organization_id,
+            Some(group_modality),
+        ) else {
+            return Ok(self.unpriced(
+                request,
+                format!(
+                    "no default upstream account group is configured for tenant {tenant_id} organization {organization_id} ({group_modality:?})"
+                ),
+            ));
+        };
+        let account_group_id = default_group.group.id;
 
         let cash_to_points = load_recharge_settings_model(
             &self.pool,
@@ -596,6 +636,7 @@ impl GenerationPricingPort for SqlGenerationsPricingEstimator {
 
             let resource =
                 ResourceDefinition::new(catalog_key.clone(), meter.clone(), chrono::Utc::now())
+                    .with_pricing_subject(0, Some(account_group_id))
                     .with_vendor_code(catalog_vendor_code(&catalog_key))
                     .with_region_code(region_code.clone())
                     .with_default_billing_region(configured_default_region.clone())
@@ -964,5 +1005,31 @@ mod tests {
         assert_eq!(parse_scope_id(" 42 "), 42);
         assert_eq!(parse_scope_id("not-a-number"), 0);
         assert_eq!(parse_scope_id(""), 0);
+    }
+
+    #[test]
+    fn generation_modalities_map_to_the_matching_account_group_pool() {
+        assert_eq!(
+            generation_modality_group_modality(&GenerationModality::Image),
+            SessionAccountGroupModality::Image
+        );
+        assert_eq!(
+            generation_modality_group_modality(&GenerationModality::Video),
+            SessionAccountGroupModality::Video
+        );
+        assert_eq!(
+            generation_modality_group_modality(&GenerationModality::Music),
+            SessionAccountGroupModality::Music
+        );
+        for modality in [
+            GenerationModality::Audio,
+            GenerationModality::Sfx,
+            GenerationModality::Voice,
+        ] {
+            assert_eq!(
+                generation_modality_group_modality(&modality),
+                SessionAccountGroupModality::Audio
+            );
+        }
     }
 }

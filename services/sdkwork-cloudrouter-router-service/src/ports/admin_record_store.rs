@@ -44,6 +44,13 @@ pub struct AdminRecordSummaryQuery {
     pub membership_seat_assignment_id: Option<String>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AdminRecordSummaryBatchQuery {
+    pub subject: AdminRecordSubject,
+    pub enterprise_order_id: Option<String>,
+    pub membership_seat_assignment_ids: Vec<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AdminRecordCurrencyAmount {
@@ -165,4 +172,9 @@ pub trait AdminRecordStore {
         &'a self,
         query: AdminRecordSummaryQuery,
     ) -> AdminRecordReadFuture<'a, AdminRecordSummary>;
+
+    fn summarize_membership_seats<'a>(
+        &'a self,
+        query: AdminRecordSummaryBatchQuery,
+    ) -> AdminRecordReadFuture<'a, Vec<AdminRecordSummary>>;
 }

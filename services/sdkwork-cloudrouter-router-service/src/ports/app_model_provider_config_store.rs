@@ -1,0 +1,82 @@
+//! Read port for the organization-scoped model-provider configuration served
+//! to first-party clients.
+//!
+//! The document projects the organization's enabled upstream suppliers into
+//! the provider routes a local model provider catalog can register. It carries
+//! no credentials or upstream account identifiers: the client authenticates to
+//! the Cloud Router gateway with its own session, and each provider's model
+//! ids are the catalog keys the gateway routes.
+
+use std::future::Future;
+use std::pin::Pin;
+
+use crate::domain::DomainResult;
+
+pub type AppModelProviderConfigFuture<'a, T> =
+    Pin<Box<dyn Future<Output = DomainResult<T>> + Send + 'a>>;
+
+/// Authenticated organization scope of a model-provider configuration read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AppModelProviderConfigSubject {
+    pub tenant_id: i64,
+    pub organization_id: i64,
+}
+
+/// One model offered by an upstream provider.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppModelProviderModel {
+    /// Catalog key used on the wire (`<vendorCode>/<modelId>` when composed).
+    pub id: String,
+    /// Display name shown in the model picker.
+    pub name: String,
+    /// Vendor code the model belongs to.
+    pub vendor_code: String,
+    /// Vendor-local model id.
+    pub model_id: String,
+}
+
+/// One enabled upstream supplier projected as a local model provider route.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppModelProvider {
+    /// Stable pi-ai provider route key (the upstream supplier code, which is
+    /// what lets a server declaration override a local profile of the same key).
+    pub provider: String,
+    /// Upstream supplier code the provider was projected from.
+    pub provider_code: String,
+    /// Operator-facing provider label.
+    pub display_name: String,
+    /// Supplier classification (`official` or `relay`).
+    pub supplier_type: String,
+    /// Supplier protocol code selected for the route.
+    pub protocol: String,
+    /// Wire protocol name understood by the local provider adapter.
+    pub api: String,
+    /// Presentation order inherited from the supplier.
+    pub sort_order: i32,
+    /// Models the upstream provider serves.
+    pub models: Vec<AppModelProviderModel>,
+}
+
+/// Versioned model-provider configuration document for one organization.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppModelProviderConfig {
+    /// Contract schema version.
+    pub schema_version: String,
+    /// Content-addressed document version; changes whenever the served
+    /// provider or model configuration changes.
+    pub version: String,
+    /// Most recent source change time (RFC 3339, UTC).
+    pub updated_at: String,
+    /// Enabled upstream providers in presentation order.
+    pub providers: Vec<AppModelProvider>,
+}
+
+pub trait AppModelProviderConfigStore: Send + Sync {
+    fn load_model_provider_config<'a>(
+        &'a self,
+        subject: AppModelProviderConfigSubject,
+    ) -> AppModelProviderConfigFuture<'a, AppModelProviderConfig>;
+}

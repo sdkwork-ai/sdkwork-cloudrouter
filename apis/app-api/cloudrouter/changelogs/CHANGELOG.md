@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Add `modelProviderConfig.retrieve` (`GET /app/v3/api/ai/model_provider_config`) for
+  `ORGANIZATION`-login clients; a `TENANT` login is rejected with `40304`. It projects
+  the caller organization's enabled upstream suppliers into local model-provider routes
+  (`provider`, `providerCode`, `displayName`, `supplierType`, `protocol`, `api`,
+  `sortOrder`, `models`) with a content-addressed `version`, `updatedAt`, and
+  `ETag`/`If-None-Match` support. Providers without an active supplier account are
+  omitted; upstream credentials and account ids are never exposed. Model ids come from
+  the supplier allow-list, active group/membership declarations, or the published
+  catalog for the supplier's vendors.
+
 - The public app runtime configuration endpoint is now
   `GET /app/v3/api/system/app/runtime` (`app.runtime.retrieve`), replacing the
   site-scoped path and operation name. The response uses the

@@ -10,6 +10,7 @@ import {
   readString,
   type ApiRecord,
 } from '@sdkwork/cloudroutes-pc-commons/runtime';
+import type { AppModelProviderConfig } from '@sdkwork/cloudrouter-app-sdk';
 import type { Model, ModelCategoryKey, ModelGroupKey } from './data/models';
 import { resolveModelCatalogGroupToken } from './modelCatalog';
 import {
@@ -74,6 +75,15 @@ export class ModelService {
 
   static fetchModelCatalog(filters: ModelCatalogServiceFilters = {}): Promise<ModelCatalogResult> {
     return fetchModelCatalogResult(filters);
+  }
+
+  /**
+   * Fetch the organization-scoped model-provider document published by the
+   * enterprise model system.
+   * @returns the provider document from the app-api.
+   */
+  static fetchModelProviderConfig(): Promise<AppModelProviderConfig> {
+    return getCloudRouterAppSdkClient().ai.modelProviderConfig.retrieve();
   }
 
   static async fetchModelProviders(): Promise<ModelCatalogProvider[]> {

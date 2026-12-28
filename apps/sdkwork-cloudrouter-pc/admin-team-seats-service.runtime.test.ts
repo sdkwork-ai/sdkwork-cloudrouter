@@ -34,6 +34,7 @@ const {
   fetchMembershipsAdminTeamSeats,
   fetchMembershipsAdminTeamSeatUnmetCandidates,
   fetchMembershipsAdminTeamSeatUsage,
+  fetchMembershipsAdminTeamSeatUsages,
   fetchMembershipsAdminTeamSubscription,
   fetchMembershipsAdminTeamSubscriptions,
   reconcileMembershipsAdminTeamSeats,
@@ -127,6 +128,39 @@ function installBackendMock(options: {
         lastRequestAt: null,
         resolvedSeatRequestCount: '2',
         unresolvedSeatRequestCount: '1',
+      })
+    }
+    if (path.endsWith('/system/records/summaries')) {
+      const ids = (parsed.searchParams.get('membership_seat_assignment_ids') ?? '')
+        .split(',')
+        .map((value) => value.trim())
+        .filter((value) => value.length > 0)
+      return json({
+        items: ids.map((assignmentId) => ({
+          seatId: assignmentId,
+          enterpriseOrderId: null,
+          requestCount: '3',
+          inputTokens: '100',
+          cacheReadTokens: '20',
+          outputTokens: '30',
+          totalTokens: '150',
+          points: '12.500000',
+          costs: [],
+          firstRequestAt: null,
+          lastRequestAt: null,
+          resolvedSeatRequestCount: '2',
+          unresolvedSeatRequestCount: '1',
+          ...(options.usage ?? {}),
+          seatId: assignmentId,
+        })),
+        pageInfo: {
+          mode: 'offset',
+          page: 1,
+          pageSize: Math.max(1, ids.length),
+          totalItems: String(ids.length),
+          totalPages: ids.length > 0 ? 1 : 0,
+          hasMore: false,
+        },
       })
     }
     if (path.endsWith('/memberships/team_seats/reconcile')) {
@@ -575,6 +609,30 @@ describe('admin team seat service', () => {
 
   it('rejects an empty seat assignment before issuing a usage request', async () => {
     await expect(fetchMembershipsAdminTeamSeatUsage('   ')).rejects.toThrow(/assignmentId is required/)
+  })
+
+  it('reads a page of seat usages in one batched summary request', async () => {
+    const requested = installBackendMock()
+    const usages = await fetchMembershipsAdminTeamSeatUsages([
+      'assignment-11',
+      'assignment-12',
+      'assignment-11',
+    ])
+    expect(usages.map((usage) => usage.seatId)).toEqual(['assignment-11', 'assignment-12'])
+    expect(usages.every((usage) => usage.points === '12.500000')).toBe(true)
+    const batchRequests = requested.filter((entry) => entry.includes('/system/records/summaries'))
+    expect(batchRequests).toHaveLength(1)
+    expect(batchRequests[0]).toContain('membership_seat_assignment_ids=assignment-11')
+    expect(requested.some((entry) => entry.includes('/system/records/summary?'))).toBe(false)
+  })
+
+  it('rejects empty and oversized seat usage batches before dispatching', async () => {
+    const requested = installBackendMock()
+    await expect(fetchMembershipsAdminTeamSeatUsages([])).rejects.toThrow(/assignmentIds is required/)
+    await expect(
+      fetchMembershipsAdminTeamSeatUsages(Array.from({ length: 101 }, (_, index) => `assignment-${index}`)),
+    ).rejects.toThrow(/at most 100 ids/)
+    expect(requested.some((entry) => entry.includes('/system/records/summaries'))).toBe(false)
   })
 
   it('loads the seat overview with availability and anomaly state', async () => {

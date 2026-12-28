@@ -42,10 +42,14 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import {
-  prepareCloudRouterOemContext,
   resolveCloudRouterOem,
   splitOemDomainArgs,
 } from './lib/oem-domain.mjs';
+import { checkArtifactOem } from './check-cloud-router-artifact-oem.mjs';
+import {
+  resolveOemReleaseContext,
+  verifyOemReleaseContext,
+} from './oem-release-context.mjs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -88,7 +92,7 @@ const IMAGE_DIGEST_FILE = 'dist/container-image.digest';
 // tar.gz, unpack) is skipped and only `docker build` runs against the cached
 // context — this keeps repeat deployments fast.
 const STAGING_SNAPSHOT_FILE = 'dist/container-image-staging.snapshot.json';
-const SNAPSHOT_SCHEMA_VERSION = 1;
+const SNAPSHOT_SCHEMA_VERSION = 2;
 
 function printHelp() {
   console.log(`Usage: node scripts/build-cloud-router-container.mjs [options]
@@ -432,6 +436,28 @@ function validateBuildPlan(plan) {
       issues.push(`missing prerequisite: ${prerequisite.label} (${prerequisite.path})`);
     }
   }
+  // The portal trees are reused from fixed canonical dist paths. When an OEM
+  // is selected, verify both surfaces carry that OEM's runtime identity and
+  // public token before packaging the image.
+  if (plan.oemContext) {
+    const portalEntries = plan.stagedEntries.filter((entry) => (
+      entry.archivePath === 'portal/dist' || entry.archivePath === 'portal/h5'
+    ));
+    for (const entry of portalEntries) {
+      const surfaceId = entry.archivePath === 'portal/h5'
+        ? 'sdkwork-cloudrouter-h5'
+        : 'sdkwork-cloudrouter-pc';
+      for (const issue of checkArtifactOem({
+        root: workspaceRoot,
+        distDir: entry.sourcePath,
+        oemDomain: plan.oemContext.domain,
+        surfaceId,
+        profileId: `${plan.deploymentProfile}.production`,
+      })) {
+        issues.push(`${entry.archivePath} OEM verification failed: ${issue}`);
+      }
+    }
+  }
   // Portal dist must be self-consistent before packaging: an index.html that
   // references hashed chunks missing from dist/ makes the gateway answer JS
   // requests with the SPA fallback HTML (browser: "Failed to load module
@@ -585,7 +611,18 @@ async function collectSourceSnapshot(plan) {
     await collectFileStats(target, path.basename(target), files);
   }
   files.sort((left, right) => left.path.localeCompare(right.path));
-  return { schemaVersion: SNAPSHOT_SCHEMA_VERSION, files };
+  return {
+    schemaVersion: SNAPSHOT_SCHEMA_VERSION,
+    deploymentProfile: plan.deploymentProfile,
+    oem: plan.oem
+      ? {
+        key: plan.oem.key,
+        domain: plan.oem.domain,
+        bindingSha256: plan.oem.bindingSha256,
+      }
+      : null,
+    files,
+  };
 }
 
 async function collectFileStats(target, relativePath, out) {
@@ -603,6 +640,8 @@ function snapshotMatches(snapshotPath, current) {
   try {
     const previous = JSON.parse(readFileSync(snapshotPath, 'utf8'));
     return previous.schemaVersion === SNAPSHOT_SCHEMA_VERSION
+      && previous.deploymentProfile === current.deploymentProfile
+      && JSON.stringify(previous.oem) === JSON.stringify(current.oem)
       && JSON.stringify(previous.files) === JSON.stringify(current.files);
   } catch {
     return false;
@@ -616,8 +655,14 @@ function imageBuildContextCached(plan) {
   return readdirSync(plan.imageBuildDir).length > 0;
 }
 
+function installPackageArchiveName(plan) {
+  // The container install package/image is OEM-neutral; the selected binding
+  // is rendered into the domain-isolated install bundle by the bundle packager.
+  return `${PACKAGE_NAME}-${plan.package.id}-${plan.package.version}.tar.gz`;
+}
+
 async function packageArchiveSha256(plan) {
-  const archiveName = `${PACKAGE_NAME}-${plan.package.id}-${plan.package.version}.tar.gz`;
+  const archiveName = installPackageArchiveName(plan);
   const archivePath = path.join(plan.packageOutputDir, archiveName);
   if (!existsSync(archivePath)) {
     throw new Error(`cached image build requires package archive: ${archivePath}`);
@@ -747,15 +792,17 @@ async function writeImageManifest(plan, archive, identity) {
     sizeBytes: identity.sizeBytes,
     sizeHuman: humanSize(identity.sizeBytes),
     buildDate: new Date().toISOString(),
-    ...(plan.oem
+    // The image is OEM-neutral; the selected binding is recorded only as
+    // host-side build provenance. OEM runtime identity is carried by the
+    // domain-isolated install bundle.
+    buildSelection: plan.oem
       ? {
-        oem: {
-          key: plan.oem.key,
-          domain: plan.oem.domain,
-          bindingSha256: plan.oem.digest,
-        },
+        key: plan.oem.key,
+        domain: plan.oem.domain,
+        bindingSha256: plan.oem.bindingSha256,
       }
-      : {}),
+      : null,
+    oem: null,
   };
   await writeFile(plan.manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
   if (manifest.repoDigest) {
@@ -788,6 +835,9 @@ function validateImageManifestRecord(manifest, expected = {}) {
   }
   if (!Number.isSafeInteger(manifest?.sizeBytes) || manifest.sizeBytes <= 0) {
     issues.push('sizeBytes must be a positive safe integer');
+  }
+  if (manifest?.oem !== undefined && manifest?.oem !== null) {
+    issues.push('oem must be null; the canonical container image is OEM-neutral');
   }
   return issues;
 }
@@ -826,16 +876,27 @@ async function main(argv = process.argv.slice(2)) {
     rootDir: workspaceRoot,
     required: !(settings.check || settings.dryRun || settings.validateManifest),
   });
-  if (oem && !settings.check && !settings.dryRun && !settings.validateManifest) {
-    prepareCloudRouterOemContext({ rootDir: workspaceRoot, domain: oem.domain });
-  }
   if (settings.validateManifest) {
     await validateRecordedImageManifest(settings);
     return 0;
   }
+  let oemContext = null;
+  if (oem) {
+    oemContext = resolveOemReleaseContext({ appRoot: workspaceRoot, oemDomain: oem.domain });
+    verifyOemReleaseContext({ appRoot: workspaceRoot, oemDomain: oemContext.domain });
+  }
 
   const plan = createBuildPlan(settings);
-  plan.oem = oem;
+  plan.oemContext = oemContext;
+  plan.oem = oemContext
+    ? {
+      key: oemContext.key,
+      domain: oemContext.domain,
+      bindingSha256: oemContext.bindingSha256,
+      context: oemContext,
+    }
+    : null;
+  plan.issues = validateBuildPlan(plan);
   const lines = renderBuildPlan(plan);
   if (settings.json && (settings.dryRun || settings.check)) {
     console.log(JSON.stringify({ ok: plan.issues.length === 0, issues: plan.issues, plan }, null, 2));
@@ -883,10 +944,7 @@ async function main(argv = process.argv.slice(2)) {
   if (cached) {
     console.log('[container-image-build] inputs unchanged; reusing cached image build context');
     archive = {
-      path: path.join(
-        plan.packageOutputDir,
-        `${PACKAGE_NAME}-${plan.package.id}-${plan.package.version}.tar.gz`,
-      ),
+      path: path.join(plan.packageOutputDir, installPackageArchiveName(plan)),
       sha256: await packageArchiveSha256(plan),
     };
   } else {
@@ -923,10 +981,12 @@ async function main(argv = process.argv.slice(2)) {
   return 0;
 }
 
-main().catch((error) => {
-  console.error(`[container-image-build] ${error.message}`);
-  process.exitCode = 1;
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(`[container-image-build] ${error.message}`);
+    process.exitCode = 1;
+  });
+}
 
 export {
   CONTAINER_IMAGE_MANIFEST_SCHEMA_VERSION,

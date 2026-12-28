@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "4e6dd0f8453043ad596979604749e3764a93350c8af3889b9aaeed727be387f8",
+  "changeFingerprint": "cbbfd5e4c168d9dedd54d047486bdba869a627ddb8688bb29a1ed975263bdfa1",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -87,6 +87,7 @@
           "src/types/admin-recharge-settings.ts",
           "src/types/admin-record-log-item.ts",
           "src/types/admin-record-page.ts",
+          "src/types/admin-record-summary-list-response.ts",
           "src/types/admin-record-summary.ts",
           "src/types/admin-referral-relation-list-response.ts",
           "src/types/admin-referral-relation.ts",
@@ -293,6 +294,7 @@
           "src/types/upstream-account-group.ts",
           "src/types/upstream-account-item-response.ts",
           "src/types/upstream-account-list-response.ts",
+          "src/types/upstream-account-membership.ts",
           "src/types/upstream-account-resource-collection-response.ts",
           "src/types/upstream-account-resource-collection.ts",
           "src/types/upstream-account-resource-list-response.ts",
@@ -510,10 +512,10 @@
     "localVersions": []
   },
   "stats": {
-    "totalFiles": 470,
-    "models": 439,
+    "totalFiles": 473,
+    "models": 442,
     "apis": 8,
-    "types": 441
+    "types": 444
   },
   "warnings": [
     {
@@ -560,12 +562,12 @@
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 325,
+    "writtenFiles": 327,
     "skippedScaffoldFiles": 0,
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "4e6dd0f8453043ad596979604749e3764a93350c8af3889b9aaeed727be387f8",
+    "changeFingerprint": "cbbfd5e4c168d9dedd54d047486bdba869a627ddb8688bb29a1ed975263bdfa1",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -634,6 +636,7 @@
         "src/types/admin-recharge-settings.ts",
         "src/types/admin-record-log-item.ts",
         "src/types/admin-record-page.ts",
+        "src/types/admin-record-summary-list-response.ts",
         "src/types/admin-record-summary.ts",
         "src/types/admin-referral-relation-list-response.ts",
         "src/types/admin-referral-relation.ts",
@@ -840,6 +843,7 @@
         "src/types/upstream-account-group.ts",
         "src/types/upstream-account-item-response.ts",
         "src/types/upstream-account-list-response.ts",
+        "src/types/upstream-account-membership.ts",
         "src/types/upstream-account-resource-collection-response.ts",
         "src/types/upstream-account-resource-collection.ts",
         "src/types/upstream-account-resource-list-response.ts",
@@ -976,6 +980,7 @@
             "src/types/admin-recharge-settings.ts",
             "src/types/admin-record-log-item.ts",
             "src/types/admin-record-page.ts",
+            "src/types/admin-record-summary-list-response.ts",
             "src/types/admin-record-summary.ts",
             "src/types/admin-referral-relation-list-response.ts",
             "src/types/admin-referral-relation.ts",
@@ -1182,6 +1187,7 @@
             "src/types/upstream-account-group.ts",
             "src/types/upstream-account-item-response.ts",
             "src/types/upstream-account-list-response.ts",
+            "src/types/upstream-account-membership.ts",
             "src/types/upstream-account-resource-collection-response.ts",
             "src/types/upstream-account-resource-collection.ts",
             "src/types/upstream-account-resource-list-response.ts",

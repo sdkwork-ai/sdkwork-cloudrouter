@@ -1017,9 +1017,77 @@ export async function fetchMembershipsAdminTeamSeatUsage(
   const result = await getCloudRouterBackendSdkClient().system.records.summary.retrieve({
     membershipSeatAssignmentId: normalized,
   });
+  return normalizeMembershipsAdminTeamSeatUsage(result as unknown as ApiRecord, normalized);
+}
+
+const MAX_TEAM_SEAT_USAGE_BATCH_IDS = 100;
+
+/**
+ * Reads the aggregated consumption of a bounded set of occupied team seats in
+ * one batched CloudRouter read (`records.seatSummaries.list`). The returned
+ * rows preserve the requested assignment id order; the list page issues one
+ * request independent of the visible seat count.
+ */
+export async function fetchMembershipsAdminTeamSeatUsages(
+  assignmentIds: readonly string[],
+): Promise<MembershipsAdminTeamSeatUsage[]> {
+  if (!Array.isArray(assignmentIds)) {
+    throw new Error('assignmentIds must be an array');
+  }
+  const normalized: string[] = [];
+  for (const raw of assignmentIds) {
+    const id = requiredMembershipText(raw, 'assignmentIds');
+    if (id.length > 64 || !/^[\x21-\x7E]+$/.test(id)) {
+      throw new Error('assignmentIds must contain at most 64 visible ASCII characters');
+    }
+    if (!normalized.includes(id)) normalized.push(id);
+  }
+  if (normalized.length === 0) {
+    throw new Error('assignmentIds is required');
+  }
+  if (normalized.length > MAX_TEAM_SEAT_USAGE_BATCH_IDS) {
+    throw new Error(`assignmentIds accepts at most ${MAX_TEAM_SEAT_USAGE_BATCH_IDS} ids`);
+  }
+  const result = await getCloudRouterBackendSdkClient().system.records.seatSummaries.list({
+    membershipSeatAssignmentIds: normalized,
+  });
   const record = result as unknown as ApiRecord;
+  if (!Array.isArray(record.items)) {
+    throw new Error('Seat usage summaries are invalid');
+  }
+  const bySeat = new Map<string, MembershipsAdminTeamSeatUsage>();
+  for (const value of record.items) {
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+      throw new Error('Seat usage summaries are invalid');
+    }
+    const item = value as ApiRecord;
+    const seatId = readString(item, 'seatId', '').trim();
+    if (!normalized.includes(seatId)) {
+      throw new Error('Seat usage summary does not match the requested assignment');
+    }
+    if (bySeat.has(seatId)) {
+      throw new Error('Seat usage summary does not match the requested assignment');
+    }
+    bySeat.set(seatId, normalizeMembershipsAdminTeamSeatUsage(item, seatId));
+  }
+  if (bySeat.size !== normalized.length) {
+    throw new Error('Seat usage summaries are incomplete');
+  }
+  return normalized.map((seatId) => {
+    const usage = bySeat.get(seatId);
+    if (usage === undefined) {
+      throw new Error('Seat usage summaries are incomplete');
+    }
+    return usage;
+  });
+}
+
+function normalizeMembershipsAdminTeamSeatUsage(
+  record: ApiRecord,
+  expectedSeatId: string,
+): MembershipsAdminTeamSeatUsage {
   const seatId = readString(record, 'seatId', '').trim();
-  if (seatId !== normalized) {
+  if (seatId !== expectedSeatId) {
     throw new Error('Seat usage summary does not match the requested assignment');
   }
   const points = record.points;

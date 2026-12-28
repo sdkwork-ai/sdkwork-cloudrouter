@@ -16,6 +16,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
 
 import { OEM_BRAND_ASSET_FILES, resolveOemBrandAssets } from './lib/oem-brand-assets.mjs';
 import {
@@ -367,7 +368,10 @@ function main() {
     );
   }
   const selectedOem = resolveReleaseOem({ rootDir: root, domain });
-  verifyOemSurfaceConfigSetIntegrity({ rootDir: root, key: selectedOem.key });
+  verifyOemSurfaceConfigSetIntegrity({
+    rootDir: root,
+    domain: selectedOem.binding.brand.primaryDomain,
+  });
   const materialization = readMaterialization(root);
   const topology = readJson(path.join(root, 'specs', 'topology.spec.json'));
   const viteSurfaces = (materialization?.surfaces ?? []).filter(
@@ -396,9 +400,24 @@ function main() {
   return 0;
 }
 
-try {
-  process.exitCode = main();
-} catch (error) {
-  console.error(`[oem-deploy] ${error instanceof Error ? error.message : String(error)}`);
-  process.exitCode = 1;
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    process.exitCode = main();
+  } catch (error) {
+    console.error(`[oem-deploy] ${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 1;
+  }
 }
+
+export {
+  assertApiOrigins,
+  assertOemBrandAssets,
+  distContainsToken,
+  environmentAlias,
+  main,
+  parseArgs,
+  parseEnv,
+  readJson,
+  sha256File,
+  verifySurface,
+};

@@ -220,10 +220,23 @@ struct AccountResponse {
     model_blacklist: Vec<ModelListEntryResponse>,
     model_whitelist: Vec<ModelListEntryResponse>,
     group_ids: Vec<String>,
+    memberships: Vec<AccountMembershipResponse>,
     health_status: i32,
     status: i32,
     version: String,
     updated_at: String,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AccountMembershipResponse {
+    id: String,
+    account_group_id: String,
+    priority: i32,
+    routing_weight: i32,
+    enabled: bool,
+    status: i32,
+    supported_models: Vec<ModelListEntryResponse>,
 }
 
 #[derive(Debug, Serialize)]
@@ -1297,6 +1310,26 @@ impl From<AdminUpstreamAccountItem> for AccountResponse {
                 .into_iter()
                 .map(|id| id.to_string())
                 .collect(),
+            memberships: item
+                .memberships
+                .into_iter()
+                .map(|membership| AccountMembershipResponse {
+                    id: membership.id.to_string(),
+                    account_group_id: membership.account_group_id.to_string(),
+                    priority: membership.priority,
+                    routing_weight: membership.routing_weight,
+                    enabled: membership.enabled,
+                    status: membership.status,
+                    supported_models: membership
+                        .supported_models
+                        .into_iter()
+                        .map(|entry| ModelListEntryResponse {
+                            vendor_code: entry.vendor_code,
+                            models: entry.models,
+                        })
+                        .collect(),
+                })
+                .collect(),
             health_status: item.health_status,
             status: item.status,
             version: item.version.to_string(),
@@ -1377,7 +1410,9 @@ impl From<AdminUpstreamModelDiscoveryItem> for AccountModelsDiscoverResponse {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sdkwork_cloudrouter_router_service::ports::LlmProtocolCode;
+    use sdkwork_cloudrouter_router_service::ports::{
+        AdminUpstreamAccountMembershipItem, AdminUpstreamModelListEntry, LlmProtocolCode,
+    };
 
     #[test]
     fn generated_account_code_matches_expected_format() {
@@ -1435,6 +1470,71 @@ mod tests {
         );
         assert!(!serialized.contains("apiKey"));
         assert!(!serialized.contains("\"secret\""));
+    }
+
+    #[test]
+    fn account_response_includes_memberships_for_list_assembly() {
+        let response = AccountResponse::from(AdminUpstreamAccountItem {
+            id: 9,
+            uuid: "account-uuid".to_owned(),
+            supplier_id: 11,
+            supplier_code: "openai".to_owned(),
+            preferred_endpoint_id: None,
+            default_base_url: None,
+            protocols: Vec::new(),
+            account_code: "openai-default".to_owned(),
+            account_name: "OpenAI Default".to_owned(),
+            account_type: "standard".to_owned(),
+            auth_method_code: "api-key".to_owned(),
+            external_account_id: None,
+            environment: Some(1),
+            region_code: None,
+            quota_limit: None,
+            quota_used: None,
+            upstream_balance_amount: None,
+            upstream_balance_currency: None,
+            contract_cost_multiplier: "1".to_owned(),
+            rpm_limit: None,
+            timeout_ms: None,
+            billing_mode: "prepay".to_owned(),
+            mock_enabled: false,
+            model_blacklist: Vec::new(),
+            model_whitelist: Vec::new(),
+            group_ids: vec![41],
+            memberships: vec![AdminUpstreamAccountMembershipItem {
+                id: 77,
+                account_group_id: 41,
+                priority: 10,
+                routing_weight: 120,
+                enabled: true,
+                status: 1,
+                supported_models: vec![AdminUpstreamModelListEntry {
+                    vendor_code: "openai".to_owned(),
+                    models: vec!["gpt-4.1".to_owned()],
+                }],
+            }],
+            health_status: 1,
+            status: 1,
+            version: 3,
+            updated_at: "2026-12-28T12:00:00.000Z".to_owned(),
+        });
+        let payload = serde_json::to_value(response).unwrap();
+
+        assert_eq!(serde_json::json!(["41"]), payload["groupIds"]);
+        assert_eq!("77", payload["memberships"][0]["id"]);
+        assert_eq!("41", payload["memberships"][0]["accountGroupId"]);
+        assert_eq!(10, payload["memberships"][0]["priority"]);
+        assert_eq!(120, payload["memberships"][0]["routingWeight"]);
+        assert_eq!(true, payload["memberships"][0]["enabled"]);
+        assert_eq!(1, payload["memberships"][0]["status"]);
+        assert_eq!(
+            "openai",
+            payload["memberships"][0]["supportedModels"][0]["vendorCode"]
+        );
+        assert_eq!(
+            serde_json::json!(["gpt-4.1"]),
+            payload["memberships"][0]["supportedModels"][0]["models"]
+        );
     }
 
     #[test]
@@ -1571,6 +1671,7 @@ mod tests {
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
             group_ids: Vec::new(),
+            memberships: Vec::new(),
             health_status: 1,
             status: 1,
             version: 3,

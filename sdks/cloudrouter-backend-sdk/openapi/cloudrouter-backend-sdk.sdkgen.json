@@ -3739,6 +3739,34 @@
         ],
         "type": "object"
       },
+      "AdminRecordSummaryListResponse": {
+        "additionalProperties": false,
+        "description": "Admin record summary list response schema exposed by Cloud Router.",
+        "name": "AdminRecordSummaryListResponse",
+        "properties": {
+          "items": {
+            "description": "Items field on admin record summary list response.",
+            "items": {
+              "$ref": "#/components/schemas/AdminRecordSummary"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
+          "pageInfo": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageInfo"
+              }
+            ],
+            "description": "Page info field on admin record summary list response."
+          }
+        },
+        "required": [
+          "items",
+          "pageInfo"
+        ],
+        "type": "object"
+      },
       "AdminReferralRelation": {
         "additionalProperties": false,
         "description": "Admin referral relation schema exposed by Cloud Router.",
@@ -15159,6 +15187,33 @@
         "description": "Records list result schema exposed by Cloud Router.",
         "x-operation-id": "records.list"
       },
+      "RecordsSeatSummariesListResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SdkWorkApiResponse"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Object schema used by records seat summaries list result.",
+            "properties": {
+              "data": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/AdminRecordSummaryListResponse"
+                  }
+                ],
+                "description": "Data field on records seat summaries list result."
+              }
+            },
+            "required": [
+              "data"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "Records seat summaries list result schema exposed by Cloud Router.",
+        "x-operation-id": "records.seatSummaries.list"
+      },
       "RecordsSummaryRetrieveResult": {
         "allOf": [
           {
@@ -16842,6 +16897,14 @@
             "maxLength": 32,
             "type": "string"
           },
+          "memberships": {
+            "description": "Active account-group memberships with per-membership routing settings and supported-model overrides, sorted by account group id and bounded to the account's group limit. Read models return them with the account list/detail so clients assemble account rows without one members request per group.",
+            "items": {
+              "$ref": "#/components/schemas/UpstreamAccountMembership"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
           "mockEnabled": {
             "description": "Mock enabled field on upstream account.",
             "type": "boolean"
@@ -16943,6 +17006,7 @@
           "defaultBaseUrl",
           "protocols",
           "groupIds",
+          "memberships",
           "accountCode",
           "accountName",
           "accountType",
@@ -18905,6 +18969,61 @@
         "required": [
           "items",
           "pageInfo"
+        ],
+        "type": "object"
+      },
+      "UpstreamAccountMembership": {
+        "additionalProperties": false,
+        "description": "Upstream account membership schema exposed by Cloud Router.",
+        "properties": {
+          "accountGroupId": {
+            "description": "Account group id field on upstream account membership.",
+            "maxLength": 32,
+            "type": "string"
+          },
+          "enabled": {
+            "description": "Enabled field on upstream account membership.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "Id field on upstream account membership.",
+            "maxLength": 32,
+            "type": "string"
+          },
+          "priority": {
+            "description": "Priority field on upstream account membership.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "routingWeight": {
+            "description": "Routing weight field on upstream account membership.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "description": "Status field on upstream account membership.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "supportedModels": {
+            "description": "Per-membership supported model lists. Same shape as the group declaration: an entry with an empty models array supports every model of that vendor, and an empty array (the default) means the membership is not configured and the group declaration stays the fallback. When configured it overrides the group list for this account in this group.",
+            "items": {
+              "$ref": "#/components/schemas/UpstreamAccountGroupModelListEntry"
+            },
+            "maxItems": 100,
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "accountGroupId",
+          "priority",
+          "routingWeight",
+          "enabled",
+          "status",
+          "supportedModels"
         ],
         "type": "object"
       },
@@ -39551,6 +39670,126 @@
         "x-sdkwork-request-context": "WebRequestContext",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
         "x-sdkwork-permission": "cloudrouter.records.read",
+        "x-sdkwork-required-surface": "organizationMember"
+      }
+    },
+    "/backend/v3/api/system/records/summaries": {
+      "get": {
+        "description": "Summarize a bounded set of attributed membership team seat assignments in one batched read. Reads ai_request_trace, ai_usage, ai_routing_decision_log. Writes none. File targets none.",
+        "operationId": "records.seatSummaries.list",
+        "parameters": [
+          {
+            "description": "Comma-separated membership team seat-assignment ids to summarize in one batch; at most 100 distinct ids.",
+            "explode": false,
+            "in": "query",
+            "name": "membership_seat_assignment_ids",
+            "required": true,
+            "schema": {
+              "items": {
+                "maxLength": 64,
+                "minLength": 1,
+                "pattern": "^[\\x21-\\x7E]+$",
+                "type": "string"
+              },
+              "maxItems": 100,
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Enterprise authorization order filter.",
+            "in": "query",
+            "name": "enterprise_order_id",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordsSeatSummariesListResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Server Error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error response."
+          }
+        },
+        "security": [
+          {
+            "AccessToken": [],
+            "AuthToken": []
+          }
+        ],
+        "summary": "List seat summaries",
+        "tags": [
+          "system"
+        ],
+        "x-contract-kind": "read",
+        "x-file-targets": [],
+        "x-read-sources": [
+          "ai_request_trace",
+          "ai_usage",
+          "ai_routing_decision_log"
+        ],
+        "x-route-scope": "admin",
+        "x-sdk-domain": "system",
+        "x-sdkwork-api-authority": "sdkwork-cloudrouter.backend",
+        "x-sdkwork-api-surface": "backend-api",
+        "x-sdkwork-auth-mode": "dual-token",
+        "x-sdkwork-domain": "system",
+        "x-sdkwork-max-items": 100,
+        "x-sdkwork-owner": "sdkwork-cloudrouter",
+        "x-sdkwork-resource": "records.seatSummaries",
+        "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-record/src/recordService.ts",
+        "x-write-tables": [],
+        "x-sdkwork-request-context": "WebRequestContext",
+        "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
+        "x-sdkwork-permission": "cloudrouter.records_seatSummaries.read",
         "x-sdkwork-required-surface": "organizationMember"
       }
     },

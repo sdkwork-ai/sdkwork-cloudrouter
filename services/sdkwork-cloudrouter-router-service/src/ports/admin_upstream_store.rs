@@ -383,6 +383,9 @@ pub struct AdminUpstreamAccountItem {
     pub model_whitelist: Vec<AdminUpstreamModelListEntry>,
     /// 账号当前所属的有效分组（多对多）；按分组 id 升序，供管理端默认勾选与分组管理使用。
     pub group_ids: Vec<i64>,
+    /// 账号当前的有效分组隶属关系（含成员级配置）；按分组 id 升序，
+    /// 与 `group_ids` 同源，随账号列表/详情一次批量读回。
+    pub memberships: Vec<AdminUpstreamAccountMembershipItem>,
     pub health_status: i32,
     pub status: i32,
     pub version: i64,
@@ -600,6 +603,19 @@ pub struct SaveAdminUpstreamAccountGroupCommand {
     pub is_default: bool,
     pub status: i32,
     pub requested_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AdminUpstreamAccountMembershipItem {
+    pub id: i64,
+    pub account_group_id: i64,
+    pub priority: i32,
+    pub routing_weight: i32,
+    pub enabled: bool,
+    pub status: i32,
+    /// Per-membership supported model lists. Empty means the membership does
+    /// not narrow its account (the group declaration stays the fallback).
+    pub supported_models: Vec<AdminUpstreamModelListEntry>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

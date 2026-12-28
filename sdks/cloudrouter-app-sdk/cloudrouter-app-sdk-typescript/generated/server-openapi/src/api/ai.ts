@@ -1,7 +1,7 @@
 import { appApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { AppRoutingAccountGroupListResponse, AppRoutingApiKeyListResponse, AppRoutingModelGroupCatalog, AppRoutingModelGroupDefaultRequest, AppRoutingModelGroupDefaults, AppRoutingModelGroupDefaultSetResponse, AppRoutingModelGroups, AppRoutingRequestTraceListResponse, AppRoutingUsageSnapshot, DashboardOverviewResponse, GatewayTracesPage, OfficialPricingCatalogResponse, SettlementsDashboardSnapshot, UsageLogsResponse } from '../types';
+import type { AppModelProviderConfig, AppRoutingAccountGroupListResponse, AppRoutingApiKeyListResponse, AppRoutingModelGroupCatalog, AppRoutingModelGroupDefaultRequest, AppRoutingModelGroupDefaults, AppRoutingModelGroupDefaultSetResponse, AppRoutingModelGroups, AppRoutingRequestTraceListResponse, AppRoutingUsageSnapshot, DashboardOverviewResponse, GatewayTracesPage, OfficialPricingCatalogResponse, SettlementsDashboardSnapshot, UsageLogsResponse } from '../types';
 
 
 export interface AiUsageLogsListParams {
@@ -293,6 +293,20 @@ export class AiPricingApi {
 
 }
 
+export class AiModelProviderConfigApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** List model provider config */
+  async retrieve(requestOptions?: ApiRequestOptions): Promise<AppModelProviderConfig> {
+    return this.client.request<AppModelProviderConfig>(appApiPath(`/ai/model_provider_config`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'data' });
+  }
+}
+
 export interface AiGatewayTracesListParams {
   cursor?: string;
   pageSize?: number;
@@ -364,6 +378,7 @@ export class AiDashboardApi {
 export class AiApi {
   public readonly dashboard: AiDashboardApi;
   public readonly gateway: AiGatewayApi;
+  public readonly modelProviderConfig: AiModelProviderConfigApi;
   public readonly pricing: AiPricingApi;
   public readonly routing: AiRoutingApi;
   public readonly settlements: AiSettlementsApi;
@@ -372,6 +387,7 @@ export class AiApi {
   constructor(client: HttpClient) {
     this.dashboard = new AiDashboardApi(client);
     this.gateway = new AiGatewayApi(client);
+    this.modelProviderConfig = new AiModelProviderConfigApi(client);
     this.pricing = new AiPricingApi(client);
     this.routing = new AiRoutingApi(client);
     this.settlements = new AiSettlementsApi(client);

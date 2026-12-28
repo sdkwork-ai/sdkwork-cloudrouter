@@ -115,7 +115,31 @@ describe('H5 hosted app sign-in', () => {
     const iamAuth = readSource('src/bootstrap/iamAuth.ts');
     assert.match(iamAuth, /CREDENTIAL_ENTRY_BOOTSTRAP_GLOBAL/u);
     assert.match(iamAuth, /createIamH5RuntimeService/u);
-    assert.match(iamAuth, /accessToken: initialAccessToken/u);
+    assert.match(
+      iamAuth,
+      /\.\.\.\(bootstrapAccessToken \? \{ accessToken: bootstrapAccessToken \} : \{\}\)/u,
+      'the credential-entry IAM client must carry the injected public application token',
+    );
+    assert.doesNotMatch(
+      iamAuth,
+      /initialAccessToken = session\.accessToken/u,
+      'a stored session token must never shadow the credential-entry bootstrap token',
+    );
+    assert.match(
+      iamAuth,
+      /createIamH5AppClient\(\{ baseUrl \}\)/u,
+      'session dual-token calls use a separate IAM client',
+    );
+    assert.match(
+      iamAuth,
+      /setSessionCredentials\(iamSession\.accessToken, iamSession\.authToken\)/u,
+      'committing a session forwards both dual tokens to the session client',
+    );
+    assert.match(
+      iamAuth,
+      /resetCredentialEntryCredentials\(\)/u,
+      'session transitions restore the public bootstrap credential',
+    );
     assert.doesNotMatch(session, /\/auth\/sessions/u, 'the host no longer posts a local login request');
   });
 

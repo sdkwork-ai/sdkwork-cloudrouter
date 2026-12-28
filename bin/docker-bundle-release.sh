@@ -26,6 +26,7 @@
 #   release.sh <deploy|rollback|status|history|verify|versions> --environment <env> [options]
 #
 # Common options (forwarded to deploy.sh where applicable):
+#   --oem-domain <d>    explicit OEM domain for an OEM-bound bundle
 #   --image-tag <tag>   deploy target version (deploy only; default: env-file /
 #                       bundle image.env SDKWORK_CLOUDROUTER_IMAGE_TAG)
 #   --to <version>      explicit rollback target (rollback only; default:
@@ -92,6 +93,7 @@ DEPS_MODE_FLAG=""
 OPT_ENV_FILE=""
 HEALTH_TIMEOUT="${SDKWORK_RELEASE_HEALTH_TIMEOUT:-300}"
 AUTO_ROLLBACK="1"
+OEM_DOMAIN=""
 SKIP_VERIFY="0"
 LOCK_TIMEOUT="${SDKWORK_RELEASE_LOCK_TIMEOUT:-120}"
 DRY_RUN="0"
@@ -106,6 +108,7 @@ esac
 while [ $# -gt 0 ]; do
   case "$1" in
     --environment)      ENVIRONMENT="$2"; shift 2 ;;
+    --oem-domain)       OEM_DOMAIN="$2"; shift 2 ;;
     --image-tag)        IMAGE_TAG="$2"; shift 2 ;;
     --to)               ROLLBACK_TO="$2"; shift 2 ;;
     --replicas)         REPLICAS="$2"; shift 2 ;;
@@ -235,10 +238,10 @@ append_ledger() {
 json_or_null() { if [ -n "$1" ]; then printf '"%s"' "$1"; else printf 'null'; fi; }
 
 write_current() {
-  # write_current <version> <imageRef> <imageId> <digest> <replicas> <hostPortBase> <depsMode>
+  # write_current <version> <imageRef> <imageId> <digest> <replicas> <hostPortBase> <depsMode> <oemDomain>
   mkdir_state
-  printf '{"version":"%s","imageRef":"%s","imageId":"%s","digest":"%s","deployedAt":"%s","replicas":%s,"hostPortBase":%s,"depsMode":"%s"}\n' \
-    "$1" "$2" "$3" "$4" "$(now_iso)" "$5" "$6" "$7" > "${CURRENT_FILE}"
+  printf '{"version":"%s","imageRef":"%s","imageId":"%s","digest":"%s","deployedAt":"%s","replicas":%s,"hostPortBase":%s,"depsMode":"%s","oemDomain":"%s"}\n' \
+    "$1" "$2" "$3" "$4" "$(now_iso)" "$5" "$6" "$7" "$(json_escape "${8:-}")" > "${CURRENT_FILE}"
 }
 
 read_current_field() {
@@ -313,6 +316,7 @@ deploy_sh() {
   # deploy_sh <deploy-args...> — runs the co-located deploy.sh
   local args=(--environment "${ENVIRONMENT}")
   if [ -n "${OPT_ENV_FILE}" ]; then args+=(--env-file "${OPT_ENV_FILE}"); fi
+  if [ -n "${OEM_DOMAIN}" ]; then args+=(--oem-domain "${OEM_DOMAIN}"); fi
   "$DEPLOY_SCRIPT" "${args[@]}" "$@"
 }
 
@@ -380,7 +384,7 @@ action_deploy() {
     info "dry-run plan:"
     info "  action: deploy ${from_version:-<none>} -> ${target_tag}"
     info "  image: ${target_ref}"
-    info "  deploy.sh: $(basename "${DEPLOY_SCRIPT}") --environment ${ENVIRONMENT}$( [ -n "${DEPS_MODE_FLAG}" ] && printf ' --%s' "${DEPS_MODE_FLAG}" )$( [ -n "${REPLICAS}" ] && printf ' --replicas %s' "${REPLICAS}" ) --image-tag ${target_tag}"
+    info "  deploy.sh: $(basename "${DEPLOY_SCRIPT}") --environment ${ENVIRONMENT}$( [ -n "${OEM_DOMAIN}" ] && printf ' --oem-domain %s' "${OEM_DOMAIN}" )$( [ -n "${DEPS_MODE_FLAG}" ] && printf ' --%s' "${DEPS_MODE_FLAG}" )$( [ -n "${REPLICAS}" ] && printf ' --replicas %s' "${REPLICAS}" ) --image-tag ${target_tag}"
     info "  health gate: /healthz on management ports ${HOST_PORT_BASE} (+1 per instance), budget ${HEALTH_TIMEOUT}s"
     info "  on failure: $([ "${AUTO_ROLLBACK}" = 1 ] && echo "auto-rollback to ${from_version:-<none>}" || echo "keep failed deployment (--no-auto-rollback)")"
     info "  state: ${ENV_STATE_DIR}"
@@ -440,7 +444,7 @@ action_deploy() {
   if [ "${probe_ok}" -eq 1 ]; then
     target_id="$(image_id "${target_ref}")"
     target_digest="$(image_digest "${target_ref}")"
-    write_current "${target_tag}" "${target_ref}" "${target_id}" "${target_digest}" "${REPLICAS}" "${HOST_PORT_BASE}" "${DEPS_MODE}"
+    write_current "${target_tag}" "${target_ref}" "${target_id}" "${target_digest}" "${REPLICAS}" "${HOST_PORT_BASE}" "${DEPS_MODE}" "${OEM_DOMAIN}"
     append_ledger "deploy" "$(json_or_null "${from_version}")" "\"${target_tag}\"" "${target_ref}" "${target_id}" "success" "health gate passed"
     info "release ${target_tag} is live on ${ENVIRONMENT} (ledger: ${LEDGER_FILE})"
     return 0
@@ -481,7 +485,7 @@ action_rollback_core() {
   fi
   target_id="$(image_id "${target_ref}")"
   target_digest="$(image_digest "${target_ref}")"
-  write_current "${target}" "${target_ref}" "${target_id}" "${target_digest}" "${REPLICAS}" "${HOST_PORT_BASE}" "${DEPS_MODE}"
+  write_current "${target}" "${target_ref}" "${target_id}" "${target_digest}" "${REPLICAS}" "${HOST_PORT_BASE}" "${DEPS_MODE}" "${OEM_DOMAIN}"
   append_ledger "rollback" "$(json_or_null "${from_version}")" "\"${target}\"" "${target_ref}" "${target_id}" "success" "${note}"
   info "rolled back to ${target}; ${from_version:-unknown} stays in the ledger for a later forward rollback"
 }
@@ -514,6 +518,7 @@ action_status() {
     digest="$(read_current_field digest)"
     info "environment ${ENVIRONMENT}"
     info "  deployed version : ${version} (at ${deployed_at})"
+    info "  deployed OEM     : $(read_current_field oemDomain)"
     info "  recorded image   : ${image_ref} ${image_id}"
     if [ -n "${digest}" ]; then info "  registry digest  : ${digest}"; fi
   fi

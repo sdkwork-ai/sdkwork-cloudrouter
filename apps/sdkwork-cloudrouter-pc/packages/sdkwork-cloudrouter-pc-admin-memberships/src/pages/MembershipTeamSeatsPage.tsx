@@ -30,7 +30,7 @@ import {
   fetchMembershipsAdminTeamSeatPolicies,
   fetchMembershipsAdminTeamSeats,
   fetchMembershipsAdminTeamSeatUnmetCandidates,
-  fetchMembershipsAdminTeamSeatUsage,
+  fetchMembershipsAdminTeamSeatUsages,
   fetchMembershipsAdminTeamSubscription,
   fetchMembershipsAdminTeamSubscriptions,
   reconcileMembershipsAdminTeamSeats,
@@ -474,25 +474,46 @@ export function MembershipTeamSeatsPage() {
     }
     let active = true;
     const initial = new Map<string, SeatUsageState>();
+    const assignmentIds: string[] = [];
     for (const { seat } of seats) {
-      initial.set(seat.assignmentId || seat.userId, { status: 'loading' });
+      const key = seat.assignmentId || seat.userId;
+      if (!seat.assignmentId) {
+        // Legacy or partial rows cannot be attributed; never send an empty
+        // selector and keep the honest unavailable state.
+        initial.set(key, { status: 'error' });
+        continue;
+      }
+      initial.set(key, { status: 'loading' });
+      if (!assignmentIds.includes(seat.assignmentId)) assignmentIds.push(seat.assignmentId);
     }
     setSeatUsage(initial);
-    void Promise.all(
-      seats.map(async ({ seat }): Promise<readonly [string, SeatUsageState]> => {
+    if (assignmentIds.length === 0) {
+      return () => {
+        active = false;
+      };
+    }
+    void fetchMembershipsAdminTeamSeatUsages(assignmentIds).then((usages) => {
+      if (!active) return;
+      const bySeat = new Map(usages.map((usage) => [usage.seatId, usage]));
+      const entries = new Map<string, SeatUsageState>();
+      for (const { seat } of seats) {
         const key = seat.assignmentId || seat.userId;
-        if (!seat.assignmentId) {
-          return [key, { status: 'error' }];
-        }
-        try {
-          const usage = await fetchMembershipsAdminTeamSeatUsage(seat.assignmentId);
-          return [key, { status: 'ready', usage }];
-        } catch {
-          return [key, { status: 'error' }];
-        }
-      }),
-    ).then((entries) => {
-      if (active) setSeatUsage(new Map(entries));
+        const usage = seat.assignmentId ? bySeat.get(seat.assignmentId) : undefined;
+        entries.set(
+          key,
+          seat.assignmentId && usage !== undefined
+            ? { status: 'ready', usage }
+            : { status: 'error' },
+        );
+      }
+      setSeatUsage(entries);
+    }).catch(() => {
+      if (!active) return;
+      const entries = new Map<string, SeatUsageState>();
+      for (const { seat } of seats) {
+        entries.set(seat.assignmentId || seat.userId, { status: 'error' });
+      }
+      setSeatUsage(entries);
     });
     return () => {
       active = false;

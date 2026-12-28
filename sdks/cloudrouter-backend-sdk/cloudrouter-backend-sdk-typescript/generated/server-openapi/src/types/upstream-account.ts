@@ -1,4 +1,5 @@
 import type { LlmProtocolConfig } from './llm-protocol-config';
+import type { UpstreamAccountMembership } from './upstream-account-membership';
 
 /** Upstream account schema exposed by Cloud Router. */
 export interface UpstreamAccount {
@@ -24,6 +25,8 @@ export interface UpstreamAccount {
   healthStatus: number;
   /** Id field on upstream account. */
   id: string;
+  /** Active account-group memberships with per-membership routing settings and supported-model overrides, sorted by account group id and bounded to the account's group limit. Read models return them with the account list/detail so clients assemble account rows without one members request per group. */
+  memberships: UpstreamAccountMembership[];
   /** Mock enabled field on upstream account. */
   mockEnabled: boolean;
   /** Preferred endpoint id field on upstream account. */

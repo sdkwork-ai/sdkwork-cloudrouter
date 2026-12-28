@@ -7,13 +7,28 @@ directory only carries identity and delegation.
 | Script | Purpose |
 | --- | --- |
 | `docker-image.sh` | build / push / save / load / update / inspect `registry.sdkwork.com/apps/sdkwork-cloudrouter:<version>` |
+| `docker-release.sh` | one-command OEM release (`--environment <env> --oem-domain <domain>`, preflight → image → domain-isolated bundle → deploy) |
 | `docker-deploy.sh` | install / upgrade / rollback / status / logs / down / start / stop / restart the Docker bundle on `wsl` or `ssh://[user@]host` |
 | `apps-build.sh` | build `server` (cargo release) |
 | `apps-package.sh` | package the install bundle into `target/bin-packages/` (+ sidecar `.sha256`) |
 | `apps-deploy.sh` | container-only: points operators at the bundle path |
 
-Declared app types: `server`. Default image tag comes from
+Declared app types: `server,pc,h5`. Default image tag comes from
 `agent.app.config.json` → `release.currentVersion` (0.4.12).
+
+## OEM isolation
+
+OEM-hosting builds/packages/releases require an explicit `--oem-domain <domain>`
+(or `SDKWORK_OEM_DOMAIN` for client builds). The canonical container image is
+OEM-neutral; each install bundle is domain-isolated under
+`dist/docker-install/<domain>/sdkwork-cloudrouter-<domain>-<version>.bundle`
+and carries `oem/<environment>.env` + `oem/manifest.json` rendered from the
+selected binding. Deployment verifies the selected domain against that bundle
+before any backup, push, or remote mutation.
+
+```sh
+bin/docker-release.sh --environment production --oem-domain birdcoder.com --yes
+```
 
 ## Container path (every environment)
 

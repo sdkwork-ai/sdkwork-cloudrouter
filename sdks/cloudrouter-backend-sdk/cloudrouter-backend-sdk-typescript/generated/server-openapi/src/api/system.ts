@@ -1,7 +1,7 @@
 import { backendApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { AdminAnalyticsOverview, AdminAppSettingsResponse, AdminAppSettingsUpdateRequest, AdminAuthSettingsResponse, AdminAuthSettingsUpdateRequest, AdminDashboardOverview, AdminFirewallRuleCreateRequest, AdminIpLimitCreateRequest, AdminModelLimitCreateRequest, AdminRecordPage, AdminRecordSummary, AdminRegistryDiscoverResponse, AdminRegistryInstancePage, AdminRegistryRegisterRequest, AdminRegistryRegistration, AdminRegistryRenewRequest, AdminRegistryServicesResponse, AdminRuntimeRegionSettingsResponse, AdminRuntimeRegionSettingsUpdateRequest, AdminServiceNodeCreateRequest, AdminServiceNodeItem, AdminServiceNodePage, AdminServiceNodeStatusUpdateRequest, AdminServiceNodeUpdateRequest, AdminSiteSettingsResponse, AdminSiteSettingsUpdateRequest, AdminTokenLimitCreateRequest, CacheNamespaceKeyPage, CacheOperationOutcome, CacheOverview, ChainPolicyInput, FirewallRuleItem, FirewallRulePage, InstallationStatusResponse, IpLimitRuleItem, IpLimitRulePage, JsonValue, ModelLimitRuleItem, ModelLimitRulePage, MonitorAlertPage, MonitorNodePage, MonitorPerformancePage, TokenLimitRuleItem, TokenLimitRulePage } from '../types';
+import type { AdminAnalyticsOverview, AdminAppSettingsResponse, AdminAppSettingsUpdateRequest, AdminAuthSettingsResponse, AdminAuthSettingsUpdateRequest, AdminDashboardOverview, AdminFirewallRuleCreateRequest, AdminIpLimitCreateRequest, AdminModelLimitCreateRequest, AdminRecordPage, AdminRecordSummary, AdminRecordSummaryListResponse, AdminRegistryDiscoverResponse, AdminRegistryInstancePage, AdminRegistryRegisterRequest, AdminRegistryRegistration, AdminRegistryRenewRequest, AdminRegistryServicesResponse, AdminRuntimeRegionSettingsResponse, AdminRuntimeRegionSettingsUpdateRequest, AdminServiceNodeCreateRequest, AdminServiceNodeItem, AdminServiceNodePage, AdminServiceNodeStatusUpdateRequest, AdminServiceNodeUpdateRequest, AdminSiteSettingsResponse, AdminSiteSettingsUpdateRequest, AdminTokenLimitCreateRequest, CacheNamespaceKeyPage, CacheOperationOutcome, CacheOverview, ChainPolicyInput, FirewallRuleItem, FirewallRulePage, InstallationStatusResponse, IpLimitRuleItem, IpLimitRulePage, JsonValue, ModelLimitRuleItem, ModelLimitRulePage, MonitorAlertPage, MonitorNodePage, MonitorPerformancePage, TokenLimitRuleItem, TokenLimitRulePage } from '../types';
 
 
 export class SystemSiteSettingsApi {
@@ -241,6 +241,29 @@ export class SystemRecordsSummaryApi {
   }
 }
 
+export interface SystemRecordsSeatSummariesListParams {
+  membershipSeatAssignmentIds: string[];
+  enterpriseOrderId?: string;
+}
+
+export class SystemRecordsSeatSummariesApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** List seat summaries */
+  async list(params: SystemRecordsSeatSummariesListParams, requestOptions?: ApiRequestOptions): Promise<AdminRecordSummaryListResponse> {
+    const query = buildQueryString([
+      { name: 'membership_seat_assignment_ids', value: params.membershipSeatAssignmentIds, style: 'form', explode: false, allowReserved: false },
+      { name: 'enterprise_order_id', value: params.enterpriseOrderId, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<AdminRecordSummaryListResponse>(appendQueryString(backendApiPath(`/system/records/summaries`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
+  }
+}
+
 export interface SystemRecordsListParams {
   cursor?: string;
   pageSize?: number;
@@ -254,10 +277,12 @@ export interface SystemRecordsListParams {
 
 export class SystemRecordsApi {
   private client: HttpClient;
+  public readonly seatSummaries: SystemRecordsSeatSummariesApi;
   public readonly summary: SystemRecordsSummaryApi;
 
   constructor(client: HttpClient) {
     this.client = client;
+    this.seatSummaries = new SystemRecordsSeatSummariesApi(client);
     this.summary = new SystemRecordsSummaryApi(client);
   }
 

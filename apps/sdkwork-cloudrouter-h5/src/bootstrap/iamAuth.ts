@@ -1,4 +1,8 @@
-import { createIamH5RuntimeService, type IamH5RuntimeService } from '@sdkwork/iam-h5-core';
+import {
+  createIamH5AppClient,
+  createIamH5RuntimeService,
+  type IamH5RuntimeService,
+} from '@sdkwork/iam-h5-core';
 import {
   createSdkworkIamH5AuthController,
   type SdkworkIamH5AuthController,
@@ -37,6 +41,8 @@ export interface CreateCloudRouterIamAuthOptions {
   readonly verificationCodeClient?: SdkworkIamH5VerificationCodeClient;
   /** Invoked after the IAM service committed a successful session. */
   readonly onSessionCommitted?: () => void;
+  /** Invoked after a committed session was cleared or rejected as invalid. */
+  readonly onSessionCleared?: () => void;
 }
 
 /**
@@ -53,6 +59,38 @@ function readBootstrapAccessToken(): string | undefined {
 }
 
 /**
+ * Whether an IAM SDK error means the stored session credential itself is no
+ * longer accepted (as opposed to a transient transport or server failure).
+ */
+function isSessionAuthFailure(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const record = error as {
+    code?: unknown;
+    httpStatus?: unknown;
+    status?: unknown;
+    problem?: { code?: unknown; status?: unknown };
+  };
+  const status = typeof record.httpStatus === 'number'
+    ? record.httpStatus
+    : typeof record.status === 'number'
+      ? record.status
+      : typeof record.problem?.status === 'number'
+        ? record.problem.status
+        : 0;
+  if (status === 401 || status === 403) return true;
+  const problemCode = record.problem?.code;
+  return problemCode === 40101
+    || problemCode === 40102
+    || problemCode === 40103
+    || problemCode === '40101'
+    || problemCode === '40102'
+    || problemCode === '40103'
+    || record.code === 'UNAUTHORIZED'
+    || record.code === 'TOKEN_EXPIRED'
+    || record.code === 'TOKEN_INVALID';
+}
+
+/**
  * Builds the IAM H5 runtime + auth controller over the generated IAM app SDK.
  *
  * This is the single login/session implementation for the H5 surface: the
@@ -60,11 +98,21 @@ function readBootstrapAccessToken(): string | undefined {
  * `@sdkwork/iam-h5-core` runtime owns the IAM client. The host only bridges the
  * committed IAM session into the CloudRouter session store and shared
  * TokenManager so every CloudRouter SDK client picks up the same dual tokens.
+ *
+ * Two credential classes share the IAM service and must not overwrite each
+ * other:
+ * - credential-entry-bootstrap requests (`accessTokenOnly`) always carry the
+ *   platform-injected public application token, even on reloads where a stored
+ *   session exists or just expired;
+ * - session requests carry the dual session tokens (`Access-Token` +
+ *   `Authorization: Bearer`), hydrated from the H5 session store and refreshed
+ *   when the IAM service commits a new session.
  */
 export function createCloudRouterIamAuth(
   options: CreateCloudRouterIamAuthOptions = {},
 ): CloudRouterIamAuth {
-  const session = readCloudRouterSession();
+  const storedSession = readCloudRouterSession();
+  const bootstrapAccessToken = readBootstrapAccessToken();
   const resolvedBaseUrl = resolveCloudRouterAppApiBaseUrl();
   const baseUrl = resolvedBaseUrl
     || (typeof window === 'undefined' ? '' : window.location.origin);
@@ -72,47 +120,129 @@ export function createCloudRouterIamAuth(
     throw new Error('CloudRouter H5 IAM auth requires an app API base URL.');
   }
 
-  const initialAccessToken = session.accessToken ?? readBootstrapAccessToken();
+  // Dedicated session-token client. The IAM runtime's own client below stays
+  // pinned to the public application bootstrap token for credential-entry
+  // routes; this client carries the signed-in dual tokens for session routes.
+  const sessionClient = createIamH5AppClient({ baseUrl });
+  const sessionTokenManager = sessionClient.http.getTokenManager();
+  const setSessionCredentials = (accessToken: string, authToken: string): void => {
+    sessionTokenManager?.setAccessToken(accessToken);
+    sessionTokenManager?.setAuthToken(authToken);
+  };
+  if (storedSession.authenticated && storedSession.accessToken && storedSession.authToken) {
+    setSessionCredentials(storedSession.accessToken, storedSession.authToken);
+  }
   let runtime: IamH5RuntimeService | null = null;
+
+  const resetCredentialEntryCredentials = (): void => {
+    const manager = runtime?.client.http.getTokenManager();
+    if (!manager) return;
+    manager.clearTokens();
+    if (bootstrapAccessToken) {
+      manager.setAccessToken(bootstrapAccessToken);
+    }
+  };
+
+  const clearLocalSession = (): void => {
+    clearCloudRouterSession();
+    getCloudRouterTokenManager().clearTokens();
+    const manager = sessionClient.http.getTokenManager();
+    manager?.clearTokens();
+    resetCredentialEntryCredentials();
+    options.onSessionCleared?.();
+  };
+
+  const hasExpectedSessionTokens = (accessToken?: string, authToken?: string): boolean => {
+    const current = sessionClient.http.getTokenManager()?.getTokens();
+    const currentAccess = typeof current?.accessToken === 'string' ? current.accessToken : undefined;
+    const currentAuth = typeof current?.authToken === 'string' ? current.authToken : undefined;
+    if (!accessToken || !currentAccess || currentAccess !== accessToken) return false;
+    if (authToken && currentAuth !== authToken) return false;
+    return true;
+  };
 
   runtime = createIamH5RuntimeService({
     baseUrl,
-    ...(initialAccessToken ? { accessToken: initialAccessToken } : {}),
+    // Credential-entry calls must use the injected public application token,
+    // never a stored session token (a stale or another application's session
+    // token is rejected by IAM with 40103).
+    ...(bootstrapAccessToken ? { accessToken: bootstrapAccessToken } : {}),
     // The IAM service owns sign-out: clear both the CloudRouter session and the
-    // shared TokenManager, then drop the IAM client's copy of the token.
+    // shared TokenManager, then restore the credential-entry bootstrap token.
     clearSession: () => {
-      clearCloudRouterSession();
-      getCloudRouterTokenManager().clearTokens();
-      runtime?.setAccessToken(undefined);
+      clearLocalSession();
     },
     // IAM owns authentication; the host only mirrors the committed dual tokens
     // into the stores every CloudRouter SDK client already reads.
     commitSession: (iamSession) => {
-      applyCloudRouterSessionTokens(iamSession.accessToken, iamSession.authToken);
+      applyCloudRouterSessionTokens(
+        iamSession.accessToken,
+        iamSession.authToken,
+        iamSession.expiresAt,
+      );
       // Keep the account identity on the snapshot so the profile tab can show
       // the signed-in account instead of a generic placeholder.
       const subject = iamSession.user?.id ?? iamSession.sessionId;
       if (subject) {
         writeCloudRouterSession({ ...readCloudRouterSession(), subject });
       }
-      runtime?.setAccessToken(iamSession.accessToken);
+      setSessionCredentials(iamSession.accessToken, iamSession.authToken);
+      // Committing a session must not replace the credential-entry client's
+      // public application token.
+      resetCredentialEntryCredentials();
       options.onSessionCommitted?.();
     },
   });
+
+  // Route each IAM request to the client that owns its credential class:
+  // access-token-only credential-entry calls use the bootstrap client, while
+  // dual-token session calls use the session client.
+  const iamRuntimeClient = runtime.client;
+  const iamRuntimeService = runtime.service;
+  const credentialEntryRequest = iamRuntimeClient.http.request.bind(iamRuntimeClient.http) as (
+    path: string,
+    options?: unknown,
+  ) => Promise<unknown>;
+  const sessionHttp = sessionClient.http;
+  const sessionRequest = sessionHttp.request.bind(sessionHttp) as (
+    path: string,
+    options?: unknown,
+  ) => Promise<unknown>;
+  iamRuntimeClient.http.request = (async (path: string, options?: unknown) => {
+    const requestPath = appendCloudRouterH5OAuthTargetQuery(path);
+    const accessTokenOnly = typeof options === 'object'
+      && options !== null
+      && (options as { accessTokenOnly?: unknown }).accessTokenOnly === true;
+    if (accessTokenOnly) {
+      return credentialEntryRequest(requestPath, options);
+    }
+    const requestedAccessToken = sessionHttp.getTokenManager()?.getAccessToken();
+    const requestedAuthToken = sessionHttp.getTokenManager()?.getAuthToken();
+    try {
+      return await sessionRequest(requestPath, options);
+    } catch (error) {
+      if (
+        isSessionAuthFailure(error)
+        && requestedAccessToken
+        && hasExpectedSessionTokens(requestedAccessToken, requestedAuthToken)
+      ) {
+        clearLocalSession();
+      }
+      throw error;
+    }
+  }) as typeof iamRuntimeClient.http.request;
+
+  // Validate a restored session against IAM; a stale token is cleared so the
+  // UI falls back to anonymous credential-entry instead of looping on 40103.
+  if (storedSession.authenticated && storedSession.accessToken && storedSession.authToken) {
+    void iamRuntimeService.auth.sessions.current.retrieve().catch(() => undefined);
+  }
 
   // The hosted authorize page runs on CloudRouter H5's origin and carries
   // CloudRouter's bootstrap credential, so the raw runtime read would resolve
   // the platform application's policy for every native client. On OAuth routes
   // resolve the relying party's deployed application instead; the tab keeps
   // that client id across the third-party provider callback round trip.
-  const iamRuntimeClient = runtime.client;
-  const iamRuntimeService = runtime.service;
-  const originalHttpRequest = iamRuntimeClient.http.request.bind(iamRuntimeClient.http) as (
-    path: string,
-    options?: unknown,
-  ) => Promise<unknown>;
-  iamRuntimeClient.http.request = (async (path: string, options?: unknown) =>
-    originalHttpRequest(appendCloudRouterH5OAuthTargetQuery(path), options)) as typeof iamRuntimeClient.http.request;
   const retrieveIamRuntime = iamRuntimeService.system.iam.runtime.retrieve.bind(
     iamRuntimeService.system.iam.runtime,
   );

@@ -912,6 +912,12 @@ const HTTP_ROUTES: &[HttpRoute] = &[
     ),
     HttpRoute::dual_token(
         HttpMethod::Get,
+        "/backend/v3/api/system/records/summaries",
+        "system",
+        "records.seatSummaries.list",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Get,
         "/backend/v3/api/system/records/summary",
         "system",
         "records.summary.retrieve",

@@ -12,7 +12,8 @@ use crate::domain::{DomainError, DomainResult};
 use crate::infrastructure::sql::runtime_id::next_cloud_runtime_id;
 use crate::ports::{
     AdminUpstreamAccountGroupMemberInput, AdminUpstreamAccountGroupMemberItem,
-    AdminUpstreamAccountMembershipInput, AdminUpstreamModelListEntry, AdminUpstreamSubject,
+    AdminUpstreamAccountMembershipInput, AdminUpstreamAccountMembershipItem,
+    AdminUpstreamModelListEntry, AdminUpstreamSubject,
 };
 
 const MAX_SUPPORTED_MODEL_ENTRIES: usize = 100;
@@ -64,6 +65,91 @@ pub(super) async fn list(
         )));
     }
     rows.into_iter().map(map_row).collect()
+}
+
+/// Loads the active memberships (including per-membership routing settings and
+/// supported-model overrides) for a page of accounts in one query, keyed by
+/// account id and ordered by account group id. The account read model consumes
+/// this so account list/detail responses carry `groupIds` and full memberships
+/// without one members request per group.
+pub(super) async fn list_for_accounts<'e, E>(
+    executor: E,
+    subject: &AdminUpstreamSubject,
+    account_ids: &[i64],
+) -> DomainResult<std::collections::HashMap<i64, Vec<AdminUpstreamAccountMembershipItem>>>
+where
+    E: sqlx::Executor<'e, Database = Postgres>,
+{
+    if account_ids.is_empty() {
+        return Ok(std::collections::HashMap::new());
+    }
+    let rows = sqlx::query(
+        r#"
+        SELECT member.account_id, member.id, member.account_group_id,
+               member.priority, member.routing_weight, member.enabled, member.status,
+               COALESCE(member.supported_models::text, '[]') AS supported_models
+        FROM ai_upstream_account_group_member member
+        JOIN ai_upstream_account_group account_group
+          ON account_group.tenant_id = member.tenant_id
+         AND account_group.organization_id = member.organization_id
+         AND account_group.id = member.account_group_id
+         AND account_group.deleted_at IS NULL
+        WHERE member.tenant_id = $1 AND member.organization_id = $2
+          AND member.account_id = ANY($3::bigint[])
+          AND member.deleted_at IS NULL
+        ORDER BY member.account_id ASC, member.account_group_id ASC
+        "#,
+    )
+    .bind(subject.tenant_id)
+    .bind(subject.organization_id)
+    .bind(account_ids)
+    .fetch_all(executor)
+    .await
+    .map_err(|error| store_error("failed to load upstream account memberships", error))?;
+    let mut memberships =
+        std::collections::HashMap::<i64, Vec<AdminUpstreamAccountMembershipItem>>::new();
+    for row in rows {
+        let account_id = column(
+            &row,
+            "account_id",
+            "failed to map upstream account membership account",
+        )?;
+        let item = AdminUpstreamAccountMembershipItem {
+            id: column(&row, "id", "failed to map upstream account membership id")?,
+            account_group_id: column(
+                &row,
+                "account_group_id",
+                "failed to map upstream account membership group",
+            )?,
+            priority: column(
+                &row,
+                "priority",
+                "failed to map upstream account membership priority",
+            )?,
+            routing_weight: column(
+                &row,
+                "routing_weight",
+                "failed to map upstream account membership routing weight",
+            )?,
+            enabled: column(
+                &row,
+                "enabled",
+                "failed to map upstream account membership enabled state",
+            )?,
+            status: column(
+                &row,
+                "status",
+                "failed to map upstream account membership status",
+            )?,
+            supported_models: parse_supported_models(column(
+                &row,
+                "supported_models",
+                "failed to map upstream account membership supported models",
+            )?)?,
+        };
+        memberships.entry(account_id).or_default().push(item);
+    }
+    Ok(memberships)
 }
 
 pub(super) async fn replace(

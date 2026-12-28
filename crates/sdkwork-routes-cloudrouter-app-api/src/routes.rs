@@ -32,14 +32,13 @@ use sdkwork_cloudrouter_router_service::infrastructure::sql::installer::{
 };
 use sdkwork_cloudrouter_router_service::infrastructure::sql::pool::connect_standard_database_pool;
 use sdkwork_cloudrouter_router_service::infrastructure::sql::postgres::{
-    PostgresAdminAuthSettingsStore, PostgresAdminStorageStore, PostgresAppGatewayTracesReadStore,
-    PostgresAppModelGroupStore,
-    PostgresAppNotificationStore, PostgresAppRoutingReadStore, PostgresAppRuntimeStore,
-    PostgresCatalogLoadError, PostgresDashboardOverviewReadStore,
+    payment_provider_route_resolver_for_postgres, PostgresAdminAuthSettingsStore,
+    PostgresAdminStorageStore, PostgresAppGatewayTracesReadStore, PostgresAppModelGroupStore,
+    PostgresAppModelProviderConfigStore, PostgresAppNotificationStore, PostgresAppRoutingReadStore,
+    PostgresAppRuntimeStore, PostgresCatalogLoadError, PostgresDashboardOverviewReadStore,
     PostgresGatewayApiKeyCommandStore, PostgresOfficialPricingCatalogReadStore,
-    payment_provider_route_resolver_for_postgres, PostgresPaymentIntentRuntimeStore,
-    PostgresPricingCatalogLoader, PostgresSettingsStore, PostgresSiteSettingsStore,
-    PostgresUsageLogsReadStore,
+    PostgresPaymentIntentRuntimeStore, PostgresPricingCatalogLoader, PostgresSettingsStore,
+    PostgresSiteSettingsStore, PostgresUsageLogsReadStore,
 };
 use sdkwork_cloudrouter_router_service::infrastructure::{
     AppRuntimeGatewayHttpClient, OsApiKeySecretGenerator, RedisRuntimeStreamBus,
@@ -47,12 +46,12 @@ use sdkwork_cloudrouter_router_service::infrastructure::{
 use sdkwork_cloudrouter_router_service::ports::ChatCompletionStreamRelay;
 use sdkwork_cloudrouter_router_service::ports::UpstreamAccountRouteCatalog;
 use sdkwork_cloudrouter_router_service::ports::{
-    AdminAuthSettingsStore, AdminStorageStore, AppGatewayTracesReadStore,
-    AppModelGroupStore, AppNotificationStore, AppRoutingReadStore, AppRuntimeStore,
-    DashboardOverviewReadStore, GatewayApiKeyCommandStore, GatewayApiKeyManagementReadStore,
-    ModelRankingRefreshOutcome, ModelRankingRefreshRunStatus, ModelRankingRefreshStore,
-    ModelRankingsCacheInvalidation, ModelRankingsReadModelStore, OfficialPricingCatalogReadStore,
-    SettingsStore, SettlementsDashboardReadStore, SiteSettingsStore, UsageLogsReadStore,
+    AdminAuthSettingsStore, AdminStorageStore, AppGatewayTracesReadStore, AppModelGroupStore,
+    AppNotificationStore, AppRoutingReadStore, AppRuntimeStore, DashboardOverviewReadStore,
+    GatewayApiKeyCommandStore, GatewayApiKeyManagementReadStore, ModelRankingRefreshOutcome,
+    ModelRankingRefreshRunStatus, ModelRankingRefreshStore, ModelRankingsCacheInvalidation,
+    ModelRankingsReadModelStore, OfficialPricingCatalogReadStore, SettingsStore,
+    SettlementsDashboardReadStore, SiteSettingsStore, UsageLogsReadStore,
 };
 use sdkwork_cloudrouter_settlements_dashboard_repository_sqlx::PostgresSettlementsDashboardReadStore;
 use sdkwork_content_documents_sdk_reference::app_sdk_reference_router;
@@ -144,6 +143,8 @@ type AppRuntimeGatewayRuntimeClient =
 type AppRuntimeStreamBus = Arc<dyn RuntimeStreamBus + Send + Sync>;
 type AppRoutingStore = Arc<dyn AppRoutingReadStore + Send + Sync>;
 type AppModelGroupRuntimeStore = Arc<dyn AppModelGroupStore + Send + Sync>;
+type AppModelProviderConfigRuntimeStore =
+    Arc<dyn sdkwork_cloudrouter_router_service::ports::AppModelProviderConfigStore + Send + Sync>;
 type AppSiteSettingsRuntimeStore = Arc<dyn SiteSettingsStore + Send + Sync>;
 type DashboardReadStore = Arc<dyn DashboardOverviewReadStore + Send + Sync>;
 type OfficialPricingReadStore = Arc<dyn OfficialPricingCatalogReadStore + Send + Sync>;
@@ -215,6 +216,7 @@ pub fn router() -> Router {
         .merge(sdkwork_cloudrouter_router_service::api::app_notification_router())
         .merge(sdkwork_cloudrouter_router_service::api::app_runtime_router())
         .merge(sdkwork_cloudrouter_router_service::api::app_routing_router())
+        .merge(sdkwork_cloudrouter_router_service::api::app_model_provider_config_router())
         .merge(sdkwork_cloudrouter_router_service::api::app_storage_delivery_router())
 }
 
@@ -332,6 +334,7 @@ where
         .merge(sdkwork_cloudrouter_router_service::api::app_notification_router())
         .merge(sdkwork_cloudrouter_router_service::api::app_runtime_router())
         .merge(sdkwork_cloudrouter_router_service::api::app_routing_router())
+        .merge(sdkwork_cloudrouter_router_service::api::app_model_provider_config_router())
         .merge(sdkwork_cloudrouter_router_service::api::app_storage_delivery_router())
         .merge(app_model_catalog_router(Arc::clone(&catalog)));
     with_models_profile_catalog_routers(router)
@@ -462,6 +465,7 @@ struct AppRouterRuntime<'a> {
     app_runtime_stream_bus: Option<AppRuntimeStreamBus>,
     app_routing_read_store: Option<AppRoutingStore>,
     app_model_group_store: Option<AppModelGroupRuntimeStore>,
+    app_model_provider_config_store: Option<AppModelProviderConfigRuntimeStore>,
     model_catalog_router: Option<Router>,
     config: Option<&'a DatabaseConfig>,
     request_limits_config: RequestLimitsConfig,
@@ -494,6 +498,7 @@ fn router_with_runtime_stores_and_database_status(runtime: AppRouterRuntime<'_>)
         app_runtime_stream_bus,
         app_routing_read_store,
         app_model_group_store,
+        app_model_provider_config_store,
         model_catalog_router,
         config,
         request_limits_config: _request_limits_config,
@@ -644,6 +649,17 @@ fn router_with_runtime_stores_and_database_status(runtime: AppRouterRuntime<'_>)
         ),
         None => router,
     };
+    router = match app_model_provider_config_store {
+        Some(store) => sdkwork_cloudrouter_http::merge_web_framework_scoped_app_router(
+            router,
+            sdkwork_cloudrouter_router_service::api::app_model_provider_config_router_with_store(
+                store,
+            ),
+            subject_boundary_config.clone(),
+        ),
+        None => router
+            .merge(sdkwork_cloudrouter_router_service::api::app_model_provider_config_router()),
+    };
     if let Some(api_key_runtime) = api_key_runtime {
         router = sdkwork_cloudrouter_http::merge_web_framework_scoped_app_router(
             router,
@@ -719,9 +735,14 @@ pub async fn router_with_postgres_product_catalog(
         Arc::clone(&model_catalog),
         pool.clone(),
     ));
+    let app_model_provider_config_store = Arc::new(PostgresAppModelProviderConfigStore::new(
+        Arc::clone(&model_catalog),
+        pool.clone(),
+    ));
     let payment_intent_runtime_store =
         Arc::new(PostgresPaymentIntentRuntimeStore::new(pool.clone()));
-    let payment_provider_route_resolver = payment_provider_route_resolver_with_postgres(&pool, None);
+    let payment_provider_route_resolver =
+        payment_provider_route_resolver_with_postgres(&pool, None);
     let dashboard_read_store = Arc::new(PostgresDashboardOverviewReadStore::new(pool.clone()));
     let official_pricing_read_store =
         Arc::new(PostgresOfficialPricingCatalogReadStore::new(pool.clone()));
@@ -771,6 +792,7 @@ pub async fn router_with_postgres_product_catalog(
             app_runtime_stream_bus: None,
             app_routing_read_store: Some(app_routing_read_store),
             app_model_group_store: Some(app_model_group_store),
+            app_model_provider_config_store: Some(app_model_provider_config_store),
             model_catalog_router: Some(model_catalog_router),
             config: Some(&database_config),
             request_limits_config: RequestLimitsConfig::default(),
@@ -861,7 +883,8 @@ pub async fn router_with_postgres_shared_runtime(
     let model_catalog_router = with_models_profile_catalog_routers(model_catalog_router)?;
     let payment_intent_runtime_store =
         Arc::new(PostgresPaymentIntentRuntimeStore::new(pool.clone()));
-    let payment_provider_route_resolver = payment_provider_route_resolver_with_postgres(&pool, None);
+    let payment_provider_route_resolver =
+        payment_provider_route_resolver_with_postgres(&pool, None);
     // ai-metering read stores (`ai_metering_usage`/`ai_metering_request_trace`)
     // run on the commerce pool where the ai-metering module is co-located with
     // the account `acct_*` tables.
@@ -884,6 +907,10 @@ pub async fn router_with_postgres_shared_runtime(
     let app_model_group_store = Arc::new(PostgresAppModelGroupStore::new(
         Arc::clone(&catalog),
         commerce_pool.clone(),
+    ));
+    let app_model_provider_config_store = Arc::new(PostgresAppModelProviderConfigStore::new(
+        Arc::clone(&catalog),
+        pool.clone(),
     ));
     let entity_uuid_generator: EntityUuidGen = Arc::new(OsApiKeySecretGenerator);
     let api_key_runtime = Some(app_api_key_runtime_deps_for_postgres(
@@ -923,6 +950,7 @@ pub async fn router_with_postgres_shared_runtime(
             app_runtime_stream_bus: Some(app_runtime_stream_bus),
             app_routing_read_store: Some(app_routing_read_store),
             app_model_group_store: Some(app_model_group_store),
+            app_model_provider_config_store: Some(app_model_provider_config_store),
             model_catalog_router: Some(model_catalog_router),
             config: Some(&config),
             request_limits_config,
@@ -1128,7 +1156,8 @@ async fn router_with_database_config_api_key_trusted_subject_app_session_and_sta
     let model_catalog_router = with_models_profile_catalog_routers(model_catalog_router)?;
     let payment_intent_runtime_store =
         Arc::new(PostgresPaymentIntentRuntimeStore::new(pool.clone()));
-    let payment_provider_route_resolver = payment_provider_route_resolver_with_postgres(&pool, runtime_toml);
+    let payment_provider_route_resolver =
+        payment_provider_route_resolver_with_postgres(&pool, runtime_toml);
     let dashboard_read_store = Arc::new(PostgresDashboardOverviewReadStore::new(pool.clone()));
     let official_pricing_read_store =
         Arc::new(PostgresOfficialPricingCatalogReadStore::new(pool.clone()));
@@ -1141,6 +1170,10 @@ async fn router_with_database_config_api_key_trusted_subject_app_session_and_sta
     let app_runtime_store = Arc::new(PostgresAppRuntimeStore::new(pool.clone()));
     let app_routing_read_store = Arc::new(PostgresAppRoutingReadStore::new(pool.clone()));
     let app_model_group_store = Arc::new(PostgresAppModelGroupStore::new(
+        Arc::clone(&app_runtime_execution_catalog),
+        pool.clone(),
+    ));
+    let app_model_provider_config_store = Arc::new(PostgresAppModelProviderConfigStore::new(
         Arc::clone(&app_runtime_execution_catalog),
         pool.clone(),
     ));
@@ -1189,6 +1222,7 @@ async fn router_with_database_config_api_key_trusted_subject_app_session_and_sta
             app_runtime_stream_bus: Some(Arc::clone(&app_runtime_stream_bus)),
             app_routing_read_store: Some(app_routing_read_store),
             app_model_group_store: Some(app_model_group_store),
+            app_model_provider_config_store: Some(app_model_provider_config_store),
             model_catalog_router: Some(model_catalog_router),
             config: Some(&config),
             request_limits_config,

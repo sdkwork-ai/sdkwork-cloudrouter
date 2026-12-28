@@ -138,6 +138,10 @@ export function ConsoleRuntimeProvider({ configuration: runtimeConfiguration, ch
           setAuthenticated(true);
           setAccountId(readCloudRouterSession().subject);
         },
+        onSessionCleared: () => {
+          setAuthenticated(false);
+          setAccountId(null);
+        },
       }));
     }).catch(() => {
       // Auth routes report their own failure state; keep the shell usable.

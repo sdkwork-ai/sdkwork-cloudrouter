@@ -2108,6 +2108,61 @@ frontend_operations:
         schema: { type: integer, format: int32, minimum: 1, maximum: 200, default: 20 }
       - name: q
         schema: { type: string, maxLength: 256 }
+  - route: /console/models
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-models/src/modelService.ts
+    operation: fetchModelProviderConfig
+    operation_id: modelProviderConfig.retrieve
+    kind: read
+    api_surface: app
+    api_method: GET
+    api_path: /app/v3/api/ai/model_provider_config
+    sdk_domain: ai
+    read_sources:
+      - ai_upstream_supplier
+      - ai_upstream_account
+      - ai_upstream_account_group
+      - ai_upstream_account_group_member
+      - ai_model_access_policy
+    response_schema:
+      name: AppModelProviderConfig
+      schema:
+        additionalProperties: false
+        name: AppModelProviderConfig
+        properties:
+          schemaVersion: { maxLength: 32, type: string }
+          version: { maxLength: 128, type: string }
+          updatedAt: { maxLength: 64, type: string }
+          providers:
+            items:
+              additionalProperties: false
+              name: AppModelProvider
+              properties:
+                provider: { maxLength: 160, type: string }
+                providerCode: { maxLength: 128, type: string }
+                displayName: { maxLength: 200, type: string }
+                supplierType: { enum: [official, relay], maxLength: 32, type: string }
+                protocol: { enum: [openai_chat_completions, openai_responses, anthropic_messages], maxLength: 64, type: string }
+                api: { enum: [openai-completions, openai-responses, anthropic-messages], maxLength: 64, type: string }
+                sortOrder: { format: int32, type: integer }
+                models:
+                  items:
+                    additionalProperties: false
+                    name: AppModelProviderModel
+                    properties:
+                      id: { maxLength: 256, type: string }
+                      name: { maxLength: 256, type: string }
+                      vendorCode: { maxLength: 64, type: string }
+                      modelId: { maxLength: 256, type: string }
+                    required: [id, name, vendorCode, modelId]
+                    type: object
+                  type: array
+              required: [provider, providerCode, displayName, supplierType, protocol, api, sortOrder, models]
+              type: object
+            type: array
+        required: [schemaVersion, version, updatedAt, providers]
+        type: object
+    query_parameters: []
+    operation_scope: app_shell
   - route: /console/routing/default-groups
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-console-gateway/src/modelGroupService.ts
     operation: fetchModelGroupCatalog
@@ -7609,6 +7664,37 @@ frontend_operations:
                   type: array
                 healthStatus: { format: int32, type: integer }
                 id: { maxLength: 32, type: string }
+                memberships:
+                  description: Active account-group memberships with per-membership routing settings and supported-model overrides, sorted by account group id and bounded to the account's group limit. Read models return them with the account list/detail so clients assemble account rows without one members request per group.
+                  items:
+                    additionalProperties: false
+                    name: UpstreamAccountMembership
+                    properties:
+                      accountGroupId: { maxLength: 32, type: string }
+                      enabled: { type: boolean }
+                      id: { maxLength: 32, type: string }
+                      priority: { format: int32, minimum: 0, type: integer }
+                      routingWeight: { format: int32, minimum: 0, type: integer }
+                      status: { format: int32, type: integer }
+                      supportedModels:
+                        description: 'Per-membership supported model lists. Same shape as the group declaration: an entry with an empty models array supports every model of that vendor, and an empty array (the default) means the membership is not configured and the group declaration stays the fallback. When configured it overrides the group list for this account in this group.'
+                        items:
+                          additionalProperties: false
+                          name: UpstreamAccountGroupModelListEntry
+                          properties:
+                            models:
+                              items: { maxLength: 256, type: string }
+                              maxItems: 200
+                              type: array
+                            vendorCode: { maxLength: 64, type: string }
+                          required: [vendorCode, models]
+                          type: object
+                        maxItems: 100
+                        type: array
+                    required: [id, accountGroupId, priority, routingWeight, enabled, status, supportedModels]
+                    type: object
+                  maxItems: 100
+                  type: array
                 preferredEndpointId: { maxLength: 32, nullable: true, type: string }
                 protocols:
                   items:
@@ -7629,7 +7715,7 @@ frontend_operations:
                 uuid: { maxLength: 64, type: string }
                 version: { maxLength: 32, type: string }
                 mockEnabled: { type: boolean }
-              required: [id, uuid, supplierId, supplierCode, preferredEndpointId, defaultBaseUrl, protocols, groupIds, accountCode, accountName, accountType, authMethodCode, externalAccountId, environment, regionCode, quotaLimit, quotaUsed, upstreamBalanceAmount,
+              required: [id, uuid, supplierId, supplierCode, preferredEndpointId, defaultBaseUrl, protocols, groupIds, memberships, accountCode, accountName, accountType, authMethodCode, externalAccountId, environment, regionCode, quotaLimit, quotaUsed, upstreamBalanceAmount,
                 upstreamBalanceCurrency, contractCostMultiplier, rpmLimit, timeoutMs, healthStatus, status, version, updatedAt, mockEnabled]
               type: object
             type: array
@@ -12500,6 +12586,54 @@ frontend_operations:
         schema: { type: string, maxLength: 64 }
       - name: membership_seat_assignment_id
         description: Attributed membership team seat assignment the summary is scoped to; supply seat_id or membership_seat_assignment_id.
+        schema: { type: string, maxLength: 64 }
+  - route: /admin/record
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-record/src/recordService.ts
+    operation: fetchSeatSummaries
+    operation_id: records.seatSummaries.list
+    bounded_collection_max: 100
+    kind: read
+    api_surface: backend
+    api_method: GET
+    api_path: /backend/v3/api/system/records/summaries
+    description: Summarize a bounded set of attributed membership team seat assignments in one batched read.
+    sdk_domain: system
+    read_sources:
+      - ai_request_trace
+      - ai_usage
+      - ai_routing_decision_log
+    response_schema:
+      name: AdminRecordSummaryListResponse
+      schema:
+        additionalProperties: false
+        name: AdminRecordSummaryListResponse
+        properties:
+          items:
+            items:
+              $ref: '#/components/schemas/AdminRecordSummary'
+            maxItems: 100
+            type: array
+          pageInfo:
+            $ref: '#/components/schemas/PageInfo'
+        required: [items, pageInfo]
+        type: object
+    query_parameters_declared: true
+    query_parameters:
+      - name: membership_seat_assignment_ids
+        required: true
+        description: Comma-separated membership team seat-assignment ids to summarize in one batch; at most 100 distinct ids.
+        schema:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+            pattern: '^[\x21-\x7E]+$'
+        style: form
+        explode: false
+      - name: enterprise_order_id
+        description: Enterprise authorization order filter.
         schema: { type: string, maxLength: 64 }
   - route: /admin/runtime-region
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-runtime-region/src/runtimeRegionService.ts

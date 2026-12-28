@@ -104,6 +104,26 @@ attributed to a membership seat assignment (`membership_seat_assignment_id`
 present) are not double-counted as unresolved; only rows without a membership
 assignment in the same user/window remain candidates.
 
+## Batched Seat Summaries
+
+List surfaces (team seat rosters) MUST NOT issue one
+`GET /backend/v3/api/system/records/summary` request per visible seat row.
+`GET /backend/v3/api/system/records/summaries` (`records.seatSummaries.list`)
+accepts `membership_seat_assignment_ids` (comma-separated via OpenAPI
+`style: form`, `explode: false`, at most `100` distinct visible-ASCII ids of at
+most 64 characters each) plus the optional shared `enterprise_order_id` filter.
+It returns a bounded `SdkWorkPageData` collection (`items` of
+`AdminRecordSummary`, `pageInfo` offset with total) in requested-id order,
+including a zero-total entry for every requested id with no attributed traces.
+
+`AdminRecordStore::summarize_membership_seats` executes one SQL statement for
+the whole requested set. The statement resolves each seat's resolved traces,
+user set, first..last request window, unresolved denominator, token/point
+totals and per-currency costs, so statement count is constant (`1`)
+independent of the requested seat count. The single-seat
+`records.summary.retrieve` operation remains for explicit detail surfaces
+(such as a seat detail panel).
+
 ## Console Parser Expectations
 
 The console record service in this repository (`sdkwork-cloudrouter-pc-admin-record`)

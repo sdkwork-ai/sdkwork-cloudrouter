@@ -5,6 +5,9 @@ export type { AppApiKeyItem } from './app-api-key-item';
 export type { AppApiKeyListResponse } from './app-api-key-list-response';
 export type { AppApiKeyRevealResponse } from './app-api-key-reveal-response';
 export type { AppAuthRuntimeSettingsResponse } from './app-auth-runtime-settings-response';
+export type { AppModelProvider } from './app-model-provider';
+export type { AppModelProviderConfig } from './app-model-provider-config';
+export type { AppModelProviderModel } from './app-model-provider-model';
 export type { AppRoutingAccountGroup } from './app-routing-account-group';
 export type { AppRoutingAccountGroupListResponse } from './app-routing-account-group-list-response';
 export type { AppRoutingApiKey } from './app-routing-api-key';
@@ -62,6 +65,7 @@ export type { MediaChecksum } from './media-checksum';
 export type { MediaKind } from './media-kind';
 export type { MediaResource } from './media-resource';
 export type { MediaSource } from './media-source';
+
 export type { NotificationItem } from './notification-item';
 export type { NotificationListResponse } from './notification-list-response';
 

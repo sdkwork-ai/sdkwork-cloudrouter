@@ -10,7 +10,7 @@
 //
 // Usage:
 //   node scripts/build-cloud-router-web.mjs [--environment <test|production>]
-//     [--output-root <dir>] [--version <version>] [--dry-run]
+//     --oem-domain <domain> [--output-root <dir>] [--version <version>] [--dry-run]
 
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -83,8 +83,17 @@ function parseArgs(argv) {
 
   settings.outputRoot = settings.outputRoot
     ? path.resolve(REPO_ROOT, settings.outputRoot)
-    : path.resolve(REPO_ROOT, DEFAULT_OUTPUT_ROOT, settings.environment);
+    : undefined;
   return settings;
+}
+
+function defaultWebOutputRoot({ root = REPO_ROOT, oem, environment }) {
+  return path.resolve(
+    root,
+    DEFAULT_OUTPUT_ROOT,
+    oem?.domain ?? 'unselected',
+    environment,
+  );
 }
 
 function printHelp() {
@@ -96,7 +105,7 @@ environment. No standalone gateway, API, or database process is built.
 Options:
   --environment <test|production>  Lifecycle environment (default production)
   --version <version>              Release version recorded in the build output
-  --output-root <dir>              Output root for dist/cloud-web/<environment>
+  --output-root <dir>              Output root (default dist/cloud-web/<domain>/<environment>)
   --oem-domain <domain>            Explicit OEM binding domain (required for a build)
   --dry-run                        Print the resolved build plan without running
   -h, --help                       Show this help
@@ -129,18 +138,20 @@ async function runStep(step) {
   });
 }
 
-async function main() {
-  const { args: parserArgs } = splitOemDomainArgs(process.argv.slice(2));
+async function main(argv = process.argv.slice(2)) {
+  const { args: parserArgs } = splitOemDomainArgs(argv);
   const settings = parseArgs(parserArgs);
   if (settings.help) {
     printHelp();
     return;
   }
   const oem = resolveCloudRouterOem({
-    argv: process.argv.slice(2),
+    argv,
     rootDir: REPO_ROOT,
     required: !settings.dryRun,
   });
+  settings.outputRoot = settings.outputRoot
+    ?? defaultWebOutputRoot({ oem, environment: settings.environment });
   if (oem && !settings.dryRun) {
     prepareCloudRouterOemContext({ rootDir: REPO_ROOT, domain: oem.domain });
   }
@@ -195,7 +206,15 @@ async function main() {
   });
 }
 
-main().catch((error) => {
-  console.error(`[build-cloud-router-web] ${error instanceof Error ? error.message : String(error)}`);
-  process.exit(1);
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(`[build-cloud-router-web] ${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 1;
+  });
+}
+
+export {
+  defaultWebOutputRoot,
+  main,
+  parseArgs,
+};
