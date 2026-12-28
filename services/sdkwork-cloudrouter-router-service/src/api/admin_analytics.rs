@@ -1,16 +1,19 @@
 use crate::api::admin_sql_subject::RequiredAdminSqlScopedSubject;
 use std::sync::Arc;
 
-use axum::extract::State;
-use axum::http::{StatusCode, Uri};
+use axum::extract::{Extension, State};
+use axum::http::Uri;
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
-use axum::{Json, Router};
+use axum::Router;
 use sdkwork_utils_rust::{parse_datetime, SdkWorkResultCode};
+use sdkwork_web_core::WebRequestContext;
 use serde::Serialize;
 
 use crate::api::query_string::{parse_i64_query_param, query_pairs};
-use crate::api::response::{platform_problem, problem_from_wire_code, success_envelope};
+use crate::api::response::{
+    json_success_response, platform_problem_for_context, problem_from_wire_code_for_context,
+};
 use crate::ports::{
     AdminAnalyticsInsight, AdminAnalyticsModelRankings, AdminAnalyticsPieItem, AdminAnalyticsQuery,
     AdminAnalyticsReadStore, AdminAnalyticsSnapshot, AdminAnalyticsSummary,
@@ -60,31 +63,34 @@ pub fn admin_analytics_router_with_read_store(
 async fn fetch_admin_analytics_overview(
     State(state): State<AdminAnalyticsState>,
     RequiredAdminSqlScopedSubject(scoped): RequiredAdminSqlScopedSubject,
+    request_context: Option<Extension<WebRequestContext>>,
     uri: Uri,
 ) -> Response {
+    let context = request_context.map(|Extension(context)| context);
     let params = match parse_admin_analytics_query(uri.query()) {
         Ok(params) => params,
-        Err(error) => return analytics_invalid_parameter_response(error),
+        Err(error) => return analytics_invalid_parameter_response(context.as_ref(), error),
     };
     let query = match analytics_query(scoped, params) {
         Ok(query) => query,
-        Err(error) => return analytics_invalid_parameter_response(error),
+        Err(error) => return analytics_invalid_parameter_response(context.as_ref(), error),
     };
 
     match state.read_store.load_admin_analytics(query).await {
-        Ok(snapshot) => Json(success_envelope(AdminAnalyticsOverviewResponse::from(
-            snapshot,
-        )))
-        .into_response(),
+        Ok(snapshot) => json_success_response(
+            context.as_ref(),
+            AdminAnalyticsOverviewResponse::from(snapshot),
+        ),
         Err(error) => {
             tracing::error!(
                 operation_id = "analytics.admin.overview.retrieve",
                 %error,
                 "admin analytics read model load failed"
             );
-            problem_from_wire_code(
+            problem_from_wire_code_for_context(
+                context.as_ref(),
                 "5000",
-                format!("admin analytics read model is unavailable: {error}"),
+                "admin analytics read model is unavailable",
             )
             .into_response()
         }
@@ -253,11 +259,11 @@ fn normalize_ranking_size(value: Option<i64>) -> Result<i64, String> {
     Ok(value)
 }
 
-fn analytics_invalid_parameter_response(detail: impl Into<String>) -> Response {
-    (
-        StatusCode::BAD_REQUEST,
-        platform_problem(SdkWorkResultCode::InvalidParameter, detail),
-    )
+fn analytics_invalid_parameter_response(
+    context: Option<&WebRequestContext>,
+    detail: impl Into<String>,
+) -> Response {
+    platform_problem_for_context(context, SdkWorkResultCode::InvalidParameter, detail)
         .into_response()
 }
 

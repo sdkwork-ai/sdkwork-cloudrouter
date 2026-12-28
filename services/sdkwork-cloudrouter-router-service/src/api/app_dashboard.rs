@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
 use crate::api::app_sql_subject::{map_optional_app_sql_subject, ResolvedAppSqlScopedSubject};
-use crate::domain::DomainError;
 use crate::api::response::{
     json_success_item_response, problem_from_wire_code_for_context, validation_problem_for_context,
 };
+use crate::domain::DomainError;
 use crate::ports::{
     DashboardOverviewQuery, DashboardOverviewReadFuture, DashboardOverviewReadStore,
     DashboardOverviewSubject,
@@ -91,10 +91,7 @@ impl DashboardOverviewReadStore for UnavailableDashboardOverviewReadStore {
 }
 
 pub fn app_dashboard_overview_router() -> Router {
-    app_dashboard_overview_router_with_state(
-        Arc::new(UnavailableDashboardOverviewReadStore),
-        false,
-    )
+    app_dashboard_overview_router_with_state(Arc::new(UnavailableDashboardOverviewReadStore), false)
 }
 
 pub fn app_dashboard_overview_router_with_read_store(
@@ -145,12 +142,19 @@ async fn fetch_dashboard_overview(
         .await
     {
         Ok(snapshot) => json_success_item_response(ctx.as_ref(), snapshot),
-        Err(error) => problem_from_wire_code_for_context(
-            ctx.as_ref(),
-            "5000",
-            format!("dashboard overview read model is unavailable: {error}"),
-        )
-        .into_response(),
+        Err(error) => {
+            tracing::error!(
+                operation_id = "dashboard.overview.retrieve",
+                %error,
+                "app dashboard overview read model load failed"
+            );
+            problem_from_wire_code_for_context(
+                ctx.as_ref(),
+                "5000",
+                "dashboard overview read model is unavailable",
+            )
+            .into_response()
+        }
     }
 }
 

@@ -273,11 +273,21 @@ fn cache_system_response(context: &str, error: crate::domain::DomainError) -> Re
     let code = match status {
         StatusCode::NOT_FOUND => "4040",
         StatusCode::CONFLICT => "4090",
-        _ => "5000",
+        _ => {
+            tracing::error!(context, error = %error, "admin cache operation failed");
+            "5000"
+        }
     };
     (
         status,
-        problem_from_wire_code(code, format!("{context}: {error}")),
+        problem_from_wire_code(
+            code,
+            if status == StatusCode::INTERNAL_SERVER_ERROR {
+                "An internal error occurred".to_owned()
+            } else {
+                format!("{context}: {error}")
+            },
+        ),
     )
         .into_response()
 }

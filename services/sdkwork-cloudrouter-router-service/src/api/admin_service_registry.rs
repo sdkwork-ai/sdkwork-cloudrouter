@@ -140,12 +140,19 @@ async fn list_instances(
         .filter(|value| !value.is_empty());
     match state
         .store
-        .list_instances(service, query.q.as_deref(), page.page_size.max(1), page.offset.max(0))
+        .list_instances(
+            service,
+            query.q.as_deref(),
+            page.page_size.max(1),
+            page.offset.max(0),
+        )
         .await
     {
-        Ok((items, total)) => {
-            json_success_list_response(None, items, offset_page_info(page.page_no, page.page_size, total))
-        }
+        Ok((items, total)) => json_success_list_response(
+            None,
+            items,
+            offset_page_info(page.page_no, page.page_size, total),
+        ),
         Err(error) => system_error("service registry list is unavailable", error),
     }
 }
@@ -186,14 +193,16 @@ async fn register_instance(
     RequiredAdminSqlScopedSubject(scoped): RequiredAdminSqlScopedSubject,
     Json(payload): Json<AdminRegistryRegisterRequest>,
 ) -> Response {
-    let service_name = match require_token(payload.service_name.as_deref(), "serviceName", MAX_TEXT_LEN) {
-        Ok(value) => value,
-        Err(response) => return response,
-    };
-    let instance_id = match require_token(payload.instance_id.as_deref(), "instanceId", MAX_TEXT_LEN) {
-        Ok(value) => value,
-        Err(response) => return response,
-    };
+    let service_name =
+        match require_token(payload.service_name.as_deref(), "serviceName", MAX_TEXT_LEN) {
+            Ok(value) => value,
+            Err(response) => return response,
+        };
+    let instance_id =
+        match require_token(payload.instance_id.as_deref(), "instanceId", MAX_TEXT_LEN) {
+            Ok(value) => value,
+            Err(response) => return response,
+        };
     let endpoint = match require_token(payload.endpoint.as_deref(), "endpoint", MAX_ENDPOINT_LEN) {
         Ok(value) => value,
         Err(response) => return response,
@@ -289,7 +298,9 @@ async fn renew_instance(
                 },
             )
         }
-        Ok(None) => problem_from_wire_code("40401", "registry instance was not found").into_response(),
+        Ok(None) => {
+            problem_from_wire_code("40401", "registry instance was not found").into_response()
+        }
         Err(error) => system_error("service registry renew failed", error),
     }
 }
@@ -354,6 +365,6 @@ async fn audit_registry(
 }
 
 fn system_error(context: &'static str, error: crate::domain::DomainError) -> Response {
-    tracing::error!(context, "service registry admin operation failed: {error}");
-    problem_from_wire_code("50001", "service registry operation failed").into_response()
+    tracing::error!(context, error = %error, "service registry admin operation failed");
+    problem_from_wire_code("5000", "An internal error occurred").into_response()
 }

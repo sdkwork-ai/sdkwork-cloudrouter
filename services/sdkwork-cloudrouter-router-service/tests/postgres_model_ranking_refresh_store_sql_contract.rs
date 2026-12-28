@@ -50,6 +50,21 @@ fn postgres_model_ranking_refresh_uses_indexable_usage_occurred_at_window_predic
 }
 
 #[test]
+fn postgres_model_ranking_refresh_bounds_planner_settings_and_pushes_usage_window_into_branches() {
+    for expected in [
+        "SET LOCAL jit = off",
+        "SET LOCAL enable_nestloop = off",
+        "SET LOCAL enable_nestloop = on",
+        "AND ($1 <= 0 OR c.tenant_id = $1)",
+        "AND c.charged_at >= $6::timestamp AT TIME ZONE 'UTC'",
+        "AND ($1 <= 0 OR legacy.tenant_id = $1)",
+        "AND legacy.occurred_at >= $6::timestamp AT TIME ZONE 'UTC'",
+    ] {
+        assert_sql_contains(production_store_source(), expected);
+    }
+}
+
+#[test]
 fn postgres_model_ranking_refresh_selects_model_scope_by_exact_tenant_then_tenant_default_then_platform(
 ) {
     for expected in [

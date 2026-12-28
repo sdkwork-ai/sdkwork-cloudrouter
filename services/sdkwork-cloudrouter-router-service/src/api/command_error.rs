@@ -46,18 +46,18 @@ pub fn command_error_from_request_id(error: RequestIdError) -> ApiCommandError {
 pub fn command_error_response(error: ApiCommandError, context: &str) -> Response {
     match error {
         ApiCommandError::BadRequest(message) => bad_request(message),
-        ApiCommandError::System(error) => {
-            problem_from_wire_code("5000", format!("{context}: {error}")).into_response()
-        }
+        ApiCommandError::System(error) => system_error_response(context, error),
     }
 }
 
 /// Renders an internal dependency failure as the standard 500 problem response.
 ///
-/// Single authority for the `"{context}: {error}"` system-error mapping used by
-/// every admin/app module.
+/// The concrete dependency error is recorded in the server log with its
+/// operation context; `SdkWorkProblemDetail` keeps the client-visible detail at
+/// the safe `An internal error occurred` text.
 pub fn system_error_response(context: &str, error: DomainError) -> Response {
-    problem_from_wire_code("5000", format!("{context}: {error}")).into_response()
+    tracing::error!(context, error = %error, "internal dependency operation failed");
+    problem_from_wire_code("5000", "An internal error occurred").into_response()
 }
 
 #[cfg(test)]

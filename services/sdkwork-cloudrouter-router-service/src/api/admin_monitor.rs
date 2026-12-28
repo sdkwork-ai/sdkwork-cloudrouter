@@ -110,5 +110,6 @@ fn monitor_success<T: serde::Serialize>(
 }
 
 fn monitor_system_response(context: &str, error: crate::domain::DomainError) -> Response {
-    problem_from_wire_code("5000", format!("{context}: {error}")).into_response()
+    tracing::error!(context, error = %error, "admin monitor operation failed");
+    problem_from_wire_code("5000", "An internal error occurred").into_response()
 }

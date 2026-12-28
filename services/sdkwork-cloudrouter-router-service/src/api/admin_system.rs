@@ -108,5 +108,6 @@ fn installation_status_code(
 }
 
 fn installation_status_error_response(error: DatabaseInstallError) -> Response {
-    problem_from_wire_code("5000", error.to_string()).into_response()
+    tracing::error!(error = %error, "installation status check failed");
+    problem_from_wire_code("5000", "An internal error occurred").into_response()
 }

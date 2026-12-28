@@ -397,5 +397,6 @@ fn not_found_response(message: &str) -> Response {
 }
 
 fn command_build_error_response(error: DomainError) -> Response {
-    problem_from_wire_code("5000", error.to_string()).into_response()
+    tracing::error!(error = %error, "admin user command build failed");
+    problem_from_wire_code("5000", "An internal error occurred").into_response()
 }

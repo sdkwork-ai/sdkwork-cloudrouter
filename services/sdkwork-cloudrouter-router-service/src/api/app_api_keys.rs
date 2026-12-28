@@ -313,6 +313,11 @@ fn build_api_key_list_query(
     })
 }
 
+fn system_key_error(message: String) -> Response {
+    tracing::error!(error = %message, "app api key operation failed");
+    problem_from_wire_code("5000", "An internal error occurred").into_response()
+}
+
 async fn create_key(
     State(state): State<AppApiKeyState>,
     RequiredAppSqlScopedSubject(scope): RequiredAppSqlScopedSubject,
@@ -324,9 +329,7 @@ async fn create_key(
         Err(AppApiKeyCreateError::BadRequest(message)) => {
             problem_from_wire_code("4001", message).into_response()
         }
-        Err(AppApiKeyCreateError::System(message)) => {
-            problem_from_wire_code("5000", message).into_response()
-        }
+        Err(AppApiKeyCreateError::System(message)) => system_key_error(message),
         Err(AppApiKeyCreateError::Conflict(message)) => {
             problem_from_wire_code("4090", message).into_response()
         }
@@ -351,9 +354,7 @@ async fn update_key(
         Err(AppApiKeyCreateError::BadRequest(message)) => {
             problem_from_wire_code("4001", message).into_response()
         }
-        Err(AppApiKeyCreateError::System(message)) => {
-            problem_from_wire_code("5000", message).into_response()
-        }
+        Err(AppApiKeyCreateError::System(message)) => system_key_error(message),
         Err(AppApiKeyCreateError::Conflict(message)) => {
             problem_from_wire_code("4090", message).into_response()
         }
@@ -377,9 +378,7 @@ async fn delete_key(
         Err(AppApiKeyCreateError::BadRequest(message)) => {
             problem_from_wire_code("4001", message).into_response()
         }
-        Err(AppApiKeyCreateError::System(message)) => {
-            problem_from_wire_code("5000", message).into_response()
-        }
+        Err(AppApiKeyCreateError::System(message)) => system_key_error(message),
         Err(AppApiKeyCreateError::Conflict(message)) => {
             problem_from_wire_code("4090", message).into_response()
         }
@@ -405,9 +404,7 @@ async fn reveal_key(
         Err(AppApiKeyCreateError::BadRequest(message)) => {
             problem_from_wire_code("4001", message).into_response()
         }
-        Err(AppApiKeyCreateError::System(message)) => {
-            problem_from_wire_code("5000", message).into_response()
-        }
+        Err(AppApiKeyCreateError::System(message)) => system_key_error(message),
         Err(AppApiKeyCreateError::Conflict(message)) => {
             problem_from_wire_code("4090", message).into_response()
         }
