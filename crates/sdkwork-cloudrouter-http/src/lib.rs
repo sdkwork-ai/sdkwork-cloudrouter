@@ -65,6 +65,7 @@ pub use cors_policy_runtime::{
 pub use error::{not_implemented_response, NotImplementedData};
 pub use federated_database_env::{
     ensure_workspace_database_env_from_config, materialize_federated_database_env_from_config,
+    materialize_federated_generations_gateway_env,
 };
 pub use headers::{
     default_security_headers, is_public_upstream_response_header,

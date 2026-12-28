@@ -48,6 +48,11 @@ async fn wire_generations_app_router(
         std::sync::Arc<dyn sdkwork_api_generations_assembly::GenerationPricingPort>,
     >,
 ) -> Result<Router, String> {
+    // The Generations provider, asset and delivery adapters resolve the
+    // Cloud Router media-gateway/app-api origins from `SDKWORK_GENERATIONS_*`
+    // env keys. Bridge the host topology origins before the assembly builds
+    // its provider registry so composed deployments do not fail closed.
+    sdkwork_cloudrouter_http::materialize_federated_generations_gateway_env();
     let contribution = sdkwork_api_generations_assembly::assemble_api_router_with_pool_and_pricing(
         database_pool,
         pricing_port,
@@ -103,6 +108,7 @@ mod tests {
         assert!(source.contains("domain_context_injectors"));
         assert!(source.contains("from_fn_with_state("));
         assert!(source.contains("database_pool.as_postgres()"));
+        assert!(source.contains("materialize_federated_generations_gateway_env("));
         let forbidden_direct_route_crate = ["sdkwork_routes_generations", "_app_api::"].concat();
         assert!(!source.contains(&forbidden_direct_route_crate));
     }
