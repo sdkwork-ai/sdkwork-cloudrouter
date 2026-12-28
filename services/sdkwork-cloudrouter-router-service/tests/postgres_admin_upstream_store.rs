@@ -2372,11 +2372,47 @@ async fn postgres_supplier_initialization_seeds_default_auth_methods_for_default
         .expect("default api_key auth method");
     assert_eq!(1, api_key.status);
 
-    // A retired default auth method must also be restored by re-initialization.
+    // An active operator-configured api_key auth method is never overwritten
+    // by re-initialization.
     sqlx::query(
         r#"
         UPDATE ai_upstream_supplier_auth_method
-        SET deleted_at = $1::timestamptz, deleted_by = 999, status = 0
+        SET auth_method_name = 'Operator Active Key', priority = 7
+        WHERE tenant_id = $1 AND organization_id = $2
+          AND supplier_id = $3 AND auth_method_code = 'api_key'
+        "#,
+    )
+    .bind(subject.tenant_id)
+    .bind(subject.organization_id)
+    .bind(openai.id)
+    .execute(&context.pool)
+    .await
+    .expect("customize active operator auth method");
+    store
+        .initialize_suppliers(subject.clone(), REQUESTED_AT.to_owned())
+        .await
+        .expect("re-initialize suppliers with customized active auth method");
+    let customized = store
+        .list_supplier_auth_methods(subject.clone(), openai.id)
+        .await
+        .expect("list customized supplier auth methods");
+    let api_key = customized
+        .iter()
+        .find(|method| method.auth_method_code == "api_key")
+        .expect("operator auth method stays active");
+    assert_eq!("Operator Active Key", api_key.auth_method_name);
+    assert_eq!(7, api_key.priority);
+
+    // A retired default auth method must be restored to the canonical default
+    // configuration by re-initialization, even when the retired row carried
+    // customized values.
+    sqlx::query(
+        r#"
+        UPDATE ai_upstream_supplier_auth_method
+        SET auth_method_name = 'Operator Retired Key',
+            priority = 999,
+            runtime_auth_config = '{"credentialTransport":"header","defaultHeaders":{}}'::jsonb,
+            deleted_at = $1::timestamptz, deleted_by = 999, status = 0
         WHERE tenant_id = $2 AND organization_id = $3
           AND supplier_id = $4 AND auth_method_code = 'api_key'
         "#,
@@ -2401,6 +2437,7 @@ async fn postgres_supplier_initialization_seeds_default_auth_methods_for_default
         .find(|method| method.auth_method_code == "api_key")
         .expect("default api_key auth method must be restored");
     assert_eq!(1, api_key.status);
+    assert_eq!("API Key", api_key.auth_method_name);
     assert_eq!("api_key", api_key.auth_type);
     assert_eq!(100, api_key.priority);
     assert_eq!(

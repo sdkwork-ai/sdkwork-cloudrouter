@@ -77,7 +77,7 @@ pub(super) struct InitializeOfficialAccountGroupsRequest {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct OfficialGroupPlanItem {
-    group_code: String,
+    pub(super) group_code: String,
     group_name: String,
     vendor_code: String,
     vendor_name: String,
@@ -221,10 +221,28 @@ pub(super) async fn list_existing_groups(
     Ok(existing)
 }
 
+/// Loads every account-group code in the subject scope, including soft-deleted
+/// rows, normalized for collision-free code planning.
+pub(super) async fn list_occupied_group_codes(
+    state: &UpstreamState,
+    subject: &sdkwork_cloudrouter_router_service::ports::AdminUpstreamSubject,
+) -> Result<HashSet<String>, Response> {
+    let codes = state
+        .store
+        .list_account_group_codes_including_deleted(subject.clone())
+        .await
+        .map_err(domain_error)?;
+    Ok(codes
+        .into_iter()
+        .map(|code| normalized_vendor_code(&code))
+        .collect())
+}
+
 pub(super) fn build_official_group_plan(
     vendors: &[sdkwork_models_contract_service::AdminModelVendorItem],
     models: &[AdminAiModelItem],
     existing_groups: &[AdminUpstreamAccountGroupItem],
+    occupied_group_codes: &HashSet<String>,
     subject: &sdkwork_cloudrouter_router_service::ports::AdminUpstreamSubject,
     locale: &str,
 ) -> (Vec<PlannedOfficialGroup>, Vec<OfficialGroupPlanItem>) {
@@ -255,6 +273,11 @@ pub(super) fn build_official_group_plan(
         .iter()
         .map(|group| group.group_code.trim().to_ascii_lowercase())
         .collect();
+    used_codes.extend(
+        occupied_group_codes
+            .iter()
+            .map(|code| code.trim().to_ascii_lowercase()),
+    );
     let mut planned = Vec::new();
     let mut skipped = Vec::new();
     let requested_at = requested_at();
@@ -279,12 +302,12 @@ pub(super) fn build_official_group_plan(
                 continue;
             }
             let group_name = official_group_name(locale, &vendor_name, shape.group_type);
-            if existing_groups
+            if let Some(existing) = existing_groups
                 .iter()
-                .any(|group| group_satisfies_official_plan(group, &vendor_code, shape.group_type))
+                .find(|group| group_satisfies_official_plan(group, &vendor_code, shape.group_type))
             {
                 skipped.push(OfficialGroupPlanItem {
-                    group_code: format!("official.{vendor_code}.{}.1x", shape.group_type),
+                    group_code: existing.group_code.clone(),
                     group_name,
                     vendor_code: vendor_code.clone(),
                     vendor_name: vendor_name.clone(),
@@ -394,12 +417,17 @@ pub(super) async fn initialize_official_account_groups(
         Ok(groups) => groups,
         Err(response) => return response,
     };
+    let occupied_group_codes = match list_occupied_group_codes(&state, &upstream_subject).await {
+        Ok(codes) => codes,
+        Err(response) => return response,
+    };
     let locale = request.locale.unwrap_or_else(|| "en-US".to_owned());
     let dry_run = request.dry_run.unwrap_or(false);
     let (planned, skipped) = build_official_group_plan(
         &vendors,
         &models,
         &existing_groups,
+        &occupied_group_codes,
         &upstream_subject,
         &locale,
     );

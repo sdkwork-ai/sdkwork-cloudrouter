@@ -5683,7 +5683,7 @@ pub struct DefaultSupplierInitializationSeed {
 
 /// Third-party (relay) suppliers initialized alongside the official vendors.
 ///
-/// The four SDKWork / BirdCoder regional entries come from
+/// The SDKWork / BirdCoder regional entries and the AntDigital relay come from
 /// [`DEFAULT_RELAY_SUPPLIERS`]; this list adds the remaining operators. Every
 /// entry uses the same `relay` supplier type the admin create API accepts and
 /// declares the resolved protocol surfaces with their own Base URL, because a
@@ -5923,6 +5923,18 @@ const DEFAULT_MODELS_VENDOR_SUPPLIERS: [DefaultModelsVendorSupplierSeed; 3] = [
         protocols: &[],
     },
 ];
+
+/// Supplier codes of the bundled relay operators that declare a default
+/// `{supplier_code}-default` relay account. One-click default-account
+/// initialization derives its relay account set from this list so a newly
+/// bundled relay with a default account cannot be silently omitted.
+pub fn default_relay_default_account_supplier_codes() -> Vec<&'static str> {
+    DEFAULT_RELAY_SUPPLIERS
+        .iter()
+        .filter(|seed| !seed.account_code.trim().is_empty())
+        .map(|seed| seed.supplier_code)
+        .collect()
+}
 
 /// The complete set of suppliers the `/models` "initialize suppliers" action
 /// creates: every official vendor the bundled routing catalog knows about plus

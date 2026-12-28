@@ -559,6 +559,11 @@ async fn ensure_default_supplier_auth_method(
             deleted_at = NULL,
             deleted_by = NULL,
             status = 1,
+            auth_method_name = EXCLUDED.auth_method_name,
+            auth_type = EXCLUDED.auth_type,
+            config_schema = EXCLUDED.config_schema,
+            runtime_auth_config = EXCLUDED.runtime_auth_config,
+            priority = EXCLUDED.priority,
             version = ai_upstream_supplier_auth_method.version + 1,
             updated_at = EXCLUDED.updated_at
         WHERE ai_upstream_supplier_auth_method.deleted_at IS NOT NULL

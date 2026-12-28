@@ -22,6 +22,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use sdkwork_cloudrouter_router_service::api::admin_sql_subject::RequiredAdminSqlScopedSubject;
+use sdkwork_cloudrouter_router_service::domain::catalog_vendor_code;
 use sdkwork_cloudrouter_router_service::ports::{
     AdminUpstreamAccountGroupItem, AdminUpstreamAccountMembershipInput, AdminUpstreamListQuery,
     AdminUpstreamModelListEntry, AdminUpstreamSubject, AdminUpstreamSupplierItem,
@@ -35,7 +36,8 @@ use serde::{Deserialize, Serialize};
 
 use super::model_catalog::{load_active_models, normalized_model_kind};
 use super::official_group_initialization::{
-    build_official_group_plan, list_existing_groups, model_store_unavailable,
+    build_official_group_plan, list_existing_groups, list_occupied_group_codes,
+    model_store_unavailable,
 };
 use super::shared::{
     decode_json, domain_error, item_response, problem, requested_at, subject, UpstreamState,
@@ -178,6 +180,8 @@ fn sale_multiplier_is_one(value: &str) -> bool {
 }
 
 fn group_declares_vendor(group: &AdminUpstreamAccountGroupItem, vendor_code: &str) -> bool {
+    let normalized = normalized_code(vendor_code);
+    let catalog_vendor = normalized_code(catalog_vendor_code(&normalized));
     group
         .supported_vendors
         .iter()
@@ -188,7 +192,10 @@ fn group_declares_vendor(group: &AdminUpstreamAccountGroupItem, vendor_code: &st
                 .map(|entry| &entry.vendor_code),
         )
         .chain(group.model_whitelist.iter().map(|entry| &entry.vendor_code))
-        .any(|code| normalized_code(code) == vendor_code)
+        .any(|code| {
+            let code = normalized_code(code);
+            code == normalized || code == catalog_vendor
+        })
 }
 
 #[cfg(test)]
@@ -233,10 +240,31 @@ fn relay_group_label(brand: &str, shape: &RelayGroupShape, locale: &str) -> (Str
     }
 }
 
+fn relay_group_satisfies_shape(
+    group: &AdminUpstreamAccountGroupItem,
+    brand: &str,
+    shape: &RelayGroupShape,
+) -> bool {
+    if group.status != 1
+        || !sale_multiplier_is_one(&group.sale_multiplier)
+        || !group
+            .group_type
+            .trim()
+            .eq_ignore_ascii_case(shape.group_type)
+    {
+        return false;
+    }
+    let prefix = normalized_code(&format!("relay.{brand}.{}", shape.code));
+    let code = normalized_code(&group.group_code);
+    code.strip_prefix(&prefix)
+        .is_some_and(|suffix| suffix == ".1x" || suffix.starts_with(".1x-"))
+}
+
 fn build_relay_group_commands(
     vendors: &[AdminModelVendorItem],
     models: &[AdminAiModelItem],
     existing_groups: &[AdminUpstreamAccountGroupItem],
+    occupied_group_codes: &HashSet<String>,
     subject: &AdminUpstreamSubject,
     locale: &str,
 ) -> Vec<SaveAdminUpstreamAccountGroupCommand> {
@@ -264,11 +292,15 @@ fn build_relay_group_commands(
             .push((name.to_owned(), normalized_model_kind(&model.model_type)));
     }
 
-    let existing_codes: BTreeSet<String> = existing_groups
+    let mut used_codes: BTreeSet<String> = existing_groups
         .iter()
         .map(|group| normalized_code(&group.group_code))
+        .chain(
+            occupied_group_codes
+                .iter()
+                .map(|code| normalized_code(code)),
+        )
         .collect();
-    let mut planned_codes: BTreeSet<String> = BTreeSet::new();
     let mut commands = Vec::new();
     let requested_at = requested_at();
     let mut brands: BTreeSet<&str> = BTreeSet::new();
@@ -299,12 +331,22 @@ fn build_relay_group_commands(
             if entries.is_empty() {
                 continue;
             }
-            let group_code = format!("relay.{brand}.{}.1x", shape.code);
-            let normalized = normalized_code(&group_code);
-            // A relay group code is deterministic. Existing groups are kept
-            // untouched so a repeated initialization never duplicates them.
-            if existing_codes.contains(&normalized) || !planned_codes.insert(normalized) {
+            // An existing relay group only satisfies the plan while it is
+            // active and charges the default 1.0x rate; a disabled or repriced
+            // operator group is preserved untouched and a fresh 1.0x group is
+            // planned beside it so the default account stays routable.
+            if existing_groups
+                .iter()
+                .any(|group| relay_group_satisfies_shape(group, brand, shape))
+            {
                 continue;
+            }
+            let base_code = format!("relay.{brand}.{}.1x", shape.code);
+            let mut group_code = base_code.clone();
+            let mut suffix = 2;
+            while !used_codes.insert(normalized_code(&group_code)) {
+                group_code = format!("{base_code}-{suffix}");
+                suffix += 1;
             }
             let (group_name, description) = relay_group_label(brand, shape, locale);
             commands.push(SaveAdminUpstreamAccountGroupCommand {
@@ -382,6 +424,10 @@ fn build_default_account_plans(
         let vendor_name = vendor_names
             .get(&vendor_code)
             .cloned()
+            .or_else(|| {
+                let display = supplier.display_name.trim();
+                (!display.is_empty()).then(|| display.to_owned())
+            })
             .unwrap_or_else(|| vendor_code.clone());
         let mut memberships: Vec<&AdminUpstreamAccountGroupItem> = groups
             .iter()
@@ -613,10 +659,15 @@ pub(super) async fn initialize_default_accounts(
         Ok(groups) => groups,
         Err(response) => return response,
     };
+    let occupied_group_codes = match list_occupied_group_codes(&state, &upstream_subject).await {
+        Ok(codes) => codes,
+        Err(response) => return response,
+    };
     let (official_planned, _official_skipped) = build_official_group_plan(
         &vendors,
         &models,
         &existing_groups,
+        &occupied_group_codes,
         &upstream_subject,
         &locale,
     );
@@ -624,6 +675,7 @@ pub(super) async fn initialize_default_accounts(
         &vendors,
         &models,
         &existing_groups,
+        &occupied_group_codes,
         &upstream_subject,
         &locale,
     );
@@ -683,6 +735,29 @@ pub(super) async fn initialize_default_accounts(
         }
         let command = default_account_command(upstream_subject.clone(), &plan, requested.clone());
         if let Err(error) = state.store.save_account(command).await {
+            // Two concurrent one-click initializations can both observe an
+            // absent default account; the scope-wide unique account_code makes
+            // the slower writer fail with a conflict. Treat that as the
+            // idempotent skip it is once the competing row is visible.
+            if error.is_conflict() {
+                match state
+                    .store
+                    .list_account_codes_including_deleted(upstream_subject.clone())
+                    .await
+                {
+                    Ok(codes)
+                        if codes.iter().any(|code| {
+                            normalized_code(code) == normalized_code(&plan.account_code)
+                        }) =>
+                    {
+                        accounts_skipped = accounts_skipped.saturating_add(1);
+                        items.push(default_account_item(plan, "skipped"));
+                        continue;
+                    }
+                    Ok(_) => {}
+                    Err(recheck_error) => return domain_error(recheck_error),
+                }
+            }
             tracing::warn!(
                 operation_id = "upstreamAccounts.initializeDefaults",
                 account_code = %plan.account_code,
@@ -806,7 +881,14 @@ mod tests {
             model("elevenlabs", "eleven-voice", "Audio"),
             model("elevenlabs", "eleven-sfx", "SoundEffect"),
         ];
-        let commands = build_relay_group_commands(&vendors, &models, &[], &subject(), "zh-CN");
+        let commands = build_relay_group_commands(
+            &vendors,
+            &models,
+            &[],
+            &HashSet::new(),
+            &subject(),
+            "zh-CN",
+        );
         let codes: BTreeSet<&str> = commands
             .iter()
             .map(|command| command.group_code.as_str())
@@ -944,8 +1026,14 @@ mod tests {
             "1.0",
             &["deepseek"],
         )];
-        let commands =
-            build_relay_group_commands(&vendors, &models, &existing, &subject(), "en-US");
+        let commands = build_relay_group_commands(
+            &vendors,
+            &models,
+            &existing,
+            &HashSet::new(),
+            &subject(),
+            "en-US",
+        );
         let codes: BTreeSet<&str> = commands
             .iter()
             .map(|command| command.group_code.as_str())
@@ -961,13 +1049,79 @@ mod tests {
     }
 
     #[test]
+    fn disabled_or_repriced_relay_groups_are_replaced_for_default_accounts() {
+        let vendors = vec![vendor("deepseek", "DeepSeek")];
+        let models = vec![model("deepseek", "deepseek-chat", "Chat")];
+        let mut disabled = group_item(31, "relay.sdkwork.llm.1x", "llm", "1.0", &["deepseek"]);
+        disabled.status = 0;
+        // An active operator group repriced above 1.0x must be preserved, not
+        // mistaken for the default 1.0x relay group.
+        let repriced = group_item(32, "relay.birdcoder.llm.1x", "llm", "1.2", &["deepseek"]);
+        let commands = build_relay_group_commands(
+            &vendors,
+            &models,
+            &[disabled.clone(), repriced.clone()],
+            &HashSet::new(),
+            &subject(),
+            "en-US",
+        );
+        let codes: BTreeSet<&str> = commands
+            .iter()
+            .map(|command| command.group_code.as_str())
+            .collect();
+        assert!(codes.contains("relay.sdkwork.llm.1x-2"));
+        assert!(codes.contains("relay.birdcoder.llm.1x-2"));
+        assert!(codes.contains("relay.antdigital.llm.1x"));
+        assert!(!codes.contains("relay.sdkwork.llm.1x"));
+        assert!(!codes.contains("relay.birdcoder.llm.1x"));
+
+        let replacement_sdkwork =
+            group_item(41, "relay.sdkwork.llm.1x-2", "llm", "1.0", &["deepseek"]);
+        let replacement_birdcoder =
+            group_item(42, "relay.birdcoder.llm.1x-2", "llm", "1.0", &["deepseek"]);
+        let suppliers = vec![
+            supplier_item(1, "sdkwork-global", "SDKWork Relay (Global)", "relay", None),
+            supplier_item(2, "birdcoder-cn", "BirdCoder Relay (China)", "relay", None),
+        ];
+        let plans = build_default_account_plans(
+            &vendors,
+            &suppliers,
+            &[
+                disabled,
+                repriced,
+                replacement_sdkwork,
+                replacement_birdcoder,
+            ],
+            &HashSet::new(),
+            "en-US",
+        );
+        let sdkwork = plans
+            .iter()
+            .find(|plan| plan.account_code == "sdkwork-global-default")
+            .expect("sdkwork relay default plan");
+        assert_eq!(sdkwork.group_codes, vec!["relay.sdkwork.llm.1x-2"]);
+        let birdcoder = plans
+            .iter()
+            .find(|plan| plan.account_code == "birdcoder-cn-default")
+            .expect("birdcoder relay default plan");
+        assert_eq!(birdcoder.group_codes, vec!["relay.birdcoder.llm.1x-2"]);
+    }
+
+    #[test]
     fn relay_group_plan_separates_voice_and_sound_effect_and_localizes_names() {
         let vendors = vec![vendor("elevenlabs", "ElevenLabs")];
         let models = vec![
             model("elevenlabs", "eleven-voice", "Audio"),
             model("elevenlabs", "eleven-sfx", "SoundEffect"),
         ];
-        let zh = build_relay_group_commands(&vendors, &models, &[], &subject(), "zh-CN");
+        let zh = build_relay_group_commands(
+            &vendors,
+            &models,
+            &[],
+            &HashSet::new(),
+            &subject(),
+            "zh-CN",
+        );
         assert_eq!(zh.len(), 6);
         let voice = zh
             .iter()
@@ -986,7 +1140,14 @@ mod tests {
         assert!(sfx.group_name.contains("音效"));
         assert!(zh.iter().all(|command| command.tags == vec!["recommended"]));
 
-        let en = build_relay_group_commands(&vendors, &models, &[], &subject(), "en-US");
+        let en = build_relay_group_commands(
+            &vendors,
+            &models,
+            &[],
+            &HashSet::new(),
+            &subject(),
+            "en-US",
+        );
         let voice_en = en
             .iter()
             .find(|command| command.group_code == "relay.birdcoder.audio.1x")
@@ -1105,6 +1266,42 @@ mod tests {
     }
 
     #[test]
+    fn aliased_surface_suppliers_bind_catalog_vendor_groups() {
+        let vendors = vec![vendor("google", "Google"), vendor("kuaishou", "Kuaishou")];
+        let suppliers = vec![
+            supplier_item(1, "gemini", "Gemini", "official", Some("gemini")),
+            supplier_item(2, "kling", "Kling", "official", Some("kling")),
+        ];
+        let groups = vec![
+            group_item(11, "official.google.llm.1x", "llm", "1.0", &["google"]),
+            group_item(12, "official.google.image.1x", "image", "1.0", &["google"]),
+            group_item(
+                13,
+                "official.kuaishou.video.1x",
+                "video",
+                "1.0",
+                &["kuaishou"],
+            ),
+        ];
+        let plans =
+            build_default_account_plans(&vendors, &suppliers, &groups, &HashSet::new(), "zh-CN");
+        let gemini = plans
+            .iter()
+            .find(|plan| plan.account_code == "gemini-default")
+            .expect("gemini default plan");
+        assert_eq!(gemini.account_name, "Gemini 默认账号");
+        assert_eq!(
+            gemini.group_codes,
+            vec!["official.google.image.1x", "official.google.llm.1x"]
+        );
+        let kling = plans
+            .iter()
+            .find(|plan| plan.account_code == "kling-default")
+            .expect("kling default plan");
+        assert_eq!(kling.group_codes, vec!["official.kuaishou.video.1x"]);
+    }
+
+    #[test]
     fn default_account_plans_mark_existing_and_skip_absent_relay_suppliers() {
         let vendors = vec![vendor("deepseek", "DeepSeek")];
         let suppliers = vec![supplier_item(
@@ -1127,7 +1324,7 @@ mod tests {
     }
 
     #[test]
-    fn configured_relay_suppliers_are_all_bundled_initialization_seeds() {
+    fn configured_relay_suppliers_match_bundled_initialization_seeds() {
         let seeds = sdkwork_cloudrouter_router_service::infrastructure::sql::ai_routing_seed::default_supplier_initialization_seeds();
         let seeded: BTreeSet<String> = seeds.into_iter().map(|seed| seed.supplier_code).collect();
         for (supplier_code, _, _) in DEFAULT_RELAY_SUPPLIERS {
@@ -1136,6 +1333,22 @@ mod tests {
                 "default relay supplier `{supplier_code}` must be bundled by supplier initialization"
             );
         }
+        // Every bundled relay that declares a default account must receive one
+        // from the one-click initialization; listing them in two places drifted
+        // once already (the bundled AntDigital relay was skipped).
+        let seeded_accounts: BTreeSet<String> =
+            sdkwork_cloudrouter_router_service::infrastructure::sql::ai_routing_seed::default_relay_default_account_supplier_codes()
+                .into_iter()
+                .map(str::to_owned)
+                .collect();
+        let configured: BTreeSet<String> = DEFAULT_RELAY_SUPPLIERS
+            .iter()
+            .map(|(supplier_code, _, _)| (*supplier_code).to_owned())
+            .collect();
+        assert_eq!(
+            configured, seeded_accounts,
+            "one-click relay default accounts must cover exactly the bundled relay default-account seeds"
+        );
     }
 
     #[test]
@@ -1144,11 +1357,66 @@ mod tests {
         let models = vec![model("openai", "gpt-4o", "Chat")];
         let mut disabled = group_item(11, "official.openai.llm.1x", "llm", "1.0", &["openai"]);
         disabled.status = 0;
-        let (planned, skipped) =
-            build_official_group_plan(&vendors, &models, &[disabled], &subject(), "en-US");
+        let (planned, skipped) = build_official_group_plan(
+            &vendors,
+            &models,
+            &[disabled],
+            &HashSet::new(),
+            &subject(),
+            "en-US",
+        );
         assert!(skipped.is_empty());
         assert_eq!(planned.len(), 1);
         assert_eq!(planned[0].command.group_code, "official.openai.llm.1x-2");
+    }
+
+    #[test]
+    fn official_plan_reports_the_actual_matching_group_code_when_skipped() {
+        let vendors = vec![vendor("openai", "OpenAI")];
+        let models = vec![model("openai", "gpt-4o", "Chat")];
+        let existing = group_item(21, "official.openai.llm.1x-2", "llm", "1.0", &["openai"]);
+        let (planned, skipped) = build_official_group_plan(
+            &vendors,
+            &models,
+            &[existing],
+            &HashSet::new(),
+            &subject(),
+            "en-US",
+        );
+        assert!(planned.is_empty());
+        assert_eq!(1, skipped.len());
+        assert_eq!("official.openai.llm.1x-2", skipped[0].group_code);
+    }
+
+    #[test]
+    fn soft_deleted_group_codes_are_avoided_by_initialization_planning() {
+        let vendors = vec![vendor("openai", "OpenAI"), vendor("deepseek", "DeepSeek")];
+        let models = vec![
+            model("openai", "gpt-4o", "Chat"),
+            model("deepseek", "deepseek-chat", "Chat"),
+        ];
+        let mut occupied = HashSet::new();
+        occupied.insert("official.openai.llm.1x".to_owned());
+        occupied.insert("relay.antdigital.llm.1x".to_owned());
+        let (official, skipped) =
+            build_official_group_plan(&vendors, &models, &[], &occupied, &subject(), "en-US");
+        assert!(skipped.is_empty());
+        assert!(official
+            .iter()
+            .any(|item| item.command.group_code == "official.openai.llm.1x-2"));
+        assert!(official
+            .iter()
+            .any(|item| item.command.group_code == "official.deepseek.llm.1x"));
+
+        let relay =
+            build_relay_group_commands(&vendors, &models, &[], &occupied, &subject(), "en-US");
+        let relay_codes: BTreeSet<&str> = relay
+            .iter()
+            .map(|command| command.group_code.as_str())
+            .collect();
+        assert!(!relay_codes.contains("relay.antdigital.llm.1x"));
+        assert!(relay_codes.contains("relay.antdigital.llm.1x-2"));
+        assert!(relay_codes.contains("relay.sdkwork.llm.1x"));
     }
 
     #[test]

@@ -116,6 +116,25 @@ pub(super) async fn list(
     })
 }
 
+pub(super) async fn list_codes_including_deleted(
+    pool: &PgPool,
+    subject: AdminUpstreamSubject,
+) -> DomainResult<Vec<String>> {
+    sqlx::query_scalar::<_, String>(
+        r#"
+        SELECT group_code
+        FROM ai_upstream_account_group
+        WHERE tenant_id = $1 AND organization_id = $2
+        ORDER BY group_code
+        "#,
+    )
+    .bind(subject.tenant_id)
+    .bind(subject.organization_id)
+    .fetch_all(pool)
+    .await
+    .map_err(|error| store_error("failed to list upstream account group codes", error))
+}
+
 pub(super) async fn get(
     pool: &PgPool,
     subject: AdminUpstreamSubject,
@@ -330,6 +349,23 @@ pub(super) async fn initialize_batch(
         .begin()
         .await
         .map_err(|error| store_error("failed to begin account group initialization", error))?;
+    // Serialize concurrent initialization batches per tenant + organization so
+    // two callers planning from the same snapshot cannot collide on the
+    // scope-wide unique group_code; the later caller re-reads inside the lock.
+    let subject = &commands[0].subject;
+    sqlx::query(
+        r#"
+        SELECT pg_advisory_xact_lock(hashtextextended(
+            'cloudrouter.upstream.account_group_initialize:' ||
+            $1::bigint::text || ':' || $2::bigint::text,
+            0))
+        "#,
+    )
+    .bind(subject.tenant_id)
+    .bind(subject.organization_id)
+    .execute(&mut *tx)
+    .await
+    .map_err(|error| store_error("failed to lock account group initialization", error))?;
     let mut created = Vec::new();
     for command in commands {
         let exists = sqlx::query_scalar::<_, i64>(

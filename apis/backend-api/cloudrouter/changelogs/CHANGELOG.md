@@ -13,28 +13,38 @@
   TypeScript SDK exposes them as `supplierType` and `vendorCode`.
 - New `POST /backend/v3/api/ai/upstream_suppliers/initialize`
   (`upstreamSuppliers.initialize`) idempotently seeds every bundled official
-  vendor supplier plus the SDKWork/BirdCoder and configured third-party relay
-  suppliers into the caller's tenant + organization. Existing rows are never
-  overwritten; only empty `default_vendor_code`, `supported_vendor_codes`, and
-  `protocols` declarations are backfilled from the canonical seed, and
-  soft-deleted rows are skipped. The response reports `total`, `created`,
-  `updated`, and `skipped` counts.
+  vendor supplier plus the SDKWork/BirdCoder/AntDigital and configured
+  third-party relay suppliers into the caller's tenant + organization, together
+  with each supplier's default `api_key` auth method. Operator fields are never
+  overwritten; only empty `default_vendor_code` and `supported_vendor_codes`
+  are backfilled from the canonical seed, catalog-owned `protocols` converge to
+  the seed definition, a missing or retired default `api_key` auth method is
+  restored to its canonical configuration without overwriting an active
+  operator configuration, and soft-deleted suppliers are skipped. The response
+  reports `total`, `created`, `updated`, and `skipped` counts.
 - New `POST /backend/v3/api/ai/upstream_accounts/initialize_defaults`
   (`upstreamAccounts.initializeDefaults`) runs the console's one-click
   initialization for the caller's tenant + organization: it seeds the bundled
-  official and SDKWork/BirdCoder relay suppliers, creates the official 1.0x
-  modality groups and the per-brand relay 1.0x groups (LLM, video, image, music,
-  voice, sound effects), then creates the missing `{vendor}-default` official
-  accounts and `{supplier}-default` relay accounts bound to those groups. The
-  command is idempotent and reports supplier, group and account counts.
+  official and SDKWork/BirdCoder/AntDigital relay suppliers, creates the
+  official 1.0x modality groups and the per-brand relay 1.0x groups (LLM, video,
+  image, music, voice, sound effects), then creates the missing
+  `{vendor}-default` official accounts and `{supplier}-default` relay accounts
+  bound to those groups. Surface-vendor aliases bind their catalog vendor's
+  official groups (Gemini → Google, Kling → Kuaishou, Jimeng/Volcengine →
+  ByteDance). Disabled suppliers and groups are not bound, disabled or
+  non-1.0x groups do not suppress a fresh active 1.0x group, and soft-deleted
+  group/account codes are avoided rather than recreated. The command is
+  idempotent under retry and concurrent calls and reports supplier, group and
+  account counts.
 - New `POST /backend/v3/api/ai/upstream_account_groups/initialize_official`
   (`upstreamAccountGroups.initializeOfficial`) plans and creates the official
   1.0x account groups for every vendor and modality in the sdkwork-models
   catalog. The Rust backend reads the catalog and existing groups, skips
-  equivalent groups, resolves code collisions, and persists the plan in one
-  transaction. `dryRun: true` returns the same plan without writing; the
-  response reports the planned, skipped, and created groups. Clients no longer
-  need to loop over vendors or call account-group creation per item.
+  equivalent active 1.0x groups, resolves code collisions (including disabled
+  and soft-deleted group codes), and persists the plan in one transaction.
+  `dryRun: true` returns the same plan without writing; the response reports the
+  planned, skipped, and created groups. Clients no longer need to loop over
+  vendors or call account-group creation per item.
 
 ## 0.16.0
 

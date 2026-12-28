@@ -336,6 +336,13 @@ impl AdminUpstreamStore for AiRoutingCacheInvalidatingAdminUpstreamStore {
         self.inner.list_account_groups(query)
     }
 
+    fn list_account_group_codes_including_deleted<'a>(
+        &'a self,
+        subject: AdminUpstreamSubject,
+    ) -> AdminUpstreamFuture<'a, Vec<String>> {
+        self.inner.list_account_group_codes_including_deleted(subject)
+    }
+
     // The tag dictionary never takes part in routing decisions: a tag is a
     // display/filter label on the group row, not one of the snapshot inputs. So
     // these delegate without invalidating the pricing catalog — renaming a label
