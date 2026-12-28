@@ -114,7 +114,7 @@ export function CreateKeyDrawer({
   onRequestGroups,
   onSubmit,
   closeOnClickOutside = true,
-}: KeyFormDrawerProps) : JSX.Element {
+}: KeyFormDrawerProps) : JSX.Element | null {
   const { t, i18n } = useTranslation();
   const isView = mode === 'view';
   const isEdit = mode === 'edit';

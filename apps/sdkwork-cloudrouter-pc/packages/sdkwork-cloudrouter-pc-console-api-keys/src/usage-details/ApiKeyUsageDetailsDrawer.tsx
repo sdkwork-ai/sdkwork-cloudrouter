@@ -30,7 +30,7 @@ export function ApiKeyUsageDetailsDrawer({
   apiKey,
   onClose,
   closeOnClickOutside = true,
-}: ApiKeyUsageDetailsDrawerProps) : JSX.Element {
+}: ApiKeyUsageDetailsDrawerProps) : JSX.Element | null {
   const { t } = useTranslation();
   const [activeToolId, setActiveToolId] = useState<ApiKeyUsageToolId>('codex');
   const [modelId, setModelId] = useState(FALLBACK_MODEL_ID);

@@ -225,7 +225,6 @@ export async function backendPaymentCheckoutScenePolicyUpsert(
   return getSdkworkPaymentBackendSdkClient().payments.checkoutScenePolicies.update(
     policyId,
     body,
-    createIdempotencyParams('payment-checkout-scene-policy-upsert'),
   );
 }
 
