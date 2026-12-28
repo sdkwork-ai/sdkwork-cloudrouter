@@ -329,8 +329,11 @@ function appendAgentArtifact(
  * Extracts renderable media from one media-tool result payload.
  *
  * Supports both tool families exposed by the managed turn loop:
- * - generations MCP: `{generation, results: [{resourceSnapshot: {url}}], mediaUrls}`
- * - media family: `{taskId, status, items: [{kind, url}]}`
+ * - generations MCP / sound-effect: `{generation, results: [{resourceSnapshot: {url}}], mediaUrls}`
+ * - built-in media tools (`image.*`, `video.*`, `audio.*`, `music.*`):
+ *   - `{images: [{kind, url}]}` / `{videos: [...]}` / `{tracks: [...]}` / `{items: [...]}`
+ *   - single-resource outputs (`MediaResource` or a task retrieve): `{kind, url}`
+ *     or `{taskId, status, url, kind}`
  */
 export function extractAgentToolMedia(
   toolName: string | undefined,
@@ -362,8 +365,14 @@ export function extractAgentToolMedia(
   );
   const artifacts: AgentGenerationArtifact[] = [];
 
-  if (Array.isArray(root.results)) {
-    for (const entry of root.results) {
+  const appendCollection = (
+    entries: unknown[],
+    entryFallbackKind: AgentGenerationMediaKind,
+    kindFallback: AgentGenerationMediaKind,
+    useResultType: boolean,
+    allowGenericIdAsResultId: boolean,
+  ): void => {
+    for (const entry of entries) {
       const record = readRecord(entry);
       if (!record) {
         continue;
@@ -371,43 +380,52 @@ export function extractAgentToolMedia(
       const snapshot = readRecord(record.resourceSnapshot);
       const url = readArtifactUrl(record);
       const kind = normalizeMediaKind(
-        record.resultType ?? record.kind ?? snapshot?.kind ?? snapshot?.mimeType,
-        generationKind,
+        useResultType
+          ? (record.resultType ?? record.kind ?? snapshot?.kind ?? snapshot?.mimeType)
+          : (record.kind ?? record.resultType ?? snapshot?.kind ?? snapshot?.mimeType),
+        kindFallback,
       );
       const resultGenerationId = readArtifactIdentity(record, 'generationId') ?? generationId;
+      const resultId = allowGenericIdAsResultId
+        ? readArtifactIdentity(record, 'resultId')
+        : readString(record.resultId);
       appendAgentArtifact(artifacts, {
-        kind: kind ?? fallbackKind,
+        kind: kind ?? entryFallbackKind,
         url: url ?? '',
         ...(resultGenerationId ? { generationId: resultGenerationId } : {}),
-        ...(readArtifactIdentity(record, 'resultId')
-          ? { resultId: readArtifactIdentity(record, 'resultId') }
-          : {}),
+        ...(resultId ? { resultId } : {}),
         ...(readArtifactIdentity(record, 'assetId')
           ? { assetId: readArtifactIdentity(record, 'assetId') }
           : {}),
       });
     }
+  };
+
+  if (Array.isArray(root.results)) {
+    appendCollection(root.results, fallbackKind, generationKind, true, true);
+  }
+  if (Array.isArray(root.items)) {
+    appendCollection(root.items, fallbackKind, fallbackKind, false, false);
+  }
+  if (Array.isArray(root.images)) {
+    appendCollection(root.images, 'image', 'image', false, false);
+  }
+  if (Array.isArray(root.videos)) {
+    appendCollection(root.videos, 'video', 'video', false, false);
+  }
+  if (Array.isArray(root.tracks)) {
+    appendCollection(root.tracks, 'audio', 'audio', false, false);
   }
 
-  if (Array.isArray(root.items)) {
-    for (const entry of root.items) {
-      const record = readRecord(entry);
-      if (!record) {
-        continue;
-      }
-      const url = readArtifactUrl(record);
-      const kind = normalizeMediaKind(record.kind, fallbackKind);
-      const resultGenerationId = readArtifactIdentity(record, 'generationId') ?? generationId;
+  if (artifacts.length === 0) {
+    const directUrl = readString(root.url)
+      ?? readString(root.contentUrl)
+      ?? readString(root.uri);
+    if (directUrl) {
       appendAgentArtifact(artifacts, {
-        kind: kind ?? fallbackKind,
-        url: url ?? '',
-        ...(resultGenerationId ? { generationId: resultGenerationId } : {}),
-        ...(readArtifactIdentity(record, 'resultId')
-          ? { resultId: readArtifactIdentity(record, 'resultId') }
-          : {}),
-        ...(readArtifactIdentity(record, 'assetId')
-          ? { assetId: readArtifactIdentity(record, 'assetId') }
-          : {}),
+        kind: normalizeMediaKind(root.kind, generationKind ?? fallbackKind) ?? fallbackKind,
+        url: directUrl,
+        ...(generationId ? { generationId } : {}),
       });
     }
   }

@@ -146,6 +146,75 @@ test('extracts media-family tool results and ignores non-media tools or failures
   assert.deepEqual(extractAgentToolMedia('mcp__generations__image.create', '{bad json'), []);
 });
 
+test('extracts built-in media-tool collection and single-resource payloads', () => {
+  assert.deepEqual(
+    extractAgentToolMedia(
+      'image.generations.create',
+      JSON.stringify({
+        images: [
+          { kind: 'image', source: 'provider_asset', url: 'https://cdn.example/img.png' },
+        ],
+      }),
+    ),
+    [{ kind: 'image', url: 'https://cdn.example/img.png' }],
+  );
+  assert.deepEqual(
+    extractAgentToolMedia(
+      'video.generations.list',
+      JSON.stringify({
+        videos: [
+          { id: 'v1', status: 'completed', url: 'https://cdn.example/v1.mp4' },
+          { id: 'v2', status: 'processing', url: '' },
+        ],
+      }),
+    ),
+    [{ kind: 'video', url: 'https://cdn.example/v1.mp4' }],
+  );
+  assert.deepEqual(
+    extractAgentToolMedia(
+      'video.retrieve',
+      JSON.stringify({
+        taskId: 'v1',
+        status: 'completed',
+        kind: 'video',
+        url: 'https://cdn.example/v1.mp4',
+      }),
+    ),
+    [{ kind: 'video', url: 'https://cdn.example/v1.mp4' }],
+  );
+  assert.deepEqual(
+    extractAgentToolMedia(
+      'music.generations.list',
+      JSON.stringify({
+        taskId: 'm1',
+        status: 'completed',
+        tracks: [
+          { kind: 'music', source: 'provider_asset', url: 'https://cdn.example/song.mp3' },
+        ],
+      }),
+    ),
+    [{ kind: 'audio', url: 'https://cdn.example/song.mp3' }],
+  );
+  assert.deepEqual(
+    extractAgentToolMedia(
+      'audio.speech.create',
+      JSON.stringify({
+        kind: 'audio',
+        source: 'provider_asset',
+        url: 'data:audio/mpeg;base64,AAAA',
+      }),
+    ),
+    [{ kind: 'audio', url: 'data:audio/mpeg;base64,AAAA' }],
+  );
+  assert.deepEqual(
+    extractAgentToolMedia(
+      'video.generations.retrieve',
+      JSON.stringify({ taskId: 'v3', contentUrl: 'https://cdn.example/v3.mp4' }),
+    ),
+    [{ kind: 'video', url: 'https://cdn.example/v3.mp4' }],
+  );
+});
+
 test('maps every voice/music/sfx generation modality to audio artifacts', () => {
   for (const [toolName, modality] of [
     ['mcp__generations__music.create', 'music'],
