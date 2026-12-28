@@ -512,6 +512,7 @@ pub(super) fn success_response<T: Serialize>(status: StatusCode, data: T) -> Res
 
 pub(super) fn domain_error(error: DomainError) -> Response {
     if error.is_not_found() {
+        tracing::warn!(error = %error, "upstream admin operation target was not found");
         return problem(SdkWorkResultCode::NotFound, error.to_string()).into_response();
     }
     if error.is_conflict() {
@@ -521,8 +522,20 @@ pub(super) fn domain_error(error: DomainError) -> Response {
         } else {
             SdkWorkResultCode::Conflict
         };
+        tracing::warn!(error = %detail, "upstream admin operation conflicted");
         return problem(code, detail).into_response();
     }
+    if error.is_bad_request() {
+        tracing::warn!(error = %error, "upstream admin command was rejected");
+        return problem(SdkWorkResultCode::ValidationError, error.to_string()).into_response();
+    }
+    if error.is_insufficient_balance() {
+        tracing::warn!(error = %error, "upstream admin command requires funding");
+        return problem(SdkWorkResultCode::InsufficientBalance, error.to_string()).into_response();
+    }
+    // Keep the internal cause in the server log while the client receives only
+    // the stable generic message and correlation metadata.
+    tracing::error!(error = %error, "upstream management operation failed");
     problem_keyed(
         SdkWorkResultCode::InternalError,
         "business.admin.upstream.operation.failed",

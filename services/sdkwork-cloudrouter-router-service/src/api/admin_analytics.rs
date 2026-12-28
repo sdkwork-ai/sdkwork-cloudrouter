@@ -76,11 +76,18 @@ async fn fetch_admin_analytics_overview(
             snapshot,
         )))
         .into_response(),
-        Err(error) => problem_from_wire_code(
-            "5000",
-            format!("admin analytics read model is unavailable: {error}"),
-        )
-        .into_response(),
+        Err(error) => {
+            tracing::error!(
+                operation_id = "analytics.admin.overview.retrieve",
+                %error,
+                "admin analytics read model load failed"
+            );
+            problem_from_wire_code(
+                "5000",
+                format!("admin analytics read model is unavailable: {error}"),
+            )
+            .into_response()
+        }
     }
 }
 

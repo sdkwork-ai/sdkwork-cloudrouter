@@ -15,6 +15,20 @@ const COLORS: [&str; 10] = [
 ];
 
 const BILLABLE_USAGE_SELECT: &str = r#"
+WITH trace_snapshot AS MATERIALIZED (
+    SELECT DISTINCT ON (trace.tenant_id, trace.organization_id, trace.request_id)
+        trace.tenant_id,
+        trace.organization_id,
+        trace.request_id,
+        trace.owner_name_snapshot,
+        trace.api_key_name_snapshot
+    FROM ai_metering_request_trace trace
+    WHERE trace.status = 1
+      AND trace.tenant_id = $1
+      AND trace.organization_id = $2
+    ORDER BY trace.tenant_id, trace.organization_id, trace.request_id,
+             trace.started_at DESC NULLS LAST, trace.id DESC
+)
 SELECT
     c.invocation_id,
     COALESCE(NULLIF(c.request_id, ''), c.invocation_id) AS request_id,
@@ -50,16 +64,10 @@ JOIN cloudrouter_usage_measurement m
   ON m.tenant_id = d.tenant_id
  AND m.organization_id = d.organization_id
  AND m.id = d.measurement_id
-LEFT JOIN LATERAL (
-    SELECT trace.owner_name_snapshot, trace.api_key_name_snapshot
-    FROM ai_metering_request_trace trace
-    WHERE trace.status = 1
-      AND trace.tenant_id = c.tenant_id
-      AND trace.organization_id = c.organization_id
-      AND trace.request_id = c.request_id
-    ORDER BY trace.started_at DESC NULLS LAST, trace.id DESC
-    LIMIT 1
-) trace_snapshot ON TRUE
+LEFT JOIN trace_snapshot trace_snapshot
+  ON trace_snapshot.tenant_id = c.tenant_id
+ AND trace_snapshot.organization_id = c.organization_id
+ AND trace_snapshot.request_id = c.request_id
 WHERE c.status = 1
   AND c.charge_status IN ('rated', 'settled')
   AND c.amount > 0
@@ -182,15 +190,12 @@ const LOAD_RECENT_USAGE: &str = r#"
         t.api_key_name_snapshot,
         t.provider_model,
         t.requested_model,
-        t.catalog_key,
-        t.model,
-        t.modality,
+        t.requested_model_catalog_key,
         t.http_status,
         t.error_type,
         t.provider_error_code,
         t.prompt_tokens,
         t.completion_tokens,
-        t.request_count,
         t.started_at,
         t.created_at
     FROM ai_metering_request_trace t
@@ -593,4 +598,54 @@ fn format_decimal_fixed(value: &str, digits: u32) -> RepositoryResult<String> {
         return Err(RepositoryError::new(format!("invalid decimal: {value}")));
     }
     Ok(format!("{parsed:.prec$}", prec = digits as usize))
+}
+
+#[cfg(test)]
+mod sql_schema_tests {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    const AI_METERING_BASELINE: &str = include_str!(
+        "../../../database/modules/ai-metering/ddl/baseline/postgres/0001_ai_metering_baseline.sql"
+    );
+
+    fn trace_columns() -> BTreeSet<String> {
+        let table = AI_METERING_BASELINE
+            .find("ai_metering_request_trace (")
+            .expect("baseline defines ai_metering_request_trace");
+        let rest = &AI_METERING_BASELINE[table..];
+        let body_start = rest.find('(').expect("table body") + 1;
+        let body_end = rest.find(");").expect("table terminator");
+        rest[body_start..body_end]
+            .lines()
+            .filter_map(|line| line.trim().split_whitespace().next())
+            .filter(|name| {
+                !name.is_empty() && name.chars().all(|ch| ch.is_ascii_lowercase() || ch == '_')
+            })
+            .map(str::to_owned)
+            .collect()
+    }
+
+    #[test]
+    fn recent_usage_projection_references_only_existing_trace_columns() {
+        let columns = trace_columns();
+        let start = LOAD_RECENT_USAGE
+            .find("recent_traces AS (")
+            .expect("recent_traces CTE present");
+        let end = LOAD_RECENT_USAGE[start..]
+            .find("FROM ai_metering_request_trace t")
+            .map(|offset| start + offset)
+            .expect("recent_traces table source present");
+        let projection = &LOAD_RECENT_USAGE[start..end];
+        for token in
+            projection.split(|ch: char| !(ch.is_ascii_alphanumeric() || ch == '_' || ch == '.'))
+        {
+            if let Some(column) = token.strip_prefix("t.") {
+                assert!(
+                    columns.contains(column),
+                    "LOAD_RECENT_USAGE selects t.{column}, which is not a column of ai_metering_request_trace"
+                );
+            }
+        }
+    }
 }

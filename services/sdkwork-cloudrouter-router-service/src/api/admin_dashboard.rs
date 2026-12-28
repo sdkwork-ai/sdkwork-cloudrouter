@@ -34,10 +34,17 @@ async fn fetch_admin_dashboard_overview(
 
     match state.read_store.load_dashboard(query).await {
         Ok(snapshot) => Json(success_envelope(snapshot)).into_response(),
-        Err(error) => problem_from_wire_code(
-            "5000",
-            format!("admin dashboard read model is unavailable: {error}"),
-        )
-        .into_response(),
+        Err(error) => {
+            tracing::error!(
+                operation_id = "dashboard.admin.overview.retrieve",
+                %error,
+                "admin dashboard read model load failed"
+            );
+            problem_from_wire_code(
+                "5000",
+                format!("admin dashboard read model is unavailable: {error}"),
+            )
+            .into_response()
+        }
     }
 }

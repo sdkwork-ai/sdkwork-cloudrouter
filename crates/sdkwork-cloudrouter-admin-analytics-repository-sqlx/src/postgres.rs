@@ -54,6 +54,19 @@ const RANKING_AGGREGATES: &str = "
     CAST(COALESCE(SUM(COALESCE(debit_points, 0)), 0) AS TEXT) AS points";
 
 const BILLABLE_USAGE_SELECT: &str = r#"
+WITH trace_snapshot AS MATERIALIZED (
+    SELECT DISTINCT ON (trace.tenant_id, trace.organization_id, trace.request_id)
+        trace.tenant_id,
+        trace.organization_id,
+        trace.request_id,
+        trace.owner_name_snapshot
+    FROM ai_metering_request_trace trace
+    WHERE trace.status = 1
+      AND trace.tenant_id = $1
+      AND trace.organization_id = $2
+    ORDER BY trace.tenant_id, trace.organization_id, trace.request_id,
+             trace.started_at DESC NULLS LAST, trace.id DESC
+)
 SELECT
     c.invocation_id,
     COALESCE(NULLIF(c.request_id, ''), c.invocation_id) AS request_id,
@@ -91,16 +104,10 @@ JOIN cloudrouter_usage_measurement m
   ON m.tenant_id = d.tenant_id
  AND m.organization_id = d.organization_id
  AND m.id = d.measurement_id
-LEFT JOIN LATERAL (
-    SELECT trace.owner_name_snapshot
-    FROM ai_metering_request_trace trace
-    WHERE trace.status = 1
-      AND trace.tenant_id = c.tenant_id
-      AND trace.organization_id = c.organization_id
-      AND trace.request_id = c.request_id
-    ORDER BY trace.started_at DESC NULLS LAST, trace.id DESC
-    LIMIT 1
-) trace_snapshot ON TRUE
+LEFT JOIN trace_snapshot trace_snapshot
+  ON trace_snapshot.tenant_id = c.tenant_id
+ AND trace_snapshot.organization_id = c.organization_id
+ AND trace_snapshot.request_id = c.request_id
 WHERE c.status = 1
   AND c.charge_status IN ('rated', 'settled')
   AND c.amount > 0
@@ -605,6 +612,13 @@ async fn load_snapshot(
     // materialises its billable usage once. Only session temporary tables are
     // written; no persistent table is touched.
     sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+        .execute(&mut *transaction)
+        .await
+        .map_err(|error| store_error("admin analytics transaction configuration", error))?;
+    // JIT compilation of the materialisation query costs more than the scan
+    // saved for this bounded 30-day window and pushed the cold load close to
+    // the 30-second statement guard when an operator first opened the page.
+    sqlx::query("SET LOCAL jit = off")
         .execute(&mut *transaction)
         .await
         .map_err(|error| store_error("admin analytics transaction configuration", error))?;
