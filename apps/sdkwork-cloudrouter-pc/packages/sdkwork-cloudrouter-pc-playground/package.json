@@ -27,6 +27,7 @@
   },
   "dependencies": {
     "@sdkwork/agents-pc": "workspace:*",
+    "@sdkwork/agents-pc-agents": "workspace:*",
     "@sdkwork/agents-pc-commons": "workspace:*",
     "@sdkwork/agents-pc-core": "workspace:*",
     "@sdkwork/agents-pc-playground": "workspace:*",

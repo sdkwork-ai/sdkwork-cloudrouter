@@ -2,10 +2,11 @@
  * Cloud Router host implementation of the Agents creative "Agent 模式" port.
  *
  * The Agents workbench owns the creative page; the host owns the agent
- * runtime. `createPlaygroundAgentGenerationPort` adapts the existing
- * `runPlaygroundGeneration` runtime invocation (the same one the legacy
- * playground agent surface used) to the `agentGeneration` runner both sides
- * agree on, including progress/artifact streaming and the composer snapshot.
+ * runtime. `createPlaygroundAgentGenerationPort` maps the composer snapshot
+ * onto the managed Agents turn runtime (whose tool loop invokes the media
+ * tools) and projects its streamed progress and tool artifacts onto the
+ * `agentGeneration` contract both sides agree on. The legacy runtime-callback
+ * runner is retained only as an injectable test seam.
  *
  * The mapping helpers are exported for unit tests: they are the contract
  * between the composer settings and the runtime invocation.
@@ -17,10 +18,8 @@ import {
   type CloudRouterMediaResource,
 } from '@sdkwork/cloudroutes-pc-commons/runtime';
 
-import {
-  runPlaygroundGeneration,
-  translatePlaygroundAgentError,
-} from './playgroundGenerationService.ts';
+import { translatePlaygroundAgentError } from './playgroundGenerationService.ts';
+import { runPlaygroundAgentTurn } from './playgroundAgentTurnRuntime.ts';
 import type {
   GenerationAgentRunCreateInput,
   GenerationAgentRunCreateResult,
@@ -516,11 +515,15 @@ function artifactFromRunArtifact(artifact: PlaygroundGenerationArtifact): {
 /**
  * Creates the host agent-generation runner.
  *
- * @param run - runtime invocation implementation; injectable for unit tests.
+ * The default implementation uses the managed Agents conversation runtime
+ * (`agent.chat.default`), whose built-in tool loop actually invokes the media
+ * generation tools. A legacy runtime-callback implementation can still be
+ * injected for unit tests that exercise the history-item adapter.
+ *
+ * @param run - optional runtime invocation implementation; injected by tests.
  */
 export function createPlaygroundAgentGenerationPort(
-  run: (input: GenerationAgentRunCreateInput) => Promise<GenerationAgentRunCreateResult> =
-    runPlaygroundGeneration,
+  run?: (input: GenerationAgentRunCreateInput) => Promise<GenerationAgentRunCreateResult>,
 ): PlaygroundAgentGenerationRunner {
   return async (request, onUpdate) => {
     const prompt = request.prompt.trim();
@@ -528,6 +531,16 @@ export function createPlaygroundAgentGenerationPort(
       throw new Error('Generation agent prompt is required');
     }
     const settings = request.settings ?? {};
+    if (!run) {
+      return runPlaygroundAgentTurn(
+        {
+          ...buildPlaygroundAgentGenerationInput(prompt, settings),
+          prompt,
+          conversationId: request.conversationId,
+        },
+        onUpdate,
+      );
+    }
     let streamedText = '';
     const artifacts: Array<{
       kind: 'image' | 'video' | 'audio';

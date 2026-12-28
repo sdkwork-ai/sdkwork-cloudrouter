@@ -8624,6 +8624,9 @@ importers:
       '@sdkwork/agents-pc':
         specifier: workspace:*
         version: link:../../../../../sdkwork-agents/apps/sdkwork-agents-pc
+      '@sdkwork/agents-pc-agents':
+        specifier: workspace:*
+        version: link:../../../../../sdkwork-agents/apps/sdkwork-agents-pc/packages/sdkwork-agents-pc-agents
       '@sdkwork/agents-pc-commons':
         specifier: workspace:*
         version: link:../../../../../sdkwork-agents/apps/sdkwork-agents-pc/packages/sdkwork-agents-pc-commons
