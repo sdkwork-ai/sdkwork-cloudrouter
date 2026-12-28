@@ -5942,7 +5942,13 @@ pub fn default_relay_default_account_supplier_codes() -> Vec<&'static str> {
 /// organization-scoped default group so its sourced accounts can reach every
 /// vendor and relay resource the bundled catalog declares.
 pub fn default_mixed_group_resource_group_codes() -> Vec<&'static str> {
-    default_admin_upstream_account_group().resource_group_codes()
+    let mut codes = default_admin_upstream_account_group().resource_group_codes();
+    // MiniMax publishes a dedicated music resource group that the bundled
+    // mixed default group grants alongside the vendor's full surface.
+    if !codes.contains(&"official.minimax.music") {
+        codes.push("official.minimax.music");
+    }
+    codes
 }
 
 /// Canonical resource group granting one official vendor's resources.
@@ -5990,6 +5996,9 @@ pub fn default_supplier_resource_group_codes(
         .map(str::trim)
         .filter(|value| !value.is_empty())
         .unwrap_or_else(|| supplier_code.trim());
+    if vendor.eq_ignore_ascii_case("minimax") {
+        return vec!["official.minimax.full", "official.minimax.music"];
+    }
     default_official_vendor_resource_group_code(vendor)
         .into_iter()
         .collect()
