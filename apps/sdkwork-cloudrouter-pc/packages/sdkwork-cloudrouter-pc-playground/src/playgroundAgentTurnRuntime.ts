@@ -402,7 +402,7 @@ export function extractAgentToolMedia(
   };
 
   if (Array.isArray(root.results)) {
-    appendCollection(root.results, fallbackKind, generationKind, true, true);
+    appendCollection(root.results, fallbackKind, generationKind ?? fallbackKind, true, true);
   }
   if (Array.isArray(root.items)) {
     appendCollection(root.items, fallbackKind, fallbackKind, false, false);
