@@ -73,9 +73,7 @@ impl AppRoutingReadStore for UnavailableAppRoutingReadStore {
         _query: AppRoutingListQuery,
         _locale: Option<&str>,
     ) -> crate::ports::AppRoutingReadFuture<'a, crate::ports::AppRoutingAccountGroupListPage> {
-        Box::pin(async move {
-            Err(DomainError::new("app routing read store is not configured"))
-        })
+        Box::pin(async move { Err(DomainError::new("app routing read store is not configured")) })
     }
 
     fn load_routing_api_keys<'a>(
@@ -84,9 +82,7 @@ impl AppRoutingReadStore for UnavailableAppRoutingReadStore {
         _query: AppRoutingListQuery,
         _locale: Option<&str>,
     ) -> crate::ports::AppRoutingReadFuture<'a, crate::ports::AppRoutingApiKeyListPage> {
-        Box::pin(async move {
-            Err(DomainError::new("app routing read store is not configured"))
-        })
+        Box::pin(async move { Err(DomainError::new("app routing read store is not configured")) })
     }
 
     fn load_routing_request_traces<'a>(
@@ -95,18 +91,14 @@ impl AppRoutingReadStore for UnavailableAppRoutingReadStore {
         _query: AppRoutingTraceQuery,
         _locale: Option<&str>,
     ) -> crate::ports::AppRoutingReadFuture<'a, crate::ports::AppRoutingRequestTraceListPage> {
-        Box::pin(async move {
-            Err(DomainError::new("app routing read store is not configured"))
-        })
+        Box::pin(async move { Err(DomainError::new("app routing read store is not configured")) })
     }
 
     fn load_routing_usage<'a>(
         &'a self,
         _subject: Option<AppRoutingSubject>,
     ) -> crate::ports::AppRoutingReadFuture<'a, crate::ports::AppRoutingUsageSnapshot> {
-        Box::pin(async {
-            Err(DomainError::new("app routing read store is not configured"))
-        })
+        Box::pin(async { Err(DomainError::new("app routing read store is not configured")) })
     }
 }
 
@@ -415,11 +407,8 @@ fn decode_routing_traces_cursor(value: &str) -> Result<AppRoutingRequestTraceCur
 }
 
 fn app_routing_read_model_error(error: impl std::fmt::Display) -> Response {
-    problem_from_wire_code(
-        "5000",
-        format!("app routing read model is unavailable: {error}"),
-    )
-    .into_response()
+    tracing::error!(error = %error, "app routing read model load failed");
+    problem_from_wire_code("5000", "An internal error occurred").into_response()
 }
 
 #[cfg(test)]

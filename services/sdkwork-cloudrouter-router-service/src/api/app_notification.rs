@@ -209,7 +209,12 @@ async fn list_notifications(
         Ok(value) => value.page_size,
         Err(message) => return bad_request(&message),
     };
-    let cursor = match query.cursor.as_deref().map(decode_notification_cursor).transpose() {
+    let cursor = match query
+        .cursor
+        .as_deref()
+        .map(decode_notification_cursor)
+        .transpose()
+    {
         Ok(cursor) => cursor,
         Err(message) => return bad_request(&message),
     };
@@ -236,11 +241,7 @@ async fn list_notifications(
         return json_success_list_response(
             None,
             Vec::<AppNotificationItem>::new(),
-            cursor_window_page_info(
-                usize::try_from(page_size).ok(),
-                None,
-                false,
-            ),
+            cursor_window_page_info(usize::try_from(page_size).ok(), None, false),
         );
     };
     let app_id = match normalized_app_id(query.app_id.as_deref()) {
@@ -433,7 +434,7 @@ fn not_found(message: String) -> Response {
 
 fn app_notification_error(context: &str, error: DomainError) -> Response {
     tracing::error!(error = %error, context, "app notification API failed");
-    problem_from_wire_code("5000", context.to_owned()).into_response()
+    problem_from_wire_code("5000", "An internal error occurred").into_response()
 }
 
 #[cfg(test)]

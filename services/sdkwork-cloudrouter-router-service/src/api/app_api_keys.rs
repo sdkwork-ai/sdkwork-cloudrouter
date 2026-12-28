@@ -273,11 +273,7 @@ async fn fetch_keys(
             {
                 Ok(snapshot) => snapshot.for_subject(tenant_id, organization_id, user_id),
                 Err(error) => {
-                    return problem_from_wire_code(
-                        "5000",
-                        format!("api key read model is unavailable: {error}"),
-                    )
-                    .into_response();
+                    return api_key_store_error(error);
                 }
             };
             json_success_list_response(
@@ -289,11 +285,7 @@ async fn fetch_keys(
                 offset_page_info(page.page_no, page.page_size, page.total),
             )
         }
-        Err(error) => problem_from_wire_code(
-            "5000",
-            format!("api key read model is unavailable: {error}"),
-        )
-        .into_response(),
+        Err(error) => api_key_store_error(error),
     }
 }
 
@@ -315,6 +307,11 @@ fn build_api_key_list_query(
 
 fn system_key_error(message: String) -> Response {
     tracing::error!(error = %message, "app api key operation failed");
+    problem_from_wire_code("5000", "An internal error occurred").into_response()
+}
+
+fn api_key_store_error(error: impl std::fmt::Display) -> Response {
+    tracing::error!(error = %error, "app api key read model load failed");
     problem_from_wire_code("5000", "An internal error occurred").into_response()
 }
 

@@ -173,11 +173,10 @@ async fn update_global_chain_policy(
             format!("chain policy is already configured: {}", error.message),
         )
         .into_response(),
-        Err(error) => problem_from_wire_code(
-            "5000",
-            format!("chain policy store is unavailable: {}", error.message),
-        )
-        .into_response(),
+        Err(error) => {
+            tracing::error!(error = %error.message, "chain policy store operation failed");
+            problem_from_wire_code("5000", "An internal error occurred").into_response()
+        }
     }
 }
 

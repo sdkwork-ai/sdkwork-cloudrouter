@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use crate::api::app_sql_subject::{map_optional_app_sql_subject, ResolvedAppSqlScopedSubject};
-use crate::domain::DomainError;
 use crate::api::response::{problem_from_wire_code, success_envelope};
+use crate::domain::DomainError;
 use crate::ports::{
     SettlementsDashboardQuery, SettlementsDashboardReadFuture, SettlementsDashboardReadStore,
     SettlementsDashboardSubject,
@@ -114,11 +114,10 @@ async fn fetch_settlements_dashboard(
         .await
     {
         Ok(snapshot) => Json(success_envelope(snapshot)).into_response(),
-        Err(error) => problem_from_wire_code(
-            "5000",
-            format!("settlements dashboard read model is unavailable: {error}"),
-        )
-        .into_response(),
+        Err(error) => {
+            tracing::error!(error = %error, "settlements dashboard read model load failed");
+            problem_from_wire_code("5000", "An internal error occurred").into_response()
+        }
     }
 }
 

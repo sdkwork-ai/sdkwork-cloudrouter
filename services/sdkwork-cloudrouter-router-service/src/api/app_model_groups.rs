@@ -290,11 +290,9 @@ fn build_command(
 }
 
 fn store_error(error: impl std::fmt::Display) -> Response {
-    crate::api::response::problem_from_wire_code(
-        "5000",
-        format!("model group store is unavailable: {error}"),
-    )
-    .into_response()
+    tracing::error!(error = %error, "app model group operation failed");
+    crate::api::response::problem_from_wire_code("5000", "An internal error occurred")
+        .into_response()
 }
 
 /// Kept for route-manifest parity checks that assert the surface is documented.
