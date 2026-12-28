@@ -14,6 +14,7 @@ import {
   buildPlaygroundAgentGenerationInput,
   createPlaygroundAgentGenerationPort,
 } from './packages/sdkwork-cloudrouter-pc-playground/src/playgroundAgentGenerationPort.ts';
+import { resolvePlaygroundRequestedTargetType } from './packages/sdkwork-cloudrouter-pc-playground/src/playgroundGenerationService.ts';
 import type {
   GenerationAgentRunCreateInput,
   GenerationAgentRunCreateResult,
@@ -96,6 +97,149 @@ test('the composer snapshot maps onto the runtime invocation input', () => {
   // Agent mode is not a media modality; it must not pin a target type that
   // would force the runtime into one media surface.
   assert.equal(input.targetType, undefined);
+});
+
+test('flat dataUrl reference images are normalized instead of dropped', () => {
+  const input = buildPlaygroundAgentGenerationInput('edit this', {
+    agentLlmModel: 'gpt-4o',
+    referenceImages: [
+      {
+        name: 'sketch.png',
+        mimeType: 'image/png',
+        sizeBytes: 128,
+        dataUrl: 'data:image/png;base64,c2tldGNo',
+      },
+    ],
+  });
+
+  assert.equal(input.referenceImages?.length, 1);
+  assert.equal(input.referenceImages?.[0]?.resource.url, 'data:image/png;base64,c2tldGNo');
+  assert.equal(input.referenceImages?.[0]?.resource.source, 'data_url');
+  assert.equal(input.referenceImages?.[0]?.mimeType, 'image/png');
+});
+
+test('the composer snapshot carries video mode, pixel size and image references into the agent submit', () => {
+  const input = buildPlaygroundAgentGenerationInput('make a clip', {
+    agentLlmModel: 'gemini-3.6-flash',
+    ratio: '16:9',
+    resolution: '1080p',
+    duration: 8,
+    count: 2,
+    imageWidth: 1344,
+    imageHeight: 768,
+    audio: true,
+    videoMode: 'first_last',
+    generationMode: 'start_end_frame',
+    referenceAssets: [
+      {
+        kind: 'image',
+        role: 'first_frame',
+        name: 'first.png',
+        mimeType: 'image/png',
+        resource: {
+          id: 'drive-node-1',
+          kind: 'image',
+          source: 'drive',
+          uri: 'drive://spaces/1/nodes/drive-node-1',
+          url: 'https://cdn.example/first.png',
+          fileName: 'first.png',
+          mimeType: 'image/png',
+        },
+      },
+      {
+        kind: 'image',
+        role: 'last_frame',
+        name: 'last.png',
+        mimeType: 'image/png',
+        resource: {
+          id: 'drive-node-2',
+          kind: 'image',
+          source: 'drive',
+          uri: 'drive://spaces/1/nodes/drive-node-2',
+          url: 'https://cdn.example/last.png',
+          fileName: 'last.png',
+          mimeType: 'image/png',
+        },
+      },
+      {
+        kind: 'audio',
+        role: 'reference_audio',
+        name: 'voice.mp3',
+        mimeType: 'audio/mpeg',
+        resource: {
+          id: 'drive-node-3',
+          kind: 'audio',
+          source: 'drive',
+          uri: 'drive://spaces/1/nodes/drive-node-3',
+          url: 'https://cdn.example/voice.mp3',
+          fileName: 'voice.mp3',
+          mimeType: 'audio/mpeg',
+        },
+      },
+    ],
+  });
+
+  assert.equal(input.agentMode, true);
+  assert.equal(input.generationMode, 'start_end_frame');
+  assert.equal(input.referenceMode, 'first_last_frame');
+  assert.equal(input.generationConfig?.aspectRatio, '16:9');
+  assert.equal(input.generationConfig?.resolution, '1080p');
+  assert.equal(input.generationConfig?.durationSeconds, 8);
+  assert.equal(input.generationConfig?.imageCount, 2);
+  assert.equal(input.generationConfig?.syncAudioVideo, true);
+  assert.equal((input.generationConfig as { size?: string } | undefined)?.size, '1344x768');
+  assert.equal(input.referenceAssets?.length, 3);
+  assert.deepEqual(
+    input.referenceImages?.map((image) => `${image.name}:${image.resource.url}`),
+    ['first.png:https://cdn.example/first.png', 'last.png:https://cdn.example/last.png'],
+  );
+});
+
+test('legacy mediaResources still provide image references when referenceAssets is absent', () => {
+  const input = buildPlaygroundAgentGenerationInput('edit this', {
+    agentLlmModel: 'gemini-3.6-flash',
+    mediaResources: [{
+      id: 'drive-node-4',
+      kind: 'image',
+      fileName: 'legacy.png',
+      mimeType: 'image/png',
+      uri: 'drive://spaces/1/nodes/drive-node-4',
+      url: 'https://cdn.example/legacy.png',
+    }],
+  });
+  assert.deepEqual(
+    input.referenceImages?.map((image) => image.name),
+    ['legacy.png'],
+  );
+  assert.equal(input.referenceImages?.[0]?.resource.url, 'https://cdn.example/legacy.png');
+});
+
+test('agent submits with references stay on the agent runtime instead of being routed to a media model', () => {
+  const reference = {
+    name: 'reference.png',
+    resource: {
+      kind: 'image',
+      source: 'external_url',
+      url: 'https://cdn.example/reference.png',
+    },
+  } as const;
+  const agentTarget = resolvePlaygroundRequestedTargetType({
+    prompt: 'describe this image',
+    agentMode: true,
+    referenceImages: [reference],
+  });
+  assert.equal(agentTarget, undefined);
+
+  const assetTarget = resolvePlaygroundRequestedTargetType({
+    prompt: 'edit this image',
+    referenceImages: [reference],
+  });
+  assert.equal(assetTarget, 'image');
+  assert.equal(resolvePlaygroundRequestedTargetType({
+    prompt: 'make a clip',
+    agentMode: true,
+    targetType: 'video',
+  }), 'video');
 });
 
 test('the smart aspect ratio sentinel is not forwarded as a wire aspect ratio', () => {

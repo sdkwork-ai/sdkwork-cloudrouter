@@ -1978,19 +1978,24 @@ where
         RuntimeGatewayApi::KlingVideoGeneration => AppRuntimeGatewayRequest::new(
             Method::POST,
             "/kling/v1/videos/text2video",
-            build_runtime_provider_video_generation_request_body(
+            build_runtime_kling_video_generation_request_body(
                 &provider_model,
                 &execution.request_json,
-                false,
             )?,
         ),
-        RuntimeGatewayApi::ViduVideoGeneration => AppRuntimeGatewayRequest::new(
-            Method::POST,
-            "/vidu/ent/v2/text2video",
-            build_runtime_provider_video_generation_request_body(
+        RuntimeGatewayApi::ViduVideoGeneration => {
+            let (path, body) = build_runtime_vidu_video_generation_request(
                 &provider_model,
                 &execution.request_json,
-                true,
+            )?;
+            AppRuntimeGatewayRequest::new(Method::POST, path, body)
+        }
+        RuntimeGatewayApi::BytedanceVideoGeneration => AppRuntimeGatewayRequest::new(
+            Method::POST,
+            "/bytedance/api/v3/contents/generations/tasks",
+            build_runtime_volcengine_video_generation_request_body(
+                &provider_model,
+                &execution.request_json,
             )?,
         ),
         RuntimeGatewayApi::VolcengineVideoGeneration => AppRuntimeGatewayRequest::new(
@@ -2104,6 +2109,7 @@ enum RuntimeGatewayApi {
     GeminiVideoGeneration,
     KlingVideoGeneration,
     ViduVideoGeneration,
+    BytedanceVideoGeneration,
     VolcengineVideoGeneration,
 }
 
@@ -2140,12 +2146,16 @@ fn runtime_gateway_api(
         && matches!(endpoint.as_str(), "chat.stream" | "agent.stream" | "");
     let target_type = runtime_request_target_type(request_json)
         .and_then(|value| normalize_generation_asset_modality(&value));
-    if wants_video && (signal.contains("gemini") || signal.contains("google")) {
+    if wants_video
+        && (signal.contains("gemini") || signal.contains("google") || signal.contains("veo"))
+    {
         RuntimeGatewayApi::GeminiVideoGeneration
-    } else if wants_video && signal.contains("kling") {
+    } else if wants_video && (signal.contains("kling") || signal.contains("kuaishou")) {
         RuntimeGatewayApi::KlingVideoGeneration
     } else if wants_video && signal.contains("vidu") {
         RuntimeGatewayApi::ViduVideoGeneration
+    } else if wants_video && signal.contains("bytedance") {
+        RuntimeGatewayApi::BytedanceVideoGeneration
     } else if wants_video && (signal.contains("volcengine") || signal.contains("seedance")) {
         RuntimeGatewayApi::VolcengineVideoGeneration
     } else if wants_video {
@@ -2252,6 +2262,8 @@ fn build_runtime_responses_request_body(
         object.insert("input".to_owned(), input);
     }
     remove_runtime_only_fields(&mut object);
+    object.remove("streamOptions");
+    object.remove("stream_options");
     Ok(Value::Object(object))
 }
 
@@ -2342,6 +2354,285 @@ fn build_runtime_gemini_video_generation_request_body(
     Ok(Value::Object(body))
 }
 
+#[derive(Debug, Clone)]
+struct RuntimeVideoReference {
+    locator: String,
+    role: Option<String>,
+}
+
+fn runtime_video_reference_locator(entry: &Value) -> Option<String> {
+    match entry {
+        Value::String(value) => non_empty_string(value),
+        Value::Object(record) => object_string(
+            record,
+            &[
+                "url",
+                "publicUrl",
+                "public_url",
+                "dataUrl",
+                "data_url",
+                "uri",
+                "assetId",
+                "asset_id",
+            ],
+        )
+        .or_else(|| {
+            record
+                .get("resource")
+                .and_then(runtime_video_reference_locator)
+        }),
+        _ => None,
+    }
+}
+
+fn runtime_video_references(object: &Map<String, Value>) -> Vec<RuntimeVideoReference> {
+    let mut references = Vec::new();
+    if let Some(entries) = object
+        .get("referenceAssets")
+        .or_else(|| object.get("reference_assets"))
+        .and_then(Value::as_array)
+    {
+        for entry in entries {
+            let record = entry.as_object();
+            let kind = record
+                .and_then(|record| object_string(record, &["kind"]))
+                .map(|kind| kind.to_ascii_lowercase());
+            if kind.as_deref().is_some_and(|kind| kind != "image") {
+                continue;
+            }
+            let role = record
+                .and_then(|record| object_string(record, &["role"]))
+                .map(|role| role.trim().to_ascii_lowercase().replace(['-', ' '], "_"));
+            if let Some(locator) = runtime_video_reference_locator(entry) {
+                references.push(RuntimeVideoReference { locator, role });
+            }
+        }
+    }
+    if let Some(entries) = object
+        .get("referenceImages")
+        .or_else(|| object.get("reference_images"))
+        .and_then(Value::as_array)
+    {
+        for entry in entries {
+            if let Some(locator) = runtime_video_reference_locator(entry) {
+                if !references.iter().any(|reference| reference.locator == locator) {
+                    references.push(RuntimeVideoReference {
+                        locator,
+                        role: None,
+                    });
+                }
+            }
+        }
+    }
+    references
+}
+
+fn runtime_video_generation_mode(object: &Map<String, Value>) -> Option<String> {
+    let raw = object_string(object, &["generationMode", "generation_mode"])
+        .or_else(|| object_string(object, &["referenceMode", "reference_mode"]))?;
+    let normalized = raw.trim().to_ascii_lowercase().replace(['-', ' '], "_");
+    let mapped = match normalized.as_str() {
+        "first_last_frame" | "first_and_last_frame" | "firstlastframe" | "start_end"
+        | "first_last" => "start_end_frame",
+        "first_frame" | "firstframe" | "start_frame" => "image_to_video",
+        "multi_reference" | "omni_reference" | "reference_to_video" => "reference_to_video",
+        other => other,
+    };
+    Some(mapped.to_owned())
+}
+
+fn runtime_video_start_frame(references: &[RuntimeVideoReference]) -> Option<String> {
+    references
+        .iter()
+        .find(|reference| {
+            matches!(
+                reference.role.as_deref(),
+                Some("first_frame" | "start_frame")
+            )
+        })
+        .or_else(|| {
+            references
+                .iter()
+                .find(|reference| reference.role.as_deref() != Some("last_frame"))
+        })
+        .or_else(|| references.first())
+        .map(|reference| reference.locator.clone())
+}
+
+fn runtime_video_end_frame(
+    object: &Map<String, Value>,
+    references: &[RuntimeVideoReference],
+    generation_mode: Option<&str>,
+) -> Option<String> {
+    object_string(object, &["imageTail", "image_tail", "lastFrame", "last_frame"])
+        .or_else(|| {
+            references
+                .iter()
+                .find(|reference| matches!(reference.role.as_deref(), Some("last_frame" | "end_frame")))
+                .map(|reference| reference.locator.clone())
+        })
+        .or_else(|| {
+            (generation_mode == Some("start_end_frame"))
+                .then(|| references.get(1).map(|reference| reference.locator.clone()))
+                .flatten()
+        })
+}
+
+fn build_runtime_kling_video_generation_request_body(
+    model: &str,
+    request_json: &Value,
+) -> Result<Value, DomainError> {
+    let object = request_json
+        .as_object()
+        .ok_or_else(|| DomainError::new("runtime requestJson must be an object"))?;
+    let prompt = runtime_video_prompt(object)?;
+    let mut body = Map::new();
+    body.insert("model".to_owned(), Value::String(model.to_owned()));
+    body.insert("prompt".to_owned(), Value::String(prompt));
+    let generation_config = object
+        .get("generationConfig")
+        .or_else(|| object.get("generation_config"));
+    if let Some(duration) = video_generation_duration(generation_config) {
+        body.insert("duration".to_owned(), Value::Number(duration.into()));
+    }
+    if let Some(aspect_ratio) = video_generation_aspect_ratio(generation_config) {
+        body.insert("aspect_ratio".to_owned(), Value::String(aspect_ratio));
+    }
+    if let Some(resolution) = video_generation_resolution(generation_config) {
+        let mode = match resolution.as_str() {
+            "720p" => Some("std"),
+            "1080p" | "2k" | "4k" => Some("pro"),
+            _ => None,
+        };
+        if let Some(mode) = mode {
+            body.insert("mode".to_owned(), Value::String(mode.to_owned()));
+        }
+    }
+    if let Some(cfg_scale) = object
+        .get("promptInfluence")
+        .or_else(|| object.get("cfgScale"))
+        .or_else(|| {
+            generation_config.and_then(|config| {
+                config
+                    .get("promptInfluence")
+                    .or_else(|| config.get("cfgScale"))
+            })
+        })
+        .and_then(value_as_non_negative_f64)
+    {
+        if let Some(number) = serde_json::Number::from_f64(cfg_scale) {
+            body.insert("cfg_scale".to_owned(), Value::Number(number));
+        }
+    }
+    if let Some(negative_prompt) = object_string(object, &["negativePrompt", "negative_prompt"]) {
+        body.insert("negative_prompt".to_owned(), Value::String(negative_prompt));
+    }
+    let references = runtime_video_references(object);
+    let generation_mode = runtime_video_generation_mode(object);
+    if let Some(start_frame) = runtime_video_start_frame(&references) {
+        body.insert("image".to_owned(), Value::String(start_frame));
+    }
+    if let Some(end_frame) =
+        runtime_video_end_frame(object, &references, generation_mode.as_deref())
+    {
+        body.insert("image_tail".to_owned(), Value::String(end_frame));
+    }
+    Ok(Value::Object(body))
+}
+
+fn build_runtime_vidu_video_generation_request(
+    model: &str,
+    request_json: &Value,
+) -> Result<(String, Value), DomainError> {
+    let object = request_json
+        .as_object()
+        .ok_or_else(|| DomainError::new("runtime requestJson must be an object"))?;
+    let references = runtime_video_references(object);
+    let generation_mode = runtime_video_generation_mode(object).or_else(|| {
+        (!references.is_empty()).then(|| "image_to_video".to_owned())
+    });
+    if generation_mode.as_deref() != Some("image_to_video")
+        && generation_mode.as_deref() != Some("start_end_frame")
+        && generation_mode.as_deref() != Some("reference_to_video")
+    {
+        return Ok((
+            "/vidu/ent/v2/text2video".to_owned(),
+            build_runtime_provider_video_generation_request_body(model, request_json, true)?,
+        ));
+    }
+    let prompt = runtime_video_prompt(object)?;
+    let generation_config = object
+        .get("generationConfig")
+        .or_else(|| object.get("generation_config"));
+    let (path, images) = match generation_mode.as_deref() {
+        Some("start_end_frame") => {
+            let start = runtime_video_start_frame(&references).ok_or_else(|| {
+                DomainError::new("vidu start_end_frame requires a first frame reference")
+            })?;
+            let end = runtime_video_end_frame(object, &references, Some("start_end_frame"))
+                .ok_or_else(|| {
+                    DomainError::new("vidu start_end_frame requires a last frame reference")
+                })?;
+            ("/vidu/ent/v2/start-end2video", vec![start, end])
+        }
+        Some("reference_to_video") => {
+            if references.is_empty() {
+                return Err(DomainError::new(
+                    "vidu reference_to_video requires at least one reference image",
+                ));
+            }
+            (
+                "/vidu/ent/v2/reference2video",
+                references
+                    .iter()
+                    .map(|reference| reference.locator.clone())
+                    .collect::<Vec<_>>(),
+            )
+        }
+        _ => {
+            if references.is_empty() {
+                return Err(DomainError::new(
+                    "vidu image_to_video requires at least one reference image",
+                ));
+            }
+            (
+                "/vidu/ent/v2/img2video",
+                references
+                    .iter()
+                    .map(|reference| reference.locator.clone())
+                    .collect::<Vec<_>>(),
+            )
+        }
+    };
+    let mut body = Map::new();
+    body.insert("model".to_owned(), Value::String(model.to_owned()));
+    body.insert(
+        "prompt".to_owned(),
+        Value::String(prompt),
+    );
+    if let Some(duration) = video_generation_duration(generation_config) {
+        body.insert("duration".to_owned(), Value::Number(duration.into()));
+    }
+    if let Some(resolution) = video_generation_resolution(generation_config) {
+        body.insert("resolution".to_owned(), Value::String(resolution));
+    }
+    if let Some(audio) = video_generation_audio(object, generation_config) {
+        body.insert("audio".to_owned(), Value::Bool(audio));
+    }
+    body.insert(
+        "images".to_owned(),
+        Value::Array(images.into_iter().map(Value::String).collect()),
+    );
+    if let Some(seed) = object
+        .get("seed")
+        .or_else(|| generation_config.and_then(|config| config.get("seed")))
+        .and_then(Value::as_i64)
+    {
+        body.insert("seed".to_owned(), Value::Number(seed.into()));
+    }
+    Ok((path.to_owned(), Value::Object(body)))
+}
+
 fn build_runtime_provider_video_generation_request_body(
     model: &str,
     request_json: &Value,
@@ -2382,25 +2673,21 @@ fn build_runtime_volcengine_video_generation_request_body(
         .as_object()
         .ok_or_else(|| DomainError::new("runtime requestJson must be an object"))?;
     let prompt = runtime_video_prompt(object)?;
+    let generation_mode = runtime_video_generation_mode(object);
+    let references = runtime_video_references(object);
     let mut content = Vec::new();
-    if let Some(images) = object
-        .get("referenceImages")
-        .or_else(|| object.get("reference_images"))
-        .and_then(Value::as_array)
-    {
-        for image in images {
-            let url = match image {
-                Value::String(value) => non_empty_string(value),
-                Value::Object(record) => object_string(record, &["url", "dataUrl", "data_url"]),
-                _ => None,
-            };
-            if let Some(url) = url {
-                content.push(serde_json::json!({
-                    "type": "image_url",
-                    "image_url": { "url": url }
-                }));
-            }
-        }
+    for (index, reference) in references.iter().enumerate() {
+        let role = reference.role.clone().unwrap_or_else(|| match generation_mode.as_deref() {
+            Some("start_end_frame") if index == 0 => "first_frame".to_owned(),
+            Some("start_end_frame") if index == 1 => "last_frame".to_owned(),
+            Some("image_to_video") if index == 0 => "first_frame".to_owned(),
+            _ => "reference_image".to_owned(),
+        });
+        content.push(serde_json::json!({
+            "type": "image_url",
+            "image_url": { "url": reference.locator },
+            "role": role
+        }));
     }
     content.push(serde_json::json!({"type": "text", "text": prompt}));
 
@@ -2485,6 +2772,8 @@ fn video_generation_audio(
                 .get("audio")
                 .or_else(|| config.get("generateAudio"))
                 .or_else(|| config.get("generate_audio"))
+                .or_else(|| config.get("syncAudioVideo"))
+                .or_else(|| config.get("sync_audio_video"))
         })
         .and_then(Value::as_bool)
         .or_else(|| {
@@ -2492,6 +2781,8 @@ fn video_generation_audio(
                 .get("audio")
                 .or_else(|| object.get("generateAudio"))
                 .or_else(|| object.get("generate_audio"))
+                .or_else(|| object.get("syncAudioVideo"))
+                .or_else(|| object.get("sync_audio_video"))
                 .and_then(Value::as_bool)
         })
 }
@@ -3043,15 +3334,32 @@ fn runtime_reference_images(
         let Some(record) = item.as_object() else {
             continue;
         };
-        let data_url = object_string(record, &["dataUrl", "data_url"]);
-        let url = object_string(record, &["url"]);
+        let resource = record.get("resource").and_then(Value::as_object);
+        let data_url = object_string(record, &["dataUrl", "data_url"]).or_else(|| {
+            resource.and_then(|resource| object_string(resource, &["dataUrl", "data_url"]))
+        });
+        let url = object_string(record, &["url", "publicUrl", "public_url"]).or_else(|| {
+            resource.and_then(|resource| {
+                object_string(resource, &["url", "publicUrl", "public_url"])
+            })
+        });
         let Some(data_url) = data_url.or(url) else {
             continue;
         };
         let (mime_type, bytes) = decode_runtime_reference_image(&data_url)?;
         images.push(RuntimeReferenceImage {
-            name: object_string(record, &["name", "filename", "fileName"]),
-            mime_type: object_string(record, &["mimeType", "mime", "contentType"]).or(mime_type),
+            name: object_string(record, &["name", "filename", "fileName"]).or_else(|| {
+                resource.and_then(|resource| {
+                    object_string(resource, &["fileName", "filename", "name"])
+                })
+            }),
+            mime_type: object_string(record, &["mimeType", "mime", "contentType"])
+                .or_else(|| {
+                    resource.and_then(|resource| {
+                        object_string(resource, &["mimeType", "mime", "contentType"])
+                    })
+                })
+                .or(mime_type),
             bytes,
         });
     }
@@ -3200,6 +3508,14 @@ fn image_generation_count(generation_config: Option<&Value>) -> i64 {
 }
 
 fn image_generation_size(generation_config: Option<&Value>) -> Option<String> {
+    if let Some(size) = generation_config
+        .and_then(|config| config.get("size"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|size| is_valid_pixel_size(size))
+    {
+        return Some(size.to_ascii_lowercase());
+    }
     let aspect_ratio = generation_config
         .and_then(|config| {
             config
@@ -3228,6 +3544,17 @@ fn image_generation_size(generation_config: Option<&Value>) -> Option<String> {
         "auto" | "" => None,
         _ => None,
     }
+}
+
+fn is_valid_pixel_size(value: &str) -> bool {
+    let Some((width, height)) = value.split_once('x').or_else(|| value.split_once('X')) else {
+        return false;
+    };
+    let valid = |part: &str| {
+        let part = part.trim();
+        !part.is_empty() && part.chars().all(|ch| ch.is_ascii_digit())
+    };
+    valid(width) && valid(height)
 }
 
 fn image_generation_quality(generation_config: Option<&Value>) -> Option<String> {
@@ -3283,7 +3610,7 @@ fn build_runtime_gemini_request_body(request_json: &Value) -> Result<Value, Doma
     let object = request_json
         .as_object()
         .ok_or_else(|| DomainError::new("runtime requestJson must be an object"))?;
-    let contents = object
+    let mut contents = object
         .get("contents")
         .filter(|value| matches!(value, Value::Array(items) if !items.is_empty()))
         .cloned()
@@ -3307,6 +3634,9 @@ fn build_runtime_gemini_request_body(request_json: &Value) -> Result<Value, Doma
         .ok_or_else(|| {
             DomainError::new("runtime requestJson contents, messages, or prompt is required")
         })?;
+    if runtime_request_targets_image(request_json) {
+        append_gemini_reference_images(object, &mut contents);
+    }
     let mut body = Map::new();
     body.insert("contents".to_owned(), contents);
     let mut generation_config = object
@@ -3315,7 +3645,11 @@ fn build_runtime_gemini_request_body(request_json: &Value) -> Result<Value, Doma
         .and_then(Value::as_object)
         .cloned()
         .unwrap_or_default();
-    if runtime_request_targets_audio_asset(request_json) {
+    let raw_generation_config = generation_config.clone();
+    retain_gemini_generation_config_fields(&mut generation_config);
+    if runtime_request_targets_image(request_json) {
+        apply_gemini_image_generation_config(&raw_generation_config, &mut generation_config);
+    } else if runtime_request_targets_audio_asset(request_json) {
         apply_gemini_audio_generation_config(object, &mut generation_config);
     }
     if !generation_config.is_empty() {
@@ -3327,33 +3661,250 @@ fn build_runtime_gemini_request_body(request_json: &Value) -> Result<Value, Doma
     Ok(Value::Object(body))
 }
 
+/// Fields Gemini `generationConfig` actually accepts. The Playground composer
+/// sends its own runtime configuration (`aspectRatio`, `imageCount`, `size`,
+/// `videoMode`, `speechMode`, ...) in the same object; forwarding those keys
+/// verbatim makes Gemini reject the entire request. Keep only the provider
+/// fields and translate the media knobs below.
+const GEMINI_GENERATION_CONFIG_FIELDS: &[&str] = &[
+    "temperature",
+    "topP",
+    "top_p",
+    "topK",
+    "top_k",
+    "candidateCount",
+    "candidate_count",
+    "maxOutputTokens",
+    "max_output_tokens",
+    "stopSequences",
+    "stop_sequences",
+    "responseMimeType",
+    "response_mime_type",
+    "responseSchema",
+    "response_schema",
+    "responseModalities",
+    "response_modalities",
+    "speechConfig",
+    "speech_config",
+    "thinkingConfig",
+    "thinking_config",
+    "imageConfig",
+    "image_config",
+    "mediaResolution",
+    "media_resolution",
+    "seed",
+    "presencePenalty",
+    "presence_penalty",
+    "frequencyPenalty",
+    "frequency_penalty",
+    "responseLogprobs",
+    "response_logprobs",
+    "logprobs",
+    "enableEnhancedCivicAnswers",
+    "enable_enhanced_civic_answers",
+    "audioTimestamp",
+    "audio_timestamp",
+];
+
+fn retain_gemini_generation_config_fields(generation_config: &mut Map<String, Value>) {
+    generation_config
+        .retain(|key, _| GEMINI_GENERATION_CONFIG_FIELDS.contains(&key.as_str()));
+}
+
+fn apply_gemini_image_generation_config(
+    raw_generation_config: &Map<String, Value>,
+    generation_config: &mut Map<String, Value>,
+) {
+    let aspect_ratio = object_string(raw_generation_config, &["aspectRatio", "aspect_ratio"])
+        .or_else(|| {
+            runtime_generation_mode_string(
+                raw_generation_config,
+                &["imageMode", "image_mode"],
+                &["aspectRatio", "aspect_ratio"],
+            )
+        });
+    let image_size = object_string(raw_generation_config, &["resolution"])
+        .or_else(|| {
+            runtime_generation_mode_string(
+                raw_generation_config,
+                &["imageMode", "image_mode"],
+                &["resolution", "quality"],
+            )
+        })
+        .map(|value| value.trim().to_ascii_uppercase())
+        .filter(|value| matches!(value.as_str(), "1K" | "2K" | "4K"));
+    if !generation_config
+        .get("imageConfig")
+        .is_some_and(Value::is_object)
+        && !generation_config
+            .get("image_config")
+            .is_some_and(Value::is_object)
+    {
+        generation_config.insert("imageConfig".to_owned(), Value::Object(Map::new()));
+    }
+    let image_config_key = if generation_config
+        .get("imageConfig")
+        .is_some_and(Value::is_object)
+    {
+        "imageConfig"
+    } else {
+        "image_config"
+    };
+    if let Some(image_config) = generation_config
+        .get_mut(image_config_key)
+        .and_then(Value::as_object_mut)
+    {
+        if let Some(aspect_ratio) = aspect_ratio {
+            if !image_config.contains_key("aspectRatio")
+                && !image_config.contains_key("aspect_ratio")
+            {
+                image_config.insert("aspectRatio".to_owned(), Value::String(aspect_ratio));
+            }
+        }
+        if let Some(image_size) = image_size {
+            if !image_config.contains_key("imageSize")
+                && !image_config.contains_key("image_size")
+            {
+                image_config.insert("imageSize".to_owned(), Value::String(image_size));
+            }
+        }
+    }
+    ensure_gemini_response_modality(generation_config, "IMAGE");
+}
+
+fn append_gemini_reference_images(object: &Map<String, Value>, contents: &mut Value) {
+    let Some(items) = object
+        .get("referenceImages")
+        .or_else(|| object.get("reference_images"))
+        .and_then(Value::as_array)
+    else {
+        return;
+    };
+    let mut parts = Vec::new();
+    for item in items {
+        let (locator, declared_mime_type) = match item {
+            Value::String(value) => (non_empty_string(value), None),
+            Value::Object(record) => {
+                let resource = record.get("resource").and_then(Value::as_object);
+                let data_url = object_string(record, &["dataUrl", "data_url"])
+                    .or_else(|| {
+                        resource.and_then(|resource| {
+                            object_string(resource, &["dataUrl", "data_url"])
+                        })
+                    });
+                (
+                    data_url.or_else(|| runtime_video_reference_locator(item)),
+                    object_string(
+                        record,
+                        &["mimeType", "mime_type", "contentType", "content_type"],
+                    )
+                    .or_else(|| {
+                        resource.and_then(|resource| {
+                            object_string(
+                                resource,
+                                &["mimeType", "mime_type", "contentType", "content_type"],
+                            )
+                        })
+                    }),
+                )
+            }
+            _ => (None, None),
+        };
+        let Some(locator) = locator else {
+            continue;
+        };
+        if let Some(rest) = locator.strip_prefix("data:") {
+            let Some((metadata, payload)) = rest.split_once(',') else {
+                continue;
+            };
+            let mime_type = declared_mime_type
+                .or_else(|| {
+                    metadata
+                        .split(';')
+                        .next()
+                        .and_then(non_empty_string)
+                        .filter(|mime_type| mime_type.contains('/'))
+                })
+                .unwrap_or_else(|| "image/png".to_owned());
+            parts.push(serde_json::json!({
+                "inlineData": {
+                    "mimeType": mime_type,
+                    "data": payload.trim()
+                }
+            }));
+        } else if locator.starts_with("http://") || locator.starts_with("https://") {
+            parts.push(serde_json::json!({
+                "fileData": {
+                    "mimeType": declared_mime_type.unwrap_or_else(|| "image/png".to_owned()),
+                    "fileUri": locator
+                }
+            }));
+        }
+    }
+    if parts.is_empty() {
+        return;
+    }
+    let Some(content_items) = contents.as_array_mut() else {
+        return;
+    };
+    if let Some(last_parts) = content_items
+        .last_mut()
+        .and_then(Value::as_object_mut)
+        .filter(|content| content.get("role").and_then(Value::as_str) == Some("user"))
+        .and_then(|content| content.get_mut("parts"))
+        .and_then(Value::as_array_mut)
+    {
+        last_parts.extend(parts);
+        return;
+    }
+    content_items.push(serde_json::json!({ "role": "user", "parts": parts }));
+}
+
 fn apply_gemini_audio_generation_config(
     request: &Map<String, Value>,
     generation_config: &mut Map<String, Value>,
 ) {
-    generation_config.remove("speechMode");
-    generation_config.remove("speech_mode");
-    generation_config.remove("audioMode");
-    generation_config.remove("audio_mode");
     for runtime_only_field in [
+        "speechMode",
+        "speech_mode",
+        "audioMode",
+        "audio_mode",
         "aspectRatio",
         "aspect_ratio",
         "durationSeconds",
         "duration_seconds",
+        "duration",
         "imageCount",
         "image_count",
         "imageMode",
         "image_mode",
+        "imageConfig",
+        "image_config",
         "quality",
+        "size",
         "responseFormat",
         "response_format",
         "format",
         "speed",
+        "loop",
+        "promptInfluence",
+        "prompt_influence",
+        "audio",
+        "generateAudio",
+        "generate_audio",
         "syncAudioVideo",
         "sync_audio_video",
         "videoMode",
         "video_mode",
+        "imageMode",
+        "image_mode",
+        "sfxMode",
+        "sfx_mode",
+        "soundMode",
+        "sound_mode",
         "voice",
+        "voiceId",
+        "voice_id",
     ] {
         generation_config.remove(runtime_only_field);
     }
@@ -3379,6 +3930,9 @@ fn ensure_gemini_response_modality(generation_config: &mut Map<String, Value>, m
     let modality_value = Value::String(modality.to_owned());
     for key in ["responseModalities", "response_modalities"] {
         if let Some(value) = generation_config.get_mut(key) {
+            if !value.is_array() {
+                *value = Value::Array(Vec::new());
+            }
             if let Some(items) = value.as_array_mut() {
                 let has_modality = items
                     .iter()
@@ -3471,6 +4025,7 @@ fn runtime_gateway_model_id(
         | RuntimeGatewayApi::GeminiVideoGeneration
         | RuntimeGatewayApi::KlingVideoGeneration
         | RuntimeGatewayApi::ViduVideoGeneration
+        | RuntimeGatewayApi::BytedanceVideoGeneration
         | RuntimeGatewayApi::VolcengineVideoGeneration => {
             provider_native_model_id(requested_model_key, catalog_model)
         }
@@ -3539,10 +4094,41 @@ fn remove_runtime_only_fields(object: &mut Map<String, Value>) {
         "route_key_id",
         "selectedModel",
         "selected_model",
+        "agentModel",
+        "agent_model",
+        "agentMode",
+        "agent_mode",
+        "agentLlmModel",
+        "agent_llm_model",
+        "agentImageModels",
+        "agent_image_models",
+        "agentVideoModels",
+        "agent_video_models",
+        "mediaResources",
+        "media_resources",
+        "refImages",
+        "ref_images",
         "generationConfig",
         "generation_config",
+        "generationMode",
+        "generation_mode",
         "referenceImages",
         "reference_images",
+        "referenceAssets",
+        "reference_assets",
+        "referenceVideos",
+        "reference_videos",
+        "referenceMode",
+        "reference_mode",
+        "imageTail",
+        "image_tail",
+        "lastFrame",
+        "last_frame",
+        "audioUrl",
+        "audio_url",
+        "audioText",
+        "audio_text",
+        "vendor",
         "targetType",
         "target_type",
         "prompt",
@@ -4574,39 +5160,21 @@ fn build_runtime_chat_request_body(
                 .map(|prompt| serde_json::json!([{ "role": "user", "content": prompt }]))
         })
         .ok_or_else(|| DomainError::new("runtime requestJson messages or prompt is required"))?;
+    let requested_stream_options = object
+        .remove("streamOptions")
+        .or_else(|| object.remove("stream_options"));
     object.insert("messages".to_owned(), messages);
-
-    if let Some(stream_options) = object.remove("streamOptions") {
-        object.insert("stream_options".to_owned(), stream_options);
-    }
-    let stream_options = object
-        .entry("stream_options".to_owned())
-        .or_insert_with(|| Value::Object(Map::new()));
-    if !stream_options.is_object() {
-        *stream_options = Value::Object(Map::new());
-    }
+    remove_runtime_only_fields(&mut object);
+    let mut stream_options = requested_stream_options
+        .filter(Value::is_object)
+        .unwrap_or_else(|| Value::Object(Map::new()));
     // 强制打开而非"缺省时补上"：客户端显式 `include_usage: false` 会让上游
     // 不回流式 usage，EOF 兜底只能估输出、输入恒 0（输入 token 免单）。
     stream_options
         .as_object_mut()
         .expect("stream_options is normalized to an object")
         .insert("include_usage".to_owned(), Value::Bool(true));
-
-    for runtime_only_field in [
-        "routeKeyId",
-        "route_key_id",
-        "selectedModel",
-        "selected_model",
-        "generationConfig",
-        "generation_config",
-        "referenceImages",
-        "reference_images",
-        "targetType",
-        "target_type",
-        "prompt",
-    ] {
-        object.remove(runtime_only_field);
-    }
+    object.insert("stream_options".to_owned(), stream_options);
     Ok(Value::Object(object))
 }
 
@@ -6336,5 +6904,26 @@ mod tests {
             status: None,
         };
         assert!(super::normalize_invocation_query(cursor_only).is_err());
+    }
+
+    #[test]
+    fn image_generation_size_prefers_valid_composer_pixels_over_aspect_ratio() {
+        let config = serde_json::json!({
+            "size": "1024x1536",
+            "aspectRatio": "16:9"
+        });
+        assert_eq!(
+            Some("1024x1536".to_owned()),
+            super::image_generation_size(Some(&config))
+        );
+
+        let invalid_size = serde_json::json!({
+            "size": "auto",
+            "aspectRatio": "16:9"
+        });
+        assert_eq!(
+            Some("1536x1024".to_owned()),
+            super::image_generation_size(Some(&invalid_size))
+        );
     }
 }

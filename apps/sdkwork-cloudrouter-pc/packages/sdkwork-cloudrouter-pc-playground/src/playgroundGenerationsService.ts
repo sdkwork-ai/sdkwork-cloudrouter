@@ -30,6 +30,7 @@ import type {
   GenerationAgentStepStatus,
   GenerationAgentUsageSummary,
   PlaygroundGenerationArtifact,
+  PlaygroundGenerationConfig,
   PlaygroundGenerationRunStatus,
   PlaygroundGenerationTargetType,
   PlaygroundHistoryItem,
@@ -56,6 +57,41 @@ export interface PlaygroundGenerationPollOptions {
   sleep?: (milliseconds: number) => Promise<void>;
 }
 
+/** Wire modalities a restored generation run can safely render. */
+const PLAYGROUND_GENERATION_TARGET_TYPES: ReadonlySet<string> = new Set([
+  'image',
+  'video',
+  'music',
+  'audio',
+  'sfx',
+]);
+
+/** Reads a known history modality; unknown wire values must not leak into the history type union. */
+function readPlaygroundGenerationTargetType(
+  value: string | undefined,
+): PlaygroundGenerationTargetType | undefined {
+  const normalized = (value ?? '').trim().toLowerCase();
+  // The generations contract records speech commands under the wire modality
+  // `voice` (the composer's voice picker), while the Playground history model
+  // calls that audio family `audio`.
+  if (normalized === 'voice') {
+    return 'audio';
+  }
+  return PLAYGROUND_GENERATION_TARGET_TYPES.has(normalized)
+    ? normalized as PlaygroundGenerationTargetType
+    : undefined;
+}
+
+/** Per-result asset state; omitted expiry stays absent instead of serializing `undefined`. */
+function mapGenerationResultAssetState(result: SdkworkGenerationResult) {
+  const expiresAt = readSdkworkGenerationResultExpiresAt(result);
+  return {
+    resultId: result.id,
+    assetId: result.assetId,
+    ...(expiresAt ? { expiresAt } : {}),
+  };
+}
+
 function defaultSleep(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
@@ -64,9 +100,15 @@ function isTerminalGenerationStatus(status: string | undefined): boolean {
   return TERMINAL_GENERATION_STATUSES.has((status ?? '').trim());
 }
 
-/** A restored run keeps the raw wire status; only a succeeded one has results. */
+/**
+ * Whether a restored run succeeded and therefore has media results.
+ *
+ * The generations workspace maps the wire `succeeded` status to `completed`,
+ * while a raw record keeps `succeeded`; both spellings mean results exist.
+ */
 function isSucceededGenerationStatus(status: string | undefined): boolean {
-  return (status ?? '').trim() === 'succeeded';
+  const normalized = (status ?? '').trim();
+  return normalized === 'succeeded' || normalized === 'completed';
 }
 
 /**
@@ -78,8 +120,7 @@ function isSucceededGenerationStatus(status: string | undefined): boolean {
 export async function fetchPlaygroundGenerationHistoryFromService(
   service: SdkworkGenerationService,
 ): Promise<PlaygroundHistoryItem[]> {
-  const workspace = await service.getWorkspace();
-  const items = workspace.runs.map(mapWorkspaceRunToHistoryItem);
+  const items = await readPlaygroundGenerationHistoryItems(service);
   const restorable = items
     .filter((item) => isSucceededGenerationStatus(item.status) && item.type !== 'text')
     .slice(0, MAX_RESTORED_RESULT_RUNS);
@@ -97,6 +138,54 @@ export async function fetchPlaygroundGenerationHistoryFromService(
   });
   await Promise.all(workers);
   return items.map((item) => attachRestoredResults(item, resultsByRun.get(item.id)));
+}
+
+async function readPlaygroundGenerationHistoryItems(
+  service: SdkworkGenerationService,
+): Promise<PlaygroundHistoryItem[]> {
+  // Prefer the raw generation records when the host service exposes them:
+  // the workspace projection folds `canceled` into `failed`, while the raw
+  // wire status keeps cancelled history turns honest.
+  if (typeof service.listGenerationRecords === 'function') {
+    const page = await service.listGenerationRecords({ pageSize: 20 });
+    return (page.items ?? []).map(mapGenerationRecordToHistoryItem);
+  }
+  const workspace = await service.getWorkspace();
+  return workspace.runs.map(mapWorkspaceRunToHistoryItem);
+}
+
+function mapGenerationRecordToHistoryItem(record: SdkworkGenerationRecord): PlaygroundHistoryItem {
+  const timestamp = record.updatedAt || record.createdAt;
+  return {
+    id: record.id,
+    date: timestamp.slice(0, 10),
+    prompt: record.promptPreview || record.operationType || record.id,
+    type: mapSdkworkGenerationModalityToHistoryType(
+      readPlaygroundGenerationTargetType(record.modality),
+    ),
+    modelInfo: record.sourceProvider?.trim() || 'sdkwork-generations',
+    status: mapWireGenerationStatusToHistoryStatus(record.status),
+    createdAt: record.createdAt,
+    updatedAt: timestamp,
+  };
+}
+
+function mapWireGenerationStatusToHistoryStatus(status: string): string {
+  switch ((status ?? '').trim().toLowerCase()) {
+    case 'succeeded':
+      return 'completed';
+    case 'canceled':
+      return 'cancelled';
+    case 'failed':
+      return 'failed';
+    case 'queued':
+      return 'pending';
+    case 'running':
+    case 'requires_action':
+      return 'processing';
+    default:
+      return status;
+  }
 }
 
 async function listRestoredResults(
@@ -132,25 +221,21 @@ function attachRestoredResults(
     images: media.images,
     videos: media.videos,
     durationSeconds: media.durationSeconds ?? item.durationSeconds,
-    results: results.map((result) => ({
-      resultId: result.id,
-      assetId: result.assetId,
-      expiresAt: readSdkworkGenerationResultExpiresAt(result),
-    })),
+    results: results.map(mapGenerationResultAssetState),
   };
 }
 
 function mapWorkspaceRunToHistoryItem(run: SdkworkGenerationRun): PlaygroundHistoryItem {
   const timestamp = run.updatedAt;
-  const modality = run.modality?.trim();
   return {
     id: run.id,
     date: timestamp.slice(0, 10),
     prompt: run.promptPreview || run.title,
     // A restored run carries its modality; the history list renders the right
     // preview kind (image grid / video / audio) instead of a text bubble.
+    // Unknown or legacy values degrade to text instead of leaking a wire token.
     type: mapSdkworkGenerationModalityToHistoryType(
-      modality as SdkworkGenerationAssetModality | undefined,
+      readPlaygroundGenerationTargetType(run.modality),
     ),
     modelInfo: run.model,
     status: run.status,
@@ -263,7 +348,13 @@ function createGenerationCommandInput(
  */
 function mapReferenceModeToGenerationMode(
   referenceMode: PlaygroundReferenceAssetMode | undefined,
+  targetType: PlaygroundGenerationTargetType,
 ): string | undefined {
+  // Only video surfaces consume the composer's role/reference modes; leaking
+  // video vocabulary onto an image command misled diagnostics and adapters.
+  if (targetType !== 'video') {
+    return undefined;
+  }
   switch (referenceMode) {
     case 'first_last_frame':
       return 'start_end_frame';
@@ -281,9 +372,9 @@ function createGenerationCommandParameters(
   input: GenerationAgentRunCreateInput,
   targetType: PlaygroundGenerationTargetType,
 ): Record<string, unknown> {
-  const generationMode = mapReferenceModeToGenerationMode(input.referenceMode);
+  const generationMode = mapReferenceModeToGenerationMode(input.referenceMode, targetType);
   return compactRecord({
-    generationConfig: input.generationConfig,
+    generationConfig: normalizeGenerationConfigForCommand(input.generationConfig),
     // The adapter resolves the vendor from `parameters.vendor` before the
     // `vendor/` model prefix; sending it explicitly keeps a catalog
     // `vendorCode` (`kuaishou`, `bytedance`, ...) routed to its own surface
@@ -295,6 +386,21 @@ function createGenerationCommandParameters(
     referenceMode: input.referenceMode,
     targetType,
   });
+}
+
+/**
+ * The generations provider adapter reads synchronized video audio from the
+ * wire key `audio`; Studio/asset config historically spelled the same knob
+ * `syncAudioVideo`. Carry both so a legacy Playground snapshot does not lose
+ * the audio toggle at the command boundary.
+ */
+function normalizeGenerationConfigForCommand(
+  config: PlaygroundGenerationConfig | undefined,
+): PlaygroundGenerationConfig | undefined {
+  if (!config || config.audio !== undefined || typeof config.syncAudioVideo !== 'boolean') {
+    return config;
+  }
+  return { ...config, audio: config.syncAudioVideo };
 }
 
 /**
@@ -435,12 +541,12 @@ function normalizeGenerationResultMediaResource(
   const mimeType = readFirstString(rawValue, ['mimeType', 'contentType']) || undefined;
   const durationSeconds = resource.durationSeconds ?? readDurationSeconds(rawValue);
   const url = readMediaResourceUrl(resource) ?? readFirstString(rawValue, ['url', 'publicUrl', 'uri', 'driveUri']);
+  const title = resource.title ?? previewText;
   return {
     ...resource,
     ...(url && !resource.url ? { url } : {}),
     ...(url && !resource.publicUrl ? { publicUrl: url } : {}),
-    ...(url && !resource.uri ? { uri: url } : {}),
-    title: resource.title ?? previewText,
+    ...(title ? { title } : {}),
     ...(mimeType && !resource.mimeType ? { mimeType } : {}),
     ...(durationSeconds !== undefined ? { durationSeconds } : {}),
   };
@@ -503,18 +609,40 @@ function mapGenerationCommandToHistoryItem({
     images: media.images,
     modelCatalogKey: input.selectedModel,
     modelInfo: input.selectedModel,
-    outputText: artifacts.length === 0 ? 'Generation accepted.' : undefined,
+    outputText: resolveGenerationStatusOutputText(status, artifacts.length),
     prompt,
-    results: results.map((result) => ({
-      resultId: result.id,
-      assetId: result.assetId,
-      expiresAt: readSdkworkGenerationResultExpiresAt(result),
-    })),
+    results: results.map(mapGenerationResultAssetState),
     status,
     type: mapSdkworkGenerationModalityToHistoryType(targetType),
     updatedAt: timestamp,
     videos: media.videos,
   };
+}
+
+/**
+ * Honest status copy for a command that returned without media.
+ *
+ * A failed or cancelled command must never say it was "accepted"; a pending
+ * asynchronous command still keeps that acknowledgement.
+ */
+function resolveGenerationStatusOutputText(
+  status: PlaygroundGenerationRunStatus,
+  artifactCount: number,
+): string | undefined {
+  if (artifactCount > 0) {
+    return undefined;
+  }
+  switch (status) {
+    case 'failed':
+      return 'Generation failed.';
+    case 'cancelled':
+      return 'Generation cancelled.';
+    case 'pending':
+    case 'processing':
+      return 'Generation accepted.';
+    case 'completed':
+      return 'Generation completed without media.';
+  }
 }
 
 function mapGenerationCommandToRunSnapshot(

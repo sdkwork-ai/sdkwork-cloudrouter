@@ -59,7 +59,7 @@ export class PlaygroundService {
 
   static async runGeneration(input: PlaygroundGenerationSubmitInput): Promise<GenerationAgentRunCreateResult> {
     if (input.selectedModality === 'agent') {
-      return runPlaygroundGeneration(input);
+      return runPlaygroundGeneration({ ...input, agentMode: true });
     }
     const service = createSdkworkGenerationService({
       getSessionTokens: readGenerationSessionTokens,
@@ -75,6 +75,7 @@ export class PlaygroundService {
         targetType: input.targetType ?? input.selectedModality,
         selectedModel: input.selectedModel,
         selectedVendorCode: input.selectedVendorCode,
+        generationMode: input.generationMode,
         generationConfig: input.generationConfig,
         referenceAssets: input.referenceAssets,
         referenceImages: input.referenceImages,
@@ -288,7 +289,7 @@ function formatVendorName(value: string): string {
     .join(' ');
 }
 
-function modelBucketsForOption(option: PlaygroundModelOption): PlaygroundModelBucket[] {
+export function modelBucketsForOption(option: PlaygroundModelOption): PlaygroundModelBucket[] {
   const capabilities = normalizedTokens(option.capabilities);
   const outputs = normalizedTokens(option.outputModalities);
   const allModalities = normalizedTokens([
@@ -305,35 +306,51 @@ function modelBucketsForOption(option: PlaygroundModelOption): PlaygroundModelBu
     option.displayName,
   ]);
   const buckets: PlaygroundModelBucket[] = [];
+  // Older catalog rows omit both `outputModalities` and `capabilities` and
+  // carry their media type only in the union `modalities` field. Use that
+  // fallback only when no capability list says the media is input-only.
+  const produced = outputs.length > 0
+    ? outputs
+    : capabilities.length === 0
+      ? allModalities
+      : [];
+
+  const isImage = hasAnyToken(capabilities, ['image']) || hasAnyToken(produced, ['image']);
+  const isVideo = hasAnyToken(capabilities, ['video']) || hasAnyToken(produced, ['video']);
+  const isMusic = hasAnyToken(capabilities, ['music']) || hasAnyToken(produced, ['music']);
+  const isSfx = (
+    hasAnyToken(capabilities, ['sfx', 'sound_effect', 'sound_effects'])
+    || hasAnyToken(produced, ['sfx', 'sound_effect', 'sound_effects'])
+    || signal.some((value) => value.includes('text_to_sound'))
+  );
+  const isAudio = (
+    hasAnyToken(capabilities, ['audio', 'speech', 'voice', 'tts', 'stt'])
+    || hasAnyToken(produced, ['audio', 'speech', 'voice'])
+  );
 
   if (
     hasAnyToken(capabilities, ['chat', 'responses', 'tools', 'json_schema', 'function_calling', 'reasoning'])
     || hasAnyToken(outputs, ['text', 'chat', 'llm'])
     || (outputs.length === 0
       && hasAnyToken(allModalities, ['text', 'chat', 'llm'])
-      && !hasAnyToken(allModalities, ['image', 'video', 'audio', 'speech', 'voice', 'music', 'sfx', 'sound_effect', 'sound_effects']))
+      && !isImage && !isVideo && !isMusic && !isSfx && !isAudio)
   ) {
     buckets.push('llms');
   }
-  if (hasAnyToken(capabilities, ['image']) || hasAnyToken(outputs, ['image'])) {
+  if (isImage) {
     buckets.push('images');
   }
-  if (hasAnyToken(capabilities, ['video']) || hasAnyToken(outputs, ['video'])) {
+  if (isVideo) {
     buckets.push('videos');
   }
-  if (hasAnyToken(capabilities, ['music']) || hasAnyToken(outputs, ['music'])) {
+  if (isMusic) {
     buckets.push('music');
   }
-  if (
-    hasAnyToken(capabilities, ['sfx', 'sound_effect', 'sound_effects'])
-    || hasAnyToken(outputs, ['sfx', 'sound_effect', 'sound_effects'])
-    || signal.some((value) => value.includes('text_to_sound'))
-  ) {
+  if (isSfx) {
     buckets.push('sfx');
-  } else if (
-    hasAnyToken(capabilities, ['audio', 'speech', 'voice', 'tts', 'stt'])
-    || hasAnyToken(outputs, ['audio', 'speech', 'voice'])
-  ) {
+  } else if (isAudio && !isMusic) {
+    // Music models often publish an `audio` output modality; they belong to the
+    // music picker only, not to the voice/TTS picker as well.
     buckets.push('audios');
   }
 
@@ -354,11 +371,38 @@ function normalizeModelToken(value: string): string[] {
     case 'text':
     case 'chat':
     case 'llm':
+    case 'text_generation':
+    case 'chat_completion':
       return ['text', 'chat', 'llm'];
     case 'speech':
     case 'voice':
     case 'audio':
+    case 'tts':
+    case 'text_to_speech':
+    case 'speech_generation':
+    case 'audio_generation':
+    case 'voice_generation':
       return ['audio', 'speech', 'voice'];
+    case 'image_generation':
+    case 'text_to_image':
+    case 'image_edit':
+      return ['image'];
+    case 'video_generation':
+    case 'text_to_video':
+    case 'image_to_video':
+    case 'video_extend':
+      return ['video'];
+    case 'music_generation':
+    case 'text_to_music':
+    case 'lyrics_to_music':
+      return ['music'];
+    case 'sfx_generation':
+    case 'sound_effect_generation':
+    case 'sound_effects_generation':
+    case 'text_to_sound':
+    case 'text_to_sound_effect':
+    case 'text_to_sound_effects':
+      return ['sfx'];
     case 'json':
     case 'json_mode':
       return ['json_schema'];

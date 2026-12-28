@@ -6696,6 +6696,9 @@ importers:
       '@sdkwork/agents-backend-sdk':
         specifier: workspace:*
         version: link:../../../sdkwork-agents/sdks/sdkwork-agents-backend-sdk/sdkwork-agents-backend-sdk-typescript
+      '@sdkwork/agents-pc-core':
+        specifier: workspace:*
+        version: link:../../../sdkwork-agents/apps/sdkwork-agents-pc/packages/sdkwork-agents-pc-core
       '@sdkwork/appbase-pc-react':
         specifier: workspace:*
         version: link:../../../sdkwork-appbase/packages/pc-react/foundation/sdkwork-appbase-pc-react
@@ -8621,12 +8624,21 @@ importers:
       '@sdkwork/agents-pc':
         specifier: workspace:*
         version: link:../../../../../sdkwork-agents/apps/sdkwork-agents-pc
+      '@sdkwork/agents-pc-commons':
+        specifier: workspace:*
+        version: link:../../../../../sdkwork-agents/apps/sdkwork-agents-pc/packages/sdkwork-agents-pc-commons
+      '@sdkwork/agents-pc-core':
+        specifier: workspace:*
+        version: link:../../../../../sdkwork-agents/apps/sdkwork-agents-pc/packages/sdkwork-agents-pc-core
       '@sdkwork/agents-pc-playground':
         specifier: workspace:*
         version: link:../../../../../sdkwork-agents/apps/sdkwork-agents-pc/packages/sdkwork-agents-pc-playground
       '@sdkwork/cloudrouter-pc-console-api-keys':
         specifier: workspace:*
         version: link:../sdkwork-cloudrouter-pc-console-api-keys
+      '@sdkwork/cloudrouter-pc-i18n':
+        specifier: workspace:*
+        version: link:../sdkwork-cloudrouter-pc-i18n
       '@sdkwork/cloudrouter-pc-shell':
         specifier: workspace:*
         version: link:../sdkwork-cloudrouter-pc-shell

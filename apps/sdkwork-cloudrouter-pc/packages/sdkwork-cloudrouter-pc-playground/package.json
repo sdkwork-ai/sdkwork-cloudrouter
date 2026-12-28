@@ -27,7 +27,10 @@
   },
   "dependencies": {
     "@sdkwork/agents-pc": "workspace:*",
+    "@sdkwork/agents-pc-commons": "workspace:*",
+    "@sdkwork/agents-pc-core": "workspace:*",
     "@sdkwork/agents-pc-playground": "workspace:*",
+    "@sdkwork/cloudrouter-pc-i18n": "workspace:*",
     "@sdkwork/cloudrouter-pc-shell": "workspace:*",
     "@sdkwork/generations-pc-workspace": "workspace:*",
     "@sdkwork/models-pc-picker": "workspace:*",

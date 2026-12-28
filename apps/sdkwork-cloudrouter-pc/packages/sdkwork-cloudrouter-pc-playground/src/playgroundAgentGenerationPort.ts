@@ -11,8 +11,16 @@
  * between the composer settings and the runtime invocation.
  */
 import type { AgentsPlaygroundRuntime } from '@sdkwork/agents-pc-playground';
+import {
+  readMediaResource,
+  readMediaResourceUrl,
+  type CloudRouterMediaResource,
+} from '@sdkwork/cloudroutes-pc-commons/runtime';
 
-import { runPlaygroundGeneration } from './playgroundGenerationService.ts';
+import {
+  runPlaygroundGeneration,
+  translatePlaygroundAgentError,
+} from './playgroundGenerationService.ts';
 import type {
   GenerationAgentRunCreateInput,
   GenerationAgentRunCreateResult,
@@ -20,6 +28,9 @@ import type {
   PlaygroundGenerationConfig,
   PlaygroundHistoryItem,
   PlaygroundReferenceAssetInput,
+  PlaygroundReferenceAssetKind,
+  PlaygroundReferenceAssetMode,
+  PlaygroundReferenceAssetRole,
   PlaygroundReferenceImageInput,
 } from './playgroundTypes.ts';
 
@@ -88,8 +99,14 @@ function kindFromHistoryType(type: string | undefined): 'image' | 'video' | 'aud
 
 function compactConfig(settings: Record<string, unknown>): PlaygroundGenerationConfig | undefined {
   // The composer snapshot uses picker-facing names (ratio / duration / count /
-  // audio / voiceId). Map them onto the runtime invocation's serialized asset
-  // config so the agent's media tools receive the same knobs the user chose.
+  // audio / voiceId / imageWidth / imageHeight). Map them onto the runtime
+  // invocation's serialized asset config so the agent's media tools receive
+  // the same knobs the user chose.
+  const imageWidth = readNumber(settings.imageWidth);
+  const imageHeight = readNumber(settings.imageHeight);
+  const size = imageWidth && imageHeight
+    ? `${Math.trunc(imageWidth)}x${Math.trunc(imageHeight)}`
+    : undefined;
   const config = Object.fromEntries(
     Object.entries({
       aspectRatio: readString(settings.ratio) === '智能' ? undefined : readString(settings.ratio),
@@ -97,6 +114,8 @@ function compactConfig(settings: Record<string, unknown>): PlaygroundGenerationC
       durationSeconds: readNumber(settings.duration),
       imageCount: readNumber(settings.count),
       loop: readBoolean(settings.loop),
+      promptInfluence: readNumber(settings.promptInfluence),
+      size,
       syncAudioVideo: readBoolean(settings.audio),
       voice: readString(settings.voiceId),
     }).filter(([, value]) => value !== undefined),
@@ -104,24 +123,281 @@ function compactConfig(settings: Record<string, unknown>): PlaygroundGenerationC
   return Object.keys(config).length > 0 ? config as unknown as PlaygroundGenerationConfig : undefined;
 }
 
+function readReferenceKind(value: unknown, mimeType?: string): PlaygroundReferenceAssetKind | undefined {
+  const normalized = readString(value)?.toLowerCase();
+  if (normalized === 'image' || normalized === 'audio' || normalized === 'video') {
+    return normalized;
+  }
+  if (normalized === 'voice' || normalized === 'music' || normalized === 'sfx') {
+    return 'audio';
+  }
+  const mime = (mimeType ?? '').toLowerCase();
+  if (mime.startsWith('image/')) {
+    return 'image';
+  }
+  if (mime.startsWith('video/')) {
+    return 'video';
+  }
+  if (mime.startsWith('audio/')) {
+    return 'audio';
+  }
+  return undefined;
+}
+
+function normalizeReferenceResource(
+  value: unknown,
+  kind: PlaygroundReferenceAssetKind,
+): CloudRouterMediaResource | undefined {
+  const direct = readMediaResource(value);
+  if (direct) {
+    return direct;
+  }
+  if (!isRecord(value)) {
+    return undefined;
+  }
+  const url = readString(value.publicUrl)
+    ?? readString(value.url)
+    ?? readString(value.uri)
+    ?? readString(value.dataUrl)
+    ?? readString(value.objectKey)
+    ?? readString(value.objectBlobId)
+    ?? '';
+  if (!url) {
+    return undefined;
+  }
+  const source: CloudRouterMediaResource['source'] = url.startsWith('data:')
+    ? 'data_url'
+    : url.startsWith('drive://')
+      ? 'drive'
+      : /^https?:/iu.test(url)
+        ? 'external_url'
+        : 'provider_asset';
+  const mimeType = readString(value.mimeType) ?? readString(value.contentType);
+  const fileName = readString(value.fileName) ?? readString(value.name);
+  return {
+    ...value,
+    kind,
+    source,
+    url,
+    publicUrl: readString(value.publicUrl) ?? url,
+    uri: readString(value.uri) ?? url,
+    ...(mimeType ? { mimeType } : {}),
+    ...(fileName ? { fileName } : {}),
+  } as unknown as CloudRouterMediaResource;
+}
+
+function normalizeReferenceRole(
+  value: unknown,
+  kind: PlaygroundReferenceAssetKind,
+): PlaygroundReferenceAssetRole {
+  const normalized = readString(value)?.toLowerCase().replace(/[-\s]+/gu, '_');
+  const roles: readonly PlaygroundReferenceAssetRole[] = [
+    'first_frame',
+    'last_frame',
+    'reference_image',
+    'reference_audio',
+    'reference_video',
+  ];
+  if (normalized && roles.includes(normalized as PlaygroundReferenceAssetRole)) {
+    return normalized as PlaygroundReferenceAssetRole;
+  }
+  if (kind === 'video') {
+    return 'reference_video';
+  }
+  if (kind === 'audio') {
+    return 'reference_audio';
+  }
+  return 'reference_image';
+}
+
+function readReferenceSize(value: unknown): number | undefined {
+  const numeric = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : Number.NaN;
+  return Number.isFinite(numeric) && numeric >= 0 ? numeric : undefined;
+}
+
 function readReferenceAssets(value: unknown): PlaygroundReferenceAssetInput[] | undefined {
   if (!Array.isArray(value)) {
     return undefined;
   }
-  const assets = value
-    .filter(isRecord)
-    .filter((asset) => Boolean(readString(asset.kind) && isRecord(asset.resource)));
-  return assets.length > 0 ? assets as unknown as PlaygroundReferenceAssetInput[] : undefined;
+  const assets: PlaygroundReferenceAssetInput[] = [];
+  for (const entry of value) {
+    if (!isRecord(entry)) {
+      continue;
+    }
+    const mimeType = readString(entry.mimeType);
+    const kind = readReferenceKind(entry.kind, mimeType);
+    if (!kind) {
+      continue;
+    }
+    const resource = normalizeReferenceResource(entry.resource ?? entry, kind);
+    if (!resource) {
+      continue;
+    }
+    const name = readString(entry.name)
+      ?? readString(entry.fileName)
+      ?? readString(resource.fileName)
+      ?? `${kind}-reference`;
+    const effectiveMimeType = mimeType ?? readString(resource.mimeType);
+    const sizeBytes = readReferenceSize(entry.sizeBytes ?? resource.sizeBytes);
+    assets.push({
+      kind,
+      role: normalizeReferenceRole(entry.role, kind),
+      name,
+      resource,
+      ...(effectiveMimeType ? { mimeType: effectiveMimeType } : {}),
+      ...(sizeBytes !== undefined ? { sizeBytes } : {}),
+    });
+  }
+  return assets.length > 0 ? assets : undefined;
 }
 
-function readReferenceImages(value: unknown): PlaygroundReferenceImageInput[] | undefined {
-  if (!Array.isArray(value)) {
-    return undefined;
+function referenceLocatorKey(resource: CloudRouterMediaResource): string {
+  const url = readMediaResourceUrl(resource);
+  if (url) {
+    return url;
   }
-  const images = value
-    .filter(isRecord)
-    .filter((image) => isRecord(image.resource));
-  return images.length > 0 ? images as unknown as PlaygroundReferenceImageInput[] : undefined;
+  const record = resource as unknown as Record<string, unknown>;
+  return readString(record.id) ?? readString(record.objectBlobId) ?? '';
+}
+
+function readReferenceImagesFromArray(value: unknown): PlaygroundReferenceImageInput[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  const images: PlaygroundReferenceImageInput[] = [];
+  for (const entry of value) {
+    if (!isRecord(entry)) {
+      continue;
+    }
+    const resource = normalizeReferenceResource(entry.resource ?? entry, 'image');
+    if (!resource) {
+      continue;
+    }
+    const mimeType = readString(entry.mimeType) ?? readString(resource.mimeType);
+    const sizeBytes = readReferenceSize(entry.sizeBytes ?? resource.sizeBytes);
+    const name = readString(entry.name)
+      ?? readString(entry.fileName)
+      ?? readString(resource.fileName)
+      ?? 'reference.png';
+    images.push({
+      name,
+      resource,
+      ...(mimeType ? { mimeType } : {}),
+      ...(sizeBytes !== undefined ? { sizeBytes } : {}),
+    });
+  }
+  return images;
+}
+
+function readReferenceImages(
+  value: unknown,
+  referenceAssets: readonly PlaygroundReferenceAssetInput[] | undefined,
+  mediaResourcesValue: unknown,
+): PlaygroundReferenceImageInput[] | undefined {
+  const explicit = readReferenceImagesFromArray(value);
+  if (explicit.length > 0) {
+    return explicit;
+  }
+  const images: PlaygroundReferenceImageInput[] = [];
+  for (const asset of referenceAssets ?? []) {
+    if (asset.kind !== 'image') {
+      continue;
+    }
+    images.push({
+      name: asset.name,
+      resource: asset.resource,
+      ...(asset.mimeType ? { mimeType: asset.mimeType } : {}),
+      ...(asset.sizeBytes !== undefined ? { sizeBytes: asset.sizeBytes } : {}),
+    });
+  }
+  // Older composer snapshots only carried the flat `mediaResources` list.
+  if (images.length === 0 && Array.isArray(mediaResourcesValue)) {
+    for (const entry of mediaResourcesValue) {
+      if (!isRecord(entry)) {
+        continue;
+      }
+      const kind = readReferenceKind(entry.kind, readString(entry.mimeType));
+      if (kind !== 'image') {
+        continue;
+      }
+      const resource = normalizeReferenceResource(entry, 'image');
+      if (!resource) {
+        continue;
+      }
+      const mimeType = readString(entry.mimeType) ?? readString(resource.mimeType);
+      const sizeBytes = readReferenceSize(entry.sizeBytes ?? resource.sizeBytes);
+      images.push({
+        name: readString(entry.fileName) ?? readString(entry.name) ?? 'reference.png',
+        resource,
+        ...(mimeType ? { mimeType } : {}),
+        ...(sizeBytes !== undefined ? { sizeBytes } : {}),
+      });
+    }
+  }
+  const seen = new Set<string>();
+  const unique = images.filter((image) => {
+    const key = referenceLocatorKey(image.resource);
+    if (!key) {
+      return true;
+    }
+    if (seen.has(key)) {
+      return false;
+    }
+    seen.add(key);
+    return true;
+  });
+  return unique.length > 0 ? unique : undefined;
+}
+
+function resolveComposerGenerationMode(
+  settings: Record<string, unknown>,
+  hasReferences: boolean,
+): string | undefined {
+  const explicit = readString(settings.generationMode);
+  if (explicit) {
+    return explicit;
+  }
+  const videoMode = readString(settings.videoMode);
+  if (videoMode === 'first_last') {
+    return 'start_end_frame';
+  }
+  if (videoMode === 'smart_multi') {
+    return hasReferences ? 'reference_to_video' : 'text_to_video';
+  }
+  if (videoMode === 'all_around') {
+    return hasReferences ? 'reference_to_video' : 'text_to_video';
+  }
+  return undefined;
+}
+
+function resolveComposerReferenceMode(
+  settings: Record<string, unknown>,
+  hasReferences: boolean,
+): PlaygroundReferenceAssetMode | undefined {
+  const explicit = readString(settings.referenceMode);
+  const modes: readonly PlaygroundReferenceAssetMode[] = [
+    'text_to_image',
+    'image_to_image',
+    'text_to_video',
+    'first_frame',
+    'first_last_frame',
+    'multi_reference',
+    'omni_reference',
+  ];
+  if (explicit && modes.includes(explicit as PlaygroundReferenceAssetMode)) {
+    return explicit as PlaygroundReferenceAssetMode;
+  }
+  const videoMode = readString(settings.videoMode);
+  if (videoMode === 'first_last') {
+    return 'first_last_frame';
+  }
+  if (videoMode === 'smart_multi') {
+    return hasReferences ? 'multi_reference' : 'text_to_video';
+  }
+  if (videoMode === 'all_around') {
+    return hasReferences ? 'omni_reference' : 'text_to_video';
+  }
+  return undefined;
 }
 
 /**
@@ -145,10 +421,22 @@ export function buildPlaygroundAgentGenerationInput(
     : undefined;
   const generationConfig = compactConfig(settings);
   const referenceAssets = readReferenceAssets(settings.referenceAssets);
-  const referenceImages = readReferenceImages(settings.referenceImages);
+  const referenceImages = readReferenceImages(
+    settings.referenceImages,
+    referenceAssets,
+    settings.mediaResources,
+  );
+  const hasReferences = Boolean(referenceAssets?.length || referenceImages?.length);
+  const generationMode = resolveComposerGenerationMode(settings, hasReferences);
+  const referenceMode = resolveComposerReferenceMode(settings, hasReferences);
   return {
     prompt,
+    // Agent submits are planned by the orchestration runtime; a reference
+    // upload must not turn the orchestration model into a media model.
+    agentMode: true,
     ...(agentModel ? { selectedModel: agentModel } : {}),
+    ...(generationMode ? { generationMode } : {}),
+    ...(referenceMode ? { referenceMode } : {}),
     ...(generationConfig ? { generationConfig } : {}),
     ...(referenceAssets ? { referenceAssets } : {}),
     ...(referenceImages ? { referenceImages } : {}),
@@ -270,17 +558,22 @@ export function createPlaygroundAgentGenerationPort(
     }
     const failed = result.status === 'failed' || result.status === 'cancelled';
     const finalArtifacts = artifacts.map((artifact) => ({ ...artifact }));
+    const failureText = failed
+      ? result.status === 'cancelled'
+        ? translatePlaygroundAgentError(
+          'playground.agent.errors.cancelled',
+          'The generation agent request was cancelled.',
+        )
+        : translatePlaygroundAgentError(
+          'playground.agent.errors.failed',
+          'The generation agent could not complete the request.',
+        )
+      : undefined;
     emit({
       stage: failed ? 'failed' : 'completed',
       progress: failed ? undefined : 100,
       artifacts: finalArtifacts,
-      ...(failed
-        ? {
-          errorText: result.status === 'cancelled'
-            ? 'Agent generation was cancelled.'
-            : 'Agent generation failed.',
-        }
-        : {}),
+      ...(failureText ? { errorText: failureText } : {}),
     });
     return {
       stage: failed ? 'failed' : 'completed',
@@ -289,13 +582,7 @@ export function createPlaygroundAgentGenerationPort(
         ? { text: result.item.outputText?.trim() || streamedText.trim() }
         : {}),
       ...(result.item.modelInfo?.trim() ? { modelInfo: result.item.modelInfo.trim() } : {}),
-      ...(failed
-        ? {
-          errorText: result.status === 'cancelled'
-            ? 'Agent generation was cancelled.'
-            : 'Agent generation failed.',
-        }
-        : {}),
+      ...(failureText ? { errorText: failureText } : {}),
     };
   };
 }

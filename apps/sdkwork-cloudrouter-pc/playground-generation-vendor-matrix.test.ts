@@ -94,7 +94,7 @@ const VENDOR_CASES: readonly VendorCase[] = [
   { vendorCode: "bytedance", model: "doubao-tts", targetType: "audio", operationType: "speech" },
 
   // -- Sound effects -------------------------------------------------------
-  { vendorCode: "elevenlabs", model: "eleven_text_to_sound_v2", targetType: "sfx", operationType: "sound_effect" },
+  { vendorCode: "elevenlabs", model: "eleven_text_to_sound_v2", targetType: "sfx", operationType: "sound_effects" },
 ];
 
 /** Frame resource the composer attaches for reference-driven video. */
@@ -215,7 +215,7 @@ test("every routed operation is one the generations SDK can dispatch", async () 
     image: ["text_to_image", "image_edit"],
     video: ["text_to_video", "image_to_video", "video_extend"],
     music: ["text_to_music", "lyrics_to_music"],
-    sfx: ["sound_effect"],
+    sfx: ["sound_effects"],
     audio: ["speech"],
     voice: ["speech", "transcription", "translation"],
   };

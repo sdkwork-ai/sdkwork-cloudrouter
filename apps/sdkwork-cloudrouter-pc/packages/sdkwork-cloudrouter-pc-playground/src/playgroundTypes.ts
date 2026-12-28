@@ -18,7 +18,18 @@ export type PlaygroundGenerationTargetType = SdkworkGenerationAssetModality;
 
 export type PlaygroundGenerationRunStatus = 'pending' | 'processing' | 'completed' | 'failed' | 'cancelled';
 
-export type PlaygroundGenerationConfig = SdkworkGenerationSerializedAssetConfig;
+/**
+ * Serialized render configuration carried by a Playground submit.
+ *
+ * `size` is the optional explicit pixel size the composer derives from the
+ * image width/height pickers (`1024x1024`); the generation adapter reads it
+ * alongside the serialized aspect ratio/quality knobs.
+ */
+export type PlaygroundGenerationConfig = SdkworkGenerationSerializedAssetConfig & {
+  /** Wire spelling the provider adapter reads for synchronized video audio. */
+  audio?: boolean;
+  size?: string;
+};
 
 export interface PlaygroundReferenceImageInput {
   name: string;
@@ -79,6 +90,10 @@ export interface GenerationAgentRunCreateInput {
    */
   agentImageModels?: string[];
   agentVideoModels?: string[];
+  /** Explicit request mode; agent mode owns prompt planning instead of routing a media command. */
+  agentMode?: boolean;
+  /** Precise vendor generation surface (`start_end_frame`, `reference_to_video`, ...). */
+  generationMode?: string;
   generationConfig?: PlaygroundGenerationConfig;
   referenceAssets?: PlaygroundReferenceAssetInput[];
   referenceImages?: PlaygroundReferenceImageInput[];
@@ -101,6 +116,8 @@ export interface PlaygroundGenerationSubmitInput {
    */
   agentImageModels?: string[];
   agentVideoModels?: string[];
+  agentMode?: boolean;
+  generationMode?: string;
   generationConfig?: PlaygroundGenerationConfig;
   referenceAssets?: PlaygroundReferenceAssetInput[];
   referenceImages?: PlaygroundReferenceImageInput[];

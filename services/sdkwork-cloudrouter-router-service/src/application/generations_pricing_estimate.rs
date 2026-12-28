@@ -161,6 +161,11 @@ impl CommandQuantities {
                 let width = decimal_to_canonical_string(width).parse::<i64>().ok()?;
                 let height = decimal_to_canonical_string(height).parse::<i64>().ok()?;
                 (width > 0 && height > 0).then_some((width, height))
+            })
+            .or_else(|| {
+                read_string(&["size"])
+                    .as_deref()
+                    .and_then(parse_pixel_size_string)
             });
         Self {
             resolution: read_string(&["resolution", "size"]),
@@ -177,6 +182,25 @@ impl CommandQuantities {
             generation_mode: read_string(&["generationMode", "generation_mode"]),
         }
     }
+}
+
+/// Parses the composer's explicit image canvas `WIDTHxHEIGHT` string (for
+/// example `1328x1328`) into a positive pixel pair. Vendor surfaces and the
+/// composer send this spelling under `generationConfig.size`, while the
+/// estimator's numeric pixel path reads `imageWidth`/`imageHeight`.
+fn parse_pixel_size_string(value: &str) -> Option<(i64, i64)> {
+    let normalized = value.trim().to_ascii_lowercase();
+    let (width, height) = normalized.split_once('x')?;
+    let width = width.trim().parse::<i64>().ok()?;
+    let height = height.trim().parse::<i64>().ok()?;
+    (width > 0 && height > 0).then_some((width, height))
+}
+
+fn pixel_count(pixel_size: (i64, i64)) -> Option<i64> {
+    pixel_size
+        .0
+        .checked_mul(pixel_size.1)
+        .filter(|pixels| *pixels > 0)
 }
 
 /// Per-meter quantity the estimate charges against, mirroring the prepaid
@@ -230,8 +254,9 @@ fn meter_quantity(
         | BillingMeter::DocumentPage
         | BillingMeter::ApiResult => declared(quantities.result_count, "item"),
         BillingMeter::ImageMegapixel => {
-            let megapixels = quantities.pixel_size.and_then(|(width, height)| {
-                DecimalValue::parse(&(width * height).to_string())
+            let megapixels = quantities.pixel_size.and_then(|size| {
+                let pixels = pixel_count(size)?;
+                DecimalValue::parse(&pixels.to_string())
                     .ok()?
                     .checked_divide(DecimalValue::parse("1000000").ok()?)
                     .ok()
@@ -239,9 +264,10 @@ fn meter_quantity(
             declared(megapixels, "megapixel")
         }
         BillingMeter::ImagePixel => {
-            let pixels = quantities.pixel_size.and_then(|(width, height)| {
-                DecimalValue::parse(&(width * height).to_string()).ok()
-            });
+            let pixels = quantities
+                .pixel_size
+                .and_then(pixel_count)
+                .and_then(|pixels| DecimalValue::parse(&pixels.to_string()).ok());
             declared(pixels, "pixel")
         }
         _ => MeterQuantity {
@@ -809,6 +835,40 @@ mod tests {
         let quantities = CommandQuantities::from_parameters(Some(&parameters));
         assert_eq!(quantities.pixel_size, Some((1024, 1024)));
         assert_eq!(quantities.vendor.as_deref(), Some("openai"));
+    }
+
+    #[test]
+    fn quantities_read_the_composer_size_string_as_custom_pixels() {
+        let parameters = serde_json::json!({
+            "vendor": "openai",
+            "generationConfig": {
+                "aspectRatio": "16:9",
+                "resolution": "2K",
+                "size": "1728x972",
+                "imageCount": 2
+            }
+        });
+        let quantities = CommandQuantities::from_parameters(Some(&parameters));
+        assert_eq!(quantities.pixel_size, Some((1728, 972)));
+        assert_eq!(quantities.resolution.as_deref(), Some("2K"));
+        let megapixels = meter_quantity(&BillingMeter::ImageMegapixel, &quantities, None);
+        assert_eq!(decimal_to_canonical_string(megapixels.value), "1.679616");
+        assert_eq!(megapixels.unit, "megapixel");
+        assert_eq!(megapixels.basis, BASIS_REQUESTED);
+
+        assert_eq!(parse_pixel_size_string(" 1024X1536 "), Some((1024, 1536)));
+        assert_eq!(parse_pixel_size_string("auto"), None);
+        assert_eq!(parse_pixel_size_string("0x100"), None);
+
+        // A hostile pixel dimension must not overflow the multiplication used
+        // for pixel/megapixel meters.
+        let hostile = serde_json::json!({
+            "generationConfig": { "size": "4294967296x4294967296" }
+        });
+        let quantities = CommandQuantities::from_parameters(Some(&hostile));
+        let megapixels = meter_quantity(&BillingMeter::ImageMegapixel, &quantities, None);
+        assert_eq!(decimal_to_canonical_string(megapixels.value), "1");
+        assert_eq!(megapixels.basis, BASIS_SINGLE_UNIT);
     }
 
     #[test]

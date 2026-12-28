@@ -1519,6 +1519,84 @@ async fn app_runtime_gateway_executor_routes_openai_chat_invocations_to_gateway_
 }
 
 #[tokio::test]
+async fn app_runtime_gateway_executor_strips_playground_runtime_fields_from_chat_request_body() {
+    let store = Arc::new(TestAppRuntimeStore::with_invocation(
+        AppRuntimeInvocationRecord {
+            item: AppRuntimeInvocationItem {
+                status: "streaming".to_owned(),
+                runtime: "openai_compatible".to_owned(),
+                endpoint: Some("agent.stream".to_owned()),
+                model: Some("openai/gpt-5.5".to_owned()),
+                provider: Some("openai".to_owned()),
+                ..sample_invocation()
+            },
+            request_json: json!({
+                "prompt": "ping",
+                "selectedModel": "openai/gpt-5.5",
+                "vendor": "openai",
+                "generationConfig": {"temperature": 0.2},
+                "generationMode": "reference_to_video",
+                "referenceMode": "omni_reference",
+                "referenceAssets": [{"kind": "image", "role": "first_frame", "url": "https://cdn.example/ref.png"}],
+                "referenceImages": [{"url": "https://cdn.example/ref.png"}],
+                "targetType": "chat",
+                "agentImageModels": ["gpt-image-2"],
+                "agentVideoModels": ["sora-2"]
+            }),
+            metadata: json!({"surface": "playground"}),
+        },
+    ));
+    store.list_events_items.lock().unwrap().clear();
+    let gateway_requests = Arc::new(Mutex::new(Vec::new()));
+    let router =
+        sdkwork_cloudrouter_router_service::api::app_runtime_router_with_store_and_gateway_client(
+            store.clone(),
+            Arc::new(SequentialUuidGenerator::new(vec!["runtime-event-uuid-1"])),
+            Arc::new(TestRuntimeCatalog::with_model_format(
+                "openai/gpt-5.5",
+                Some("openai_chat"),
+            )),
+            Arc::new(RecordingGatewayRuntimeClient::new(Arc::clone(
+                &gateway_requests,
+            ))),
+        );
+
+    let response = runtime_stream_request(router).await;
+
+    assert_eq!(StatusCode::OK, response.status());
+    let body = response_text(response).await;
+    assert!(body.contains(r#""textDelta":"hello""#), "{body}");
+
+    let gateway_requests = gateway_requests.lock().unwrap();
+    assert_eq!(1, gateway_requests.len());
+    let gateway_body = &gateway_requests[0].body;
+    assert_eq!("ping", gateway_body["messages"][0]["content"]);
+    assert_eq!(
+        Some(true),
+        gateway_body["stream_options"]["include_usage"].as_bool(),
+        "the chat stream usage flag must survive runtime field stripping"
+    );
+    for runtime_only_field in [
+        "prompt",
+        "selectedModel",
+        "vendor",
+        "generationConfig",
+        "generationMode",
+        "referenceMode",
+        "referenceAssets",
+        "referenceImages",
+        "targetType",
+        "agentImageModels",
+        "agentVideoModels",
+    ] {
+        assert!(
+            gateway_body.get(runtime_only_field).is_none(),
+            "runtime-only field {runtime_only_field} must not reach the upstream chat provider; body={gateway_body}"
+        );
+    }
+}
+
+#[tokio::test]
 async fn app_runtime_prefers_gateway_chat_completions_over_local_relay_when_both_are_configured() {
     let store = Arc::new(TestAppRuntimeStore::with_invocation(
         AppRuntimeInvocationRecord {
@@ -2529,6 +2607,75 @@ async fn app_runtime_gateway_executor_routes_frontend_chat_gemini_model_to_googl
 }
 
 #[tokio::test]
+async fn app_runtime_gateway_executor_strips_playground_runtime_fields_from_gemini_chat_request_body(
+) {
+    let store = Arc::new(TestAppRuntimeStore::with_invocation(
+        AppRuntimeInvocationRecord {
+            item: AppRuntimeInvocationItem {
+                status: "streaming".to_owned(),
+                runtime: "openai_compatible".to_owned(),
+                endpoint: Some("agent.stream".to_owned()),
+                model: Some("google/gemini-2.5-flash".to_owned()),
+                provider: Some("google".to_owned()),
+                ..sample_invocation()
+            },
+            request_json: json!({
+                "prompt": "summarize the launch plan",
+                "selectedModel": "google/gemini-2.5-flash",
+                "generationConfig": {
+                    "temperature": 0.2,
+                    "aspectRatio": "1:1",
+                    "imageCount": 2,
+                    "size": "1024x1024",
+                    "imageMode": {"aspectRatio": "1:1", "count": 2, "quality": "2k"},
+                    "videoMode": "first_last"
+                }
+            }),
+            metadata: json!({"surface": "playground"}),
+        },
+    ));
+    store.list_events_items.lock().unwrap().clear();
+    let gateway_requests = Arc::new(Mutex::new(Vec::new()));
+    let router =
+        sdkwork_cloudrouter_router_service::api::app_runtime_router_with_store_and_gateway_client(
+            store,
+            Arc::new(SequentialUuidGenerator::new(vec!["runtime-event-uuid-1"])),
+            Arc::new(TestRuntimeCatalog::with_model_format(
+                "google/gemini-2.5-flash",
+                Some("google_gemini"),
+            )),
+            Arc::new(RecordingGatewayRuntimeClient::with_gemini_response(
+                Arc::clone(&gateway_requests),
+            )),
+        );
+
+    let response = runtime_stream_request(router).await;
+
+    assert_eq!(StatusCode::OK, response.status());
+    let gateway_requests = gateway_requests.lock().unwrap();
+    assert_eq!(1, gateway_requests.len());
+    let generation_config = gateway_requests[0].body["generationConfig"]
+        .as_object()
+        .expect("gemini generationConfig must remain an object");
+    assert_eq!(Some(&json!(0.2)), generation_config.get("temperature"));
+    for runtime_only_field in [
+        "aspectRatio",
+        "imageCount",
+        "size",
+        "imageMode",
+        "videoMode",
+        "imageConfig",
+        "responseModalities",
+    ] {
+        assert!(
+            !generation_config.contains_key(runtime_only_field),
+            "runtime-only generationConfig field {runtime_only_field} must not reach Gemini; body={}",
+            gateway_requests[0].body
+        );
+    }
+}
+
+#[tokio::test]
 async fn app_runtime_gateway_executor_routes_frontend_agent_gemini_image_shape_to_google_stream_generate_content(
 ) {
     let store = Arc::new(TestAppRuntimeStore::with_invocation(
@@ -2707,6 +2854,13 @@ async fn app_runtime_gateway_executor_routes_reference_image_generation_to_gatew
                     "name": "sketch.png",
                     "mimeType": "image/png",
                     "dataUrl": "data:image/png;base64,cmVmZXJlbmNlLWltYWdl"
+                }, {
+                    "name": "nested.png",
+                    "mimeType": "image/png",
+                    "resource": {
+                        "kind": "image",
+                        "dataUrl": "data:image/png;base64,bmVzdGVkLXJlZmVyZW5jZQ=="
+                    }
                 }]
             }),
             metadata: json!({"surface": "playground"}),
@@ -2749,7 +2903,11 @@ async fn app_runtime_gateway_executor_routes_reference_image_generation_to_gatew
     assert!(gateway_requests[0]
         .body_text
         .contains("name=\"image\"; filename=\"sketch.png\""));
+    assert!(gateway_requests[0]
+        .body_text
+        .contains("name=\"image\"; filename=\"nested.png\""));
     assert!(gateway_requests[0].body_text.contains("reference-image"));
+    assert!(gateway_requests[0].body_text.contains("nested-reference"));
     assert!(gateway_requests[0].body.get("referenceImages").is_none());
 }
 
@@ -2772,8 +2930,15 @@ async fn app_runtime_gateway_executor_routes_gemini_image_generation_and_emits_i
                 "targetType": "image",
                 "generationConfig": {
                     "aspectRatio": "1:1",
-                    "imageCount": 1
-                }
+                    "resolution": "2K",
+                    "imageCount": 1,
+                    "imageMode": {"aspectRatio": "1:1", "count": 1, "quality": "2k"}
+                },
+                "referenceImages": [{
+                    "name": "sketch.png",
+                    "mimeType": "image/png",
+                    "dataUrl": "data:image/png;base64,aW1hZ2U="
+                }]
             }),
             metadata: json!({"surface": "playground"}),
         },
@@ -2814,6 +2979,35 @@ async fn app_runtime_gateway_executor_routes_gemini_image_generation_and_emits_i
         "brand launch poster",
         gateway_requests[0].body["contents"][0]["parts"][0]["text"]
     );
+    let generation_config = gateway_requests[0].body["generationConfig"]
+        .as_object()
+        .expect("gemini image generationConfig must remain an object");
+    assert_eq!(
+        Some(&json!("1:1")),
+        generation_config
+            .get("imageConfig")
+            .and_then(|config| config.get("aspectRatio"))
+    );
+    assert_eq!(
+        Some(&json!("2K")),
+        generation_config
+            .get("imageConfig")
+            .and_then(|config| config.get("imageSize"))
+    );
+    assert_eq!(
+        Some(&json!(["IMAGE"])),
+        generation_config.get("responseModalities")
+    );
+    for runtime_only_field in ["aspectRatio", "resolution", "imageCount", "imageMode"] {
+        assert!(
+            !generation_config.contains_key(runtime_only_field),
+            "runtime-only generationConfig field {runtime_only_field} must not reach Gemini; body={}",
+            gateway_requests[0].body
+        );
+    }
+    let reference_part = &gateway_requests[0].body["contents"][0]["parts"][1];
+    assert_eq!(Some("image/png"), reference_part["inlineData"]["mimeType"].as_str());
+    assert_eq!(Some("aW1hZ2U="), reference_part["inlineData"]["data"].as_str());
 
     let event_commands = store.create_event_commands.lock().unwrap();
     let asset_event = single_event_command_of_type(&event_commands, "generation.asset");
@@ -3229,11 +3423,26 @@ async fn app_runtime_gateway_executor_routes_kling_video_generation_to_provider_
                 "prompt": "city skyline at night",
                 "selectedModel": "kling/kling-v2",
                 "targetType": "video",
+                "generationMode": "start_end_frame",
                 "generationConfig": {
                     "durationSeconds": 8,
-                    "aspectRatio": "16:9"
+                    "aspectRatio": "16:9",
+                    "resolution": "1080p",
+                    "promptInfluence": 0.5
                 },
-                "negativePrompt": "blurry"
+                "negativePrompt": "blurry",
+                "referenceAssets": [
+                    {
+                        "kind": "image",
+                        "role": "last_frame",
+                        "url": "https://cdn.example.test/last.png"
+                    },
+                    {
+                        "kind": "image",
+                        "role": "first_frame",
+                        "url": "https://cdn.example.test/first.png"
+                    }
+                ]
             }),
             metadata: json!({"surface": "playground"}),
         },
@@ -3272,6 +3481,10 @@ async fn app_runtime_gateway_executor_routes_kling_video_generation_to_provider_
     assert_eq!(8, gateway_requests[0].body["duration"]);
     assert_eq!("16:9", gateway_requests[0].body["aspect_ratio"]);
     assert_eq!("blurry", gateway_requests[0].body["negative_prompt"]);
+    assert_eq!("https://cdn.example.test/first.png", gateway_requests[0].body["image"]);
+    assert_eq!("https://cdn.example.test/last.png", gateway_requests[0].body["image_tail"]);
+    assert_eq!("pro", gateway_requests[0].body["mode"]);
+    assert_eq!(0.5, gateway_requests[0].body["cfg_scale"]);
 
     let event_commands = store.create_event_commands.lock().unwrap();
     let asset_event = single_event_command_of_type(&event_commands, "generation.asset");
@@ -3343,6 +3556,69 @@ async fn app_runtime_gateway_executor_routes_vidu_video_generation_to_provider_t
     let asset_event = single_event_command_of_type(&event_commands, "generation.asset");
     assert_eq!("video", asset_event.payload_json["assets"][0]["modality"]);
     assert_runtime_completed_event_recorded(&event_commands);
+}
+
+#[tokio::test]
+async fn app_runtime_gateway_executor_routes_vidu_image_to_video_with_references() {
+    let store = Arc::new(TestAppRuntimeStore::with_invocation(
+        AppRuntimeInvocationRecord {
+            item: AppRuntimeInvocationItem {
+                status: "streaming".to_owned(),
+                runtime: "openai_compatible".to_owned(),
+                endpoint: Some("agent.stream".to_owned()),
+                model: Some("vidu/viduq3-pro".to_owned()),
+                provider: Some("vidu".to_owned()),
+                ..sample_invocation()
+            },
+            request_json: json!({
+                "prompt": "animate this frame",
+                "selectedModel": "vidu/viduq3-pro",
+                "targetType": "video",
+                "generationMode": "image_to_video",
+                "generationConfig": {
+                    "durationSeconds": 5,
+                    "resolution": "720p",
+                    "audio": true
+                },
+                "referenceImages": [
+                    { "url": "https://cdn.example.test/frame.png" }
+                ]
+            }),
+            metadata: json!({"surface": "playground"}),
+        },
+    ));
+    store.list_events_items.lock().unwrap().clear();
+    let gateway_requests = Arc::new(Mutex::new(Vec::new()));
+    let router =
+        sdkwork_cloudrouter_router_service::api::app_runtime_router_with_store_and_gateway_client(
+            store.clone(),
+            Arc::new(SequentialUuidGenerator::new(vec!["runtime-event-uuid-1"])),
+            Arc::new(TestRuntimeCatalog::with_model_format(
+                "vidu/viduq3-pro",
+                Some("vendor_native"),
+            )),
+            Arc::new(RecordingGatewayRuntimeClient::new(Arc::clone(
+                &gateway_requests,
+            ))),
+        );
+
+    let response = runtime_stream_request(router).await;
+
+    assert_eq!(StatusCode::OK, response.status());
+    let gateway_requests = gateway_requests.lock().unwrap();
+    assert_eq!(1, gateway_requests.len());
+    assert_eq!(Method::POST, gateway_requests[0].method);
+    assert_eq!("/vidu/ent/v2/img2video", gateway_requests[0].path);
+    assert_eq!("viduq3-pro", gateway_requests[0].body["model"]);
+    assert_eq!("animate this frame", gateway_requests[0].body["prompt"]);
+    assert_eq!(5, gateway_requests[0].body["duration"]);
+    assert_eq!("720p", gateway_requests[0].body["resolution"]);
+    assert_eq!(true, gateway_requests[0].body["audio"]);
+    assert_eq!(
+        json!(["https://cdn.example.test/frame.png"]),
+        gateway_requests[0].body["images"]
+    );
+    assert!(gateway_requests[0].body.get("aspect_ratio").is_none());
 }
 
 #[tokio::test]
@@ -3427,6 +3703,88 @@ async fn app_runtime_gateway_executor_routes_seedance_video_generation_to_provid
     let asset_event = single_event_command_of_type(&event_commands, "generation.asset");
     assert_eq!("video", asset_event.payload_json["assets"][0]["modality"]);
     assert_runtime_completed_event_recorded(&event_commands);
+}
+
+#[tokio::test]
+async fn app_runtime_gateway_executor_routes_bytedance_video_generation_to_ark_tasks() {
+    let store = Arc::new(TestAppRuntimeStore::with_invocation(
+        AppRuntimeInvocationRecord {
+            item: AppRuntimeInvocationItem {
+                status: "streaming".to_owned(),
+                runtime: "openai_compatible".to_owned(),
+                endpoint: Some("agent.stream".to_owned()),
+                model: Some("bytedance/doubao-seedance-2-0-260128".to_owned()),
+                provider: Some("bytedance".to_owned()),
+                ..sample_invocation()
+            },
+            request_json: json!({
+                "prompt": "aurora over the arctic",
+                "selectedModel": "bytedance/doubao-seedance-2-0-260128",
+                "targetType": "video",
+                "generationConfig": {
+                    "durationSeconds": 8,
+                    "aspectRatio": "16:9",
+                    "resolution": "720p",
+                    "syncAudioVideo": true
+                },
+                "referenceImages": [{
+                    "url": "https://cdn.example.test/frame.png"
+                }]
+            }),
+            metadata: json!({"surface": "playground"}),
+        },
+    ));
+    store.list_events_items.lock().unwrap().clear();
+    let gateway_requests = Arc::new(Mutex::new(Vec::new()));
+    let router =
+        sdkwork_cloudrouter_router_service::api::app_runtime_router_with_store_and_gateway_client(
+            store.clone(),
+            Arc::new(SequentialUuidGenerator::new(vec!["runtime-event-uuid-1"])),
+            Arc::new(TestRuntimeCatalog::with_model_format(
+                "bytedance/doubao-seedance-2-0-260128",
+                Some("vendor_native"),
+            )),
+            Arc::new(RecordingGatewayRuntimeClient::new(Arc::clone(
+                &gateway_requests,
+            ))),
+        );
+
+    let response = runtime_stream_request(router).await;
+
+    assert_eq!(StatusCode::OK, response.status());
+    let body = response_text(response).await;
+    assert!(body.contains(r#""eventType":"generation.asset""#), "{body}");
+    assert!(
+        body.contains("https://cdn.example.test/generated/veo.mp4"),
+        "{body}"
+    );
+
+    let gateway_requests = gateway_requests.lock().unwrap();
+    assert_eq!(1, gateway_requests.len());
+    assert_eq!(Method::POST, gateway_requests[0].method);
+    assert_eq!(
+        "/bytedance/api/v3/contents/generations/tasks",
+        gateway_requests[0].path
+    );
+    assert_eq!(
+        "doubao-seedance-2-0-260128",
+        gateway_requests[0].body["model"]
+    );
+    assert_eq!("image_url", gateway_requests[0].body["content"][0]["type"]);
+    assert_eq!(
+        "https://cdn.example.test/frame.png",
+        gateway_requests[0].body["content"][0]["image_url"]["url"]
+    );
+    assert_eq!("text", gateway_requests[0].body["content"][1]["type"]);
+    assert_eq!(
+        "aurora over the arctic",
+        gateway_requests[0].body["content"][1]["text"]
+    );
+    assert!(gateway_requests[0].body.get("prompt").is_none());
+    assert_eq!(8, gateway_requests[0].body["duration"]);
+    assert_eq!("16:9", gateway_requests[0].body["ratio"]);
+    assert_eq!("720p", gateway_requests[0].body["resolution"]);
+    assert_eq!(true, gateway_requests[0].body["generate_audio"]);
 }
 
 #[tokio::test]
@@ -5002,6 +5360,9 @@ impl AppRuntimeGatewayClient for RecordingGatewayRuntimeClient {
                 || request.path.starts_with("/kling/v1/videos/")
                 || request.path == "/vidu/ent/v2/start-end2video"
                 || request.path == "/vidu/ent/v2/text2video"
+                || request.path == "/vidu/ent/v2/img2video"
+                || request.path == "/vidu/ent/v2/reference2video"
+                || request.path == "/bytedance/api/v3/contents/generations/tasks"
                 || request.path == "/volcengine/v1/videos/generations"
                 || request.path.contains(":generateVideos")
             {
@@ -5046,6 +5407,9 @@ impl AppRuntimeGatewayClient for RecordingGatewayRuntimeClient {
                 || request.path.starts_with("/kling/v1/videos/")
                 || request.path == "/vidu/ent/v2/start-end2video"
                 || request.path == "/vidu/ent/v2/text2video"
+                || request.path == "/vidu/ent/v2/img2video"
+                || request.path == "/vidu/ent/v2/reference2video"
+                || request.path == "/bytedance/api/v3/contents/generations/tasks"
                 || request.path == "/volcengine/v1/videos/generations"
                 || request.path.contains(":generateVideos")
                 || request.path == "/suno/v1/music/generations"

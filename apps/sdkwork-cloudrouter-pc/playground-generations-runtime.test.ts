@@ -231,6 +231,11 @@ test("playground asset generation maps every video reference mode to sdkwork-gen
   });
 
   assert.equal(textOnly.commands[0]?.operationType, "text_to_video");
+  assert.equal(
+    (textOnly.commands[0]?.parameters?.generationConfig as { audio?: boolean } | undefined)?.audio,
+    true,
+    "the provider adapter's audio wire key mirrors the legacy syncAudioVideo toggle",
+  );
   assert.equal(textOnly.result.item.type, "video");
   assert.equal(textOnly.result.item.videos?.[0]?.url, "https://cdn.example/generated.mp4");
 
@@ -427,7 +432,7 @@ test("playground asset generation passes music speech and sound effect configura
     ],
     [
       "sfx",
-      "sound_effect",
+      "sound_effects",
       {
         durationSeconds: 15,
         aspectRatio: "16:9",
@@ -461,6 +466,60 @@ test("playground asset generation passes music speech and sound effect configura
     assert.equal(result.targetType, targetType);
     assert.equal(result.status, "completed");
   }
+});
+
+test("playground asset generation reports honest copy when a command fails or is cancelled", async () => {
+  for (const [remoteStatus, expectedStatus, expectedText] of [
+    ["failed", "failed", "Generation failed."],
+    ["canceled", "cancelled", "Generation cancelled."],
+  ] as const) {
+    const service = {
+      async createGenerationCommand(input: SdkworkGenerationCommandInput) {
+        return {
+          generation: { id: `generation-${remoteStatus}`, latencyMs: 0, model: "kling", promptPreview: input.prompt, status: "failed", title: input.operationType, tokensUsed: 0, updatedAt: "2026-06-07T00:00:00.000Z" },
+          record: { id: `generation-${remoteStatus}`, modality: "video", operationType: input.operationType, promptPreview: input.prompt, status: remoteStatus, updatedAt: "2026-06-07T00:00:00.000Z", createdAt: "2026-06-07T00:00:00.000Z" },
+        };
+      },
+      async listGenerationResults() {
+        return { items: [] };
+      },
+    };
+    const { result } = await runAssetGeneration(
+      { prompt: "Create video", targetType: "video" },
+      {},
+      service,
+    );
+    assert.equal(result.status, expectedStatus);
+    assert.equal(result.item.status, expectedStatus);
+    assert.equal(result.item.outputText, expectedText);
+    assert.deepEqual(result.item.results, []);
+  }
+});
+
+test("an image command never carries video reference vocabulary", async () => {
+  const { commands } = await runAssetGeneration({
+    prompt: "Keep subject consistent",
+    targetType: "image",
+    referenceMode: "multi_reference",
+    referenceImages: [{
+      name: "a.png",
+      resource: {
+        id: "ref-a",
+        kind: "image",
+        publicUrl: "https://cdn.example/a.png",
+        source: "external_url",
+        url: "https://cdn.example/a.png",
+      },
+    }],
+  }, {
+    resultType: "image",
+    kind: "image",
+    publicUrl: "https://cdn.example/generated.png",
+    url: "https://cdn.example/generated.png",
+  });
+  assert.equal(commands[0]?.operationType, "image_edit");
+  assert.equal(commands[0]?.parameters?.generationMode, undefined);
+  assert.equal(commands[0]?.parameters?.referenceMode, "multi_reference");
 });
 
 test("playground asset generation emits mapped result artifacts and usage from sdkwork-generations results", async () => {
@@ -590,6 +649,24 @@ test("a failed poll keeps the last known record and polling continues", async ()
   assert.equal(result.item.videos?.[0]?.url, "https://cdn.example/v.mp4");
 });
 
+test("asset generation carries provider URL expiry only when the result has one", async () => {
+  const { result } = await runAssetGeneration(
+    { prompt: "Create image", targetType: "image" },
+    {
+      resultType: "image",
+      kind: "image",
+      publicUrl: "https://cdn.example/edited.png",
+      url: "https://cdn.example/edited.png",
+      expiresAt: "2026-06-08T00:00:00.000Z",
+    },
+  );
+  assert.deepEqual(result.item.results, [{
+    resultId: "result-1",
+    assetId: undefined,
+    expiresAt: "2026-06-08T00:00:00.000Z",
+  }]);
+});
+
 test("restored history resolves completed asset runs with media and asset catalog state", async () => {
   const runs = [
     { id: "gen-done", modality: "image", operationType: "text_to_image", promptPreview: "一只猫", status: "succeeded", createdAt: "2026-06-07T00:00:00.000Z", updatedAt: "2026-06-07T00:00:01.000Z" },
@@ -630,6 +707,198 @@ test("restored history resolves completed asset runs with media and asset catalo
   assert.equal(items[1]?.results, undefined);
   assert.equal(items[2]?.type, "video");
   assert.equal(items[2]?.results, undefined, "a pending run keeps no catalog state yet");
+});
+
+test("restored history resolves results for workspace runs normalized to completed", async () => {
+  const listed: string[] = [];
+  const service = {
+    async getWorkspace() {
+      return {
+        runs: [
+          { id: "gen-completed", modality: "image", promptPreview: "p", status: "completed", title: "p", updatedAt: "2026-06-07T00:00:01.000Z" },
+        ],
+      };
+    },
+    async listGenerationResults({ generationId }: { generationId: string }) {
+      listed.push(generationId);
+      return {
+        items: [{
+          id: "res-completed",
+          generationId,
+          resultType: "image",
+          resourceSnapshot: { kind: "image", publicUrl: "https://cdn.example/completed.png", source: "generated", url: "https://cdn.example/completed.png" },
+          createdAt: "2026-06-07T00:00:01.000Z",
+        }],
+      };
+    },
+  };
+  const items = await fetchPlaygroundGenerationHistoryFromService(service as never);
+  assert.deepEqual(listed, ["gen-completed"]);
+  assert.equal(items[0]?.images?.[0]?.publicUrl, "https://cdn.example/completed.png");
+});
+
+test("restored history renders a voice generation record as audio instead of text", async () => {
+  const listed: string[] = [];
+  const service = {
+    async listGenerationRecords() {
+      return {
+        items: [
+          {
+            id: "gen-voice",
+            modality: "voice",
+            operationType: "speech",
+            promptPreview: "narrate the launch",
+            status: "succeeded",
+            sourceProvider: "elevenlabs",
+            createdAt: "2026-06-07T00:00:00.000Z",
+            updatedAt: "2026-06-07T00:00:01.000Z",
+          },
+        ],
+      };
+    },
+    async listGenerationResults({ generationId }: { generationId: string }) {
+      listed.push(generationId);
+      return {
+        items: [{
+          id: "res-voice",
+          generationId,
+          resultType: "audio",
+          resourceSnapshot: {
+            kind: "audio",
+            mimeType: "audio/mpeg",
+            publicUrl: "https://cdn.example/launch.mp3",
+            source: "generated",
+            url: "https://cdn.example/launch.mp3",
+          },
+          createdAt: "2026-06-07T00:00:01.000Z",
+        }],
+      };
+    },
+  };
+  const items = await fetchPlaygroundGenerationHistoryFromService(service as never);
+  assert.equal(items[0]?.type, "audio");
+  assert.equal(items[0]?.status, "completed");
+  assert.deepEqual(listed, ["gen-voice"]);
+  assert.equal(items[0]?.asset?.url, "https://cdn.example/launch.mp3");
+});
+
+test("restored history keeps a cancelled raw record distinct from a failed run", async () => {
+  const listed: string[] = [];
+  const service = {
+    async listGenerationRecords() {
+      return {
+        items: [
+          {
+            id: "gen-cancelled",
+            modality: "video",
+            operationType: "text_to_video",
+            promptPreview: "cancelled clip",
+            status: "canceled",
+            sourceProvider: "kuaishou",
+            createdAt: "2026-06-07T00:00:00.000Z",
+            updatedAt: "2026-06-07T00:00:01.000Z",
+          },
+          {
+            id: "gen-failed",
+            modality: "video",
+            operationType: "text_to_video",
+            promptPreview: "failed clip",
+            status: "failed",
+            sourceProvider: "kuaishou",
+            createdAt: "2026-06-07T00:00:00.000Z",
+            updatedAt: "2026-06-07T00:00:01.000Z",
+          },
+          {
+            id: "gen-done",
+            modality: "image",
+            operationType: "text_to_image",
+            promptPreview: "done image",
+            status: "succeeded",
+            sourceProvider: "openai",
+            createdAt: "2026-06-07T00:00:00.000Z",
+            updatedAt: "2026-06-07T00:00:01.000Z",
+          },
+        ],
+      };
+    },
+    async listGenerationResults({ generationId }: { generationId: string }) {
+      listed.push(generationId);
+      return {
+        items: [{
+          id: "res-done",
+          generationId,
+          resultType: "image",
+          resourceSnapshot: { kind: "image", publicUrl: "https://cdn.example/done.png", source: "generated", url: "https://cdn.example/done.png" },
+          createdAt: "2026-06-07T00:00:01.000Z",
+        }],
+      };
+    },
+  };
+  const items = await fetchPlaygroundGenerationHistoryFromService(service as never);
+  assert.equal(items[0]?.status, "cancelled");
+  assert.equal(items[1]?.status, "failed");
+  assert.equal(items[2]?.status, "completed");
+  assert.equal(items[0]?.modelInfo, "kuaishou");
+  assert.deepEqual(listed, ["gen-done"], "only succeeded records resolve media results");
+});
+
+test("unknown restored modalities degrade to text instead of leaking a wire token", async () => {
+  const service = {
+    async getWorkspace() {
+      return {
+        runs: [
+          { id: "gen-unknown", modality: "unknown", promptPreview: "p", status: "completed", title: "p", updatedAt: "2026-06-07T00:00:01.000Z" },
+          { id: "gen-upper", modality: " VIDEO ", promptPreview: "p", status: "completed", title: "p", updatedAt: "2026-06-07T00:00:01.000Z" },
+        ],
+      };
+    },
+    async listGenerationResults() {
+      throw new Error("no results");
+    },
+  };
+  const items = await fetchPlaygroundGenerationHistoryFromService(service as never);
+  assert.equal(items[0]?.type, "text");
+  assert.equal(items[1]?.type, "video");
+});
+
+test("restored result expiry survives and absent expiry is omitted", async () => {
+  const service = {
+    async getWorkspace() {
+      return {
+        runs: [
+          { id: "gen-exp", modality: "image", promptPreview: "p", status: "succeeded", title: "p", updatedAt: "2026-06-07T00:00:01.000Z" },
+        ],
+      };
+    },
+    async listGenerationResults({ generationId }: { generationId: string }) {
+      return {
+        items: [
+          {
+            id: "res-exp",
+            generationId,
+            resultType: "image",
+            assetId: "asset-exp",
+            resourceSnapshot: { kind: "image", publicUrl: "https://cdn.example/exp.png", source: "generated", url: "https://cdn.example/exp.png", expiresAt: "2026-06-08T00:00:00.000Z" },
+            createdAt: "2026-06-07T00:00:01.000Z",
+          },
+          {
+            id: "res-plain",
+            generationId,
+            resultType: "image",
+            assetId: "asset-plain",
+            resourceSnapshot: { kind: "image", publicUrl: "https://cdn.example/plain.png", source: "generated", url: "https://cdn.example/plain.png" },
+            createdAt: "2026-06-07T00:00:01.000Z",
+          },
+        ],
+      };
+    },
+  };
+  const items = await fetchPlaygroundGenerationHistoryFromService(service as never);
+  assert.deepEqual(items[0]?.results, [
+    { resultId: "res-exp", assetId: "asset-exp", expiresAt: "2026-06-08T00:00:00.000Z" },
+    { resultId: "res-plain", assetId: "asset-plain" },
+  ]);
+  assert.equal(Object.hasOwn(items[0]?.results?.[1] ?? {}, "expiresAt"), false);
 });
 
 async function runAssetGeneration(

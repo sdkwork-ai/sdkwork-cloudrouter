@@ -4,7 +4,10 @@ import {
   AgentsPlayground,
   configureAgentsPlaygroundRuntime,
 } from '@sdkwork/agents-pc-playground';
+import { configureMcpAppSdkClientProvider } from '@sdkwork/agents-pc-core/sdk/mcpAppSdkClient';
+import { configureModelsAppSdkClientProvider } from '@sdkwork/agents-pc-core/sdk/modelsAppSdkClient';
 import {
+  getModelsAppSdkClient,
   getSdkworkAgentAppSdkClient,
   getSdkworkAssetsAppSdkClient,
   getSdkworkCommunityAppSdkClient,
@@ -12,6 +15,7 @@ import {
   getSdkworkFeedsOpenSdkClient,
   getSdkworkGenerationsAppSdkClient,
   getSdkworkMemoryAppSdkClient,
+  getSdkworkMcpAppSdkClient,
   getSdkworkPromptsAppSdkClient,
   getSdkworkSkillsAppSdkClient,
 } from '@sdkwork/cloudroutes-pc-commons/runtime';
@@ -23,12 +27,20 @@ import {
 } from '@sdkwork/cloudroutes-pc-commons/domain-service-providers';
 import { createPlaygroundBalancePort } from '../playgroundBalancePort';
 import { createPlaygroundAgentGenerationPort } from '../playgroundAgentGenerationPort';
+import { startPlaygroundAgentsSessionBridge } from '../playgroundAgentsSessionBridge';
 import { bindPlaygroundTabNavigation } from '../playgroundTabNavigation';
 
 // Cloud Router is a host of the single Playground package
 // (`@sdkwork/agents-pc-playground`): the workbench shell, sidebar tabs, and
 // chat/creative surfaces are owned by sdkwork-agents; this adapter only
 // binds the host runtime — SDK clients, balance, token plan, login redirect.
+// The Agents workbench's models/MCP clients are not part of the playground
+// runtime port; without these providers they fall back to the Agents build
+// origin instead of the Cloud Router authored app API base URL (wrong under a
+// cross-origin cloud deployment, and missing the portal token manager).
+configureModelsAppSdkClientProvider(getModelsAppSdkClient);
+configureMcpAppSdkClientProvider(getSdkworkMcpAppSdkClient);
+
 configureAgentsPlaygroundRuntime({
   getAgentsAppSdkClient: getSdkworkAgentAppSdkClient,
   getAssetsAppSdkClient: getSdkworkAssetsAppSdkClient,
@@ -111,6 +123,14 @@ export function Playground({
   // this reasserts the host theme in the same commit, before the first paint.
   useLayoutEffect(() => {
     syncEmbeddedWorkbenchTheme();
+  }, []);
+
+  // Mirror the portal session into the embedded Agents session store before
+  // the workbench mounts (its mount is deferred one layout-effect commit).
+  // This scopes the workbench's account-scoped browser storage to the signed-in
+  // tenant/user instead of the shared anonymous bucket.
+  useLayoutEffect(() => {
+    startPlaygroundAgentsSessionBridge();
   }, []);
 
   // Every sidebar tab owns its own URL (`/playground/chat`, `/playground/generate`,

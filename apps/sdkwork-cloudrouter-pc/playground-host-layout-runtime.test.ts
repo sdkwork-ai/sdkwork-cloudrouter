@@ -36,6 +36,17 @@ test('configures Agents overlays below the Playground host header', () => {
   assert.match(playgroundSource, /overlayTopInset=\{overlayTopInset\}/);
 });
 
+test('binds the embedded workbench model catalog and account session to the host', () => {
+  // The Agents workbench does not expose models/MCP providers through its
+  // runtime port; without the explicit host binding those clients fall back to
+  // the Agents build origin instead of the Cloud Router authored app API.
+  assert.match(playgroundSource, /configureModelsAppSdkClientProvider\(getModelsAppSdkClient\)/);
+  assert.match(playgroundSource, /configureMcpAppSdkClientProvider\(getSdkworkMcpAppSdkClient\)/);
+  // Portal session changes must scope and clear the workbench's account-scoped
+  // browser storage before it mounts.
+  assert.match(playgroundSource, /startPlaygroundAgentsSessionBridge\(\)/);
+});
+
 test('keeps the embedded workbench on the portal color scheme', () => {
   // The workbench ThemeProvider rewrites <html>'s dark/light classes from its
   // own preference (default light). Embedded in the portal it must project the

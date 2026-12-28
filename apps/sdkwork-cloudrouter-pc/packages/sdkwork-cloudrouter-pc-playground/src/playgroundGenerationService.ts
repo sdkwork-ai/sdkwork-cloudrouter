@@ -17,6 +17,7 @@ import {
   createClientOperationToken,
 } from '@sdkwork/cloudroutes-pc-commons/runtime';
 import { trim } from '@sdkwork/cloudroutes-pc-commons/sdkwork-utils';
+import { cloudRouterI18nCatalog } from '@sdkwork/cloudrouter-pc-i18n/runtime';
 import {
   mapSdkworkGenerationArtifactsToHistoryMedia,
   mapSdkworkGenerationModalityToHistoryType,
@@ -46,6 +47,38 @@ const PLAYGROUND_AGENT_NAME = 'Playground Generation Agent';
 const PLAYGROUND_SOURCE_SURFACE = 'playground';
 const RUNTIME_ADAPTER = 'openai_compatible';
 const RUNTIME_ENDPOINT = 'agent.stream';
+const RUNTIME_UNAVAILABLE_MESSAGE_KEY = 'playground.agent.errors.runtimeUnavailable';
+
+/**
+ * Resolves host-generated Playground copy through the portal catalog.
+ *
+ * The embedded Agents workbench renders a rejected runner error verbatim inside
+ * its own localized failure copy, so the host must hand it a translated
+ * sentence rather than a bare i18n key or hard-coded English.
+ */
+export function translatePlaygroundAgentError(key: string, fallback: string): string {
+  try {
+    const locale = typeof document !== 'undefined' && document.documentElement.lang
+      ? document.documentElement.lang
+      : 'en-US';
+    const messages = cloudRouterI18nCatalog.resolveMessages(locale) as Record<string, unknown>;
+    const message = messages?.[key];
+    if (typeof message === 'string' && message.trim()) {
+      return message;
+    }
+  } catch {
+    // The catalog is optional in non-browser tests; fall through to the
+    // canonical English copy.
+  }
+  return fallback;
+}
+
+function runtimeUnavailableErrorMessage(): string {
+  return translatePlaygroundAgentError(
+    RUNTIME_UNAVAILABLE_MESSAGE_KEY,
+    'The generation runtime stream ended before usable output was available.',
+  );
+}
 
 interface AgentRunItem {
   cachedTokens?: number | null;
@@ -94,9 +127,10 @@ export async function runPlaygroundGeneration(input: GenerationAgentRunCreateInp
   // The app-runtime gateway routes a media invocation by `requestJson.targetType`
   // (`runtime_gateway_api` in the router service): without it every image /
   // video / music / speech command is classified as a chat completion, so the
-  // media result never appears. A caller that names no target type still gets
-  // the modality carried by its reference assets instead of a chat route.
-  const requestedTargetType = input.targetType ?? inferTargetTypeFromReferences(input);
+  // media result never appears. Agent submits keep their orchestration model
+  // on the chat/agent runtime: inferring a media target from an attached
+  // reference would send the LLM model to the image/video generation surface.
+  const requestedTargetType = resolvePlaygroundRequestedTargetType(input);
   const runId = createClientOperationToken('playground-runtime-run');
   const runtimeInvocation = await createPlaygroundRuntimeInvocation({
     input,
@@ -116,7 +150,7 @@ export async function runPlaygroundGeneration(input: GenerationAgentRunCreateInp
       errorMessageMasked: 'Runtime stream failed before completion',
       invocationId: runtimeInvocation.id,
     });
-    throw new Error('playground.agent.errors.runtimeUnavailable');
+    throw new Error(runtimeUnavailableErrorMessage());
   }
 
   if (!generationOutput.outputText.trim() && generationOutput.artifacts.length === 0) {
@@ -125,7 +159,7 @@ export async function runPlaygroundGeneration(input: GenerationAgentRunCreateInp
       errorMessageMasked: 'Runtime stream completed without agent output',
       invocationId: runtimeInvocation.id,
     });
-    throw new Error('playground.agent.errors.runtimeUnavailable');
+    throw new Error(runtimeUnavailableErrorMessage());
   }
 
   const completedInvocation = await completeAgentRuntimeInvocation(
@@ -205,7 +239,8 @@ async function createPlaygroundRuntimeInvocation(
         agentImageModels: input.agentImageModels,
         agentVideoModels: input.agentVideoModels,
         generationConfig: input.generationConfig,
-        generationMode: mapReferenceModeToRuntimeGenerationMode(input.referenceMode),
+        generationMode: input.generationMode
+          ?? mapReferenceModeToRuntimeGenerationMode(input.referenceMode),
         prompt,
         referenceAssets: input.referenceAssets,
         referenceImages: input.referenceImages,
@@ -473,6 +508,16 @@ function readGenerationArtifactModality(
   const normalized = normalizeArtifactDescriptor(raw);
   const explicitModality = readGenerationTargetTypeFromDescriptor(normalized);
   if (explicitModality) {
+    // The history mapper keeps artifacts whose modality equals the requested
+    // target type. Audio-family producers may label a result with the generic
+    // `audio` descriptor even when the caller requested music or sfx; keep the
+    // requested family so the result is not dropped from the turn.
+    const isAudioFamily = (value: PlaygroundGenerationTargetType): boolean => (
+      value === 'audio' || value === 'music' || value === 'sfx'
+    );
+    if (targetType && isAudioFamily(targetType) && isAudioFamily(explicitModality)) {
+      return targetType;
+    }
     return explicitModality;
   }
 
@@ -878,7 +923,24 @@ function resolveSelectedVendorCode(input: GenerationAgentRunCreateInput): string
 }
 
 /**
- * Modality an agent-mode submit targets when the caller names none.
+ * Target modality of a runtime generation invocation.
+ *
+ * An explicit `targetType` always wins. Asset-style callers that only attach
+ * references still route to the referenced media surface, while an agent-mode
+ * submit (`agentMode`) stays on the agent/chat runtime even when it carries
+ * references: its model is an orchestration LLM, not a media model.
+ */
+export function resolvePlaygroundRequestedTargetType(
+  input: GenerationAgentRunCreateInput,
+): PlaygroundGenerationTargetType | undefined {
+  if (input.targetType) {
+    return input.targetType;
+  }
+  return input.agentMode ? undefined : inferTargetTypeFromReferences(input);
+}
+
+/**
+ * Modality inferred from attached references when the caller names none.
  *
  * A video reference means a video command; otherwise an attached reference
  * image means an image edit. Returning `undefined` keeps a plain chat turn on

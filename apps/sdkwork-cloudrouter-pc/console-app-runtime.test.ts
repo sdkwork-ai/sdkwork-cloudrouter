@@ -1264,242 +1264,92 @@ test("playground service reads generation history returned by the generated app 
   );
 });
 
-test("playground service creates agent generation runs through standard Agent and Runtime SSE SDK resources", async () => {
+﻿test("playground generation runs through direct Runtime invocations and maps streamed text", async () => {
   await withAppSdkResponses(
     [
-      {
-        code: 0,
-        data: {
-          items: [
-            {
-              id: "101",
-              ownerUserId: 30,
-              code: "playground-generation-agent",
-              name: "Playground Generation Agent",
-              description: "Routes playground generation requests through Runtime SSE.",
-              visibility: "private",
-              status: "active",
-              createdAt: "2026-05-17T08:00:00Z",
-              updatedAt: "2026-05-17T08:00:00Z",
-              defaultVersion: {
-                id: "201",
-                versionNo: 1,
-                releaseStatus: "published",
-                model: "kling-v2",
-                systemPrompt: "You are the Playground generation runtime coordinator.",
-                toolPolicy: {},
-                memoryPolicy: {},
-                mcpPolicy: {},
-                skillPolicy: {},
-                runtimePolicy: {},
-                createdAt: "2026-05-17T08:00:00Z",
-                updatedAt: "2026-05-17T08:00:00Z",
-              },
-              capabilities: {
-                memoryEnabled: false,
-                mcpServerCount: 0,
-                skillBindingCount: 0,
-              },
-            },
-          ],
-        },
-      },
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "agent-session-1",
-            agentId: "101",
-            agentVersionId: "201",
-            title: "Create a 10 second product launch video",
-            sessionKind: "interactive",
-            sourceSurface: "playground",
-            status: "active",
-            runtime: "openai",
-            defaultModel: "kling-v2",
-            runCount: 0,
-            stepCount: 0,
-            toolCallCount: 0,
-            createdAt: "2026-05-17T08:00:00Z",
-            updatedAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "agent-run-1",
-            sessionId: "agent-session-1",
-            agentId: "101",
-            agentVersionId: "201",
-            requestId: "request-1",
-            status: "running",
-            sourceSurface: "playground",
-            inputMessage: "Create a 10 second product launch video",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            executionMode: "interactive",
-            totalSteps: 0,
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "runtime-invocation-1",
-            invocationNo: 1,
-            invocationType: "agent_run",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            status: "streaming",
-            streaming: true,
-            attemptNo: 1,
-            agentSessionId: "agent-session-1",
-            agentRunId: "agent-run-1",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "agent-run-step-1",
-            runId: "agent-run-1",
-            stepIndex: 1,
-            stepType: "runtime",
-            status: "running",
-            title: "Runtime stream",
-            model: "kling-v2",
-            runtimeInvocationId: "runtime-invocation-1",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
+      createAgentRuntimeInvocationResponse(),
       [
         'data: {"id":"runtime-event-1","invocationId":"runtime-invocation-1","eventNo":1,"eventType":"message.delta","eventSource":"runtime","textDelta":"Storyboard ready","createdAt":"2026-05-17T08:00:01Z"}',
         'data: {"id":"runtime-event-2","invocationId":"runtime-invocation-1","eventNo":2,"eventType":"message.delta","eventSource":"runtime","textDelta":" for launch.","createdAt":"2026-05-17T08:00:02Z"}',
         "data: [DONE]",
         "",
-      ].join("\n"),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "runtime-invocation-1",
-            invocationNo: 1,
-            invocationType: "agent_run",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            status: "completed",
-            streaming: true,
-            attemptNo: 1,
-            agentSessionId: "agent-session-1",
-            agentRunId: "agent-run-1",
-            completedAt: "2026-05-17T08:00:03Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-      createCompletedAgentRunStepResponse(),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "agent-run-1",
-            sessionId: "agent-session-1",
-            agentId: "101",
-            agentVersionId: "201",
-            requestId: "request-1",
-            status: "completed",
-            sourceSurface: "playground",
-            inputMessage: "Create a 10 second product launch video",
-            outputMessage: "Storyboard ready for launch.",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            executionMode: "interactive",
-            totalSteps: 1,
-            inputTokens: 0,
-            outputTokens: 0,
-            cachedTokens: 0,
-            totalTokens: 0,
-            completedAt: "2026-05-17T08:00:03Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
+      ].join("\n\n"),
+      createCompletedAgentRuntimeInvocationResponseFor("openai/gpt-5.5", "openai"),
     ],
     async (captured) => {
       const deltas: string[] = [];
       const result = await PlaygroundService.runAgentGeneration({
         prompt: "  Create a 10 second product launch video  ",
         targetType: "video",
-        selectedModel: "kling-v2",
+        selectedModel: "openai/gpt-5.5",
         onDelta: (delta) => {
           deltas.push(delta);
         },
         generationConfig: {
+          aspectRatio: "16:9",
           durationSeconds: 10,
           quality: "high",
+          size: "1344x768",
         },
         referenceImages: [
           {
             name: "storyboard.png",
             mimeType: "image/png",
             sizeBytes: 128,
-            resource: mediaResource("image", "https://example.com/storyboard.png") as unknown as PlaygroundReferenceImageInput["resource"],
-          },
+            dataUrl: "data:image/png;base64,c3Rvcnlib2FyZA==",
+          } as unknown as PlaygroundReferenceImageInput,
         ],
       });
 
       assert.deepEqual(captured.map((request) => `${request.method} ${request.url}`), [
-        "GET /app/v3/api/agents?page_size=100&q=Playground%20Generation%20Agent",
-        "POST /app/v3/api/agents/101/sessions",
-        "POST /app/v3/api/agents/sessions/agent-session-1/runs",
         "POST /app/v3/api/runtime/invocations",
-        "POST /app/v3/api/agents/runs/agent-run-1/steps",
         "GET /app/v3/api/runtime/invocations/runtime-invocation-1/events/stream",
-        "POST /app/v3/api/runtime/invocations/runtime-invocation-1/complete",
-        "POST /app/v3/api/agents/runs/agent-run-1/steps/agent-run-step-1/complete",
-        "POST /app/v3/api/agents/runs/agent-run-1/complete",
+        "POST /app/v3/api/runtime/invocations/runtime-invocation-1/completions",
       ]);
-      assert.equal(captured[5].headers?.accept, "text/event-stream");
-      assert.equal(captured[1].body.agentVersionId, "201");
-      assert.equal(captured[2].body.agentId, "101");
-      assert.equal(captured[2].body.agentVersionId, "201");
-      assert.equal(Object.hasOwn(captured[2].body, "requestId"), false);
-      assert.equal(captured[3].body.streaming, true);
-      assert.equal(captured[4].body.runtimeInvocationId, "runtime-invocation-1");
-      assert.deepEqual(captured[6].body.responseJson, {
+      assert.equal(captured[1].headers?.accept, "text/event-stream");
+      const invocationBody = captured[0].body;
+      assert.equal(invocationBody.endpoint, "agent.stream");
+      assert.equal(invocationBody.invocationType, "agent_run");
+      assert.equal(invocationBody.runtime, "openai_compatible");
+      assert.equal(invocationBody.status, "streaming");
+      assert.equal(invocationBody.streaming, true);
+      assert.equal(invocationBody.model, "openai/gpt-5.5");
+      assert.equal(invocationBody.provider, "openai");
+      assert.equal(invocationBody.metadata.generationService, "playground-generation-service");
+      assert.equal(invocationBody.metadata.surface, "playground");
+      assert.equal(invocationBody.metadata.targetType, "video");
+      assert.equal(invocationBody.requestJson.prompt, "Create a 10 second product launch video");
+      assert.equal(invocationBody.requestJson.selectedModel, "openai/gpt-5.5");
+      assert.equal(invocationBody.requestJson.vendor, "openai");
+      assert.equal(invocationBody.requestJson.targetType, "video");
+      assert.deepEqual(invocationBody.requestJson.generationConfig, {
+        aspectRatio: "16:9",
+        durationSeconds: 10,
+        quality: "high",
+        size: "1344x768",
+      });
+      assert.equal(invocationBody.requestJson.referenceImages[0].dataUrl, "data:image/png;base64,c3Rvcnlib2FyZA==");
+      assert.equal(captured[2].body.status, "completed");
+      assert.deepEqual(captured[2].body.responseJson, {
         outputText: "Storyboard ready for launch.",
       });
-      assert.equal(captured[7].body.status, "completed");
-      assert.deepEqual(captured[7].body.outputJson, {
-        outputText: "Storyboard ready for launch.",
-      });
-      assert.equal(captured[8].body.outputMessage, "Storyboard ready for launch.");
       assert.deepEqual(deltas, ["Storyboard ready", " for launch."]);
       assert.equal(result.targetType, "video");
       assert.equal(result.status, "completed");
-      assert.equal(result.agent.id, "101");
       assert.equal(result.run.status, "succeeded");
       assert.equal(result.steps[0].type, "model_call");
-      assert.deepEqual(result.usage.events, []);
-      assert.equal(result.item.id, "agent-run-1");
+      assert.equal(result.item.id, result.run.id);
       assert.equal(result.item.type, "video");
-      assert.equal(result.item.status, "completed");
-      assert.equal(result.item.modelInfo, "kling-v2");
-      assert.deepEqual(result.item.images, []);
+      assert.equal(result.item.prompt, "Create a 10 second product launch video");
+      assert.equal(result.item.outputText, "Storyboard ready for launch.");
+      assert.equal(result.item.modelInfo, "openai/gpt-5.5");
       assert.deepEqual(result.item.videos, []);
     },
     { authenticated: true },
   );
 });
 
-test("playground generation sends image, responses, Claude, and Gemini models through Runtime SDK invocations", async () => {
+test("playground generation keeps image, responses, Claude, and Gemini model request shapes", async () => {
   const scenarios = [
     {
       name: "OpenAI image generation",
@@ -1517,7 +1367,7 @@ test("playground generation sends image, responses, Claude, and Gemini models th
           mimeType: "image/png",
           sizeBytes: 128,
           dataUrl: "data:image/png;base64,c2tldGNo",
-        },
+        } as unknown as PlaygroundReferenceImageInput,
       ],
       expectedRequestJson: {
         generationConfig: {
@@ -1535,6 +1385,7 @@ test("playground generation sends image, responses, Claude, and Gemini models th
         ],
         selectedModel: "openai/gpt-image-2",
         targetType: "image",
+        vendor: "openai",
       },
     },
     {
@@ -1548,6 +1399,7 @@ test("playground generation sends image, responses, Claude, and Gemini models th
       expectedRequestJson: {
         prompt: "Inspect the repository",
         selectedModel: "openai/codex-mini-latest",
+        vendor: "openai",
       },
     },
     {
@@ -1561,6 +1413,7 @@ test("playground generation sends image, responses, Claude, and Gemini models th
       expectedRequestJson: {
         prompt: "Write a patch plan",
         selectedModel: "anthropic/claude-sonnet-4-5",
+        vendor: "anthropic",
       },
     },
     {
@@ -1575,6 +1428,7 @@ test("playground generation sends image, responses, Claude, and Gemini models th
         generationConfig: { temperature: 0.2 },
         prompt: "Summarize this request",
         selectedModel: "google/gemini-2.5-flash",
+        vendor: "google",
       },
     },
   ];
@@ -1582,166 +1436,83 @@ test("playground generation sends image, responses, Claude, and Gemini models th
   for (const scenario of scenarios) {
     await withAppSdkResponses(
       [
-        createPlaygroundAgentListResponse(),
-        createPlaygroundAgentSessionResponse(),
-        createPlaygroundAgentRunResponse(),
         createAgentRuntimeInvocationResponseFor(scenario.selectedModel, scenario.expectedProvider),
-        createAgentRunStepResponse(),
         [
           `data: {"id":"runtime-event-1","invocationId":"runtime-invocation-1","eventNo":1,"eventType":"message.delta","eventSource":"runtime","textDelta":"${scenario.name} ready","createdAt":"2026-05-17T08:00:01Z"}`,
           "data: [DONE]",
           "",
-        ].join("\n"),
+        ].join("\n\n"),
         createCompletedAgentRuntimeInvocationResponseFor(
           scenario.selectedModel,
           scenario.expectedProvider,
-        ),
-        createCompletedAgentRunStepResponse(),
-        createCompletedAgentRunResponseFor(
-          scenario.prompt,
-          `${scenario.name} ready`,
-          scenario.selectedModel,
         ),
       ],
       async (captured) => {
         await PlaygroundService.runAgentGeneration({
           generationConfig: scenario.generationConfig as PlaygroundGenerationConfig | undefined,
           prompt: scenario.prompt,
-          referenceImages: scenario.referenceImages as PlaygroundReferenceImageInput[] | undefined,
+          referenceImages: scenario.referenceImages,
           selectedModel: scenario.selectedModel,
-          targetType: scenario.targetType as PlaygroundGenerationTargetType | undefined,
+          targetType: scenario.targetType,
         });
 
-        const sessionBody = captured[1].body as Record<string, unknown>;
-        const runBody = captured[2].body as Record<string, unknown>;
-        const invocationBody = captured[3].body as Record<string, unknown>;
-        const stepBody = captured[4].body as Record<string, unknown>;
-
-        assert.equal(captured[3].url, "/app/v3/api/runtime/invocations");
-        assert.equal(sessionBody.defaultModel, scenario.selectedModel);
-        assert.equal(runBody.model, scenario.selectedModel);
-        assert.equal(runBody.runtime, "openai_compatible");
+        const invocationBody = captured[0].body;
+        assert.equal(captured[0].url, "/app/v3/api/runtime/invocations");
         assert.equal(invocationBody.endpoint, "agent.stream");
         assert.equal(invocationBody.model, scenario.selectedModel);
         assert.equal(invocationBody.provider, scenario.expectedProvider);
         assert.equal(invocationBody.runtime, "openai_compatible");
         assert.equal(invocationBody.streaming, true);
         assert.deepEqual(invocationBody.requestJson, scenario.expectedRequestJson);
-        assert.equal(stepBody.model, scenario.selectedModel);
-        assert.equal(stepBody.toolName, "openai_compatible");
+        assert.equal(captured[1].url, "/app/v3/api/runtime/invocations/runtime-invocation-1/events/stream");
+        assert.equal(captured[2].url, "/app/v3/api/runtime/invocations/runtime-invocation-1/completions");
+        assert.equal(captured[2].body.responseJson.outputText, `${scenario.name} ready`);
       },
       { authenticated: true },
     );
   }
 });
 
-test("playground generation agent normalizes media assets from Runtime SSE into reusable Generation results", async () => {
+test("playground generation normalizes and deduplicates media assets from Runtime SSE", async () => {
+  const video = videoMediaResource(
+    "https://cdn.example.test/generated/launch.mp4",
+    "https://cdn.example.test/generated/launch.jpg",
+    { durationSeconds: 10 },
+  );
   await withAppSdkResponses(
     [
-      createPlaygroundAgentListResponse(),
-      createPlaygroundAgentSessionResponse(),
-      createPlaygroundAgentRunResponse(),
       createAgentRuntimeInvocationResponse(),
-      createAgentRunStepResponse(),
       [
         'data: {"id":"runtime-event-1","invocationId":"runtime-invocation-1","eventNo":1,"eventType":"message.delta","eventSource":"runtime","textDelta":"Generating launch video.","payloadJson":{},"createdAt":"2026-05-17T08:00:01Z"}',
-        `data: {"id":"runtime-event-2","invocationId":"runtime-invocation-1","eventNo":2,"eventType":"generation.asset","eventSource":"generation","payloadJson":{"modality":"video","resource":${JSON.stringify(videoMediaResource("https://cdn.example.test/generated/launch.mp4", "https://cdn.example.test/generated/launch.jpg", { durationSeconds: 10 }))}},"createdAt":"2026-05-17T08:00:02Z"}`,
+        `data: {"id":"runtime-event-2","invocationId":"runtime-invocation-1","eventNo":2,"eventType":"generation.asset","eventSource":"generation","payloadJson":{"modality":"video","resource":${JSON.stringify(video)}},"createdAt":"2026-05-17T08:00:02Z"}`,
+        `data: {"id":"runtime-event-3","invocationId":"runtime-invocation-1","eventNo":3,"eventType":"generation.asset","eventSource":"generation","payloadJson":{"assets":[{"modality":"video","asset":${JSON.stringify(video)}},{"modality":"video","asset":${JSON.stringify(video)}}]}}`,
+        'data: {"id":"runtime-event-4","invocationId":"runtime-invocation-1","eventNo":4,"eventType":"runtime.progress","eventSource":"runtime","payloadJson":{"url":"https://cdn.example.test/not-an-artifact.png"},"createdAt":"2026-05-17T08:00:03Z"}',
         "data: [DONE]",
         "",
-      ].join("\n"),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "runtime-invocation-1",
-            invocationNo: 1,
-            invocationType: "agent_run",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            status: "completed",
-            streaming: true,
-            attemptNo: 1,
-            agentSessionId: "agent-session-1",
-            agentRunId: "agent-run-1",
-            completedAt: "2026-05-17T08:00:03Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-      createCompletedAgentRunStepResponse(),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "agent-run-1",
-            sessionId: "agent-session-1",
-            agentId: "101",
-            agentVersionId: "201",
-            requestId: "request-1",
-            status: "completed",
-            sourceSurface: "playground",
-            inputMessage: "Create a launch title",
-            outputMessage: "Generating launch video.",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            executionMode: "interactive",
-            totalSteps: 1,
-            inputTokens: 0,
-            outputTokens: 0,
-            cachedTokens: 0,
-            totalTokens: 0,
-            completedAt: "2026-05-17T08:00:03Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
+      ].join("\n\n"),
+      createCompletedAgentRuntimeInvocationResponseFor("kling/kling-v2", "kling"),
     ],
     async (captured) => {
+      const streamed: unknown[] = [];
       const result = await PlaygroundService.runAgentGeneration({
         prompt: "Create a launch title",
         targetType: "video",
-        selectedModel: "kling-v2",
-        generationConfig: {
-          durationSeconds: 10,
-        },
+        selectedModel: "kling/kling-v2",
+        generationConfig: { durationSeconds: 10 },
+        onArtifact: (artifact) => streamed.push(artifact),
       });
 
+      assert.equal(captured.length, 3, "a streamed media asset must not trigger an artifact list request");
+      assert.equal(streamed.length, 1);
       assert.equal(result.item.type, "video");
-      assert.deepEqual(result.item.videos, [
-        videoMediaResource(
-          "https://cdn.example.test/generated/launch.mp4",
-          "https://cdn.example.test/generated/launch.jpg",
-          { durationSeconds: 10 },
-        ),
-      ]);
+      assert.deepEqual(result.item.videos, [video]);
       assert.equal(result.item.asset, result.item.videos[0]);
       assert.equal(result.item.durationSeconds, 10);
       assert.equal(result.steps.some((step) => step.type === "media_generation"), true);
       assert.equal(result.usage.videoSeconds, "10");
-      assert.deepEqual(captured[6].body.responseJson, {
-        media: [
-          {
-            asset: videoMediaResource(
-              "https://cdn.example.test/generated/launch.mp4",
-              "https://cdn.example.test/generated/launch.jpg",
-              { durationSeconds: 10 },
-            ),
-            modality: "video",
-          },
-        ],
-        outputText: "Generating launch video.",
-      });
-      assert.deepEqual(captured[7].body.outputJson, {
-        media: [
-          {
-            asset: videoMediaResource(
-              "https://cdn.example.test/generated/launch.mp4",
-              "https://cdn.example.test/generated/launch.jpg",
-              { durationSeconds: 10 },
-            ),
-            modality: "video",
-          },
-        ],
+      assert.equal(result.item.images?.length, 0);
+      assert.deepEqual(captured[2].body.responseJson, {
+        media: [{ asset: video, modality: "video" }],
         outputText: "Generating launch video.",
       });
     },
@@ -1749,552 +1520,107 @@ test("playground generation agent normalizes media assets from Runtime SSE into 
   );
 });
 
-test("playground generation agent derives broad agent result type from Runtime media artifacts", async () => {
-  await withAppSdkResponses(
-    [
-      createPlaygroundAgentListResponse(),
-      createPlaygroundAgentSessionResponse(),
-      createPlaygroundAgentRunResponse(),
-      createAgentRuntimeInvocationResponse(),
-      createAgentRunStepResponse(),
-      [
-        'data: {"id":"runtime-event-1","invocationId":"runtime-invocation-1","eventNo":1,"eventType":"message.delta","eventSource":"runtime","textDelta":"Generating launch video.","payloadJson":{},"createdAt":"2026-05-17T08:00:01Z"}',
-        `data: {"id":"runtime-event-2","invocationId":"runtime-invocation-1","eventNo":2,"eventType":"generation.asset","eventSource":"generation","payloadJson":{"modality":"video","resource":${JSON.stringify(videoMediaResource("https://cdn.example.test/generated/broad-agent-video.mp4", "https://cdn.example.test/generated/broad-agent-video.jpg", { durationSeconds: 8 }))}},"createdAt":"2026-05-17T08:00:02Z"}`,
-        "data: [DONE]",
-        "",
-      ].join("\n"),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "runtime-invocation-1",
-            invocationNo: 1,
-            invocationType: "agent_run",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            status: "completed",
-            streaming: true,
-            attemptNo: 1,
-            agentSessionId: "agent-session-1",
-            agentRunId: "agent-run-1",
-            completedAt: "2026-05-17T08:00:03Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-      createCompletedAgentRunStepResponse(),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "agent-run-1",
-            sessionId: "agent-session-1",
-            agentId: "101",
-            agentVersionId: "201",
-            requestId: "request-1",
-            status: "completed",
-            sourceSurface: "playground",
-            inputMessage: "Create media",
-            outputMessage: "Generating launch video.",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            executionMode: "interactive",
-            totalSteps: 1,
-            completedAt: "2026-05-17T08:00:03Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-    ],
-    async (captured) => {
-      const result = await PlaygroundService.runAgentGeneration({
-        prompt: "Create media",
-        selectedModel: "kling-v2",
-      });
-
-      assert.equal(captured[1].body.metadata?.targetType, undefined);
-      assert.equal(captured[2].body.metadata?.targetType, undefined);
-      assert.equal(captured[3].body.metadata?.targetType, undefined);
-      assert.equal(captured[3].body.requestJson?.targetType, undefined);
-      assert.equal(captured[4].body.inputJson?.targetType, undefined);
-      assert.equal(result.targetType, "video");
-      assert.equal(result.item.type, "video");
-      assert.deepEqual(result.item.videos, [
-        videoMediaResource(
-          "https://cdn.example.test/generated/broad-agent-video.mp4",
-          "https://cdn.example.test/generated/broad-agent-video.jpg",
-          { durationSeconds: 8 },
-        ),
-      ]);
-      assert.equal(result.item.asset, result.item.videos[0]);
-      assert.deepEqual(result.item.images, []);
-      assert.equal(result.item.durationSeconds, 8);
-    },
-    { authenticated: true },
-  );
-});
-
-test("playground generation agent completes media-only Runtime SSE streams", async () => {
-  await withAppSdkResponses(
-    [
-      createPlaygroundAgentListResponse(),
-      createPlaygroundAgentSessionResponse(),
-      createPlaygroundAgentRunResponse(),
-      createAgentRuntimeInvocationResponse(),
-      createAgentRunStepResponse(),
-      [
-        `data: {"id":"runtime-event-1","invocationId":"runtime-invocation-1","eventNo":1,"eventType":"generation.asset","eventSource":"generation","payloadJson":{"modality":"image","resource":${JSON.stringify(mediaResource("image", "https://cdn.example.test/generated/media-only.png"))}},"createdAt":"2026-05-17T08:00:01Z"}`,
-        "data: [DONE]",
-        "",
-      ].join("\n"),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "runtime-invocation-1",
-            invocationNo: 1,
-            invocationType: "agent_run",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            status: "completed",
-            streaming: true,
-            attemptNo: 1,
-            agentSessionId: "agent-session-1",
-            agentRunId: "agent-run-1",
-            completedAt: "2026-05-17T08:00:03Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-      createCompletedAgentRunStepResponse(),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "agent-run-1",
-            sessionId: "agent-session-1",
-            agentId: "101",
-            agentVersionId: "201",
-            requestId: "request-1",
-            status: "completed",
-            sourceSurface: "playground",
-            inputMessage: "Create image",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            executionMode: "interactive",
-            totalSteps: 1,
-            inputTokens: 0,
-            outputTokens: 0,
-            cachedTokens: 0,
-            totalTokens: 0,
-            completedAt: "2026-05-17T08:00:03Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-    ],
-    async (captured) => {
-      const artifacts: string[] = [];
-      const result = await PlaygroundService.runAgentGeneration({
-        prompt: "Create image",
-        targetType: "image",
-        selectedModel: "kling-v2",
-        onArtifact: (artifact) => {
-          artifacts.push(mediaUrl(artifact.asset));
-        },
-      });
-
-      assert.deepEqual(artifacts, ["https://cdn.example.test/generated/media-only.png"]);
-      assert.deepEqual(result.item.images, [mediaResource("image", "https://cdn.example.test/generated/media-only.png")]);
-      assert.equal(result.item.outputText, undefined);
-      assert.deepEqual(captured[6].body.responseJson, {
-        media: [
-          {
-            asset: mediaResource("image", "https://cdn.example.test/generated/media-only.png"),
-            modality: "image",
-          },
-        ],
-      });
-      assert.equal(captured[8].body.outputMessage, undefined);
-    },
-    { authenticated: true },
-  );
-});
-
-test("playground generation agent maps image and audio family assets from Runtime SSE into Generation history items", async () => {
-  for (const [targetType, assetLocator, expectedField] of [
-    ["image", "https://cdn.example.test/generated/image.png", "images"],
-    ["audio", "https://cdn.example.test/generated/voice.mp3", "url"],
-    ["music", "https://cdn.example.test/generated/music.mp3", "url"],
-    ["sfx", "https://cdn.example.test/generated/effect.wav", "url"],
-  ] as const) {
+test("playground generation keeps generic audio assets in the requested music or sfx family", async () => {
+  for (const targetType of ["music", "sfx", "audio"] as const) {
+    const audio = mediaResource("audio", "https://cdn.example.test/generated/theme.mp3", {
+      durationSeconds: 30,
+      mimeType: "audio/mpeg",
+    });
     await withAppSdkResponses(
       [
-        createPlaygroundAgentListResponse(),
-        createPlaygroundAgentSessionResponse(),
-        createPlaygroundAgentRunResponse(),
         createAgentRuntimeInvocationResponse(),
-        createAgentRunStepResponse(),
         [
-          'data: {"id":"runtime-event-1","invocationId":"runtime-invocation-1","eventNo":1,"eventType":"message.delta","eventSource":"runtime","textDelta":"Asset ready.","payloadJson":{},"createdAt":"2026-05-17T08:00:01Z"}',
-          `data: {"id":"runtime-event-2","invocationId":"runtime-invocation-1","eventNo":2,"eventType":"generation.asset","eventSource":"generation","payloadJson":{"modality":"${targetType}","resource":${JSON.stringify(mediaResource((targetType as string) === "video" ? "video" : (targetType as string) === "image" ? "image" : "audio", assetLocator, { durationSeconds: 6 }))}},"createdAt":"2026-05-17T08:00:02Z"}`,
+          `data: {"id":"runtime-event-1","invocationId":"runtime-invocation-1","eventNo":1,"eventType":"generation.asset","eventSource":"generation","payloadJson":{"modality":"audio","resource":${JSON.stringify(audio)}}}`,
           "data: [DONE]",
           "",
-        ].join("\n"),
-        {
-          code: 0,
-          data: {
-            item: {
-              id: "runtime-invocation-1",
-              invocationNo: 1,
-              invocationType: "agent_run",
-              runtime: "openai_compatible",
-              model: "kling-v2",
-              status: "completed",
-              streaming: true,
-              attemptNo: 1,
-              agentSessionId: "agent-session-1",
-              agentRunId: "agent-run-1",
-              completedAt: "2026-05-17T08:00:03Z",
-              createdAt: "2026-05-17T08:00:00Z",
-            },
-          },
-        },
-        createCompletedAgentRunStepResponse(),
-        {
-          code: 0,
-          data: {
-            item: {
-              id: "agent-run-1",
-              sessionId: "agent-session-1",
-              agentId: "101",
-              agentVersionId: "201",
-              requestId: "request-1",
-              status: "completed",
-              sourceSurface: "playground",
-              inputMessage: "Create media",
-              outputMessage: "Asset ready.",
-              runtime: "openai_compatible",
-              model: "kling-v2",
-              executionMode: "interactive",
-              totalSteps: 1,
-              inputTokens: 0,
-              outputTokens: 0,
-              cachedTokens: 0,
-              totalTokens: 0,
-              completedAt: "2026-05-17T08:00:03Z",
-              createdAt: "2026-05-17T08:00:00Z",
-            },
-          },
-        },
+        ].join("\n\n"),
+        createCompletedAgentRuntimeInvocationResponseFor("suno/suno-v6", "suno"),
       ],
       async () => {
         const result = await PlaygroundService.runAgentGeneration({
-          prompt: "Create media",
+          prompt: `Create ${targetType}`,
           targetType,
-          selectedModel: "kling-v2",
+          selectedModel: "suno/suno-v6",
         });
-
-        assert.equal(result.item.type, targetType === "image" ? "images" : targetType);
-        if (expectedField === "images") {
-          assert.deepEqual(result.item.images, [mediaResource("image", assetLocator, { durationSeconds: 6 })]);
-        } else {
-          assert.deepEqual(result.item.asset, mediaResource("audio", assetLocator, { durationSeconds: 6 }));
-          assert.equal(result.item.durationSeconds, 6);
-        }
-        assert.equal(result.steps.some((step) => step.type === "media_generation"), true);
+        const expectedHistoryType = targetType === "audio" ? "audio" : targetType;
+        assert.equal(result.item.type, expectedHistoryType);
+        assert.equal(result.targetType, targetType);
+        assert.equal(result.item.asset?.url, "https://cdn.example.test/generated/theme.mp3");
       },
       { authenticated: true },
     );
   }
 });
 
-test("playground generation agent infers artifact modality from MIME type when Runtime SSE omits modality", async () => {
-  for (const [targetType, assetLocator, mimeType] of [
-    ["image", "https://cdn.example.test/generated/inferred.png", "image/png"],
-    ["video", "https://cdn.example.test/generated/inferred.mp4", "video/mp4"],
-    ["audio", "https://cdn.example.test/generated/inferred.mp3", "audio/mpeg"],
-  ] as const) {
-    await withAppSdkResponses(
-      [
-        createPlaygroundAgentListResponse(),
-        createPlaygroundAgentSessionResponse(),
-        createPlaygroundAgentRunResponse(),
-        createAgentRuntimeInvocationResponse(),
-        createAgentRunStepResponse(),
-        [
-          `data: {"id":"runtime-event-1","invocationId":"runtime-invocation-1","eventNo":1,"eventType":"generation.asset","eventSource":"generation","payloadJson":{"resource":${JSON.stringify(mediaResource((targetType as string) === "video" ? "video" : (targetType as string) === "image" ? "image" : "audio", assetLocator, { durationSeconds: 5, mimeType }))}},"createdAt":"2026-05-17T08:00:01Z"}`,
-          "data: [DONE]",
-          "",
-        ].join("\n"),
-        {
-          code: 0,
-          data: {
-            item: {
-              id: "runtime-invocation-1",
-              invocationNo: 1,
-              invocationType: "agent_run",
-              runtime: "openai_compatible",
-              model: "kling-v2",
-              status: "completed",
-              streaming: true,
-              attemptNo: 1,
-              agentSessionId: "agent-session-1",
-              agentRunId: "agent-run-1",
-              completedAt: "2026-05-17T08:00:03Z",
-              createdAt: "2026-05-17T08:00:00Z",
-            },
-          },
-        },
-        createCompletedAgentRunStepResponse(),
-        {
-          code: 0,
-          data: {
-            item: {
-              id: "agent-run-1",
-              sessionId: "agent-session-1",
-              agentId: "101",
-              agentVersionId: "201",
-              requestId: "request-1",
-              status: "completed",
-              sourceSurface: "playground",
-              inputMessage: "Create media",
-              runtime: "openai_compatible",
-              model: "kling-v2",
-              executionMode: "interactive",
-              totalSteps: 1,
-              inputTokens: 0,
-              outputTokens: 0,
-              cachedTokens: 0,
-              totalTokens: 0,
-              completedAt: "2026-05-17T08:00:03Z",
-              createdAt: "2026-05-17T08:00:00Z",
-            },
-          },
-        },
-      ],
-      async (captured) => {
-        const artifacts: string[] = [];
-        const result = await PlaygroundService.runAgentGeneration({
-          prompt: "Create media",
-          targetType,
-          selectedModel: "kling-v2",
-          onArtifact: (artifact) => {
-            artifacts.push(`${artifact.modality}:${mediaUrl(artifact.asset)}`);
-          },
-        });
-
-        assert.deepEqual(artifacts, [`${targetType}:${assetLocator}`]);
-        assert.deepEqual(captured[6].body.responseJson.media, [
-          {
-            asset: mediaResource(targetType, assetLocator, { durationSeconds: 5, mimeType }),
-            modality: targetType,
-          },
-        ]);
-        if (targetType === "image") {
-          assert.deepEqual(result.item.images, [mediaResource("image", assetLocator, { durationSeconds: 5, mimeType })]);
-        } else if (targetType === "video") {
-          assert.deepEqual(result.item.videos, [mediaResource("video", assetLocator, { durationSeconds: 5, mimeType })]);
-        } else {
-          assert.deepEqual(result.item.asset, mediaResource("audio", assetLocator, { durationSeconds: 5, mimeType }));
-        }
-      },
-      { authenticated: true },
-    );
-  }
-});
-
-test("playground generation agent reads nested Runtime SSE artifact envelopes and deduplicates assets", async () => {
+test("playground generation resolves artifact references through the Runtime artifact list", async () => {
+  const video = videoMediaResource(
+    "https://cdn.example.test/generated/referenced.mp4",
+    "https://cdn.example.test/generated/referenced.jpg",
+    { durationSeconds: 6 },
+  );
   await withAppSdkResponses(
     [
-      createPlaygroundAgentListResponse(),
-      createPlaygroundAgentSessionResponse(),
-      createPlaygroundAgentRunResponse(),
       createAgentRuntimeInvocationResponse(),
-      createAgentRunStepResponse(),
       [
-        `data: {"id":"runtime-event-1","invocationId":"runtime-invocation-1","eventNo":1,"eventType":"runtime.output","eventSource":"generation","payloadJson":{"data":{"assets":[{"type":"image","resource":${JSON.stringify(mediaResource("image", "https://cdn.example.test/generated/nested-1.png"))}},{"type":"image","resource":${JSON.stringify(mediaResource("image", "https://cdn.example.test/generated/nested-1.png"))}},{"type":"image","resource":${JSON.stringify(mediaResource("image", "https://cdn.example.test/generated/nested-2.png"))}}]}},"createdAt":"2026-05-17T08:00:01Z"}`,
-        `data: {"id":"runtime-event-2","invocationId":"runtime-invocation-1","eventNo":2,"eventType":"artifact.created","eventSource":"runtime","payloadJson":{"result":{"asset":{"type":"image","resource":${JSON.stringify(mediaResource("image", "https://cdn.example.test/generated/nested-3.png"))}}}},"createdAt":"2026-05-17T08:00:02Z"}`,
+        'data: {"id":"runtime-event-1","invocationId":"runtime-invocation-1","eventNo":1,"eventType":"artifact.created","eventSource":"runtime","payloadJson":{"artifact":{"id":"artifact-1"}},"createdAt":"2026-05-17T08:00:01Z"}',
         "data: [DONE]",
         "",
-      ].join("\n"),
+      ].join("\n\n"),
       {
         code: 0,
         data: {
-          item: {
-            id: "runtime-invocation-1",
-            invocationNo: 1,
-            invocationType: "agent_run",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            status: "completed",
-            streaming: true,
-            attemptNo: 1,
-            agentSessionId: "agent-session-1",
-            agentRunId: "agent-run-1",
-            completedAt: "2026-05-17T08:00:03Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
+          items: [
+            {
+              id: "artifact-1",
+              modality: "video",
+              asset: video,
+            },
+          ],
         },
       },
-      createCompletedAgentRunStepResponse(),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "agent-run-1",
-            sessionId: "agent-session-1",
-            agentId: "101",
-            agentVersionId: "201",
-            requestId: "request-1",
-            status: "completed",
-            sourceSurface: "playground",
-            inputMessage: "Create nested images",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            executionMode: "interactive",
-            totalSteps: 1,
-            inputTokens: 0,
-            outputTokens: 0,
-            cachedTokens: 0,
-            totalTokens: 0,
-            completedAt: "2026-05-17T08:00:03Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
+      createCompletedAgentRuntimeInvocationResponseFor("kling/kling-v2", "kling"),
     ],
     async (captured) => {
-      const artifacts: string[] = [];
       const result = await PlaygroundService.runAgentGeneration({
-        prompt: "Create nested images",
-        targetType: "image",
-        selectedModel: "kling-v2",
-        onArtifact: (artifact) => {
-          artifacts.push(mediaUrl(artifact.asset));
-        },
+        prompt: "Create a referenced clip",
+        targetType: "video",
+        selectedModel: "kling/kling-v2",
       });
 
-      assert.deepEqual(artifacts, [
-        "https://cdn.example.test/generated/nested-1.png",
-        "https://cdn.example.test/generated/nested-2.png",
-        "https://cdn.example.test/generated/nested-3.png",
-      ]);
-      assert.deepEqual(result.item.images, artifacts.map((url) => mediaResource("image", url)));
-      assert.deepEqual(captured[6].body.responseJson.media, [
-        {
-          asset: mediaResource("image", "https://cdn.example.test/generated/nested-1.png"),
-          modality: "image",
-        },
-        {
-          asset: mediaResource("image", "https://cdn.example.test/generated/nested-2.png"),
-          modality: "image",
-        },
-        {
-          asset: mediaResource("image", "https://cdn.example.test/generated/nested-3.png"),
-          modality: "image",
-        },
-      ]);
+      assert.match(captured[2].url, /\/app\/v3\/api\/runtime\/invocations\/runtime-invocation-1\/artifacts(?:\?|$)/);
+      assert.equal(result.item.type, "video");
+      assert.equal(result.item.asset?.url, video.url);
+      assert.equal(result.item.durationSeconds, 6);
+      assert.equal(result.item.videos?.[0]?.poster?.url, video.poster?.url);
     },
     { authenticated: true },
   );
 });
 
-test("playground generation agent propagates Runtime SSE usage into Agent run and step completion", async () => {
+test("playground generation propagates Runtime SSE usage into the result", async () => {
   await withAppSdkResponses(
     [
-      createPlaygroundAgentListResponse(),
-      createPlaygroundAgentSessionResponse(),
-      createPlaygroundAgentRunResponse(),
       createAgentRuntimeInvocationResponse(),
-      createAgentRunStepResponse(),
       [
         'data: {"id":"runtime-event-1","invocationId":"runtime-invocation-1","eventNo":1,"eventType":"message.delta","eventSource":"runtime","textDelta":"Usage aware answer.","payloadJson":{},"createdAt":"2026-05-17T08:00:01Z"}',
         'data: {"id":"runtime-event-2","invocationId":"runtime-invocation-1","eventNo":2,"eventType":"runtime.usage","eventSource":"runtime","payloadJson":{"usage":{"prompt_tokens":12,"completion_tokens":8,"cached_tokens":3,"total_tokens":23}},"createdAt":"2026-05-17T08:00:02Z"}',
         "data: [DONE]",
         "",
-      ].join("\n"),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "runtime-invocation-1",
-            invocationNo: 1,
-            invocationType: "agent_run",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            status: "completed",
-            streaming: true,
-            attemptNo: 1,
-            agentSessionId: "agent-session-1",
-            agentRunId: "agent-run-1",
-            completedAt: "2026-05-17T08:00:03Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-      {
-        code: 0,
-        data: {
-          item: {
-            ...createAgentRunStepResponse().data.item,
-            status: "completed",
-            inputTokens: 12,
-            outputTokens: 8,
-            cachedTokens: 3,
-            totalTokens: 23,
-            completedAt: "2026-05-17T08:00:03Z",
-          },
-        },
-      },
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "agent-run-1",
-            sessionId: "agent-session-1",
-            agentId: "101",
-            agentVersionId: "201",
-            requestId: "request-1",
-            status: "completed",
-            sourceSurface: "playground",
-            inputMessage: "Create a launch title",
-            outputMessage: "Usage aware answer.",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            executionMode: "interactive",
-            totalSteps: 1,
-            inputTokens: 12,
-            outputTokens: 8,
-            cachedTokens: 3,
-            totalTokens: 23,
-            completedAt: "2026-05-17T08:00:03Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
+      ].join("\n\n"),
+      createCompletedAgentRuntimeInvocationResponseFor("openai/gpt-5.5", "openai"),
     ],
     async (captured) => {
       const result = await PlaygroundService.runAgentGeneration({
         prompt: "Create a launch title",
-        selectedModel: "kling-v2",
+        selectedModel: "openai/gpt-5.5",
       });
 
-      const expectedUsage = {
-        cachedTokens: 3,
-        inputTokens: 12,
-        outputTokens: 8,
-        totalTokens: 23,
-      };
-      const expectedSdkUsage = {
+      assert.deepEqual(captured[2].body.usageJson, {
         cachedTokens: "3",
         inputTokens: "12",
         outputTokens: "8",
         totalTokens: "23",
-      };
-      assert.deepEqual(captured[6].body.usageJson, expectedSdkUsage);
-      assert.deepEqual(captured[7].body.usageJson, expectedSdkUsage);
-      assert.deepEqual(captured[8].body.usageJson, expectedSdkUsage);
+      });
       assert.equal(result.usage.promptTokens, 12);
       assert.equal(result.usage.completionTokens, 8);
       assert.equal(result.usage.cachedTokens, 3);
@@ -2304,1259 +1630,87 @@ test("playground generation agent propagates Runtime SSE usage into Agent run an
   );
 });
 
-test("playground generation agent ignores non-media URLs in Runtime SSE generation payloads", async () => {
+test("playground agent SSE preserves whitespace, reads payload deltas, and ignores non-delta events", async () => {
   await withAppSdkResponses(
     [
-      createPlaygroundAgentListResponse(),
-      createPlaygroundAgentSessionResponse(),
-      createPlaygroundAgentRunResponse(),
       createAgentRuntimeInvocationResponse(),
-      createAgentRunStepResponse(),
-      [
-        'data: {"id":"runtime-event-1","invocationId":"runtime-invocation-1","eventNo":1,"eventType":"runtime.output","eventSource":"generation","payloadJson":{"data":{"url":"https://api.example.test/jobs/job-1"}},"createdAt":"2026-05-17T08:00:01Z"}',
-        "data: [DONE]",
-        "",
-      ].join("\n"),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "runtime-invocation-1",
-            invocationNo: 1,
-            invocationType: "agent_run",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            status: "failed",
-            streaming: true,
-            attemptNo: 1,
-            agentSessionId: "agent-session-1",
-            agentRunId: "agent-run-1",
-            completedAt: "2026-05-17T08:00:01Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-      createFailedAgentRunStepResponse(),
-      createFailedAgentRunResponse(),
-    ],
-    async (captured) => {
-      await assert.rejects(
-        () => PlaygroundService.runAgentGeneration({
-          prompt: "Create media",
-          targetType: "image",
-          selectedModel: "kling-v2",
-        }),
-        /playground\.agent\.errors\.runtimeUnavailable/,
-      );
-
-      assert.equal(captured[6].body.status, "failed");
-      assert.equal(captured[6].body.errorCode, "runtime_stream_empty");
-    },
-    { authenticated: true },
-  );
-});
-
-test("playground generation agent ignores media-shaped URLs from non-artifact Runtime SSE payloads", async () => {
-  await withAppSdkResponses(
-    [
-      createPlaygroundAgentListResponse(),
-      createPlaygroundAgentSessionResponse(),
-      createPlaygroundAgentRunResponse(),
-      createAgentRuntimeInvocationResponse(),
-      createAgentRunStepResponse(),
-      [
-        'data: {"id":"runtime-event-1","invocationId":"runtime-invocation-1","eventNo":1,"eventType":"message.delta","eventSource":"runtime","textDelta":"See https://cdn.example.test/reference.png","payloadJson":{"data":{"url":"https://cdn.example.test/reference.png"}},"createdAt":"2026-05-17T08:00:01Z"}',
-        "data: [DONE]",
-        "",
-      ].join("\n"),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "runtime-invocation-1",
-            invocationNo: 1,
-            invocationType: "agent_run",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            status: "completed",
-            streaming: true,
-            attemptNo: 1,
-            agentSessionId: "agent-session-1",
-            agentRunId: "agent-run-1",
-            completedAt: "2026-05-17T08:00:03Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-      createCompletedAgentRunStepResponse(),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "agent-run-1",
-            sessionId: "agent-session-1",
-            agentId: "101",
-            agentVersionId: "201",
-            requestId: "request-1",
-            status: "completed",
-            sourceSurface: "playground",
-            inputMessage: "Create media",
-            outputMessage: "See https://cdn.example.test/reference.png",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            executionMode: "interactive",
-            totalSteps: 1,
-            inputTokens: 0,
-            outputTokens: 0,
-            cachedTokens: 0,
-            totalTokens: 0,
-            completedAt: "2026-05-17T08:00:03Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-    ],
-    async (captured) => {
-      const artifacts: string[] = [];
-      const result = await PlaygroundService.runAgentGeneration({
-        prompt: "Create media",
-        targetType: "image",
-        selectedModel: "kling-v2",
-        onArtifact: (artifact) => {
-          artifacts.push(mediaUrl(artifact.asset));
-        },
-      });
-
-      assert.deepEqual(artifacts, []);
-      assert.deepEqual(result.item.images, []);
-      assert.deepEqual(captured[6].body.responseJson, {
-        outputText: "See https://cdn.example.test/reference.png",
-      });
-    },
-    { authenticated: true },
-  );
-});
-
-test("playground generation agent ignores top-level media URLs from non-artifact Runtime SSE payloads", async () => {
-  await withAppSdkResponses(
-    [
-      createPlaygroundAgentListResponse(),
-      createPlaygroundAgentSessionResponse(),
-      createPlaygroundAgentRunResponse(),
-      createAgentRuntimeInvocationResponse(),
-      createAgentRunStepResponse(),
-      [
-        'data: {"id":"runtime-event-1","invocationId":"runtime-invocation-1","eventNo":1,"eventType":"message.delta","eventSource":"runtime","textDelta":"Reference image URL received.","payloadJson":{"url":"https://cdn.example.test/reference.png"},"createdAt":"2026-05-17T08:00:01Z"}',
-        "data: [DONE]",
-        "",
-      ].join("\n"),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "runtime-invocation-1",
-            invocationNo: 1,
-            invocationType: "agent_run",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            status: "completed",
-            streaming: true,
-            attemptNo: 1,
-            agentSessionId: "agent-session-1",
-            agentRunId: "agent-run-1",
-            completedAt: "2026-05-17T08:00:03Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-      createCompletedAgentRunStepResponse(),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "agent-run-1",
-            sessionId: "agent-session-1",
-            agentId: "101",
-            agentVersionId: "201",
-            requestId: "request-1",
-            status: "completed",
-            sourceSurface: "playground",
-            inputMessage: "Create media",
-            outputMessage: "Reference image URL received.",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            executionMode: "interactive",
-            totalSteps: 1,
-            inputTokens: 0,
-            outputTokens: 0,
-            cachedTokens: 0,
-            totalTokens: 0,
-            completedAt: "2026-05-17T08:00:03Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-    ],
-    async (captured) => {
-      const artifacts: string[] = [];
-      const result = await PlaygroundService.runAgentGeneration({
-        prompt: "Create media",
-        targetType: "image",
-        selectedModel: "kling-v2",
-        onArtifact: (artifact) => {
-          artifacts.push(mediaUrl(artifact.asset));
-        },
-      });
-
-      assert.deepEqual(artifacts, []);
-      assert.deepEqual(result.item.images, []);
-      assert.deepEqual(captured[6].body.responseJson, {
-        outputText: "Reference image URL received.",
-      });
-    },
-    { authenticated: true },
-  );
-});
-
-test("playground generation agent falls back to Runtime artifact list when SSE only signals artifact creation", async () => {
-  await withAppSdkResponses(
-    [
-      createPlaygroundAgentListResponse(),
-      createPlaygroundAgentSessionResponse(),
-      createPlaygroundAgentRunResponse(),
-      createAgentRuntimeInvocationResponse(),
-      createAgentRunStepResponse(),
-      [
-        'data: {"id":"runtime-event-1","invocationId":"runtime-invocation-1","eventNo":1,"eventType":"artifact.created","eventSource":"runtime","payloadJson":{"artifactId":"runtime-artifact-1"},"createdAt":"2026-05-17T08:00:01Z"}',
-        "data: [DONE]",
-        "",
-      ].join("\n"),
-      {
-        code: 0,
-        data: {
-          items: [
-            {
-              id: "runtime-artifact-1",
-              invocationId: "runtime-invocation-1",
-              artifactType: "image",
-              name: "generated.png",
-              mimeType: "image/png",
-              resource: {
-                kind: "image",
-                source: "external_url",
-                url: "https://cdn.example.test/generated/from-artifact-list.png",
-                publicUrl: "https://cdn.example.test/generated/from-artifact-list.png",
-              },
-              createdAt: "2026-05-17T08:00:01Z",
-            },
-          ],
-        },
-      },
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "runtime-invocation-1",
-            invocationNo: 1,
-            invocationType: "agent_run",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            status: "completed",
-            streaming: true,
-            attemptNo: 1,
-            agentSessionId: "agent-session-1",
-            agentRunId: "agent-run-1",
-            completedAt: "2026-05-17T08:00:03Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-      createCompletedAgentRunStepResponse(),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "agent-run-1",
-            sessionId: "agent-session-1",
-            agentId: "101",
-            agentVersionId: "201",
-            requestId: "request-1",
-            status: "completed",
-            sourceSurface: "playground",
-            inputMessage: "Create image",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            executionMode: "interactive",
-            totalSteps: 1,
-            inputTokens: 0,
-            outputTokens: 0,
-            cachedTokens: 0,
-            totalTokens: 0,
-            completedAt: "2026-05-17T08:00:03Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-    ],
-    async (captured) => {
-      const artifacts: string[] = [];
-      const result = await PlaygroundService.runAgentGeneration({
-        prompt: "Create image",
-        targetType: "image",
-        selectedModel: "kling-v2",
-        onArtifact: (artifact) => {
-          artifacts.push(mediaUrl(artifact.asset));
-        },
-      });
-
-      assert.deepEqual(captured.map((request) => `${request.method} ${request.url}`), [
-        "GET /app/v3/api/agents?page_size=100&q=Playground%20Generation%20Agent",
-        "POST /app/v3/api/agents/101/sessions",
-        "POST /app/v3/api/agents/sessions/agent-session-1/runs",
-        "POST /app/v3/api/runtime/invocations",
-        "POST /app/v3/api/agents/runs/agent-run-1/steps",
-        "GET /app/v3/api/runtime/invocations/runtime-invocation-1/events/stream",
-        "GET /app/v3/api/runtime/invocations/runtime-invocation-1/artifacts?page_size=100",
-        "POST /app/v3/api/runtime/invocations/runtime-invocation-1/complete",
-        "POST /app/v3/api/agents/runs/agent-run-1/steps/agent-run-step-1/complete",
-        "POST /app/v3/api/agents/runs/agent-run-1/complete",
-      ]);
-      assert.deepEqual(artifacts, ["https://cdn.example.test/generated/from-artifact-list.png"]);
-      assert.deepEqual(result.item.images, [
-        mediaResource("image", "https://cdn.example.test/generated/from-artifact-list.png", { mimeType: "image/png" }),
-      ]);
-      assert.deepEqual(captured[7].body.responseJson, {
-        media: [
-          {
-            asset: mediaResource("image", "https://cdn.example.test/generated/from-artifact-list.png", { mimeType: "image/png" }),
-            modality: "image",
-          },
-        ],
-      });
-    },
-    { authenticated: true },
-  );
-});
-
-test("playground generation agent does not query Runtime artifacts when SSE already contains MediaResource assets", async () => {
-  await withAppSdkResponses(
-    [
-      createPlaygroundAgentListResponse(),
-      createPlaygroundAgentSessionResponse(),
-      createPlaygroundAgentRunResponse(),
-      createAgentRuntimeInvocationResponse(),
-      createAgentRunStepResponse(),
-      [
-        `data: {"id":"runtime-event-1","invocationId":"runtime-invocation-1","eventNo":1,"eventType":"artifact.created","eventSource":"runtime","payloadJson":{"artifactId":"runtime-artifact-1","artifactType":"image","resource":${JSON.stringify(mediaResource("image", "https://cdn.example.test/generated/direct-artifact.png", { mimeType: "image/png" }))}},"createdAt":"2026-05-17T08:00:01Z"}`,
-        "data: [DONE]",
-        "",
-      ].join("\n"),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "runtime-invocation-1",
-            invocationNo: 1,
-            invocationType: "agent_run",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            status: "completed",
-            streaming: true,
-            attemptNo: 1,
-            agentSessionId: "agent-session-1",
-            agentRunId: "agent-run-1",
-            completedAt: "2026-05-17T08:00:03Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-      createCompletedAgentRunStepResponse(),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "agent-run-1",
-            sessionId: "agent-session-1",
-            agentId: "101",
-            agentVersionId: "201",
-            requestId: "request-1",
-            status: "completed",
-            sourceSurface: "playground",
-            inputMessage: "Create image",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            executionMode: "interactive",
-            totalSteps: 1,
-            inputTokens: 0,
-            outputTokens: 0,
-            cachedTokens: 0,
-            totalTokens: 0,
-            completedAt: "2026-05-17T08:00:03Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-    ],
-    async (captured) => {
-      const artifacts: string[] = [];
-      const result = await PlaygroundService.runAgentGeneration({
-        prompt: "Create image",
-        targetType: "image",
-        selectedModel: "kling-v2",
-        onArtifact: (artifact) => {
-          artifacts.push(mediaUrl(artifact.asset));
-        },
-      });
-
-      assert.deepEqual(captured.map((request) => `${request.method} ${request.url}`), [
-        "GET /app/v3/api/agents?page_size=100&q=Playground%20Generation%20Agent",
-        "POST /app/v3/api/agents/101/sessions",
-        "POST /app/v3/api/agents/sessions/agent-session-1/runs",
-        "POST /app/v3/api/runtime/invocations",
-        "POST /app/v3/api/agents/runs/agent-run-1/steps",
-        "GET /app/v3/api/runtime/invocations/runtime-invocation-1/events/stream",
-        "POST /app/v3/api/runtime/invocations/runtime-invocation-1/complete",
-        "POST /app/v3/api/agents/runs/agent-run-1/steps/agent-run-step-1/complete",
-        "POST /app/v3/api/agents/runs/agent-run-1/complete",
-      ]);
-      assert.deepEqual(artifacts, ["https://cdn.example.test/generated/direct-artifact.png"]);
-      assert.deepEqual(result.item.images, [
-        mediaResource("image", "https://cdn.example.test/generated/direct-artifact.png", { mimeType: "image/png" }),
-      ]);
-      assert.deepEqual(captured[6].body.responseJson.media, [
-        {
-          asset: mediaResource("image", "https://cdn.example.test/generated/direct-artifact.png", { mimeType: "image/png" }),
-          modality: "image",
-        },
-      ]);
-    },
-    { authenticated: true },
-  );
-});
-
-test("playground generation agent falls back to Runtime artifact list for nested SSE artifact references", async () => {
-  await withAppSdkResponses(
-    [
-      createPlaygroundAgentListResponse(),
-      createPlaygroundAgentSessionResponse(),
-      createPlaygroundAgentRunResponse(),
-      createAgentRuntimeInvocationResponse(),
-      createAgentRunStepResponse(),
-      [
-        'data: {"id":"runtime-event-1","invocationId":"runtime-invocation-1","eventNo":1,"eventType":"runtime.artifact","eventSource":"runtime","payloadJson":{"artifact":{"id":"runtime-artifact-2"}},"createdAt":"2026-05-17T08:00:01Z"}',
-        "data: [DONE]",
-        "",
-      ].join("\n"),
-      {
-        code: 0,
-        data: {
-          items: [
-            {
-              id: "runtime-artifact-2",
-              invocationId: "runtime-invocation-1",
-              artifactType: "video",
-              name: "generated.mp4",
-              mimeType: "video/mp4",
-              resource: {
-                kind: "video",
-                source: "external_url",
-                url: "https://cdn.example.test/generated/from-nested-artifact-list.mp4",
-                publicUrl: "https://cdn.example.test/generated/from-nested-artifact-list.mp4",
-              },
-              createdAt: "2026-05-17T08:00:01Z",
-            },
-          ],
-        },
-      },
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "runtime-invocation-1",
-            invocationNo: 1,
-            invocationType: "agent_run",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            status: "completed",
-            streaming: true,
-            attemptNo: 1,
-            agentSessionId: "agent-session-1",
-            agentRunId: "agent-run-1",
-            completedAt: "2026-05-17T08:00:03Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-      createCompletedAgentRunStepResponse(),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "agent-run-1",
-            sessionId: "agent-session-1",
-            agentId: "101",
-            agentVersionId: "201",
-            requestId: "request-1",
-            status: "completed",
-            sourceSurface: "playground",
-            inputMessage: "Create video",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            executionMode: "interactive",
-            totalSteps: 1,
-            inputTokens: 0,
-            outputTokens: 0,
-            cachedTokens: 0,
-            totalTokens: 0,
-            completedAt: "2026-05-17T08:00:03Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-    ],
-    async (captured) => {
-      const artifacts: string[] = [];
-      const result = await PlaygroundService.runAgentGeneration({
-        prompt: "Create video",
-        targetType: "video",
-        selectedModel: "kling-v2",
-        onArtifact: (artifact) => {
-          artifacts.push(`${artifact.modality}:${mediaUrl(artifact.asset)}`);
-        },
-      });
-
-      assert.deepEqual(captured.map((request) => `${request.method} ${request.url}`), [
-        "GET /app/v3/api/agents?page_size=100&q=Playground%20Generation%20Agent",
-        "POST /app/v3/api/agents/101/sessions",
-        "POST /app/v3/api/agents/sessions/agent-session-1/runs",
-        "POST /app/v3/api/runtime/invocations",
-        "POST /app/v3/api/agents/runs/agent-run-1/steps",
-        "GET /app/v3/api/runtime/invocations/runtime-invocation-1/events/stream",
-        "GET /app/v3/api/runtime/invocations/runtime-invocation-1/artifacts?page_size=100",
-        "POST /app/v3/api/runtime/invocations/runtime-invocation-1/complete",
-        "POST /app/v3/api/agents/runs/agent-run-1/steps/agent-run-step-1/complete",
-        "POST /app/v3/api/agents/runs/agent-run-1/complete",
-      ]);
-      assert.deepEqual(artifacts, ["video:https://cdn.example.test/generated/from-nested-artifact-list.mp4"]);
-      assert.deepEqual(result.item.videos, [
-        mediaResource("video", "https://cdn.example.test/generated/from-nested-artifact-list.mp4", { mimeType: "video/mp4" }),
-      ]);
-      assert.deepEqual(captured[7].body.responseJson.media, [
-        {
-          asset: mediaResource("video", "https://cdn.example.test/generated/from-nested-artifact-list.mp4", { mimeType: "video/mp4" }),
-          modality: "video",
-        },
-      ]);
-    },
-    { authenticated: true },
-  );
-});
-
-test("playground generation agent reads MediaResource poster and duration from Runtime artifacts", async () => {
-  await withAppSdkResponses(
-    [
-      createPlaygroundAgentListResponse(),
-      createPlaygroundAgentSessionResponse(),
-      createPlaygroundAgentRunResponse(),
-      createAgentRuntimeInvocationResponse(),
-      createAgentRunStepResponse(),
-      [
-        'data: {"id":"runtime-event-1","invocationId":"runtime-invocation-1","eventNo":1,"eventType":"runtime.artifact","eventSource":"runtime","payloadJson":{"artifact":{"id":"runtime-artifact-3"}},"createdAt":"2026-05-17T08:00:01Z"}',
-        "data: [DONE]",
-        "",
-      ].join("\n"),
-      {
-        code: 0,
-        data: {
-          items: [
-            {
-              id: "runtime-artifact-3",
-              invocationId: "runtime-invocation-1",
-              artifactType: "video",
-              name: "generated.mp4",
-              mimeType: "video/mp4",
-              resource: {
-                kind: "video",
-                source: "external_url",
-                url: "https://cdn.example.test/generated/download-url-video.mp4",
-                publicUrl: "https://cdn.example.test/generated/download-url-video.mp4",
-                mimeType: "video/mp4",
-                durationSeconds: 12,
-                poster: {
-                  kind: "image",
-                  source: "external_url",
-                  url: "https://cdn.example.test/generated/download-url-video.jpg",
-                  publicUrl: "https://cdn.example.test/generated/download-url-video.jpg",
-                },
-              },
-              createdAt: "2026-05-17T08:00:01Z",
-            },
-          ],
-        },
-      },
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "runtime-invocation-1",
-            invocationNo: 1,
-            invocationType: "agent_run",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            status: "completed",
-            streaming: true,
-            attemptNo: 1,
-            agentSessionId: "agent-session-1",
-            agentRunId: "agent-run-1",
-            completedAt: "2026-05-17T08:00:03Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-      createCompletedAgentRunStepResponse(),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "agent-run-1",
-            sessionId: "agent-session-1",
-            agentId: "101",
-            agentVersionId: "201",
-            requestId: "request-1",
-            status: "completed",
-            sourceSurface: "playground",
-            inputMessage: "Create video",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            executionMode: "interactive",
-            totalSteps: 1,
-            inputTokens: 0,
-            outputTokens: 0,
-            cachedTokens: 0,
-            totalTokens: 0,
-            completedAt: "2026-05-17T08:00:03Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-    ],
-    async (captured) => {
-      const artifacts: string[] = [];
-      const result = await PlaygroundService.runAgentGeneration({
-        prompt: "Create video",
-        targetType: "video",
-        selectedModel: "kling-v2",
-        onArtifact: (artifact) => {
-          artifacts.push(`${mediaUrl(artifact.asset)}:${artifact.asset.durationSeconds}:${mediaUrl(artifact.asset.poster)}`);
-        },
-      });
-
-      assert.deepEqual(artifacts, [
-        "https://cdn.example.test/generated/download-url-video.mp4:12:https://cdn.example.test/generated/download-url-video.jpg",
-      ]);
-      assert.equal(result.item.durationSeconds, 12);
-      assert.deepEqual(result.item.videos, [
-        videoMediaResource(
-          "https://cdn.example.test/generated/download-url-video.mp4",
-          "https://cdn.example.test/generated/download-url-video.jpg",
-          { durationSeconds: 12, mimeType: "video/mp4" },
-        ),
-      ]);
-      assert.deepEqual(captured[7].body.responseJson.media, [
-        {
-          asset: videoMediaResource(
-            "https://cdn.example.test/generated/download-url-video.mp4",
-            "https://cdn.example.test/generated/download-url-video.jpg",
-            { durationSeconds: 12, mimeType: "video/mp4" },
-          ),
-          modality: "video",
-        },
-      ]);
-    },
-    { authenticated: true },
-  );
-});
-
-test("playground agent SSE preserves whitespace-only runtime deltas", async () => {
-  await withAppSdkResponses(
-    [
-      {
-        code: 0,
-        data: {
-          items: [
-            {
-              id: "101",
-              ownerUserId: 30,
-              code: "playground-generation-agent",
-              name: "Playground Generation Agent",
-              description: "Routes playground generation requests through Runtime SSE.",
-              visibility: "private",
-              status: "active",
-              createdAt: "2026-05-17T08:00:00Z",
-              updatedAt: "2026-05-17T08:00:00Z",
-              defaultVersion: {
-                id: "201",
-                versionNo: 1,
-                releaseStatus: "published",
-                model: "kling-v2",
-                systemPrompt: "You are the Playground generation runtime coordinator.",
-                toolPolicy: {},
-                memoryPolicy: {},
-                mcpPolicy: {},
-                skillPolicy: {},
-                runtimePolicy: {},
-                createdAt: "2026-05-17T08:00:00Z",
-                updatedAt: "2026-05-17T08:00:00Z",
-              },
-              capabilities: {
-                memoryEnabled: false,
-                mcpServerCount: 0,
-                skillBindingCount: 0,
-              },
-            },
-          ],
-        },
-      },
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "agent-session-1",
-            agentId: "101",
-            agentVersionId: "201",
-            title: "Create a launch title",
-            sessionKind: "interactive",
-            sourceSurface: "playground",
-            status: "active",
-            runtime: "openai",
-            defaultModel: "kling-v2",
-            runCount: 0,
-            stepCount: 0,
-            toolCallCount: 0,
-            createdAt: "2026-05-17T08:00:00Z",
-            updatedAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "agent-run-1",
-            sessionId: "agent-session-1",
-            agentId: "101",
-            agentVersionId: "201",
-            requestId: "request-1",
-            status: "running",
-            sourceSurface: "playground",
-            inputMessage: "Create a launch title",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            executionMode: "interactive",
-            totalSteps: 0,
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "runtime-invocation-1",
-            invocationNo: 1,
-            invocationType: "agent_run",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            status: "streaming",
-            streaming: true,
-            attemptNo: 1,
-            agentSessionId: "agent-session-1",
-            agentRunId: "agent-run-1",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "agent-run-step-1",
-            runId: "agent-run-1",
-            stepIndex: 1,
-            stepType: "runtime",
-            status: "running",
-            title: "Runtime stream",
-            model: "kling-v2",
-            runtimeInvocationId: "runtime-invocation-1",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
       [
         'data: {"id":"runtime-event-1","invocationId":"runtime-invocation-1","eventNo":1,"eventType":"message.delta","eventSource":"runtime","textDelta":"Hello","createdAt":"2026-05-17T08:00:01Z"}',
         'data: {"id":"runtime-event-2","invocationId":"runtime-invocation-1","eventNo":2,"eventType":"message.delta","eventSource":"runtime","textDelta":" ","createdAt":"2026-05-17T08:00:02Z"}',
-        'data: {"id":"runtime-event-3","invocationId":"runtime-invocation-1","eventNo":3,"eventType":"message.delta","eventSource":"runtime","textDelta":"world","createdAt":"2026-05-17T08:00:03Z"}',
+        'data: {"id":"runtime-event-3","invocationId":"runtime-invocation-1","eventNo":3,"eventType":"response.delta","eventSource":"gateway","payloadJson":{"choices":[{"delta":{"content":"world"}}]},"createdAt":"2026-05-17T08:00:03Z"}',
+        'data: {"id":"runtime-event-4","invocationId":"runtime-invocation-1","eventNo":4,"eventType":"runtime.progress","eventSource":"runtime","payloadJson":{"textDelta":" ignored","text":"ignored"},"createdAt":"2026-05-17T08:00:04Z"}',
         "data: [DONE]",
         "",
-      ].join("\n"),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "runtime-invocation-1",
-            invocationNo: 1,
-            invocationType: "agent_run",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            status: "completed",
-            streaming: true,
-            attemptNo: 1,
-            agentSessionId: "agent-session-1",
-            agentRunId: "agent-run-1",
-            completedAt: "2026-05-17T08:00:04Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-      createCompletedAgentRunStepResponse(),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "agent-run-1",
-            sessionId: "agent-session-1",
-            agentId: "101",
-            agentVersionId: "201",
-            requestId: "request-1",
-            status: "completed",
-            sourceSurface: "playground",
-            inputMessage: "Create a launch title",
-            outputMessage: "Hello world",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            executionMode: "interactive",
-            totalSteps: 1,
-            inputTokens: 0,
-            outputTokens: 0,
-            cachedTokens: 0,
-            totalTokens: 0,
-            completedAt: "2026-05-17T08:00:04Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
+      ].join("\n\n"),
+      createCompletedAgentRuntimeInvocationResponseFor("openai/gpt-5.5", "openai"),
     ],
     async (captured) => {
       const deltas: string[] = [];
       const result = await PlaygroundService.runAgentGeneration({
         prompt: "Create a launch title",
-        selectedModel: "kling-v2",
+        selectedModel: "openai/gpt-5.5",
         onDelta: (delta) => {
           deltas.push(delta);
         },
       });
 
       assert.deepEqual(deltas, ["Hello", " ", "world"]);
-      assert.equal(captured[6].body.responseJson.outputText, "Hello world");
-      assert.equal(captured[7].body.status, "completed");
-      assert.equal(captured[7].body.outputJson.outputText, "Hello world");
-      assert.equal(captured[8].body.outputMessage, "Hello world");
       assert.equal(result.item.outputText, "Hello world");
+      assert.equal(captured[2].body.responseJson.outputText, "Hello world");
     },
     { authenticated: true },
   );
 });
 
-test("playground agent SSE reads provider-compatible payload-only runtime deltas", async () => {
+test("playground agent SSE empty output fails the runtime invocation", async () => {
   await withAppSdkResponses(
     [
-      createPlaygroundAgentListResponse(),
-      createPlaygroundAgentSessionResponse(),
-      createPlaygroundAgentRunResponse(),
       createAgentRuntimeInvocationResponse(),
-      createAgentRunStepResponse(),
-      [
-        'data: {"id":"runtime-event-1","invocationId":"runtime-invocation-1","eventNo":1,"eventType":"message.delta","eventSource":"runtime","payloadJson":{"textDelta":"Hello"},"createdAt":"2026-05-17T08:00:01Z"}',
-        'data: {"id":"runtime-event-2","invocationId":"runtime-invocation-1","eventNo":2,"eventType":"message.delta","eventSource":"runtime","payloadJson":{"choices":[{"delta":{"content":" "}}]},"createdAt":"2026-05-17T08:00:02Z"}',
-        'data: {"id":"runtime-event-3","invocationId":"runtime-invocation-1","eventNo":3,"eventType":"message.delta","eventSource":"runtime","payloadJson":{"content":"world"},"createdAt":"2026-05-17T08:00:03Z"}',
-        "data: [DONE]",
-        "",
-      ].join("\n"),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "runtime-invocation-1",
-            invocationNo: 1,
-            invocationType: "agent_run",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            status: "completed",
-            streaming: true,
-            attemptNo: 1,
-            agentSessionId: "agent-session-1",
-            agentRunId: "agent-run-1",
-            completedAt: "2026-05-17T08:00:04Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-      createCompletedAgentRunStepResponse(),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "agent-run-1",
-            sessionId: "agent-session-1",
-            agentId: "101",
-            agentVersionId: "201",
-            requestId: "request-1",
-            status: "completed",
-            sourceSurface: "playground",
-            inputMessage: "Create a launch title",
-            outputMessage: "Hello world",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            executionMode: "interactive",
-            totalSteps: 1,
-            inputTokens: 0,
-            outputTokens: 0,
-            cachedTokens: 0,
-            totalTokens: 0,
-            completedAt: "2026-05-17T08:00:04Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-    ],
-    async (captured) => {
-      const deltas: string[] = [];
-      const result = await PlaygroundService.runAgentGeneration({
-        prompt: "Create a launch title",
-        selectedModel: "kling-v2",
-        onDelta: (delta) => {
-          deltas.push(delta);
-        },
-      });
-
-      assert.deepEqual(deltas, ["Hello", " ", "world"]);
-      assert.equal(captured[6].body.responseJson.outputText, "Hello world");
-      assert.equal(captured[7].body.outputJson.outputText, "Hello world");
-      assert.equal(result.item.outputText, "Hello world");
-    },
-    { authenticated: true },
-  );
-});
-
-test("playground agent SSE ignores text-shaped payloads on non-text Runtime events", async () => {
-  await withAppSdkResponses(
-    [
-      createPlaygroundAgentListResponse(),
-      createPlaygroundAgentSessionResponse(),
-      createPlaygroundAgentRunResponse(),
-      createAgentRuntimeInvocationResponse(),
-      createAgentRunStepResponse(),
-      [
-        `data: {"id":"runtime-event-1","invocationId":"runtime-invocation-1","eventNo":1,"eventType":"runtime.artifact","eventSource":"runtime","textDelta":"Top-level artifact text must not become output text.","payloadJson":{"content":"This artifact description must not become output text.","artifact":{"id":"runtime-artifact-4","type":"image","resource":${JSON.stringify(mediaResource("image", "https://cdn.example.test/generated/non-text-event.png"))}}},"createdAt":"2026-05-17T08:00:01Z"}`,
-        "data: [DONE]",
-        "",
-      ].join("\n"),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "runtime-invocation-1",
-            invocationNo: 1,
-            invocationType: "agent_run",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            status: "completed",
-            streaming: true,
-            attemptNo: 1,
-            agentSessionId: "agent-session-1",
-            agentRunId: "agent-run-1",
-            completedAt: "2026-05-17T08:00:04Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-      createCompletedAgentRunStepResponse(),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "agent-run-1",
-            sessionId: "agent-session-1",
-            agentId: "101",
-            agentVersionId: "201",
-            requestId: "request-1",
-            status: "completed",
-            sourceSurface: "playground",
-            inputMessage: "Create an image",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            executionMode: "interactive",
-            totalSteps: 1,
-            completedAt: "2026-05-17T08:00:04Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-    ],
-    async (captured) => {
-      const deltas: string[] = [];
-      const result = await PlaygroundService.runAgentGeneration({
-        prompt: "Create an image",
-        selectedModel: "kling-v2",
-        onDelta: (delta) => {
-          deltas.push(delta);
-        },
-      });
-
-      assert.deepEqual(deltas, []);
-      assert.equal(result.item.outputText, undefined);
-      assert.deepEqual(result.item.images, [mediaResource("image", "https://cdn.example.test/generated/non-text-event.png")]);
-      assert.deepEqual(captured[6].body.responseJson, {
-        media: [
-          {
-            asset: mediaResource("image", "https://cdn.example.test/generated/non-text-event.png"),
-            modality: "image",
-          },
-        ],
-      });
-    },
-    { authenticated: true },
-  );
-});
-
-test("playground agent SSE empty output fails the runtime invocation and run", async () => {
-  await withAppSdkResponses(
-    [
-      {
-        code: 0,
-        data: {
-          items: [
-            {
-              id: "101",
-              ownerUserId: 30,
-              code: "playground-generation-agent",
-              name: "Playground Generation Agent",
-              description: "Routes playground generation requests through Runtime SSE.",
-              visibility: "private",
-              status: "active",
-              createdAt: "2026-05-17T08:00:00Z",
-              updatedAt: "2026-05-17T08:00:00Z",
-              defaultVersion: {
-                id: "201",
-                versionNo: 1,
-                releaseStatus: "published",
-                model: "kling-v2",
-                systemPrompt: "You are the Playground generation runtime coordinator.",
-                toolPolicy: {},
-                memoryPolicy: {},
-                mcpPolicy: {},
-                skillPolicy: {},
-                runtimePolicy: {},
-                createdAt: "2026-05-17T08:00:00Z",
-                updatedAt: "2026-05-17T08:00:00Z",
-              },
-              capabilities: {
-                memoryEnabled: false,
-                mcpServerCount: 0,
-                skillBindingCount: 0,
-              },
-            },
-          ],
-        },
-      },
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "agent-session-1",
-            agentId: "101",
-            agentVersionId: "201",
-            title: "Create an empty stream",
-            sessionKind: "interactive",
-            sourceSurface: "playground",
-            status: "active",
-            runtime: "openai",
-            defaultModel: "kling-v2",
-            runCount: 0,
-            stepCount: 0,
-            toolCallCount: 0,
-            createdAt: "2026-05-17T08:00:00Z",
-            updatedAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "agent-run-1",
-            sessionId: "agent-session-1",
-            agentId: "101",
-            agentVersionId: "201",
-            requestId: "request-1",
-            status: "running",
-            sourceSurface: "playground",
-            inputMessage: "Create an empty stream",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            executionMode: "interactive",
-            totalSteps: 0,
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "runtime-invocation-1",
-            invocationNo: 1,
-            invocationType: "agent_run",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            status: "streaming",
-            streaming: true,
-            attemptNo: 1,
-            agentSessionId: "agent-session-1",
-            agentRunId: "agent-run-1",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "agent-run-step-1",
-            runId: "agent-run-1",
-            stepIndex: 1,
-            stepType: "runtime",
-            status: "running",
-            title: "Runtime stream",
-            model: "kling-v2",
-            runtimeInvocationId: "runtime-invocation-1",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-      ["data: [DONE]", ""].join("\n"),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "runtime-invocation-1",
-            invocationNo: 1,
-            invocationType: "agent_run",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            status: "failed",
-            streaming: true,
-            attemptNo: 1,
-            agentSessionId: "agent-session-1",
-            agentRunId: "agent-run-1",
-            completedAt: "2026-05-17T08:00:01Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
-      createFailedAgentRunStepResponse(),
-      {
-        code: 0,
-        data: {
-          item: {
-            id: "agent-run-1",
-            sessionId: "agent-session-1",
-            agentId: "101",
-            agentVersionId: "201",
-            requestId: "request-1",
-            status: "failed",
-            sourceSurface: "playground",
-            inputMessage: "Create an empty stream",
-            runtime: "openai_compatible",
-            model: "kling-v2",
-            executionMode: "interactive",
-            totalSteps: 1,
-            completedAt: "2026-05-17T08:00:01Z",
-            createdAt: "2026-05-17T08:00:00Z",
-          },
-        },
-      },
+      ["data: [DONE]", ""].join("\n\n"),
+      createFailedRuntimeInvocationResponse(),
     ],
     async (captured) => {
       await assert.rejects(
         () => PlaygroundService.runAgentGeneration({
           prompt: "Create an empty stream",
-          selectedModel: "kling-v2",
+          selectedModel: "kling/kling-v2",
         }),
-        /playground\.agent\.errors\.runtimeUnavailable/,
+        /runtime stream ended before usable output/i,
       );
 
       assert.deepEqual(captured.map((request) => `${request.method} ${request.url}`), [
-        "GET /app/v3/api/agents?page_size=100&q=Playground%20Generation%20Agent",
-        "POST /app/v3/api/agents/101/sessions",
-        "POST /app/v3/api/agents/sessions/agent-session-1/runs",
         "POST /app/v3/api/runtime/invocations",
-        "POST /app/v3/api/agents/runs/agent-run-1/steps",
         "GET /app/v3/api/runtime/invocations/runtime-invocation-1/events/stream",
-        "POST /app/v3/api/runtime/invocations/runtime-invocation-1/complete",
-        "POST /app/v3/api/agents/runs/agent-run-1/steps/agent-run-step-1/complete",
-        "POST /app/v3/api/agents/runs/agent-run-1/complete",
+        "POST /app/v3/api/runtime/invocations/runtime-invocation-1/completions",
       ]);
-      assert.equal(captured[6].body.status, "failed");
-      assert.equal(captured[6].body.errorCode, "runtime_stream_empty");
-      assert.equal(captured[7].body.status, "failed");
-      assert.equal(captured[7].body.errorMessageMasked, "Runtime stream completed without agent output");
-      assert.equal(captured[8].body.status, "failed");
-      assert.equal(captured[8].body.outputMessage, undefined);
+      assert.equal(captured[2].body.status, "failed");
+      assert.equal(captured[2].body.errorCode, "runtime_stream_empty");
+      assert.equal(captured[2].body.errorMessageMasked, "Runtime stream completed without agent output");
     },
     { authenticated: true },
   );
 });
 
-test("playground agent SSE stream errors fail the runtime invocation and run", async () => {
+test("playground agent SSE stream errors fail the runtime invocation", async () => {
   await withAppSdkResponses(
     [
-      createPlaygroundAgentListResponse(),
-      createPlaygroundAgentSessionResponse(),
-      createPlaygroundAgentRunResponse(),
       createAgentRuntimeInvocationResponse(),
-      createAgentRunStepResponse(),
       "data: {not-json}\n\ndata: [DONE]\n\n",
       createFailedRuntimeInvocationResponse(),
-      createFailedAgentRunStepResponse(),
-      createFailedAgentRunResponse(),
     ],
     async (captured) => {
       await assert.rejects(
         () => PlaygroundService.runAgentGeneration({
           prompt: "Create a launch title",
-          selectedModel: "kling-v2",
+          selectedModel: "kling/kling-v2",
         }),
-        /playground\.agent\.errors\.runtimeUnavailable/,
+        /runtime stream ended before usable output/i,
       );
 
-      assert.deepEqual(captured.map((request) => `${request.method} ${request.url}`), [
-        "GET /app/v3/api/agents?page_size=100&q=Playground%20Generation%20Agent",
-        "POST /app/v3/api/agents/101/sessions",
-        "POST /app/v3/api/agents/sessions/agent-session-1/runs",
-        "POST /app/v3/api/runtime/invocations",
-        "POST /app/v3/api/agents/runs/agent-run-1/steps",
-        "GET /app/v3/api/runtime/invocations/runtime-invocation-1/events/stream",
-        "POST /app/v3/api/runtime/invocations/runtime-invocation-1/complete",
-        "POST /app/v3/api/agents/runs/agent-run-1/steps/agent-run-step-1/complete",
-        "POST /app/v3/api/agents/runs/agent-run-1/complete",
-      ]);
-      assert.equal(captured[6].body.status, "failed");
-      assert.equal(captured[6].body.errorCode, "runtime_stream_failed");
-      assert.equal(captured[7].body.status, "failed");
-      assert.equal(captured[7].body.errorMessageMasked, "Runtime stream failed before completion");
-      assert.equal(captured[8].body.status, "failed");
-      assert.equal(captured[8].body.errorMessageMasked, "Runtime stream failed before completion");
+      assert.equal(captured[2].url, "/app/v3/api/runtime/invocations/runtime-invocation-1/completions");
+      assert.equal(captured[2].body.status, "failed");
+      assert.equal(captured[2].body.errorCode, "runtime_stream_failed");
+      assert.equal(captured[2].body.errorMessageMasked, "Runtime stream failed before completion");
     },
     { authenticated: true },
   );
