@@ -4,7 +4,10 @@ import {
   getSdkworkMembershipAppSdkClient,
   resetCloudRouterSdkClients,
 } from '@sdkwork/cloudroutes-pc-commons/sdk-clients';
-import { getCloudRouterIamRuntime } from '@sdkwork/cloudroutes-pc-commons/runtime';
+import {
+  getCloudRouterIamRuntime,
+  storeAppSessionFromResult,
+} from '@sdkwork/cloudroutes-pc-commons/runtime';
 import {
   normalizeSdkworkTeamError,
   parseOwnMemberships,
@@ -392,8 +395,9 @@ export const cloudRouterTeamSubscriptionPort: SdkworkTeamSubscriptionPort = {
    * silently dropping the session.
    */
   async switchOrganization(organizationId: string): Promise<void> {
+    let result: unknown;
     try {
-      await getSdkworkAppbaseAppSdkClient().auth.sessions.organizationSelection.create({
+      result = await getSdkworkAppbaseAppSdkClient().auth.sessions.organizationSelection.create({
         organizationId,
       });
     } catch (error) {
@@ -407,6 +411,11 @@ export const cloudRouterTeamSubscriptionPort: SdkworkTeamSubscriptionPort = {
       }
       throw normalized;
     }
+    // The organization selection issues a fresh token pair carrying the
+    // resolved organization / login scope. Persist that authority into the
+    // portal session before hydrating the token manager; reading the previous
+    // session here would keep every later request on the old organization.
+    storeAppSessionFromResult(result);
     // Re-publish the IAM credentials the selection issued and rebuild the SDK
     // clients so every later read carries the new organization claim.
     await getCloudRouterIamRuntime().hydrateTokenManager();

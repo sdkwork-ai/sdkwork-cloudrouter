@@ -6,11 +6,12 @@
  * surface can be linked, bookmarked, reloaded, and navigated with the browser's
  * Back/Forward buttons instead of collapsing into one `/playground` entry.
  *
- * 生成 additionally has three creation sub-surfaces — `/playground/image`,
- * `/playground/video` and `/playground/music` — that render the same creative
- * page with the composer pre-set to that modality. They stay deep-linkable so a
- * customer can be sent straight to "make me a video" instead of landing on a
- * generic generator and having to switch mode.
+ * 生成 additionally has a creation sub-surface for every creation type the
+ * composer offers (`image`, `video`, `music`, `voice`, `sfx`, `digital_human`,
+ * `action`, `agent`) that renders the same creative page with the composer
+ * pre-set to that modality. They stay deep-linkable so a customer can be sent
+ * straight to "make me a video" instead of landing on a generic generator and
+ * having to switch mode.
  *
  * Authority: this module. The route table in
  * `@sdkwork/cloudrouter-pc-shell` and the navigation port bound by
@@ -41,6 +42,11 @@ export const PLAYGROUND_CREATION_PATHS = {
   image: '/playground/image',
   video: '/playground/video',
   music: '/playground/music',
+  voice: '/playground/voice',
+  sfx: '/playground/sfx',
+  digital_human: '/playground/digital-human',
+  action: '/playground/action',
+  agent: '/playground/agent',
 } as const;
 
 export type PlaygroundCreationMode = keyof typeof PLAYGROUND_CREATION_PATHS;

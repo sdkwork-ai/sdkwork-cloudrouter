@@ -111,13 +111,18 @@ test('the navigation port resolves the URL back to the sidebar tab', () => {
   assert.equal(port.resolveLocation?.()?.tab, 'inspiration');
 });
 
-test('生成 owns independent creation sub-paths for image, video and music', () => {
+test('生成 owns independent creation sub-paths for every creation type', () => {
   // Each creation surface is its own linkable URL, not a mode hidden behind
   // `/playground/generate`.
   assert.deepEqual(PLAYGROUND_CREATION_PATHS, {
     image: '/playground/image',
     video: '/playground/video',
     music: '/playground/music',
+    voice: '/playground/voice',
+    sfx: '/playground/sfx',
+    digital_human: '/playground/digital-human',
+    action: '/playground/action',
+    agent: '/playground/agent',
   });
 
   for (const [mode, path] of Object.entries(PLAYGROUND_CREATION_PATHS)) {

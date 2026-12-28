@@ -2912,6 +2912,64 @@ async fn app_runtime_gateway_executor_routes_reference_image_generation_to_gatew
 }
 
 #[tokio::test]
+async fn app_runtime_gateway_executor_routes_reference_asset_image_edit_without_flat_reference_list(
+) {
+    let store = Arc::new(TestAppRuntimeStore::with_invocation(
+        AppRuntimeInvocationRecord {
+            item: AppRuntimeInvocationItem {
+                status: "streaming".to_owned(),
+                runtime: "openai_compatible".to_owned(),
+                endpoint: Some("agent.stream".to_owned()),
+                model: Some("openai/gpt-image-2".to_owned()),
+                provider: Some("openai".to_owned()),
+                ..sample_invocation()
+            },
+            request_json: json!({
+                "prompt": "turn this uploaded portrait into a studio poster",
+                "selectedModel": "openai/gpt-image-2",
+                "targetType": "image",
+                "referenceAssets": [{
+                    "kind": "image",
+                    "role": "reference_image",
+                    "name": "portrait.png",
+                    "mimeType": "image/png",
+                    "dataUrl": "data:image/png;base64,YXNzZXQtaW1hZ2U="
+                }]
+            }),
+            metadata: json!({"surface": "playground"}),
+        },
+    ));
+    store.list_events_items.lock().unwrap().clear();
+    let gateway_requests = Arc::new(Mutex::new(Vec::new()));
+    let router =
+        sdkwork_cloudrouter_router_service::api::app_runtime_router_with_store_and_gateway_client(
+            store,
+            Arc::new(SequentialUuidGenerator::new(vec!["runtime-event-uuid-1"])),
+            Arc::new(TestRuntimeCatalog::with_model_format(
+                "openai/gpt-image-2",
+                Some("openai_compatible"),
+            )),
+            Arc::new(RecordingGatewayRuntimeClient::new(Arc::clone(
+                &gateway_requests,
+            ))),
+        );
+
+    let response = runtime_stream_request(router).await;
+
+    assert_eq!(StatusCode::OK, response.status());
+    let gateway_requests = gateway_requests.lock().unwrap();
+    assert_eq!(1, gateway_requests.len());
+    assert_eq!("/v1/images/edits", gateway_requests[0].path);
+    assert!(gateway_requests[0]
+        .content_type
+        .starts_with("multipart/form-data; boundary="));
+    assert!(gateway_requests[0]
+        .body_text
+        .contains("name=\"image\"; filename=\"portrait.png\""));
+    assert!(gateway_requests[0].body_text.contains("asset-image"));
+}
+
+#[tokio::test]
 async fn app_runtime_gateway_executor_routes_gemini_image_generation_and_emits_inline_image_assets()
 {
     let store = Arc::new(TestAppRuntimeStore::with_invocation(
@@ -3006,8 +3064,14 @@ async fn app_runtime_gateway_executor_routes_gemini_image_generation_and_emits_i
         );
     }
     let reference_part = &gateway_requests[0].body["contents"][0]["parts"][1];
-    assert_eq!(Some("image/png"), reference_part["inlineData"]["mimeType"].as_str());
-    assert_eq!(Some("aW1hZ2U="), reference_part["inlineData"]["data"].as_str());
+    assert_eq!(
+        Some("image/png"),
+        reference_part["inlineData"]["mimeType"].as_str()
+    );
+    assert_eq!(
+        Some("aW1hZ2U="),
+        reference_part["inlineData"]["data"].as_str()
+    );
 
     let event_commands = store.create_event_commands.lock().unwrap();
     let asset_event = single_event_command_of_type(&event_commands, "generation.asset");
@@ -3481,8 +3545,14 @@ async fn app_runtime_gateway_executor_routes_kling_video_generation_to_provider_
     assert_eq!(8, gateway_requests[0].body["duration"]);
     assert_eq!("16:9", gateway_requests[0].body["aspect_ratio"]);
     assert_eq!("blurry", gateway_requests[0].body["negative_prompt"]);
-    assert_eq!("https://cdn.example.test/first.png", gateway_requests[0].body["image"]);
-    assert_eq!("https://cdn.example.test/last.png", gateway_requests[0].body["image_tail"]);
+    assert_eq!(
+        "https://cdn.example.test/first.png",
+        gateway_requests[0].body["image"]
+    );
+    assert_eq!(
+        "https://cdn.example.test/last.png",
+        gateway_requests[0].body["image_tail"]
+    );
     assert_eq!("pro", gateway_requests[0].body["mode"]);
     assert_eq!(0.5, gateway_requests[0].body["cfg_scale"]);
 
@@ -3511,7 +3581,9 @@ async fn app_runtime_gateway_executor_routes_vidu_video_generation_to_provider_t
                 "generationConfig": {
                     "durationSeconds": 8,
                     "aspectRatio": "16:9",
-                    "resolution": "1080p"
+                    "resolution": "2k",
+                    "audio": true,
+                    "seed": 7
                 }
             }),
             metadata: json!({"surface": "playground"}),
@@ -3550,7 +3622,10 @@ async fn app_runtime_gateway_executor_routes_vidu_video_generation_to_provider_t
     assert_eq!("sunset over the sea", gateway_requests[0].body["prompt"]);
     assert_eq!(8, gateway_requests[0].body["duration"]);
     assert_eq!("16:9", gateway_requests[0].body["aspect_ratio"]);
-    assert_eq!("1080p", gateway_requests[0].body["resolution"]);
+    assert_eq!("2K", gateway_requests[0].body["resolution"]);
+    assert_eq!(true, gateway_requests[0].body["audio"]);
+    assert_eq!(7, gateway_requests[0].body["seed"]);
+    assert!(gateway_requests[0].body.get("negative_prompt").is_none());
 
     let event_commands = store.create_event_commands.lock().unwrap();
     let asset_event = single_event_command_of_type(&event_commands, "generation.asset");
@@ -3679,7 +3754,7 @@ async fn app_runtime_gateway_executor_routes_seedance_video_generation_to_provid
     assert_eq!(1, gateway_requests.len());
     assert_eq!(Method::POST, gateway_requests[0].method);
     assert_eq!(
-        "/volcengine/v1/videos/generations",
+        "/volcengine/api/v3/contents/generations/tasks",
         gateway_requests[0].path
     );
     assert_eq!("seedance-1.0", gateway_requests[0].body["model"]);
@@ -3785,6 +3860,108 @@ async fn app_runtime_gateway_executor_routes_bytedance_video_generation_to_ark_t
     assert_eq!("16:9", gateway_requests[0].body["ratio"]);
     assert_eq!("720p", gateway_requests[0].body["resolution"]);
     assert_eq!(true, gateway_requests[0].body["generate_audio"]);
+}
+
+#[tokio::test]
+async fn app_runtime_gateway_executor_routes_bytedance_omni_references_with_roles() {
+    let store = Arc::new(TestAppRuntimeStore::with_invocation(
+        AppRuntimeInvocationRecord {
+            item: AppRuntimeInvocationItem {
+                status: "streaming".to_owned(),
+                runtime: "openai_compatible".to_owned(),
+                endpoint: Some("agent.stream".to_owned()),
+                model: Some("bytedance/doubao-seedance-2-0-260128".to_owned()),
+                provider: Some("bytedance".to_owned()),
+                ..sample_invocation()
+            },
+            request_json: json!({
+                "prompt": "dancer on a neon stage",
+                "selectedModel": "bytedance/doubao-seedance-2-0-260128",
+                "targetType": "video",
+                "generationMode": "reference_to_video",
+                "generationConfig": {
+                    "durationSeconds": 8,
+                    "aspectRatio": "16:9",
+                    "resolution": "720p",
+                    "audio": true,
+                    "seed": 42,
+                    "watermark": false
+                },
+                "referenceAssets": [
+                    {
+                        "kind": "image",
+                        "role": "reference_image",
+                        "url": "https://cdn.example.test/subject.png"
+                    },
+                    {
+                        "kind": "audio",
+                        "role": "reference_audio",
+                        "url": "https://cdn.example.test/voice.mp3"
+                    },
+                    {
+                        "kind": "video",
+                        "role": "reference_video",
+                        "url": "https://cdn.example.test/motion.mp4"
+                    }
+                ]
+            }),
+            metadata: json!({"surface": "playground"}),
+        },
+    ));
+    store.list_events_items.lock().unwrap().clear();
+    let gateway_requests = Arc::new(Mutex::new(Vec::new()));
+    let router =
+        sdkwork_cloudrouter_router_service::api::app_runtime_router_with_store_and_gateway_client(
+            store,
+            Arc::new(SequentialUuidGenerator::new(vec!["runtime-event-uuid-1"])),
+            Arc::new(TestRuntimeCatalog::with_model_format(
+                "bytedance/doubao-seedance-2-0-260128",
+                Some("vendor_native"),
+            )),
+            Arc::new(RecordingGatewayRuntimeClient::new(Arc::clone(
+                &gateway_requests,
+            ))),
+        );
+
+    let response = runtime_stream_request(router).await;
+
+    assert_eq!(StatusCode::OK, response.status());
+    let gateway_requests = gateway_requests.lock().unwrap();
+    assert_eq!(1, gateway_requests.len());
+    assert_eq!(
+        "/bytedance/api/v3/contents/generations/tasks",
+        gateway_requests[0].path
+    );
+    let content = gateway_requests[0].body["content"]
+        .as_array()
+        .expect("seedance content must be an array");
+    assert_eq!(4, content.len());
+    assert_eq!("image_url", content[0]["type"]);
+    assert_eq!("reference_image", content[0]["role"]);
+    assert_eq!(
+        "https://cdn.example.test/subject.png",
+        content[0]["image_url"]["url"]
+    );
+    assert_eq!("video_url", content[1]["type"]);
+    assert_eq!("reference_video", content[1]["role"]);
+    assert_eq!(
+        "https://cdn.example.test/motion.mp4",
+        content[1]["video_url"]["url"]
+    );
+    assert_eq!("audio_url", content[2]["type"]);
+    assert_eq!("reference_audio", content[2]["role"]);
+    assert_eq!(
+        "https://cdn.example.test/voice.mp3",
+        content[2]["audio_url"]["url"]
+    );
+    assert_eq!("text", content[3]["type"]);
+    assert_eq!("dancer on a neon stage", content[3]["text"]);
+    assert_eq!(8, gateway_requests[0].body["duration"]);
+    assert_eq!("16:9", gateway_requests[0].body["ratio"]);
+    assert_eq!("720p", gateway_requests[0].body["resolution"]);
+    assert_eq!(true, gateway_requests[0].body["generate_audio"]);
+    assert_eq!(42, gateway_requests[0].body["seed"]);
+    assert_eq!(false, gateway_requests[0].body["watermark"]);
 }
 
 #[tokio::test]
@@ -5363,6 +5540,7 @@ impl AppRuntimeGatewayClient for RecordingGatewayRuntimeClient {
                 || request.path == "/vidu/ent/v2/img2video"
                 || request.path == "/vidu/ent/v2/reference2video"
                 || request.path == "/bytedance/api/v3/contents/generations/tasks"
+                || request.path == "/volcengine/api/v3/contents/generations/tasks"
                 || request.path == "/volcengine/v1/videos/generations"
                 || request.path.contains(":generateVideos")
             {
@@ -5410,6 +5588,7 @@ impl AppRuntimeGatewayClient for RecordingGatewayRuntimeClient {
                 || request.path == "/vidu/ent/v2/img2video"
                 || request.path == "/vidu/ent/v2/reference2video"
                 || request.path == "/bytedance/api/v3/contents/generations/tasks"
+                || request.path == "/volcengine/api/v3/contents/generations/tasks"
                 || request.path == "/volcengine/v1/videos/generations"
                 || request.path.contains(":generateVideos")
                 || request.path == "/suno/v1/music/generations"

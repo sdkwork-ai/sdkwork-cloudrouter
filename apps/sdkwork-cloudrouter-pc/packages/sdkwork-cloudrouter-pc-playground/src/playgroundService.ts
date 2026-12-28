@@ -348,9 +348,10 @@ export function modelBucketsForOption(option: PlaygroundModelOption): Playground
   }
   if (isSfx) {
     buckets.push('sfx');
-  } else if (isAudio && !isMusic) {
-    // Music models often publish an `audio` output modality; they belong to the
-    // music picker only, not to the voice/TTS picker as well.
+  } else if (isAudio && !isMusic && !isVideo && !isImage) {
+    // Music models often publish an `audio` output modality and video models
+    // can publish a synchronized-audio track; they belong to their own picker
+    // only, not to the voice/TTS picker as well.
     buckets.push('audios');
   }
 

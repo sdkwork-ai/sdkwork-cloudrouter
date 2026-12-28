@@ -4,6 +4,7 @@ export interface PortalSessionAppContext {
   tenantId: string;
   userId: string;
   organizationId?: string;
+  loginScope?: 'TENANT' | 'ORGANIZATION';
   sessionId?: string;
   appId?: string;
   environment?: string;

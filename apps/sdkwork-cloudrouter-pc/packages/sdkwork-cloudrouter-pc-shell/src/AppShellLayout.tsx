@@ -163,12 +163,13 @@ export function AppShellLayout({
           <Route path={`${PLAYGROUND_TAB_PATHS.assets}/*`} element={<Playground />} />
           <Route path={`${PLAYGROUND_TAB_PATHS.canvas}/*`} element={<Playground />} />
           <Route path={`${PLAYGROUND_TAB_PATHS.agents}/*`} element={<Playground />} />
-          {/* 生成's creation sub-surfaces. They render the creative page with the
-              composer pre-set to that modality, so `/playground/image`,
-              `/playground/video` and `/playground/music` are each linkable. */}
-          <Route path={`${PLAYGROUND_CREATION_PATHS.image}/*`} element={<Playground />} />
-          <Route path={`${PLAYGROUND_CREATION_PATHS.video}/*`} element={<Playground />} />
-          <Route path={`${PLAYGROUND_CREATION_PATHS.music}/*`} element={<Playground />} />
+          {/* 生成's creation sub-surfaces render the creative page with the
+              composer pre-set to that modality, so every creation type
+              (image, video, music, voice, SFX, digital human, action, agent)
+              is independently linkable. */}
+          {Object.values(PLAYGROUND_CREATION_PATHS).map((path) => (
+            <Route key={path} path={`${path}/*`} element={<Playground />} />
+          ))}
           <Route path="/playground/*" element={<Navigate replace to={PLAYGROUND_TAB_PATHS.chat_session} />} />
           <Route path="/c/:conversationId" element={<Playground />} />
           <Route path={TOKEN_PLAN_PATH} element={<TokenPlan />} />

@@ -12,6 +12,7 @@ import {
 import {
   installPlaygroundAgentsSessionBridge,
   resetPlaygroundAgentsSessionBridgeForTests,
+  resolvePlaygroundAgentsSessionScopeKey,
   syncPlaygroundAgentsSession,
 } from './packages/sdkwork-cloudrouter-pc-playground/src/playgroundAgentsSessionBridge.ts';
 import {
@@ -69,6 +70,7 @@ function portalSession(options: {
   tenantId: string;
   userId: string;
   organizationId?: string;
+  loginScope?: 'TENANT' | 'ORGANIZATION';
   permissionScope?: string[];
   standardRoleCodes?: string[];
   dataScope?: string[];
@@ -83,6 +85,7 @@ function portalSession(options: {
       userId: options.userId,
       sessionId: `session-${options.userId}`,
       ...(options.organizationId ? { organizationId: options.organizationId } : {}),
+      ...(options.loginScope ? { loginScope: options.loginScope } : {}),
       ...(options.permissionScope ? { permissionScope: options.permissionScope } : {}),
       ...(options.standardRoleCodes ? { standardRoleCodes: options.standardRoleCodes } : {}),
       ...(options.dataScope ? { dataScope: options.dataScope } : {}),
@@ -249,14 +252,18 @@ test('tenant-global and organization scopes switch cleanly and keep the server-p
     authToken: 'auth-tenant',
     tenantId: 'tenant-a',
     userId: 'user-1',
+    organizationId: '0',
+    loginScope: 'TENANT',
     permissionScope: ['ai.agents.use'],
     standardRoleCodes: ['member'],
     dataScope: ['tenant'],
   }));
   syncPlaygroundAgentsSession();
-  assert.equal(readAppSdkSessionTokens()?.context?.organizationId, undefined);
+  assert.equal(readAppSdkSessionTokens()?.context?.organizationId, '0');
+  assert.equal(readAppSdkSessionTokens()?.context?.loginScope, 'TENANT');
   assert.deepEqual(readAppSdkSessionTokens()?.context?.standardRoleCodes, ['member']);
   assert.deepEqual(readAppSdkSessionTokens()?.context?.dataScope, ['tenant']);
+  const tenantScopeKey = resolvePlaygroundAgentsSessionScopeKey();
   writeAccountScopedItem('creative_input_draft', 'tenant-global draft');
 
   storeAppSessionFromResult(portalSession({
@@ -265,14 +272,17 @@ test('tenant-global and organization scopes switch cleanly and keep the server-p
     tenantId: 'tenant-a',
     userId: 'user-1',
     organizationId: 'org-2',
+    loginScope: 'ORGANIZATION',
     permissionScope: ['ai.agents.use'],
     standardRoleCodes: ['member'],
     dataScope: ['organization'],
   }));
   syncPlaygroundAgentsSession();
   assert.equal(readAppSdkSessionTokens()?.context?.organizationId, 'org-2');
+  assert.equal(readAppSdkSessionTokens()?.context?.loginScope, 'ORGANIZATION');
   assert.deepEqual(readAppSdkSessionTokens()?.context?.standardRoleCodes, ['member']);
   assert.equal(readAccountScopedItem('creative_input_draft'), null);
+  assert.notEqual(resolvePlaygroundAgentsSessionScopeKey(), tenantScopeKey);
 
   writeAccountScopedItem('creative_input_draft', 'organization draft');
   storeAppSessionFromResult(portalSession({
@@ -281,11 +291,78 @@ test('tenant-global and organization scopes switch cleanly and keep the server-p
     tenantId: 'tenant-a',
     userId: 'user-1',
     organizationId: '0',
+    loginScope: 'TENANT',
     dataScope: ['tenant'],
   }));
   syncPlaygroundAgentsSession();
   assert.equal(readAppSdkSessionTokens()?.context?.organizationId, '0');
+  assert.equal(readAppSdkSessionTokens()?.context?.loginScope, 'TENANT');
   assert.equal(readAccountScopedItem('creative_input_draft'), null);
+});
+
+test('a token refresh inside one scope keeps the same workbench mount key', () => {
+  storeAppSessionFromResult(portalSession({
+    accessToken: 'access-org-1',
+    authToken: 'auth-org-1',
+    tenantId: 'tenant-a',
+    userId: 'user-1',
+    organizationId: 'org-1',
+    loginScope: 'ORGANIZATION',
+    permissionScope: ['ai.agents.use'],
+    standardRoleCodes: ['member'],
+    dataScope: ['organization'],
+  }));
+  syncPlaygroundAgentsSession();
+  const firstKey = resolvePlaygroundAgentsSessionScopeKey();
+
+  storeAppSessionFromResult(portalSession({
+    accessToken: 'access-org-1-refreshed',
+    authToken: 'auth-org-1-refreshed',
+    tenantId: 'tenant-a',
+    userId: 'user-1',
+    organizationId: 'org-1',
+    loginScope: 'ORGANIZATION',
+    permissionScope: ['ai.agents.use'],
+    standardRoleCodes: ['member'],
+    dataScope: ['organization'],
+  }));
+  syncPlaygroundAgentsSession();
+  assert.equal(resolvePlaygroundAgentsSessionScopeKey(), firstKey);
+});
+
+test('a missing scope marker still clears the same account previous organization data', () => {
+  storeAppSessionFromResult(portalSession({
+    accessToken: 'access-org-1',
+    authToken: 'auth-org-1',
+    tenantId: 'tenant-a',
+    userId: 'user-1',
+    organizationId: 'org-1',
+    loginScope: 'ORGANIZATION',
+  }));
+  syncPlaygroundAgentsSession();
+  writeAccountScopedItem('creative_input_draft', 'org-1 draft');
+  writeAccountScopedItem('creative_record_prompts', '{"gen-1":{"prompt":"org-1 secret"}}');
+  values.set('creative_input_draft::anonymous', 'pre-sign-in draft');
+  values.delete('sdkwork.cloudRouter.playgroundAgentsOrgScope');
+
+  storeAppSessionFromResult(portalSession({
+    accessToken: 'access-org-2',
+    authToken: 'auth-org-2',
+    tenantId: 'tenant-a',
+    userId: 'user-1',
+    organizationId: 'org-2',
+    loginScope: 'ORGANIZATION',
+  }));
+  syncPlaygroundAgentsSession();
+
+  assert.equal(readAppSdkSessionTokens()?.context?.organizationId, 'org-2');
+  assert.equal(readAccountScopedItem('creative_input_draft'), null);
+  assert.equal(readAccountScopedItem('creative_record_prompts'), null);
+  assert.equal(
+    values.get('creative_input_draft::anonymous'),
+    'pre-sign-in draft',
+    'a lost account marker must not discard the anonymous pre-sign-in bucket',
+  );
 });
 
 test('switching organization clears the previous organization workbench data for the same account', () => {

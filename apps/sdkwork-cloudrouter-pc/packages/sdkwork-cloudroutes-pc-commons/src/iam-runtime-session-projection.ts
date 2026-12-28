@@ -168,6 +168,7 @@ function toIamAppContext(context: PortalSessionAppContext | undefined): IamAppCo
     dataScope: [...(context.dataScope ?? [])],
     deploymentMode: normalizeIamDeploymentMode(context.deploymentMode),
     environment: toIamEnvironment(context.environment),
+    ...(context.loginScope ? { loginScope: context.loginScope } : {}),
     organizationId: context.organizationId,
     permissionScope: [...(context.permissionScope ?? [])],
     standardRoleCodes: [...(context.standardRoleCodes ?? [])],

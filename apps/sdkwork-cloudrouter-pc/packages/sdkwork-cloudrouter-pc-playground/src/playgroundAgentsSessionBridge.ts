@@ -73,9 +73,9 @@ function removeStorageItem(key: string): void {
  * preferences), so an organization switch or sign-out cannot leave the
  * previous scope's data behind.
  */
-function sweepAccountScopedStorage(scopeId?: string): void {
+function sweepAccountScopedStorage(scopeId?: string, includeAnonymous = true): void {
   const suffixes = [
-    '::anonymous',
+    ...(includeAnonymous ? ['::anonymous'] : []),
     ...(scopeId ? [`::${scopeId}`] : []),
   ];
   try {
@@ -94,16 +94,50 @@ function sweepAccountScopedStorage(scopeId?: string): void {
   }
 }
 
-function accountScopeIdFromMarker(marker: string | null): string | undefined {
+function accountScopeIdOf(context: PortalSessionAppContext | undefined): string | undefined {
+  const tenantId = context?.tenantId?.trim();
+  const userId = context?.userId?.trim();
+  return tenantId && userId ? `${tenantId}:${userId}` : undefined;
+}
+
+/**
+ * Parses the organization-scope marker into its account and scope tokens.
+ *
+ * The marker is `<tenantId>:<userId>:<scopeToken>`. The first two segments are
+ * the account scope; everything after them is the login-scope / organization
+ * token, so a loginScope inserted there cannot shift the account boundary.
+ */
+function parseScopeMarker(marker: string | null): {
+  accountScopeId: string;
+  scopeToken: string;
+} | undefined {
   if (!marker) {
     return undefined;
   }
-  const separatorIndex = marker.lastIndexOf(':');
-  return separatorIndex > 0 ? marker.slice(0, separatorIndex) : marker;
+  const firstSeparator = marker.indexOf(':');
+  const secondSeparator = firstSeparator >= 0 ? marker.indexOf(':', firstSeparator + 1) : -1;
+  if (firstSeparator <= 0 || secondSeparator <= firstSeparator + 1) {
+    return undefined;
+  }
+  return {
+    accountScopeId: marker.slice(0, secondSeparator),
+    scopeToken: marker.slice(secondSeparator + 1),
+  };
+}
+
+function scopeTokenOf(context: PortalSessionAppContext | undefined): string {
+  const organizationScope = context?.organizationId?.trim() || '0';
+  const loginScope = context?.loginScope?.trim().toUpperCase() || 'UNKNOWN';
+  return `${loginScope}:${organizationScope}`;
+}
+
+function buildScopeMarker(context: PortalSessionAppContext | undefined): string | undefined {
+  const accountScopeId = accountScopeIdOf(context);
+  return accountScopeId ? `${accountScopeId}:${scopeTokenOf(context)}` : undefined;
 }
 
 function readMarkerAccountScopeId(): string | undefined {
-  return accountScopeIdFromMarker(readStorageItem(ORG_SCOPE_MARKER_KEY));
+  return parseScopeMarker(readStorageItem(ORG_SCOPE_MARKER_KEY))?.accountScopeId;
 }
 
 function readPersistedAgentsAccountScopeId(): string | undefined {
@@ -117,12 +151,12 @@ function readPersistedAgentsAccountScopeId(): string | undefined {
   }
 }
 
-function clearWorkbenchAccountStorage(scopeId: string | undefined): void {
+function clearWorkbenchAccountStorage(scopeId: string | undefined, includeAnonymous = true): void {
   if (!scopeId) {
     return;
   }
   clearAccountScopedStorage([scopeId]);
-  sweepAccountScopedStorage(scopeId);
+  sweepAccountScopedStorage(scopeId, includeAnonymous);
 }
 
 /**
@@ -219,6 +253,7 @@ function buildAgentsSessionContext(context: PortalSessionAppContext | undefined)
     userId,
     ...(context.sessionId ? { sessionId: context.sessionId } : {}),
     ...(context.organizationId ? { organizationId: context.organizationId } : {}),
+    ...(context.loginScope ? { loginScope: context.loginScope } : {}),
     environment: normalizeAgentsEnvironment(context.environment),
     deploymentMode: normalizeAgentsDeploymentMode(context.deploymentMode),
     authLevel: normalizeAgentsAuthLevel(context.authLevel),
@@ -250,6 +285,7 @@ function fingerprintOf(token: StoredAppSessionToken): string {
     context?.tenantId ?? '',
     context?.userId ?? '',
     context?.organizationId ?? '',
+    context?.loginScope ?? '',
     context?.sessionId ?? '',
     context?.environment ?? '',
     context?.deploymentMode ?? '',
@@ -261,36 +297,65 @@ function fingerprintOf(token: StoredAppSessionToken): string {
 }
 
 function clearOrganizationScopedWorkbenchDataIfChanged(context: PortalSessionAppContext | undefined): void {
-  const tenantId = context?.tenantId?.trim();
-  const userId = context?.userId?.trim();
-  if (!tenantId || !userId) {
+  const accountScopeId = accountScopeIdOf(context);
+  const scopeMarker = buildScopeMarker(context);
+  if (!accountScopeId || !scopeMarker) {
     return;
   }
-  const accountScopeId = `${tenantId}:${userId}`;
-  const orgScope = `${accountScopeId}:${context?.organizationId?.trim() || '0'}`;
   const previous = readStorageItem(ORG_SCOPE_MARKER_KEY);
-  if (!previous) {
-    // A cache written without a scope marker predates the bridge and cannot
-    // be attributed to this account; drop the globally cached model catalog
-    // before the workbench reads it.
+  const parsedPrevious = parseScopeMarker(previous);
+  if (!parsedPrevious) {
+    // A cache written without a usable scope marker cannot be attributed to
+    // the current login scope. Clear the account's scoped data (including the
+    // legacy unscoped keys) and the global catalog before the workbench reads
+    // it, so a lost marker can never leak a previous organization's content.
+    // The anonymous pre-sign-in bucket stays intact: it belongs to no account.
+    clearWorkbenchAccountStorage(accountScopeId, false);
     resetWorkbenchCatalogCache();
-  } else if (previous !== orgScope) {
-    const sameAccount = previous.startsWith(`${accountScopeId}:`);
-    const previousScopeId = accountScopeIdFromMarker(previous);
-    if (!sameAccount && previousScopeId) {
+  } else if (previous !== scopeMarker) {
+    const sameAccount = parsedPrevious.accountScopeId === accountScopeId;
+    if (!sameAccount) {
       // A direct account switch without an intermediate sign-out still
       // clears the previous account's workbench data.
-      clearWorkbenchAccountStorage(previousScopeId);
-      clearAppSdkSessionTokens();
-    } else if (sameAccount) {
-      // Switching organization inside the same account must not carry the
-      // previous organization's local creative state into the new scope.
+      clearWorkbenchAccountStorage(parsedPrevious.accountScopeId);
+    } else {
+      // Switching organization or login scope inside the same account must
+      // not carry the previous scope's local creative state into the new one.
       clearWorkbenchAccountStorage(accountScopeId);
-      clearAppSdkSessionTokens();
     }
+    clearAppSdkSessionTokens();
     resetWorkbenchCatalogCache();
   }
-  writeStorageItem(ORG_SCOPE_MARKER_KEY, orgScope);
+  writeStorageItem(ORG_SCOPE_MARKER_KEY, scopeMarker);
+}
+
+/**
+ * Identity scope of the embedded workbench for a stored portal session.
+ *
+ * The workbench keeps sessions, drafts and model selections in React state.
+ * Clearing browser storage is not enough when the user switches account,
+ * organization or login scope while the Playground stays mounted: the host
+ * must remount the workbench for the new scope so no in-memory state from the
+ * previous scope remains visible. Token refreshes within one scope keep the
+ * same key and leave the mounted session untouched.
+ */
+export function resolvePlaygroundAgentsSessionScopeKey(
+  token: StoredAppSessionToken | null = loadStoredAppSessionToken(),
+): string {
+  const context = token?.context;
+  if (!token?.authToken || !token?.accessToken || !context?.tenantId || !context?.userId) {
+    return 'signed-out';
+  }
+  return JSON.stringify([
+    context.appId ?? '',
+    context.tenantId,
+    context.userId,
+    context.loginScope ?? '',
+    context.organizationId ?? '',
+    [...(context.permissionScope ?? [])].sort(),
+    [...(context.standardRoleCodes ?? [])].sort(),
+    [...(context.dataScope ?? [])].sort(),
+  ]);
 }
 
 /**

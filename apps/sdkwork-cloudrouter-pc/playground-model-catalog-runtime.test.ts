@@ -60,6 +60,16 @@ test("a music model with an audio output modality is not duplicated into the voi
   );
 });
 
+test("a video model with synchronized audio output is not listed in the voice picker", () => {
+  assert.deepEqual(
+    modelBucketsForOption(option({
+      outputModalities: ["video", "audio"],
+      capabilities: ["video_generation"],
+    })),
+    ["videos"],
+  );
+});
+
 test("speech and sound-effect models stay separated onto their own pickers", () => {
   assert.deepEqual(
     modelBucketsForOption(option({

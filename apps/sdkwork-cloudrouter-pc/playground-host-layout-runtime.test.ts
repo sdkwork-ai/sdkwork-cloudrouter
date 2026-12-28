@@ -45,6 +45,10 @@ test('binds the embedded workbench model catalog and account session to the host
   // Portal session changes must scope and clear the workbench's account-scoped
   // browser storage before it mounts.
   assert.match(playgroundSource, /startPlaygroundAgentsSessionBridge\(\)/);
+  // A scope switch must also remount the workbench so in-memory sessions,
+  // drafts and catalog state from the previous account/organization disappear.
+  assert.match(playgroundSource, /useSyncExternalStore\(\s*subscribeStoredAppSessionChange,\s*resolvePlaygroundAgentsSessionScopeKey,/);
+  assert.match(playgroundSource, /<AgentsPlayground\s+key=\{playgroundAgentsScopeKey\}/);
 });
 
 test('keeps the embedded workbench on the portal color scheme', () => {
@@ -129,18 +133,12 @@ test('registers one route per Playground sidebar surface instead of one shared s
     );
   }
   // 生成's creation sub-surfaces are separate routes too: a customer can be
-  // sent straight to `/playground/image`, `/playground/video` or
-  // `/playground/music` instead of a generic generator.
-  for (const mode of ['image', 'video', 'music']) {
-    const routePattern = new RegExp(
-      'path=\\{`\\$\\{PLAYGROUND_CREATION_PATHS\\.' + mode + '\\}/\\*\\`\\} element=\\{<Playground />\\}',
-    );
-    assert.match(
-      appShellSource,
-      routePattern,
-      `missing a dedicated route for the ${mode} creation surface`,
-    );
-  }
+  // sent straight to `/playground/image`, `/playground/video`, `/playground/voice`,
+  // `/playground/sfx` or any other creation type instead of a generic generator.
+  assert.match(
+    appShellSource,
+    /Object\.values\(PLAYGROUND_CREATION_PATHS\)\.map\(\(path\) => \(\s*<Route key=\{path\} path=\{`\$\{path\}\/\*`\} element=\{<Playground \/>\} \/>/,
+  );
   // The bare area path redirects to 对话 instead of rendering an ambiguous
   // workbench; the trailing splat keeps older deep links working the same way.
   assert.match(

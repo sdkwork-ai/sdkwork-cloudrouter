@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   AgentsPlayground,
@@ -18,6 +18,7 @@ import {
   getSdkworkMcpAppSdkClient,
   getSdkworkPromptsAppSdkClient,
   getSdkworkSkillsAppSdkClient,
+  subscribeStoredAppSessionChange,
 } from '@sdkwork/cloudroutes-pc-commons/runtime';
 import { buildPortalAuthLoginRedirect } from '@sdkwork/cloudroutes-pc-commons';
 import {
@@ -27,7 +28,10 @@ import {
 } from '@sdkwork/cloudroutes-pc-commons/domain-service-providers';
 import { createPlaygroundBalancePort } from '../playgroundBalancePort';
 import { createPlaygroundAgentGenerationPort } from '../playgroundAgentGenerationPort';
-import { startPlaygroundAgentsSessionBridge } from '../playgroundAgentsSessionBridge';
+import {
+  resolvePlaygroundAgentsSessionScopeKey,
+  startPlaygroundAgentsSessionBridge,
+} from '../playgroundAgentsSessionBridge';
 import { bindPlaygroundTabNavigation } from '../playgroundTabNavigation';
 
 // Cloud Router is a host of the single Playground package
@@ -125,13 +129,22 @@ export function Playground({
     syncEmbeddedWorkbenchTheme();
   }, []);
 
+  // Identity scope of the portal session. A change remounts the workbench so
+  // in-memory sessions, drafts, model caches and pending turns from a previous
+  // account / organization / login scope cannot remain visible.
+  const playgroundAgentsScopeKey = useSyncExternalStore(
+    subscribeStoredAppSessionChange,
+    resolvePlaygroundAgentsSessionScopeKey,
+    resolvePlaygroundAgentsSessionScopeKey,
+  );
+
   // Mirror the portal session into the embedded Agents session store before
   // the workbench mounts (its mount is deferred one layout-effect commit).
   // This scopes the workbench's account-scoped browser storage to the signed-in
   // tenant/user instead of the shared anonymous bucket.
   useLayoutEffect(() => {
     startPlaygroundAgentsSessionBridge();
-  }, []);
+  }, [playgroundAgentsScopeKey]);
 
   // Every sidebar tab owns its own URL (`/playground/chat`, `/playground/generate`,
   // `/playground/inspiration`, `/playground/assets`, `/playground/canvas`,
@@ -177,6 +190,7 @@ export function Playground({
           page; the workbench tab registry owns the rest of the composition. */}
       {workbenchMounted && (
         <AgentsPlayground
+          key={playgroundAgentsScopeKey}
           hiddenTabs={HIDDEN_WORKBENCH_TABS}
           overlayTopInset={overlayTopInset}
         />

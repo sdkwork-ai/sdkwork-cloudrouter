@@ -231,6 +231,7 @@ function readPortalSessionContext(record: Record<string, unknown>): PortalSessio
   }
 
   const organizationId = readString(context, 'organizationId');
+  const loginScope = readLoginScope(context);
   const appId = readString(context, 'appId');
   const environment = readString(context, 'environment');
   const deploymentMode = readString(context, 'deploymentMode');
@@ -244,6 +245,7 @@ function readPortalSessionContext(record: Record<string, unknown>): PortalSessio
     userId,
     sessionId,
     ...(organizationId ? { organizationId } : {}),
+    ...(loginScope ? { loginScope } : {}),
     ...(appId ? { appId } : {}),
     ...(environment ? { environment } : {}),
     ...(deploymentMode ? { deploymentMode } : {}),
@@ -275,6 +277,7 @@ function toPortalIamBridgeContext(context: PortalSessionAppContext): PortalIamBr
     dataScope: [...(context.dataScope ?? [])],
     deploymentMode: normalizeIamDeploymentMode(context.deploymentMode),
     environment: toIamEnvironment(context.environment),
+    ...(context.loginScope ? { loginScope: context.loginScope } : {}),
     organizationId: context.organizationId,
     permissionScope: [...(context.permissionScope ?? [])],
     standardRoleCodes: [...(context.standardRoleCodes ?? [])],
@@ -325,6 +328,11 @@ function readStringArray(value: unknown): string[] | undefined {
 function readString(record: Record<string, unknown>, key: string): string {
   const value = record[key];
   return typeof value === 'string' ? value.trim() : '';
+}
+
+function readLoginScope(record: Record<string, unknown>): 'TENANT' | 'ORGANIZATION' | undefined {
+  const normalized = readString(record, 'loginScope').toUpperCase();
+  return normalized === 'TENANT' || normalized === 'ORGANIZATION' ? normalized : undefined;
 }
 
 function readNumber(record: Record<string, unknown>, key: string): number {

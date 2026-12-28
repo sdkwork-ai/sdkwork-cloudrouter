@@ -797,6 +797,7 @@ test("token plan page mounts the shared audience switch and team seat surface", 
   // refresh, with the platform's sign-in-only selection reported explicitly.
   assert.match(portSource, /async switchOrganization\(organizationId: string\): Promise<void>/);
   assert.match(portSource, /auth\.sessions\.organizationSelection\.create\(\{/);
+  assert.match(portSource, /storeAppSessionFromResult\(result\)/);
   assert.match(portSource, /hydrateTokenManager\(\)/);
   assert.match(portSource, /resetCloudRouterSdkClients\(\)/);
   assert.match(portSource, /organization_sign_in_required/);

@@ -522,6 +522,46 @@ test("an image command never carries video reference vocabulary", async () => {
   assert.equal(commands[0]?.parameters?.referenceMode, "multi_reference");
 });
 
+test("a failed command keeps its terminal status when the result list read fails", async () => {
+  const service = {
+    async createGenerationCommand(input: SdkworkGenerationCommandInput) {
+      return {
+        generation: {
+          id: "generation-result-failure",
+          latencyMs: 0,
+          model: "kling",
+          promptPreview: input.prompt,
+          status: "failed" as const,
+          title: input.operationType,
+          tokensUsed: 0,
+          updatedAt: "2026-06-07T00:00:01.000Z",
+        },
+        record: {
+          id: "generation-result-failure",
+          modality: "video",
+          operationType: input.operationType,
+          promptPreview: input.prompt,
+          status: "failed",
+          updatedAt: "2026-06-07T00:00:01.000Z",
+          createdAt: "2026-06-07T00:00:00.000Z",
+        },
+      };
+    },
+    async listGenerationResults() {
+      throw new Error("result storage unavailable");
+    },
+  };
+  const { result } = await runAssetGeneration(
+    { prompt: "Create video", targetType: "video" },
+    {},
+    service as never,
+  );
+  assert.equal(result.status, "failed");
+  assert.equal(result.item.status, "failed");
+  assert.equal(result.item.outputText, "Generation failed.");
+  assert.deepEqual(result.item.images ?? [], []);
+});
+
 test("playground asset generation emits mapped result artifacts and usage from sdkwork-generations results", async () => {
   const { artifacts, result } = await runAssetGeneration({
     prompt: "Create audio",

@@ -262,16 +262,27 @@ export async function runPlaygroundAssetGeneration(
   // the server-side asset auto-save that runs on every refresh — land before
   // the turn is rendered. `maxAttempts: 0` keeps the previous fire-and-forget.
   const record = await waitForGenerationRecord(service, commandResult.record, poll);
-  const resultsPage = await service.listGenerationResults({
-    generationId: record.id,
-    pageSize: 20,
-  });
-  const artifacts = mapGenerationResultsToArtifacts(resultsPage.items ?? [], targetType);
+  const status = mapGenerationRecordStatus(record.status);
+  let results: readonly SdkworkGenerationResult[] = [];
+  if (status !== 'cancelled') {
+    try {
+      const resultsPage = await service.listGenerationResults({
+        generationId: record.id,
+        pageSize: 20,
+      });
+      results = resultsPage?.items ?? [];
+    } catch {
+      // The generation record is already known. A degraded result read must
+      // surface the honest terminal status (and a media-less completion for a
+      // succeeded run) instead of replacing the command outcome with an error.
+      results = [];
+    }
+  }
+  const artifacts = mapGenerationResultsToArtifacts(results, targetType);
   for (const artifact of artifacts) {
     input.onArtifact?.(artifact);
   }
 
-  const status = mapGenerationRecordStatus(record.status);
   const updatedAt = record.updatedAt || new Date().toISOString();
   return {
     agent: {
@@ -288,7 +299,7 @@ export async function runPlaygroundAssetGeneration(
       targetType,
       timestamp: updatedAt,
       generationId: record.id,
-      results: resultsPage.items ?? [],
+      results,
     }),
     meteringEvents: [],
     run: mapGenerationCommandToRunSnapshot(record.id, status),
