@@ -5942,12 +5942,21 @@ pub fn default_relay_default_account_supplier_codes() -> Vec<&'static str> {
 /// organization-scoped default group so its sourced accounts can reach every
 /// vendor and relay resource the bundled catalog declares.
 pub fn default_mixed_group_resource_group_codes() -> Vec<&'static str> {
-    let mut codes = default_admin_upstream_account_group().resource_group_codes();
+    let mut codes: Vec<&'static str> = Vec::new();
+    codes.push("official.openai.full");
+    codes.extend(DEFAULT_GROUP_EXTRA_RESOURCE_GROUP_CODES.iter().copied());
+    codes.extend(
+        VENDOR_RESOURCE_GROUP_BINDINGS
+            .iter()
+            .map(|(_, resource_group_code)| *resource_group_code),
+    );
     // MiniMax publishes a dedicated music resource group that the bundled
     // mixed default group grants alongside the vendor's full surface.
     if !codes.contains(&"official.minimax.music") {
         codes.push("official.minimax.music");
     }
+    let mut seen = std::collections::BTreeSet::new();
+    codes.retain(|code| seen.insert(*code));
     codes
 }
 
