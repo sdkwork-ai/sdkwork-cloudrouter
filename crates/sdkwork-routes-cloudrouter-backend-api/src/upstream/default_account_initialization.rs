@@ -22,10 +22,15 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use sdkwork_cloudrouter_router_service::api::admin_sql_subject::RequiredAdminSqlScopedSubject;
-use sdkwork_cloudrouter_router_service::domain::catalog_vendor_code;
+use sdkwork_cloudrouter_router_service::domain::{catalog_vendor_code, DEFAULT_ACCOUNT_GROUP_CODE};
+use sdkwork_cloudrouter_router_service::infrastructure::sql::ai_routing_seed::{
+    default_mixed_group_resource_group_codes, default_official_vendor_resource_group_code,
+    default_relay_resource_group_codes, default_supplier_resource_group_codes,
+};
 use sdkwork_cloudrouter_router_service::ports::{
-    AdminUpstreamAccountGroupItem, AdminUpstreamAccountMembershipInput, AdminUpstreamListQuery,
-    AdminUpstreamModelListEntry, AdminUpstreamSubject, AdminUpstreamSupplierItem,
+    AdminUpstreamAccountGroupItem, AdminUpstreamAccountGroupMemberInput,
+    AdminUpstreamAccountMembershipInput, AdminUpstreamListQuery, AdminUpstreamModelListEntry,
+    AdminUpstreamResourceInput, AdminUpstreamSubject, AdminUpstreamSupplierItem,
     SaveAdminUpstreamAccountCommand, SaveAdminUpstreamAccountGroupCommand,
 };
 use sdkwork_models_contract_service::{
@@ -258,6 +263,138 @@ fn relay_group_satisfies_shape(
     let code = normalized_code(&group.group_code);
     code.strip_prefix(&prefix)
         .is_some_and(|suffix| suffix == ".1x" || suffix.starts_with(".1x-"))
+}
+
+/// Plans the scope's mixed default group when the scope has none yet.
+///
+/// One-click initialization creates vendor-specific and relay-specific groups,
+/// which alone leave organization-scoped sessions with no default selector
+/// target; a mixed default group mirrors the installer's tenant-level
+/// `default-group` and gives signed-in sessions of every modality a routing
+/// entry point bound to the scope's own accounts.
+fn build_default_mixed_group_command(
+    existing_groups: &[AdminUpstreamAccountGroupItem],
+    occupied_group_codes: &HashSet<String>,
+    subject: &AdminUpstreamSubject,
+    locale: &str,
+    requested_at: String,
+) -> Option<SaveAdminUpstreamAccountGroupCommand> {
+    if existing_groups.iter().any(|group| {
+        group.status == 1
+            && (group.is_default
+                || normalized_code(&group.group_code)
+                    == normalized_code(DEFAULT_ACCOUNT_GROUP_CODE))
+    }) {
+        return None;
+    }
+    let mut used_codes: BTreeSet<String> = existing_groups
+        .iter()
+        .map(|group| normalized_code(&group.group_code))
+        .chain(
+            occupied_group_codes
+                .iter()
+                .map(|code| normalized_code(code)),
+        )
+        .collect();
+    let base_code = DEFAULT_ACCOUNT_GROUP_CODE.to_owned();
+    let mut group_code = base_code.clone();
+    let mut suffix = 2;
+    while !used_codes.insert(normalized_code(&group_code)) {
+        group_code = format!("{base_code}-{suffix}");
+        suffix += 1;
+    }
+    let (group_name, description) = if uses_chinese_locale(locale) {
+        (
+            "账号默认分组".to_owned(),
+            "初始化创建的默认混合分组，统一承载当前作用域内已初始化的上游账号。".to_owned(),
+        )
+    } else {
+        (
+            "Default Account Group".to_owned(),
+            "Default mixed group created during initialization to carry the scope's initialized upstream accounts."
+                .to_owned(),
+        )
+    };
+    Some(SaveAdminUpstreamAccountGroupCommand {
+        subject: subject.clone(),
+        account_group_id: None,
+        expected_version: None,
+        uuid: sdkwork_utils_rust::uuid(),
+        group_code,
+        group_name,
+        description: Some(description),
+        group_type: "mixed".to_owned(),
+        routing_strategy: "least_cost".to_owned(),
+        fallback_mode: "cross_supplier".to_owned(),
+        priority: 100,
+        sale_multiplier: "1.0".to_owned(),
+        environment: Some(1),
+        supported_vendors: Vec::new(),
+        supported_models: Vec::new(),
+        modalities: Vec::new(),
+        tags: vec!["default".to_owned()],
+        model_blacklist: Vec::new(),
+        model_whitelist: Vec::new(),
+        billing_policy: None,
+        billing_schedule: Default::default(),
+        is_default: true,
+        status: 1,
+        requested_at,
+    })
+}
+
+fn group_resource_group_codes(group: &AdminUpstreamAccountGroupItem) -> Vec<&'static str> {
+    let code = normalized_code(&group.group_code);
+    if code == normalized_code(DEFAULT_ACCOUNT_GROUP_CODE)
+        || (group.is_default && group.group_type.trim().eq_ignore_ascii_case("mixed"))
+    {
+        return default_mixed_group_resource_group_codes();
+    }
+    if code.starts_with("relay.")
+        || group
+            .tags
+            .iter()
+            .any(|tag| tag.trim().eq_ignore_ascii_case("recommended"))
+    {
+        return default_relay_resource_group_codes().to_vec();
+    }
+    if code.starts_with("official.")
+        || group
+            .tags
+            .iter()
+            .any(|tag| tag.trim().eq_ignore_ascii_case("official"))
+    {
+        let vendor = group
+            .supported_vendors
+            .first()
+            .map(String::as_str)
+            .or_else(|| {
+                code.strip_prefix("official.")
+                    .and_then(|rest| rest.split('.').next())
+            });
+        if let Some(resource_group_code) =
+            vendor.and_then(default_official_vendor_resource_group_code)
+        {
+            return vec![resource_group_code];
+        }
+    }
+    Vec::new()
+}
+
+fn resource_inputs(codes: &[&str]) -> Vec<AdminUpstreamResourceInput> {
+    let mut seen = BTreeSet::new();
+    codes
+        .iter()
+        .map(|code| code.trim())
+        .filter(|code| !code.is_empty() && seen.insert(*code))
+        .map(|code| AdminUpstreamResourceInput {
+            resource_code: String::new(),
+            resource_group_code: code.to_owned(),
+            grant_type: "allow".to_owned(),
+            priority: 100,
+            status: 1,
+        })
+        .collect()
 }
 
 fn build_relay_group_commands(
@@ -599,6 +736,178 @@ async fn list_all_suppliers(
     Ok(items)
 }
 
+async fn list_all_accounts(
+    state: &UpstreamState,
+    subject: &AdminUpstreamSubject,
+) -> Result<Vec<sdkwork_cloudrouter_router_service::ports::AdminUpstreamAccountItem>, Response> {
+    let mut items = Vec::new();
+    let mut page = 1_i64;
+    loop {
+        let result = state
+            .store
+            .list_accounts(AdminUpstreamListQuery {
+                subject: subject.clone(),
+                q: None,
+                vendor_code: None,
+                supplier_type: None,
+                page,
+                page_size: MAX_LIST_PAGE_SIZE,
+                offset: (page - 1).saturating_mul(MAX_LIST_PAGE_SIZE),
+            })
+            .await
+            .map_err(domain_error)?;
+        let fetched = result.items.len();
+        items.extend(result.items);
+        if fetched == 0
+            || i64::try_from(items.len()).unwrap_or(i64::MAX) >= result.total
+            || page >= MAX_INITIALIZATION_PAGES
+        {
+            break;
+        }
+        page += 1;
+    }
+    Ok(items)
+}
+
+/// Completes the scope so initialized groups and accounts are immediately
+/// routable for signed-in sessions:
+///
+/// 1. every active account is joined to the scope's default account group;
+/// 2. initialized suppliers receive their canonical resource-group grants;
+/// 3. initialized official, relay and mixed default groups receive their
+///    canonical resource-group grants.
+///
+/// Existing operator-managed grants and memberships are preserved: a target
+/// that already carries active bindings is left untouched.
+async fn ensure_scope_routing_ready(
+    state: &UpstreamState,
+    subject: &AdminUpstreamSubject,
+    requested_at: &str,
+) -> Result<(), Response> {
+    let groups = list_existing_groups(state, subject).await?;
+    let suppliers = list_all_suppliers(state, subject).await?;
+    for supplier in suppliers.iter().filter(|supplier| supplier.status == 1) {
+        let existing = state
+            .store
+            .list_supplier_resources(subject.clone(), supplier.id)
+            .await
+            .map_err(domain_error)?;
+        if existing.iter().any(|item| item.status == 1) {
+            continue;
+        }
+        let codes = default_supplier_resource_group_codes(
+            supplier.supplier_type.as_str(),
+            supplier.supplier_code.as_str(),
+            supplier.default_vendor_code.as_deref(),
+        );
+        let items = resource_inputs(&codes);
+        if items.is_empty() {
+            continue;
+        }
+        state
+            .store
+            .replace_supplier_resources(
+                subject.clone(),
+                supplier.id,
+                supplier.version,
+                items,
+                requested_at.to_owned(),
+            )
+            .await
+            .map_err(domain_error)?;
+    }
+
+    for group in groups.iter().filter(|group| group.status == 1) {
+        let existing = state
+            .store
+            .list_account_group_resources(subject.clone(), group.id)
+            .await
+            .map_err(domain_error)?;
+        if existing.iter().any(|item| item.status == 1) {
+            continue;
+        }
+        let codes = group_resource_group_codes(group);
+        let items = resource_inputs(&codes);
+        if items.is_empty() {
+            continue;
+        }
+        state
+            .store
+            .replace_account_group_resources(
+                subject.clone(),
+                group.id,
+                group.version,
+                items,
+                requested_at.to_owned(),
+            )
+            .await
+            .map_err(domain_error)?;
+    }
+
+    // Membership replacement advances the group's optimistic version, so it
+    // runs after the group resource-binding writes above and re-reads that
+    // version instead of reusing the pre-binding snapshot.
+    let groups_after_bindings = list_existing_groups(state, subject).await?;
+    let default_group = groups_after_bindings.iter().find(|group| {
+        group.status == 1
+            && (group.is_default
+                || normalized_code(&group.group_code)
+                    == normalized_code(DEFAULT_ACCOUNT_GROUP_CODE))
+    });
+    if let Some(group) = default_group {
+        let members = state
+            .store
+            .list_account_group_members(subject.clone(), group.id)
+            .await
+            .map_err(domain_error)?;
+        let accounts = list_all_accounts(state, subject).await?;
+        let active_accounts: Vec<_> = accounts
+            .into_iter()
+            .filter(|account| account.status == 1)
+            .collect();
+        let mut inputs: Vec<AdminUpstreamAccountGroupMemberInput> = members
+            .iter()
+            .filter(|member| member.status == 1 && member.enabled)
+            .map(|member| AdminUpstreamAccountGroupMemberInput {
+                account_id: member.account_id,
+                priority: member.priority,
+                routing_weight: member.routing_weight,
+                enabled: member.enabled,
+                status: member.status,
+                supported_models: member.supported_models.clone(),
+            })
+            .collect();
+        let existing_ids: HashSet<i64> = inputs.iter().map(|input| input.account_id).collect();
+        let missing: Vec<_> = active_accounts
+            .iter()
+            .filter(|account| !existing_ids.contains(&account.id))
+            .map(|account| AdminUpstreamAccountGroupMemberInput {
+                account_id: account.id,
+                priority: 100,
+                routing_weight: 100,
+                enabled: true,
+                status: 1,
+                supported_models: Vec::new(),
+            })
+            .collect();
+        if !missing.is_empty() {
+            inputs.extend(missing);
+            state
+                .store
+                .replace_account_group_members(
+                    subject.clone(),
+                    group.id,
+                    group.version,
+                    inputs,
+                    requested_at.to_owned(),
+                )
+                .await
+                .map_err(domain_error)?;
+        }
+    }
+    Ok(())
+}
+
 pub(super) async fn initialize_default_accounts(
     State(state): State<UpstreamState>,
     RequiredAdminSqlScopedSubject(scoped): RequiredAdminSqlScopedSubject,
@@ -679,10 +988,17 @@ pub(super) async fn initialize_default_accounts(
         &upstream_subject,
         &locale,
     );
-    let mut group_commands: Vec<SaveAdminUpstreamAccountGroupCommand> = official_planned
-        .into_iter()
-        .map(|planned| planned.command)
-        .collect();
+    let mut group_commands: Vec<SaveAdminUpstreamAccountGroupCommand> = Vec::new();
+    if let Some(default_group) = build_default_mixed_group_command(
+        &existing_groups,
+        &occupied_group_codes,
+        &upstream_subject,
+        &locale,
+        requested.clone(),
+    ) {
+        group_commands.push(default_group);
+    }
+    group_commands.extend(official_planned.into_iter().map(|planned| planned.command));
     let planned_group_count = group_commands.len() + relay_commands.len();
     group_commands.extend(relay_commands);
     let created_groups = if group_commands.is_empty() {
@@ -770,6 +1086,10 @@ pub(super) async fn initialize_default_accounts(
         }
         accounts_created = accounts_created.saturating_add(1);
         items.push(default_account_item(plan, "created"));
+    }
+
+    if let Err(response) = ensure_scope_routing_ready(&state, &upstream_subject, &requested).await {
+        return response;
     }
 
     item_response(
@@ -1554,5 +1874,83 @@ mod tests {
             already_exists: true,
         };
         assert_eq!(default_account_item(plan, "skipped").status, "skipped");
+    }
+
+    #[test]
+    fn default_mixed_group_is_planned_only_when_the_scope_has_no_default() {
+        let command = build_default_mixed_group_command(
+            &[],
+            &HashSet::new(),
+            &subject(),
+            "en-US",
+            "2026-12-28T00:00:00Z".to_owned(),
+        )
+        .expect("a fresh scope needs a mixed default");
+        assert_eq!("default-group", command.group_code);
+        assert_eq!("mixed", command.group_type);
+        assert!(command.is_default);
+        assert!(command.supported_vendors.is_empty());
+        assert!(command.supported_models.is_empty());
+
+        let mut declared = group_item(11, "custom-default", "mixed", "1.0", &[]);
+        declared.is_default = true;
+        assert!(build_default_mixed_group_command(
+            &[declared],
+            &HashSet::new(),
+            &subject(),
+            "en-US",
+            "2026-12-28T00:00:00Z".to_owned(),
+        )
+        .is_none());
+
+        let mut occupied = HashSet::new();
+        occupied.insert("default-group".to_owned());
+        let command = build_default_mixed_group_command(
+            &[],
+            &occupied,
+            &subject(),
+            "en-US",
+            "2026-12-28T00:00:00Z".to_owned(),
+        )
+        .expect("collision still needs a default selector target");
+        assert_eq!("default-group-2", command.group_code);
+        assert!(command.is_default);
+    }
+
+    #[test]
+    fn initialized_groups_receive_their_canonical_resource_grants() {
+        let official = group_item(11, "official.google.llm.1x", "llm", "1.0", &["google"]);
+        assert_eq!(
+            vec!["official.gemini.full"],
+            group_resource_group_codes(&official)
+        );
+        let relay = group_item(21, "relay.birdcoder.llm.1x", "llm", "1.0", &["deepseek"]);
+        let relay_codes = group_resource_group_codes(&relay);
+        assert!(relay_codes.contains(&"api.claude.code"));
+        assert!(relay_codes.contains(&"relay.global.visual_generation"));
+        let mut default_group = group_item(31, "default-group", "mixed", "1.0", &[]);
+        default_group.is_default = true;
+        let default_codes = group_resource_group_codes(&default_group);
+        assert!(default_codes.contains(&"official.openai.full"));
+        assert!(default_codes.contains(&"api.anthropic.messages"));
+    }
+
+    #[test]
+    fn initialized_suppliers_map_aliases_and_relays_to_resource_groups() {
+        assert_eq!(
+            vec!["official.gemini.full"],
+            default_supplier_resource_group_codes("official", "google", Some("google"))
+        );
+        assert_eq!(
+            vec!["api.openai_compatible.all"],
+            default_supplier_resource_group_codes(
+                "official",
+                "openai_compatible",
+                Some("openai_compatible")
+            )
+        );
+        let relay_codes = default_supplier_resource_group_codes("relay", "sdkwork-global", None);
+        assert!(relay_codes.contains(&"api.openai_compatible.all"));
+        assert!(relay_codes.contains(&"relay.cn.visual_generation"));
     }
 }

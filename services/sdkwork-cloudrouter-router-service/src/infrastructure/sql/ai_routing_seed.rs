@@ -5936,6 +5936,65 @@ pub fn default_relay_default_account_supplier_codes() -> Vec<&'static str> {
         .collect()
 }
 
+/// Resource groups granted to the seeded mixed default account group.
+///
+/// One-click workspace initialization materializes this grant set on an
+/// organization-scoped default group so its sourced accounts can reach every
+/// vendor and relay resource the bundled catalog declares.
+pub fn default_mixed_group_resource_group_codes() -> Vec<&'static str> {
+    default_admin_upstream_account_group().resource_group_codes()
+}
+
+/// Canonical resource group granting one official vendor's resources.
+///
+/// Accepts model-catalog vendor aliases (`google` -> `gemini`, `kuaishou` ->
+/// `kling`) that differ from the router's resource-catalog vendor codes.
+pub fn default_official_vendor_resource_group_code(vendor_code: &str) -> Option<&'static str> {
+    let normalized = vendor_code.trim().to_ascii_lowercase();
+    if normalized.is_empty() {
+        return None;
+    }
+    let mapped = match normalized.as_str() {
+        "google" => "gemini",
+        "kuaishou" => "kling",
+        _ => normalized.as_str(),
+    };
+    VENDOR_RESOURCE_GROUP_BINDINGS
+        .iter()
+        .find(|(code, _)| *code == mapped)
+        .map(|(_, resource_group_code)| *resource_group_code)
+}
+
+/// Resource groups granted to every relay supplier and relay account group.
+pub fn default_relay_resource_group_codes() -> &'static [&'static str] {
+    &RELAY_ACCOUNT_RESOURCE_GROUP_CODES
+}
+
+/// Resource groups granted to one initialized supplier.
+///
+/// Official suppliers bind their vendor's resource group (aliases mapped);
+/// relay suppliers bind the shared relay protocol/media group set.
+pub fn default_supplier_resource_group_codes(
+    supplier_type: &str,
+    supplier_code: &str,
+    default_vendor_code: Option<&str>,
+) -> Vec<&'static str> {
+    if supplier_type.trim().eq_ignore_ascii_case("relay") {
+        return DEFAULT_RELAY_SUPPLIERS
+            .iter()
+            .find(|seed| seed.supplier_code == supplier_code.trim())
+            .map(|seed| seed.resource_group_codes.to_vec())
+            .unwrap_or_else(|| RELAY_ACCOUNT_RESOURCE_GROUP_CODES.to_vec());
+    }
+    let vendor = default_vendor_code
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| supplier_code.trim());
+    default_official_vendor_resource_group_code(vendor)
+        .into_iter()
+        .collect()
+}
+
 /// The complete set of suppliers the `/models` "initialize suppliers" action
 /// creates: every official vendor the bundled routing catalog knows about plus
 /// the SDKWork/BirdCoder and third-party relay operators.
@@ -7557,13 +7616,7 @@ mod tests {
         let default_resources: BTreeSet<&str> = default_group
             .resource_group_codes()
             .into_iter()
-            .flat_map(|code| {
-                resources_by_group
-                    .get(code)
-                    .into_iter()
-                    .flatten()
-                    .copied()
-            })
+            .flat_map(|code| resources_by_group.get(code).into_iter().flatten().copied())
             .collect();
         let required = [
             "api.openai.chat_completions",
@@ -7578,13 +7631,7 @@ mod tests {
             let granted: BTreeSet<&str> = seed
                 .resource_group_codes
                 .iter()
-                .flat_map(|code| {
-                    resources_by_group
-                        .get(code)
-                        .into_iter()
-                        .flatten()
-                        .copied()
-                })
+                .flat_map(|code| resources_by_group.get(code).into_iter().flatten().copied())
                 .collect();
             for resource_code in required {
                 assert!(
@@ -7860,10 +7907,7 @@ mod tests {
     #[test]
     fn official_supplier_initialization_follows_the_generated_protocol_matrix() {
         let seeds = default_supplier_initialization_seeds();
-        for seed in seeds
-            .iter()
-            .filter(|seed| seed.supplier_type == "official")
-        {
+        for seed in seeds.iter().filter(|seed| seed.supplier_type == "official") {
             if let Some((primary, _)) = seed.protocols.first() {
                 assert_eq!(
                     primary, &seed.protocol_code,
