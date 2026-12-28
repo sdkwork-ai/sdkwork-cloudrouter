@@ -107,6 +107,10 @@ use crate::router;
 use crate::router_with_database_status_and_passthrough_placeholder;
 use crate::InvocationHttpDispatcher;
 use crate::MockAwareInvocationDispatcher;
+use sdkwork_agents_tool_cloudrouter::{
+    install_embedded_cloudrouter_surface, EmbeddedSurfaceDispatcher,
+};
+use tower::ServiceExt;
 use sdkwork_cloudrouter_mock_vendor::{MockVendorEngine, MockVendorOptions};
 use sdkwork_cloudrouter_router_service::ports::InvocationDispatcher;
 
@@ -2445,11 +2449,53 @@ pub async fn all_in_one_in_process_upstreams_from_env_with_iam_audiences(
     .await
     .map_err(anyhow::Error::msg)?;
     let gateway_router = gateway_router.layer(open_log_assembly.capture_layer);
+    // The Agents runtime runs in this process in the all-in-one topology, but
+    // the Agents and Generations transports refuse to dial their own listener.
+    // Hand each composed surface to the Agents runtime as the declared
+    // in-process port:
+    // - CloudRouter open-api (`/v1/*`) for chat/model turns;
+    // - the app-api surface for the generations MCP tools (`/app/v3/api/generations/*`).
+    // Without these installations, Agents chat and generation tool turns fail
+    // closed with `EmbeddedSurfaceNotWired` in the standalone profile.
+    //
+    // The Knowledgebase surface is intentionally not installed: this
+    // composition root does not mount the Knowledgebase app-api routes, so
+    // handing over a dispatcher for an unmounted surface would turn a clear
+    // missing-wiring error into a silent 404.
+    install_embedded_agent_runtime_surfaces(&gateway_router, &app_router);
     Ok(EdgeInProcessUpstreams::new(
         gateway_router,
         backend_router,
         app_router,
     ))
+}
+
+fn embedded_surface_dispatcher(router: Router) -> EmbeddedSurfaceDispatcher {
+    Arc::new(move |request| {
+        let router = router.clone();
+        Box::pin(async move { router.oneshot(request).await })
+    })
+}
+
+fn install_embedded_agent_runtime_surfaces(gateway_router: &Router, app_router: &Router) {
+    let cloudrouter_installed = install_embedded_cloudrouter_surface(
+        embedded_surface_dispatcher(gateway_router.clone()),
+    );
+    if !cloudrouter_installed {
+        tracing::debug!(
+            target: "sdkwork.cloudrouter.agents",
+            "embedded cloudrouter open-api surface was already installed; keeping the first"
+        );
+    }
+    let app_dispatcher = embedded_surface_dispatcher(app_router.clone());
+    let generations_installed =
+        sdkwork_api_agents_assembly::install_embedded_generations_surface(app_dispatcher);
+    if !generations_installed {
+        tracing::debug!(
+            target: "sdkwork.cloudrouter.agents",
+            "embedded generations app-api surface was already installed; keeping the first"
+        );
+    }
 }
 
 async fn all_in_one_runtime_context_from_env() -> anyhow::Result<AllInOneRuntimeContext> {
@@ -5092,5 +5138,57 @@ gateway_token = "adapter-token"
         assert!(adapter_config.is_none());
 
         server.abort();
+    }
+
+    #[test]
+    fn all_in_one_installs_agents_in_process_surfaces() {
+        let source = include_str!("runtime.rs");
+
+        assert!(source.contains("install_embedded_cloudrouter_surface("));
+        assert!(source.contains(
+            "sdkwork_api_agents_assembly::install_embedded_generations_surface("
+        ));
+        // The composition root does not mount the Knowledgebase app-api, so it
+        // must not install that surface dispatcher either. Keep the literal
+        // split so this assertion does not match its own source text.
+        assert!(!source.contains(concat!(
+            "install_embedded_",
+            "knowledgebase_surface("
+        )));
+        let install_at = source
+            .find("install_embedded_agent_runtime_surfaces(&gateway_router, &app_router)")
+            .expect("embedded Agents runtime surface install call");
+        let return_at = source
+            .find("Ok(EdgeInProcessUpstreams::new(")
+            .expect("all-in-one upstream return");
+        assert!(
+            install_at < return_at,
+            "embedded surfaces must be installed before the assembled upstreams are served"
+        );
+    }
+
+    #[tokio::test]
+    async fn embedded_surface_dispatcher_dispatches_into_the_composed_router() {
+        use axum::body::{to_bytes, Body};
+        use axum::http::{Request, StatusCode};
+        use axum::routing::post;
+
+        let router = Router::new().route(
+            "/v1/chat/completions",
+            post(|| async { (StatusCode::OK, "embedded-ok") }),
+        );
+        let dispatcher = embedded_surface_dispatcher(router);
+        let response = (dispatcher)(
+            Request::builder()
+                .method("POST")
+                .uri("/v1/chat/completions")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(StatusCode::OK, response.status());
+        let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        assert_eq!(b"embedded-ok", body.as_ref());
     }
 }
