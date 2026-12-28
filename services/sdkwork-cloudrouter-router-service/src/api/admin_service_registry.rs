@@ -299,7 +299,7 @@ async fn renew_instance(
             )
         }
         Ok(None) => {
-            problem_from_wire_code("40401", "registry instance was not found").into_response()
+            problem_from_wire_code("4040", "registry instance was not found").into_response()
         }
         Err(error) => system_error("service registry renew failed", error),
     }

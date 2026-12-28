@@ -100,9 +100,7 @@ impl UsageLogsReadStore for UnavailableUsageLogsReadStore {
         _subject: Option<UsageLogsSubject>,
         _locale: Option<&'a str>,
     ) -> UsageLogsReadFuture<'a> {
-        Box::pin(async move {
-            Err(DomainError::new("usage logs read store is not configured"))
-        })
+        Box::pin(async move { Err(DomainError::new("usage logs read store is not configured")) })
     }
 }
 
@@ -168,10 +166,14 @@ async fn fetch_usage_logs(
             let next_cursor = match page.next_cursor.as_ref().map(encode_usage_logs_cursor) {
                 Some(Ok(cursor)) => Some(cursor),
                 Some(Err(message)) => {
+                    tracing::error!(
+                        error = %message,
+                        "usage logs cursor encoding failed"
+                    );
                     return problem_from_wire_code_for_context(
                         ctx.as_ref(),
-                        "50001",
-                        format!("usage logs read model is unavailable: {message}"),
+                        "5000",
+                        "An internal error occurred",
                     )
                     .into_response();
                 }
@@ -183,12 +185,11 @@ async fn fetch_usage_logs(
                 cursor_window_page_info(Some(page_size as usize), next_cursor, page.has_more),
             )
         }
-        Err(error) => problem_from_wire_code_for_context(
-            ctx.as_ref(),
-            "50001",
-            format!("usage logs read model is unavailable: {error}"),
-        )
-        .into_response(),
+        Err(error) => {
+            tracing::error!(error = %error, "usage logs read model load failed");
+            problem_from_wire_code_for_context(ctx.as_ref(), "5000", "An internal error occurred")
+                .into_response()
+        }
     }
 }
 
