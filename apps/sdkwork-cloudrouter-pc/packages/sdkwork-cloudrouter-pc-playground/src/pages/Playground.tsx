@@ -4,6 +4,8 @@ import {
   AgentsPlayground,
   configureAgentsPlaygroundRuntime,
 } from '@sdkwork/agents-pc-playground';
+import { createDefaultAgentHistoryPort } from '@sdkwork/agents-pc-agents/services';
+import { configureCreativeAgentHistoryPort } from '@sdkwork/agents-pc-core/sdk/creativeAgentHistoryPort';
 import { configureMcpAppSdkClientProvider } from '@sdkwork/agents-pc-core/sdk/mcpAppSdkClient';
 import { configureModelsAppSdkClientProvider } from '@sdkwork/agents-pc-core/sdk/modelsAppSdkClient';
 import {
@@ -44,6 +46,7 @@ import { bindPlaygroundTabNavigation } from '../playgroundTabNavigation';
 // cross-origin cloud deployment, and missing the portal token manager).
 configureModelsAppSdkClientProvider(getModelsAppSdkClient);
 configureMcpAppSdkClientProvider(getSdkworkMcpAppSdkClient);
+configureCreativeAgentHistoryPort(createDefaultAgentHistoryPort());
 
 configureAgentsPlaygroundRuntime({
   getAgentsAppSdkClient: getSdkworkAgentAppSdkClient,

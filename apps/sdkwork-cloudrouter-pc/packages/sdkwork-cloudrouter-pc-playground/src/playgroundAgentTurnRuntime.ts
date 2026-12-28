@@ -20,6 +20,10 @@ import type {
   AgentGenerationUpdate,
 } from '@sdkwork/agents-pc-core/sdk/agentGenerationPort';
 import {
+  creativeAgentSessionSource,
+  type CreativeAgentSessionSourceContext,
+} from '@sdkwork/agents-pc-core/sdk/creativeAgentHistoryPort';
+import {
   readMediaResourceUrl,
   type CloudRouterMediaResource,
 } from '@sdkwork/cloudroutes-pc-commons/runtime';
@@ -57,7 +61,7 @@ export interface PlaygroundAgentToolEvent {
 /** Side-effect boundary used by the turn adapter (injectable for tests). */
 export interface PlaygroundAgentTurnDeps {
   ensureDefaultAgent(model: string): Promise<void>;
-  createSession(title: string): Promise<string>;
+  createSession(title: string, source?: CreativeAgentSessionSourceContext): Promise<string>;
   sendMessageStream(args: {
     sessionId: string;
     content: string;
@@ -99,8 +103,11 @@ function defaultPlaygroundAgentTurnDeps(): PlaygroundAgentTurnDeps {
         }
       }
     },
-    async createSession(title: string): Promise<string> {
-      const created = await agentChatService.createSessionSummary(PLAYGROUND_AGENT_ID, title);
+    async createSession(
+      title: string,
+      source?: CreativeAgentSessionSourceContext,
+    ): Promise<string> {
+      const created = await agentChatService.createSessionSummary(PLAYGROUND_AGENT_ID, title, source);
       return created.id;
     },
     async sendMessageStream({ sessionId, content, model, onDelta, onToolEvent }) {
@@ -576,7 +583,7 @@ export async function runPlaygroundAgentTurn(
     reusedSession = Boolean(sessionId);
   }
   if (!sessionId) {
-    sessionId = await deps.createSession(title);
+    sessionId = await deps.createSession(title, creativeAgentSessionSource(conversationId));
     if (cacheKey) {
       rememberAgentSession(cacheKey, sessionId);
     }
@@ -651,7 +658,7 @@ export async function runPlaygroundAgentTurn(
     // session once and replay the submit.
     agentSessionCache.delete(cacheKey);
     reusedSession = false;
-    sessionId = await deps.createSession(title);
+    sessionId = await deps.createSession(title, creativeAgentSessionSource(conversationId));
     rememberAgentSession(cacheKey, sessionId);
     message = await runAttempt(sessionId);
   }
