@@ -303,6 +303,7 @@ pub fn problem_from_wire_code_for_context(
         resolve_trace_id(context),
         problem_routing(context),
     )
+    .with_locale(context.and_then(|context| context.locale.clone()))
 }
 
 pub fn platform_problem(
@@ -329,6 +330,7 @@ pub fn platform_problem_for_context(
         resolve_trace_id(context),
         problem_routing(context),
     )
+    .with_locale(context.and_then(|context| context.locale.clone()))
 }
 
 pub fn validation_problem_for_context(
@@ -373,6 +375,8 @@ pub struct ProblemResponse {
     pub i18n_key: Option<String>,
     /// Sanitized interpolation parameters for the `i18n_key` template.
     pub params: Option<serde_json::Value>,
+    /// Effective request locale when the response was built from a context.
+    pub locale: Option<String>,
 }
 
 impl ProblemResponse {
@@ -383,6 +387,13 @@ impl ProblemResponse {
                 self.params = Some(params);
             }
         }
+        self
+    }
+
+    pub fn with_locale(mut self, locale: Option<String>) -> Self {
+        self.locale = locale
+            .map(|locale| locale.trim().to_owned())
+            .filter(|locale| !locale.is_empty());
         self
     }
 
@@ -411,6 +422,7 @@ impl ProblemResponse {
             ),
             i18n_key: None,
             params: None,
+            locale: None,
         }
         .with_shared_validation_key(&detail)
     }
@@ -444,6 +456,7 @@ impl ProblemResponse {
             ),
             i18n_key: None,
             params: None,
+            locale: None,
         }
         .with_shared_validation_key(&detail)
     }
@@ -461,6 +474,9 @@ impl IntoResponse for ProblemResponse {
         }
         if let Some(params) = self.params {
             payload["params"] = params;
+        }
+        if let Some(locale) = self.locale {
+            payload["locale"] = serde_json::Value::String(locale);
         }
         let mut response = (
             status,
@@ -757,6 +773,21 @@ mod tests {
     fn wire_code_4004_maps_to_not_found() {
         let response = problem_from_wire_code("4004", "missing resource");
         assert_eq!(40401, response.problem.code);
+    }
+
+    #[test]
+    fn numeric_platform_codes_map_to_their_platform_problem() {
+        let response = problem_from_wire_code("40401", "missing resource");
+        assert_eq!(404, response.problem.status);
+        assert_eq!(40401, response.problem.code);
+
+        let internal = problem_from_wire_code("5000", "database pool exhausted");
+        assert_eq!(500, internal.problem.status);
+        assert_eq!(50001, internal.problem.code);
+        assert_eq!(
+            "An internal error occurred",
+            internal.problem.detail.as_deref().unwrap_or_default()
+        );
     }
 
     #[test]
