@@ -67,6 +67,7 @@ export interface LogRecord {
   membershipSeatAssignmentId: string;
   membershipSeatNo: string;
   membershipSubscriptionStatus: string;
+  organizationMemberId: string;
 }
 
 export interface SeatRecordCost {
@@ -95,6 +96,7 @@ export interface SeatRecordSummaryFilters {
   readonly membershipSeatAssignmentId?: unknown;
   readonly enterpriseOrderId?: unknown;
   readonly user?: unknown;
+  readonly organizationMemberId?: unknown;
 }
 
 export interface SeatRecordSummaryBatchFilters {
@@ -189,6 +191,7 @@ export function buildSeatRecordSummaryParams(filters: SeatRecordSummaryFilters):
   membershipSeatAssignmentId?: string;
   user?: string;
   enterpriseOrderId?: string;
+  organizationMemberId?: string;
 } {
   const seatId = optionalAttributionId(filters.seatId, 'seatId');
   const membershipSeatAssignmentId = optionalAttributionId(
@@ -200,11 +203,16 @@ export function buildSeatRecordSummaryParams(filters: SeatRecordSummaryFilters):
   }
   const user = optionalVisibleAsciiText(filters.user, 'user');
   const enterpriseOrderId = optionalAttributionId(filters.enterpriseOrderId, 'enterpriseOrderId');
+  const organizationMemberId = optionalAttributionId(
+    filters.organizationMemberId,
+    'organizationMemberId',
+  );
   return {
     ...(seatId === undefined ? {} : { seatId }),
     ...(membershipSeatAssignmentId === undefined ? {} : { membershipSeatAssignmentId }),
     ...(user === undefined ? {} : { user }),
     ...(enterpriseOrderId === undefined ? {} : { enterpriseOrderId }),
+    ...(organizationMemberId === undefined ? {} : { organizationMemberId }),
   };
 }
 
@@ -220,6 +228,7 @@ function toRecordLogQueryParams(filters: RecordLogFilters = {}): Record<string, 
     seatId: optionalAttributionId(filters.seatId, 'seatId'),
     enterpriseOrderId: optionalAttributionId(filters.enterpriseOrderId, 'enterpriseOrderId'),
     membershipSeatAssignmentId: optionalAttributionId(filters.membershipSeatAssignmentId, 'membershipSeatAssignmentId'),
+    organizationMemberId: optionalAttributionId(filters.organizationMemberId, 'organizationMemberId'),
   });
 }
 
@@ -350,6 +359,7 @@ function normalizeLogRecord(value: unknown): LogRecord {
     membershipSeatAssignmentId: readOptionalString(item, 'membershipSeatAssignmentId'),
     membershipSeatNo: readOptionalString(item, 'membershipSeatNo'),
     membershipSubscriptionStatus: readOptionalString(item, 'membershipSubscriptionStatus'),
+    organizationMemberId: readOptionalString(item, 'organizationMemberId'),
   };
 }
 

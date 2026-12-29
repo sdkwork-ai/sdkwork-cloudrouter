@@ -3441,6 +3441,12 @@
             "pattern": "^[0-9]+(?:\\.[0-9]{1,6})?$",
             "type": "string"
           },
+          "organizationMemberId": {
+            "description": "Organization member id field on admin record log item.",
+            "maxLength": 64,
+            "nullable": true,
+            "type": "string"
+          },
           "originalCurrencyAmount": {
             "description": "Original currency amount field on admin record log item.",
             "pattern": "^[0-9]+(?:\\.[0-9]{1,12})?$",
@@ -8698,12 +8704,12 @@
             "type": "string"
           },
           "billingEnabled": {
-            "description": "Whether invocations routed to this upstream account participate in billing and may deduct Token Bank balance. Defaults to true; false serves traffic without holds, Token Bank debits, or customer charges and records zero-charge usage facts.",
+            "description": "Billing enabled field on create upstream account request.",
             "nullable": true,
             "type": "boolean"
           },
           "billingMode": {
-            "description": "Funding mode of this upstream account: prepay holds an estimated charge before dispatch, postpay settles after completion. Independent of billingEnabled, which decides whether the account participates in billing at all.",
+            "description": "Billing mode field on create upstream account request.",
             "nullable": true,
             "type": "string"
           },
@@ -8746,7 +8752,7 @@
             "type": "boolean"
           },
           "organizationId": {
-            "description": "Organization that owns the upstream account. Optional on the wire; when supplied it must equal the authenticated organization scope, which is always persisted as the account organization_id.",
+            "description": "Organization id field on create upstream account request.",
             "maxLength": 32,
             "nullable": true,
             "type": "string"
@@ -16748,12 +16754,12 @@
             "type": "string"
           },
           "billingEnabled": {
-            "description": "Whether invocations routed to this upstream account participate in billing and may deduct Token Bank balance. Omitted keeps the current value; false serves traffic without holds, Token Bank debits, or customer charges and records zero-charge usage facts.",
+            "description": "Billing enabled field on update upstream account request.",
             "nullable": true,
             "type": "boolean"
           },
           "billingMode": {
-            "description": "Funding mode of this upstream account: prepay or postpay. Omitted keeps the current value; independent of billingEnabled.",
+            "description": "Billing mode field on update upstream account request.",
             "nullable": true,
             "type": "string"
           },
@@ -16796,7 +16802,7 @@
             "type": "boolean"
           },
           "organizationId": {
-            "description": "Organization that owns the upstream account. Immutable; when supplied it must equal the account's existing organization scope.",
+            "description": "Organization id field on update upstream account request.",
             "maxLength": 32,
             "nullable": true,
             "type": "string"
@@ -17000,11 +17006,11 @@
             "type": "string"
           },
           "billingEnabled": {
-            "description": "Whether invocations routed to this upstream account participate in billing and deduct Token Bank balance. False means the account serves traffic without holds, Token Bank debits, or customer charges and records zero-charge usage facts.",
+            "description": "Billing enabled field on upstream account.",
             "type": "boolean"
           },
           "billingMode": {
-            "description": "Funding mode of this upstream account: prepay (hold before dispatch) or postpay (settle after completion). Independent of billingEnabled.",
+            "description": "Billing mode field on upstream account.",
             "type": "string"
           },
           "contractCostMultiplier": {
@@ -17062,7 +17068,7 @@
             "type": "boolean"
           },
           "organizationId": {
-            "description": "Organization that owns this upstream account (organization_id scope).",
+            "description": "Organization id field on upstream account.",
             "maxLength": 32,
             "type": "string"
           },
@@ -22391,6 +22397,11 @@
           },
           "membershipSubscriptionStatus": {
             "description": "Membership subscription lifecycle status captured at admission.",
+            "nullable": true,
+            "type": "string"
+          },
+          "organizationMemberId": {
+            "description": "Verified IAM organization member id captured for organization-login traffic.",
             "nullable": true,
             "type": "string"
           },
@@ -39933,6 +39944,16 @@
               "maxLength": 64,
               "type": "string"
             }
+          },
+          {
+            "description": "Verified IAM organization member filter for per-member statistics.",
+            "in": "query",
+            "name": "organization_member_id",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -40179,6 +40200,16 @@
             "description": "Attributed membership team seat assignment the summary is scoped to; supply seat_id or membership_seat_assignment_id.",
             "in": "query",
             "name": "membership_seat_assignment_id",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Optional verified organization member filter for per-member statistics.",
+            "in": "query",
+            "name": "organization_member_id",
             "required": false,
             "schema": {
               "maxLength": 64,

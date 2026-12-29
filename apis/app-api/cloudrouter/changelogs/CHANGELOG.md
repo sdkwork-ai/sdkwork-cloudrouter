@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `usage.logs.list` (`GET /app/v3/api/ai/usage/logs`) items and their `attribution`
+  now expose the verified IAM `organizationMemberId` (nullable, max 64) for
+  organization-login traffic, and the query accepts `organization_member_id` to
+  filter usage statistics by organization member. Usage facts and request traces
+  persist the new scalar `organization_member_id` index.
 - Add `modelProviderConfig.retrieve` (`GET /app/v3/api/ai/model_provider_config`) for
   `ORGANIZATION`-login clients; a `TENANT` login is rejected with `40304`. It projects
   the caller organization's enabled upstream suppliers into local model-provider routes

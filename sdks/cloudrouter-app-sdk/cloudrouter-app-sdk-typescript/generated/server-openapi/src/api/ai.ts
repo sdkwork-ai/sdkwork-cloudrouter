@@ -12,6 +12,7 @@ export interface AiUsageLogsListParams {
   startTime?: string;
   endTime?: string;
   membershipSeatAssignmentId?: string;
+  organizationMemberId?: string;
 }
 
 export class AiUsageLogsApi {
@@ -32,6 +33,7 @@ export class AiUsageLogsApi {
       { name: 'start_time', value: params?.startTime, style: 'form', explode: true, allowReserved: false },
       { name: 'end_time', value: params?.endTime, style: 'form', explode: true, allowReserved: false },
       { name: 'membership_seat_assignment_id', value: params?.membershipSeatAssignmentId, style: 'form', explode: true, allowReserved: false },
+      { name: 'organization_member_id', value: params?.organizationMemberId, style: 'form', explode: true, allowReserved: false },
     ]);
     return this.client.request<UsageLogsResponse>(appendQueryString(appApiPath(`/ai/usage/logs`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
   }

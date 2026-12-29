@@ -32,6 +32,8 @@ export interface UsageAttributionView {
   membershipSubscriptionId?: string | null;
   /** Membership subscription lifecycle status captured at admission. */
   membershipSubscriptionStatus?: string | null;
+  /** Verified IAM organization member id captured for organization-login traffic. */
+  organizationMemberId?: string | null;
   /** Why attribution resolved the way it did. */
   reasonCode?: string | null;
   /** Epoch milliseconds when attribution resolved. */

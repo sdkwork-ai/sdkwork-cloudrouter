@@ -1223,6 +1223,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn relay_non_billing_route_skips_credits_gate_with_valid_seat() {
+        let resolver: Arc<dyn BillingSubjectResolver> =
+            Arc::new(FixedSubjectResolver {
+                subject: Ok(team_subject(true)),
+            });
+        let store = Arc::new(RelayCreditStore::new(ChargeMode::PrepaidBalance));
+        let store_port: Arc<dyn GatewayBillingStore + Send + Sync> = store.clone();
+        let mut resolved = resolve_billing_subject_without_credit_gate(
+            Some(&resolver),
+            &context(),
+        )
+        .await
+        .expect("valid membership seat resolves before route selection");
+        apply_team_service_credit_for_route(
+            Some(&store_port),
+            &context(),
+            &mut resolved,
+            false,
+        )
+        .await
+        .expect("a non-billing route must not require usable Credits");
+        assert_eq!(BillingOwnerKind::Organization, resolved.kind);
+        assert!(!resolved.byok_exempt);
+        assert_eq!(0, store.policy_calls.load(Ordering::SeqCst));
+        assert_eq!(0, store.usable_calls.load(Ordering::SeqCst));
+    }
+
+    #[tokio::test]
     async fn relay_ordinary_billable_with_zero_credits_is_denied_before_dispatch() {
         for policy in [
             ChargeMode::PrepaidBalance,

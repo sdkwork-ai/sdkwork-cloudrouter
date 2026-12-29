@@ -219,6 +219,7 @@ export interface SystemRecordsSummaryRetrieveParams {
   seatId?: string;
   enterpriseOrderId?: string;
   membershipSeatAssignmentId?: string;
+  organizationMemberId?: string;
 }
 
 export class SystemRecordsSummaryApi {
@@ -236,6 +237,7 @@ export class SystemRecordsSummaryApi {
       { name: 'seat_id', value: params?.seatId, style: 'form', explode: true, allowReserved: false },
       { name: 'enterprise_order_id', value: params?.enterpriseOrderId, style: 'form', explode: true, allowReserved: false },
       { name: 'membership_seat_assignment_id', value: params?.membershipSeatAssignmentId, style: 'form', explode: true, allowReserved: false },
+      { name: 'organization_member_id', value: params?.organizationMemberId, style: 'form', explode: true, allowReserved: false },
     ]);
     return this.client.request<AdminRecordSummary>(appendQueryString(backendApiPath(`/system/records/summary`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'data' });
   }
@@ -273,6 +275,7 @@ export interface SystemRecordsListParams {
   seatId?: string;
   enterpriseOrderId?: string;
   membershipSeatAssignmentId?: string;
+  organizationMemberId?: string;
 }
 
 export class SystemRecordsApi {
@@ -298,6 +301,7 @@ export class SystemRecordsApi {
       { name: 'seat_id', value: params?.seatId, style: 'form', explode: true, allowReserved: false },
       { name: 'enterprise_order_id', value: params?.enterpriseOrderId, style: 'form', explode: true, allowReserved: false },
       { name: 'membership_seat_assignment_id', value: params?.membershipSeatAssignmentId, style: 'form', explode: true, allowReserved: false },
+      { name: 'organization_member_id', value: params?.organizationMemberId, style: 'form', explode: true, allowReserved: false },
     ]);
     return this.client.request<AdminRecordPage>(appendQueryString(backendApiPath(`/system/records`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
   }

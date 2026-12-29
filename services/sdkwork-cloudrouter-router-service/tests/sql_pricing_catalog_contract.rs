@@ -515,6 +515,45 @@ fn account_mock_flag_is_exposed_by_the_route_catalog() {
 }
 
 #[test]
+fn account_billing_enabled_defaults_true_and_exposes_disabled_accounts() {
+    let mut disabled_row = upstream_account_route_row(3001);
+    disabled_row.billing_enabled = false;
+    let snapshot = SqlPricingCatalogSnapshot::from_rows(PricingCatalogRows {
+        upstream_account_routes: vec![disabled_row, upstream_account_route_row(3002)],
+        ..PricingCatalogRows::default()
+    })
+    .expect("test catalog snapshot must be valid");
+
+    assert!(!snapshot.account_billing_enabled(3001));
+    assert!(snapshot.account_billing_enabled(3002));
+    assert!(
+        snapshot.account_billing_enabled(9999),
+        "unknown catalog accounts default to billing participation"
+    );
+}
+
+#[test]
+fn account_billing_mode_is_exposed_by_the_route_catalog() {
+    let mut postpay_row = upstream_account_route_row(3001);
+    postpay_row.billing_mode = "postpay".to_owned();
+    let snapshot = SqlPricingCatalogSnapshot::from_rows(PricingCatalogRows {
+        upstream_account_routes: vec![postpay_row, upstream_account_route_row(3002)],
+        ..PricingCatalogRows::default()
+    })
+    .expect("test catalog snapshot must be valid");
+
+    assert_eq!(
+        Some("postpay".to_owned()),
+        snapshot.account_billing_mode(3001)
+    );
+    assert_eq!(
+        Some("prepay".to_owned()),
+        snapshot.account_billing_mode(3002)
+    );
+    assert_eq!(None, snapshot.account_billing_mode(9999));
+}
+
+#[test]
 fn refreshable_catalog_reuses_the_same_route_allocation_between_reads() {
     let catalog = RefreshableSqlPricingCatalog::new(sql_snapshot_with_account(3001));
 

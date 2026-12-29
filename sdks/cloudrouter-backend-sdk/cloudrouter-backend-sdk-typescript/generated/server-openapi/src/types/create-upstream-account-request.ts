@@ -13,9 +13,9 @@ export interface CreateUpstreamAccountRequest {
   apiKey?: string | null;
   /** Auth method code field on create upstream account request. */
   authMethodCode: string;
-  /** Whether invocations routed to this upstream account participate in billing and may deduct Token Bank balance. Defaults to true; false serves traffic without holds, Token Bank debits, or customer charges and records zero-charge usage facts. */
+  /** Billing enabled field on create upstream account request. */
   billingEnabled?: boolean | null;
-  /** Funding mode of this upstream account: prepay holds an estimated charge before dispatch, postpay settles after completion. Independent of billingEnabled, which decides whether the account participates in billing at all. */
+  /** Billing mode field on create upstream account request. */
   billingMode?: string | null;
   /** Contract cost multiplier field on create upstream account request. */
   contractCostMultiplier?: string | null;
@@ -29,7 +29,7 @@ export interface CreateUpstreamAccountRequest {
   memberships?: CreateUpstreamAccountMembershipInput[] | null;
   /** Mock enabled field on create upstream account request. */
   mockEnabled?: boolean | null;
-  /** Organization that owns the upstream account. Optional on the wire; when supplied it must equal the authenticated organization scope, which is always persisted as the account organization_id. */
+  /** Organization id field on create upstream account request. */
   organizationId?: string | null;
   /** Preferred endpoint id field on create upstream account request. */
   preferredEndpointId?: string | null;

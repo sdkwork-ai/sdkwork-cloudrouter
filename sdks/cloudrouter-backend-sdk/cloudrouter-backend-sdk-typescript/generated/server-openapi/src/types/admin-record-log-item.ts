@@ -50,6 +50,8 @@ export interface AdminRecordLogItem {
   model: string;
   /** Multiplier field on admin record log item. */
   multiplier: string;
+  /** Organization member id field on admin record log item. */
+  organizationMemberId?: string | null;
   /** Original currency amount field on admin record log item. */
   originalCurrencyAmount?: string;
   /** Original currency code field on admin record log item. */

@@ -779,11 +779,11 @@ impl SqlPricingCatalogSnapshot {
             .upstream_account_routes
             .iter()
             .filter_map(|row| {
-                row.billing_mode
-                    .trim()
-                    .is_empty()
-                    .then_some(())
-                    .map(|_| (row.account_id, row.billing_mode.clone()))
+                let mode = row.billing_mode.trim();
+                if mode.is_empty() {
+                    return None;
+                }
+                Some((row.account_id, mode.to_owned()))
             })
             .collect::<HashMap<_, _>>();
         // Accounts that answer with the mock vendor profile. Stored as a set

@@ -186,6 +186,20 @@ product requirements later need mixed official and custom-model traffic on the
 same subject, a separate explicit model-level classification contract is
 required; neither a client field nor an estimate may stand in for it.
 
+## Addendum 2026-12-30: Organization member attribution
+
+Organization-login traffic carries the verified IAM organization membership id
+(`organization_member_id`, opaque TEXT, nullable for legacy/unattributed rows)
+alongside the existing attribution on `ai_metering_usage` and
+`ai_metering_request_trace`. The id comes from the verified login session
+membership resolver for auth-token logins and from the verified membership seat
+assignment snapshot for API-key/team traffic; it is never accepted from a request
+header or body. The scalar is exposed on `UsageAttributionView`, app usage logs,
+and backend request records, queryable by `organization_member_id`, and indexed
+per `(tenant_id, organization_member_id, time)` for per-member statistics.
+Async usage tasks persist it in their server-authored billing context. Historical
+rows remain NULL rather than being guessed.
+
 ## Addendum 2026-12-29: Enterprise subscription tenant-unified routing
 
 An open-api request authenticated by an SDKWork `auth_token` with an

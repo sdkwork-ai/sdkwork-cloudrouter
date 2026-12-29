@@ -1303,6 +1303,7 @@ mod tests {
         attribution.seat_status = GatewaySeatAttributionStatus::Resolved;
         attribution.seat_assigned_at_epoch_millis = Some(900);
         attribution.seat_allocation_method = Some("manual".to_owned());
+        attribution.organization_member_id = Some("org-member-2".to_owned());
         let headers = HeaderMap::new();
         let uri: Uri = "/v1/chat/completions".parse().expect("uri");
         let invocation = OpenAiInvocationContext::new(
@@ -1329,6 +1330,10 @@ mod tests {
             assert_eq!(actual.seat_id.as_deref(), Some("seat-1"));
             assert_eq!(actual.enterprise_order_id.as_deref(), Some("order-1"));
             assert_eq!(actual.application_id.as_deref(), Some("app-1"));
+            assert_eq!(
+                actual.organization_member_id.as_deref(),
+                Some("org-member-2")
+            );
             actual.validate().expect("valid attribution");
         }
     }
@@ -1341,7 +1346,8 @@ mod tests {
             crate::api::AUTH_TOKEN_SESSION_NAME_SNAPSHOT.to_owned();
         auth_context.group_id = 10;
         auth_context.group_code = "tenant-default".to_owned();
-        let attribution = GatewayUsageAttribution::resolved(7, 7, 1_000);
+        let mut attribution = GatewayUsageAttribution::resolved(7, 7, 1_000);
+        attribution.organization_member_id = Some("org-member-7".to_owned());
         let headers = HeaderMap::new();
         let uri: Uri = "/v1/chat/completions".parse().expect("uri");
         let invocation = OpenAiInvocationContext::new(
@@ -1378,6 +1384,10 @@ mod tests {
         assert_eq!(trace.upstream_account_group_snapshot, "tenant-default");
         assert_eq!(trace.usage_attribution.authorization_organization_id, 7);
         assert_eq!(trace.usage_attribution.billing_organization_id, 7);
+        assert_eq!(
+            trace.usage_attribution.organization_member_id.as_deref(),
+            Some("org-member-7")
+        );
         assert_eq!(
             trace
                 .usage_attribution

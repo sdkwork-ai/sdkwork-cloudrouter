@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `system.records.get` (`GET /backend/v3/api/system/records`) items and their
+  `attribution` now expose the verified IAM `organizationMemberId` (nullable, max
+  64), and the list plus seat summary accept `organization_member_id` to filter
+  request/usage statistics by organization member. Usage facts and request traces
+  persist the new scalar `organization_member_id` index.
 - Upstream account create/update/retrieve/list contracts now expose `billingMode`,
   `billingEnabled` (default `true`), and `organizationId`. `billingEnabled: false`
   keeps the account routable but waives Token Bank holds/debits and customer charges

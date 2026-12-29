@@ -150,6 +150,9 @@ x-cloudrouter-common: &cloudrouter-common
     SDKWORK_CLOUDROUTER_UPSTREAM_CREDENTIAL_KEY_RING: ${CLOUDROUTER_UPSTREAM_CREDENTIAL_KEY_RING:-}
     # Seeded IAM administrator password (generated on first run when unset).
     SDKWORK_IAM_SUPER_ADMIN_PASSWORD: ${SDKWORK_IAM_SUPER_ADMIN_PASSWORD:-}
+    # Application-token minting throttle for workspace initialization.
+    SDKWORK_IAM_RATE_LIMIT_MAX_REQUESTS: ${SDKWORK_IAM_RATE_LIMIT_MAX_REQUESTS:-1000}
+    SDKWORK_IAM_RATE_LIMIT_WINDOW_SECONDS: ${SDKWORK_IAM_RATE_LIMIT_WINDOW_SECONDS:-60}
   volumes:
     - cloudrouter-secrets:/etc/sdkwork/router/secrets
     - cloudrouter-data:/var/lib/sdkwork/router

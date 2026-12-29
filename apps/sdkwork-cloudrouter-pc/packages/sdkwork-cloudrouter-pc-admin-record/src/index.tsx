@@ -72,6 +72,7 @@ export function RecordAdmin() {
   const [tokenFilter, setTokenFilter] = useState('');
   const [modelFilter, setModelFilter] = useState('');
   const [seatFilter, setSeatFilter] = useState('');
+  const [memberFilter, setMemberFilter] = useState('');
 
   // Monotonic sequence for page loads. Only the newest in-flight load may commit
   // its result, so a slow earlier response cannot overwrite the results of a
@@ -79,7 +80,13 @@ export function RecordAdmin() {
   const loadSequenceRef = useRef(0);
 
   const loadRecords = async (
-    filters: { user?: string; token?: string; model?: string; membershipSeatAssignmentId?: string } = {},
+    filters: {
+      user?: string;
+      token?: string;
+      model?: string;
+      membershipSeatAssignmentId?: string;
+      organizationMemberId?: string;
+    } = {},
     cursor?: string,
   ) => {
     const appending = Boolean(cursor);
@@ -122,6 +129,7 @@ export function RecordAdmin() {
       token: tokenFilter,
       model: modelFilter,
       membershipSeatAssignmentId: seatFilter,
+      organizationMemberId: memberFilter,
     });
   }, [pageSize]);
 
@@ -130,6 +138,7 @@ export function RecordAdmin() {
     token: tokenFilter,
     model: modelFilter,
     membershipSeatAssignmentId: seatFilter,
+    organizationMemberId: memberFilter,
   });
 
   const handleSearch = () => {
@@ -141,6 +150,7 @@ export function RecordAdmin() {
     setTokenFilter('');
     setModelFilter('');
     setSeatFilter('');
+    setMemberFilter('');
     void loadRecords();
   };
 
@@ -249,6 +259,18 @@ export function RecordAdmin() {
             onChange={(e) => setSeatFilter(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
             placeholder={t('admin.record.index.text.seatPlaceholder', 'Search seat assignment id...')}
+            className="w-full bg-slate-50 dark:bg-[#121212] border border-slate-200 dark:border-white/10 px-3 py-2 rounded-lg text-sm focus:outline-none focus:border-lobster-500 focus:ring-1 focus:ring-lobster-500/20 text-slate-800 dark:text-white transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 shadow-sm md:shadow-none"
+          />
+        </div>
+
+        {/* Organization member filter */}
+        <div className="relative w-full md:w-auto flex-1 min-w-[150px]">
+          <input
+            type="text"
+            value={memberFilter}
+            onChange={(e) => setMemberFilter(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+            placeholder={t('admin.record.index.text.memberPlaceholder', 'Search organization member id...')}
             className="w-full bg-slate-50 dark:bg-[#121212] border border-slate-200 dark:border-white/10 px-3 py-2 rounded-lg text-sm focus:outline-none focus:border-lobster-500 focus:ring-1 focus:ring-lobster-500/20 text-slate-800 dark:text-white transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 shadow-sm md:shadow-none"
           />
         </div>
@@ -486,6 +508,7 @@ export function RecordAdmin() {
                             <div className="flex flex-col gap-3 text-slate-500 text-right font-medium min-w-[100px] shrink-0">
                               <div>Request ID</div>
                               <div>{t('admin.record.detail.seat', 'Membership seat')}</div>
+                              <div>{t('admin.record.detail.member', 'Organization member')}</div>
                               <div>{t("admin.record.index.text.1pgfexw", "缓存 Tokens")}</div>
                               <div>{t("admin.record.index.text.nk1cis", "日志详情")}</div>
                               <div className="mt-7">{t("admin.record.index.text.1d7p7jd", "计费过程")}</div>
@@ -507,6 +530,9 @@ export function RecordAdmin() {
                                       log.membershipSubscriptionStatus,
                                     ].filter(Boolean).join(' · ')
                                   : '—'}
+                              </div>
+                              <div className="font-mono text-[11px] py-0.5 text-slate-500 dark:text-slate-400">
+                                {log.organizationMemberId || '—'}
                               </div>
                               <div className="font-mono text-[11px] py-0.5 text-slate-500 dark:text-slate-400">{log.cacheReadTokens}</div>
 

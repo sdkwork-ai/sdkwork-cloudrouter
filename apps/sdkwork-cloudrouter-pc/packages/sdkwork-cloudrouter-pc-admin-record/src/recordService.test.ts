@@ -29,6 +29,13 @@ test('seat summary builds exact attribution filters', () => {
   assert.deepEqual(buildSeatRecordSummaryParams({ membershipSeatAssignmentId: ' membership-seat-1 ' }), {
     membershipSeatAssignmentId: 'membership-seat-1',
   });
+  assert.deepEqual(buildSeatRecordSummaryParams({
+    membershipSeatAssignmentId: ' membership-seat-1 ',
+    organizationMemberId: ' org-member-1 ',
+  }), {
+    membershipSeatAssignmentId: 'membership-seat-1',
+    organizationMemberId: 'org-member-1',
+  });
 });
 
 test('seat summary batch deduplicates ids, preserves order and validates bounds', () => {

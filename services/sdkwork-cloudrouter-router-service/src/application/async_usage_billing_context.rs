@@ -6,10 +6,11 @@
 //! request body or header: the billing owner, organization and membership
 //! seat evidence all come from the verified invocation subject/admission.
 //!
-//! The persisted BYOK/route classification is evidence only. Completion always
-//! re-reads the authoritative membership seat and account Credits/billing
-//! policy before pricing or debiting; a task metadata field can never waive a
-//! charge by itself.
+//! The persisted BYOK/non-billing-account/route classification is evidence
+//! only. Completion always re-reads the authoritative membership seat, the
+//! account's `billing_enabled` flag, and the account Credits/billing policy
+//! before pricing or debiting; a task metadata field can never waive a charge
+//! by itself.
 
 use serde_json::{Map, Value, json};
 
@@ -237,8 +238,9 @@ impl AsyncUsageBillingContext {
     }
 
     /// Serializes the completion billing decision before pricing/debiting.
-    /// Only the server-owned BYOK waiver reason is allowed to waive a charge;
-    /// every other outcome is an ordinary charged decision.
+    /// Only the server-owned BYOK and non-billing-account waiver reasons are
+    /// allowed to waive a charge; every other outcome is an ordinary charged
+    /// decision.
     pub(crate) fn completion_decision_json(&self, waived: Option<&str>) -> DomainResult<Value> {
         if !self.is_organization() {
             return Err(DomainError::new(

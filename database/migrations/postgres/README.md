@@ -189,6 +189,12 @@ development lifecycle history stays readable.
   `membership_subscription_status` values. The baseline carries the same index
   and check definitions for clean installs.
 
+- `0084_organization_member_attribution_fields.up.sql` adds the nullable
+  `organization_member_id` scalar, bounded check, and partial per-member indexes
+  to `ai_metering_usage` and `ai_metering_request_trace` so organization-login
+  traffic can be attributed and aggregated by verified IAM organization member.
+  Existing rows stay NULL; the baseline carries the same schema for clean installs.
+
 ## Historical migrations
 
 Folded into the baseline (`0001_cloudrouter_baseline.sql`) during pre-release

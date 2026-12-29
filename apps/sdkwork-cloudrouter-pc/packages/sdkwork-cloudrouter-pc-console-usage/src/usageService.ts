@@ -162,6 +162,7 @@ function normalizeUsageLog(value: unknown): UsageLog {
     membershipSeatAssignmentId: readOptionalString(item, 'membershipSeatAssignmentId'),
     membershipSeatNo: readOptionalString(item, 'membershipSeatNo'),
     membershipSubscriptionStatus: readOptionalString(item, 'membershipSubscriptionStatus'),
+    organizationMemberId: readOptionalString(item, 'organizationMemberId'),
   };
 }
 

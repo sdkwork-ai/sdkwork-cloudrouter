@@ -132,6 +132,18 @@ ORDER BY m.is_primary DESC, m.joined_at, m.id
 LIMIT 1
 "#;
 
+const ORGANIZATION_MEMBER_ID_SQLITE_SQL: &str = r#"
+SELECT m.id
+FROM iam_organization_membership m
+WHERE m.tenant_id = ?1
+  AND m.organization_id = ?2
+  AND m.user_id = ?3
+  AND m.status = 'active'
+  AND m.organization_id <> '0'
+ORDER BY m.is_primary DESC, m.joined_at, m.id
+LIMIT 1
+"#;
+
 fn resolve_auth_token_organization_scope(
     organization_id: Option<&str>,
 ) -> Result<i64, OpenAiAuthTokenError> {
@@ -198,30 +210,38 @@ impl IamAuthTokenAuthenticator {
         if organization_id == "0" {
             return Ok(None);
         }
-        let Some(pg) = self.iam_pool.as_postgres() else {
+        let member_id = if let Some(pg) = self.iam_pool.as_postgres() {
+            sqlx::query_scalar::<_, String>(ORGANIZATION_MEMBER_ID_SQL)
+                .bind(&context.tenant_id)
+                .bind(&organization_id)
+                .bind(&context.user_id)
+                .fetch_optional(pg)
+                .await
+        } else if let Some(sqlite) = self.iam_pool.as_sqlite() {
+            sqlx::query_scalar::<_, String>(ORGANIZATION_MEMBER_ID_SQLITE_SQL)
+                .bind(&context.tenant_id)
+                .bind(&organization_id)
+                .bind(&context.user_id)
+                .fetch_optional(sqlite)
+                .await
+        } else {
             return Err(auth_token_error(
                 "invalid_auth_token",
                 "IAM database is not available for organization membership resolution",
             ));
-        };
-        let member_id = sqlx::query_scalar::<_, String>(ORGANIZATION_MEMBER_ID_SQL)
-            .bind(&context.tenant_id)
-            .bind(&organization_id)
-            .bind(&context.user_id)
-            .fetch_optional(pg)
-            .await
-            .map_err(|error| {
-                tracing::warn!(
-                    error = %error,
-                    tenant_id = %context.tenant_id,
-                    user_id = %context.user_id,
-                    "organization login membership id lookup failed"
-                );
-                auth_token_error(
-                    "invalid_auth_token",
-                    "organization login membership id could not be resolved",
-                )
-            })?;
+        }
+        .map_err(|error| {
+            tracing::warn!(
+                error = %error,
+                tenant_id = %context.tenant_id,
+                user_id = %context.user_id,
+                "organization login membership id lookup failed"
+            );
+            auth_token_error(
+                "invalid_auth_token",
+                "organization login membership id could not be resolved",
+            )
+        })?;
         match member_id
             .map(|value| value.trim().to_owned())
             .filter(|value| !value.is_empty())

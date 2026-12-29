@@ -7062,6 +7062,12 @@
             "pattern": "^[0-9]+(?:\\.[0-9]{1,6})?$",
             "type": "string"
           },
+          "organizationMemberId": {
+            "description": "Organization member id field on usage log item.",
+            "maxLength": 64,
+            "nullable": true,
+            "type": "string"
+          },
           "originalCurrencyAmount": {
             "description": "Original currency amount field on usage log item.",
             "pattern": "^[0-9]+(?:\\.[0-9]{1,12})?$",
@@ -8918,6 +8924,16 @@
             "description": "Attributed membership team seat assignment filter.",
             "in": "query",
             "name": "membership_seat_assignment_id",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Verified IAM organization member filter for per-member statistics.",
+            "in": "query",
+            "name": "organization_member_id",
             "required": false,
             "schema": {
               "maxLength": 64,

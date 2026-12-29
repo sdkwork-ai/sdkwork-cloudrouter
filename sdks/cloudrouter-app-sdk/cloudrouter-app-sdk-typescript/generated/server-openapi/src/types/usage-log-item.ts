@@ -44,6 +44,8 @@ export interface UsageLogItem {
   model: string;
   /** Multiplier field on usage log item. */
   multiplier: string;
+  /** Organization member id field on usage log item. */
+  organizationMemberId?: string | null;
   /** Original currency amount field on usage log item. */
   originalCurrencyAmount?: string;
   /** Original currency code field on usage log item. */

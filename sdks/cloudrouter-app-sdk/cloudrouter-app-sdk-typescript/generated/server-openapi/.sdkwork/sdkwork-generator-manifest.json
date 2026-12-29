@@ -52,7 +52,7 @@
     },
     {
       "path": "src/api/ai.ts",
-      "sha256": "69cdf02e48c68e4fde6cebbdeca2ff9a3d2813f1c8ab3ec73c386be69e86778f"
+      "sha256": "33369898442212037a834734b287e1a70344b07d1e302d9d3a7de6e24245bf98"
     },
     {
       "path": "src/api/base.ts",
@@ -516,7 +516,7 @@
     },
     {
       "path": "src/types/usage-log-item.ts",
-      "sha256": "e38eb6116786dd95f9c1a755f99ae4dc7560988c0346e72b67aa61779db6521e"
+      "sha256": "99d8d16ea24d307bec4f3e96623c080f32ed1e17cb1d07653a326293f78c45dc"
     },
     {
       "path": "src/types/usage-logs-response.ts",

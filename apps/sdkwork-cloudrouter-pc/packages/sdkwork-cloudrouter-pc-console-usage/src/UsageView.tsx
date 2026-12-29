@@ -39,6 +39,7 @@ type UsageLogQueryState = {
   pageSize: number;
   searchQuery: string;
   membershipSeatAssignmentId: string;
+  organizationMemberId: string;
   status: UsageLogStatus;
   startTime: string;
   endTime: string;
@@ -48,6 +49,7 @@ const defaultUsageLogQuery: UsageLogQueryState = {
   pageSize: DEFAULT_PAGE_SIZE,
   searchQuery: '',
   membershipSeatAssignmentId: '',
+  organizationMemberId: '',
   status: 'all',
   startTime: '',
   endTime: '',
@@ -75,6 +77,7 @@ function buildUsageLogQuery(query: UsageLogQueryState): UsageLogListParams {
   };
   const searchQuery = query.searchQuery.trim();
   const membershipSeatAssignmentId = query.membershipSeatAssignmentId.trim();
+  const organizationMemberId = query.organizationMemberId.trim();
   const startTime = query.startTime.trim();
   const endTime = query.endTime.trim();
 
@@ -83,6 +86,9 @@ function buildUsageLogQuery(query: UsageLogQueryState): UsageLogListParams {
   }
   if (membershipSeatAssignmentId) {
     params.membershipSeatAssignmentId = membershipSeatAssignmentId;
+  }
+  if (organizationMemberId) {
+    params.organizationMemberId = organizationMemberId;
   }
   if (query.status !== 'all') {
     params.status = query.status;
@@ -426,6 +432,19 @@ export function UsageView() {
           />
         </div>
 
+        <div className="relative w-full md:w-auto flex-1 min-w-[180px]">
+          <input
+            type="text"
+            value={draftQuery.organizationMemberId}
+            onChange={(event) => updateDraftQuery({ organizationMemberId: event.target.value })}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') void applyFilters();
+            }}
+            placeholder={t('console.usage.memberPlaceholder', 'Organization member id')}
+            className="w-full bg-slate-50 dark:bg-[#1e1e1e] border border-slate-200 dark:border-white/10 px-3 py-2 rounded-lg text-sm focus:outline-none focus:border-lobster-500 focus:ring-2 focus:ring-lobster-500/15 text-slate-800 dark:text-white transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500"
+          />
+        </div>
+
         <div className="relative w-full md:w-auto min-w-[140px]">
           <Layers className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
           <select
@@ -689,6 +708,12 @@ export function UsageView() {
                                         log.membershipSubscriptionStatus,
                                       ].filter(Boolean).join(' · ')
                                     : '—'}
+                                </div>
+
+                                {/* Organization member */}
+                                <div className="text-right font-medium text-slate-500 dark:text-slate-400 self-center">{t('console.usage.detail.member', 'Organization member')}</div>
+                                <div className="font-mono text-[11px] text-slate-600 dark:text-slate-300 self-center">
+                                  {log.organizationMemberId || '—'}
                                 </div>
 
                                 {/* Cache tokens */}

@@ -18536,6 +18536,16 @@
             "maxLength": 64,
             "type": "string"
           }
+        },
+        {
+          "description": "Verified IAM organization member filter for per-member statistics.",
+          "in": "query",
+          "name": "organization_member_id",
+          "required": false,
+          "schema": {
+            "maxLength": 64,
+            "type": "string"
+          }
         }
       ],
       "query_parameters_declared": true,
@@ -18672,6 +18682,11 @@
                   },
                   "multiplier": {
                     "pattern": "^[0-9]+(?:\\.[0-9]{1,6})?$",
+                    "type": "string"
+                  },
+                  "organizationMemberId": {
+                    "maxLength": 64,
+                    "nullable": true,
                     "type": "string"
                   },
                   "originalCurrencyAmount": {
@@ -18962,6 +18977,16 @@
           "description": "Attributed membership team seat assignment the summary is scoped to; supply seat_id or membership_seat_assignment_id.",
           "in": "query",
           "name": "membership_seat_assignment_id",
+          "required": false,
+          "schema": {
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        {
+          "description": "Optional verified organization member filter for per-member statistics.",
+          "in": "query",
+          "name": "organization_member_id",
           "required": false,
           "schema": {
             "maxLength": 64,
@@ -24376,6 +24401,14 @@
               "maxLength": 128,
               "type": "string"
             },
+            "billingEnabled": {
+              "nullable": true,
+              "type": "boolean"
+            },
+            "billingMode": {
+              "nullable": true,
+              "type": "string"
+            },
             "contractCostMultiplier": {
               "maxLength": 64,
               "nullable": true,
@@ -24462,6 +24495,11 @@
             "mockEnabled": {
               "nullable": true,
               "type": "boolean"
+            },
+            "organizationId": {
+              "maxLength": 32,
+              "nullable": true,
+              "type": "string"
             },
             "preferredEndpointId": {
               "maxLength": 32,
@@ -27977,6 +28015,12 @@
                     "maxLength": 128,
                     "type": "string"
                   },
+                  "billingEnabled": {
+                    "type": "boolean"
+                  },
+                  "billingMode": {
+                    "type": "string"
+                  },
                   "contractCostMultiplier": {
                     "maxLength": 64,
                     "type": "string"
@@ -28089,6 +28133,10 @@
                   "mockEnabled": {
                     "type": "boolean"
                   },
+                  "organizationId": {
+                    "maxLength": 32,
+                    "type": "string"
+                  },
                   "preferredEndpointId": {
                     "maxLength": 32,
                     "nullable": true,
@@ -28190,7 +28238,10 @@
                   "status",
                   "version",
                   "updatedAt",
-                  "mockEnabled"
+                  "mockEnabled",
+                  "billingEnabled",
+                  "billingMode",
+                  "organizationId"
                 ],
                 "type": "object"
               },
@@ -29445,6 +29496,14 @@
               "maxLength": 128,
               "type": "string"
             },
+            "billingEnabled": {
+              "nullable": true,
+              "type": "boolean"
+            },
+            "billingMode": {
+              "nullable": true,
+              "type": "string"
+            },
             "contractCostMultiplier": {
               "maxLength": 64,
               "nullable": true,
@@ -29477,6 +29536,11 @@
             "mockEnabled": {
               "nullable": true,
               "type": "boolean"
+            },
+            "organizationId": {
+              "maxLength": 32,
+              "nullable": true,
+              "type": "string"
             },
             "preferredEndpointId": {
               "maxLength": 32,
@@ -34293,6 +34357,16 @@
             "maxLength": 64,
             "type": "string"
           }
+        },
+        {
+          "description": "Verified IAM organization member filter for per-member statistics.",
+          "in": "query",
+          "name": "organization_member_id",
+          "required": false,
+          "schema": {
+            "maxLength": 64,
+            "type": "string"
+          }
         }
       ],
       "query_parameters_declared": true,
@@ -34414,6 +34488,11 @@
                   },
                   "multiplier": {
                     "pattern": "^[0-9]+(?:\\.[0-9]{1,6})?$",
+                    "type": "string"
+                  },
+                  "organizationMemberId": {
+                    "maxLength": 64,
+                    "nullable": true,
                     "type": "string"
                   },
                   "originalCurrencyAmount": {
