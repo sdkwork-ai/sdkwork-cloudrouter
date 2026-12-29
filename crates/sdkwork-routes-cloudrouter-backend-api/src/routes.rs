@@ -657,7 +657,7 @@ where
         if let Some(store) = provider_setting_store {
             router = merge_admin_router_with_subject_boundary(
                 router,
-                &admin_subject_boundary_config,
+                &Some(admin_subject_boundary_config.clone()),
                 sdkwork_cloudrouter_router_service::api::app_model_provider_setting_router_with_store(
                     store,
                 ),
