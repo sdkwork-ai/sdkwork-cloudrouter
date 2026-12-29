@@ -1175,6 +1175,8 @@ async fn upsert_billing_ledger(
     )?;
 
     let rated = command.decision_status == "rated" && command.billability == "chargeable";
+    let non_chargeable = command.decision_status == "non_chargeable"
+        && matches!(command.billability.as_str(), "free" | "not_applicable");
     let charge_amount = DecimalValue::parse(&command.customer_charge_amount)?;
     let creates_charge_line = rated && charge_amount > DecimalValue::ZERO;
     let reference = command.official_rate.as_ref();
@@ -1326,11 +1328,19 @@ async fn upsert_billing_ledger(
             store_error("failed to upsert cloudrouter rating decision detail", error)
         })?;
 
+    if !rated && !non_chargeable {
+        // Unrated facts have no authoritative price and stay audit-only in the
+        // rating decision; they are not a usable billing fact.
+        return Ok(false);
+    }
     if !rated
         || rating_decision.decision_status != "rated"
         || rating_decision.billability != "chargeable"
     {
-        return Ok(false);
+        // A non-chargeable pricing decision (free / not_applicable rate) still
+        // records a zero-charge usage fact for audit and reconciliation; only
+        // the charge line is withheld.
+        return Ok(true);
     }
     if !creates_charge_line {
         // A rated chargeable fact with a zero customer amount (zero-price

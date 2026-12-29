@@ -1066,6 +1066,24 @@ where
         .cloned()
 }
 
+/// Upstream supplier bound by the invocation's `ok-` API key. `None` means no
+/// supplier binding; a malformed `ok-` prefix returns `i64::MAX` so it
+/// authorizes no supplier.
+fn ok_key_bound_upstream_id<C>(catalog: &C, invocation: &Invocation) -> Option<i64>
+where
+    C: UpstreamAccountRouteCatalog + ?Sized,
+{
+    let api_key_id = invocation.subject.api_key_id?;
+    catalog
+        .find_api_key(api_key_id)
+        .filter(|api_key| {
+            api_key.tenant_id == invocation.subject.tenant_id
+                && api_key.organization_id == invocation.subject.organization_id
+                && api_key.user_id == invocation.subject.user_id
+        })
+        .and_then(|api_key| crate::domain::ok_api_key_bound_upstream_id(&api_key.key_prefix))
+}
+
 /// Validates a resolved sticky constraint before pinning the route plan.
 ///
 /// A sticky binding may outlive its upstream account route: the admin can
@@ -1087,6 +1105,14 @@ where
     let Some(account_route) = matching_upstream_account_route(catalog, sticky_route) else {
         return Some("sticky upstream account route not found".to_owned());
     };
+    if let Some(upstream_id) = ok_key_bound_upstream_id(catalog, invocation) {
+        if account_route.supplier_id != Some(upstream_id) {
+            return Some(format!(
+                "sticky upstream account supplier {} is not the upstream supplier {} bound to this api key",
+                account_route.supplier_code, upstream_id
+            ));
+        }
+    }
     if !account_route.is_account_healthy() {
         return Some("sticky upstream account is not healthy".to_owned());
     }

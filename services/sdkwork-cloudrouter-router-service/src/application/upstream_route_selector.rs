@@ -637,21 +637,7 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
             self.group_scoped_model_routes(model_routes, &account_routes, &account_group_bindings);
         let group_scoped_account_routes =
             self.group_scoped_account_routes(&account_routes, &account_group_bindings);
-        let ok_key_upstream_id = self
-            .catalog
-            .find_api_key(query.context.api_key_id)
-            .and_then(|api_key| {
-                if !crate::domain::is_ok_api_key_prefix(&api_key.key_prefix) {
-                    return None;
-                }
-                match crate::domain::parse_ok_api_key_upstream_id(&api_key.key_prefix) {
-                    // `0` is the organization default pool: no supplier binding.
-                    Some(0) => None,
-                    Some(upstream_id) => Some(upstream_id),
-                    // A malformed ok- prefix authorizes no supplier.
-                    None => Some(i64::MAX),
-                }
-            });
+        let ok_key_upstream_id = self.ok_key_upstream_id(&query.context);
         let upstream_filter_removed_candidates = ok_key_upstream_id.is_some_and(|upstream_id| {
             group_scoped_account_routes
                 .iter()
@@ -964,6 +950,17 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
         );
         let routes = self.group_scoped_account_routes(&account_routes, &account_group_bindings);
         let scoped_route_count = routes.len();
+        let ok_key_upstream_id = self.ok_key_upstream_id(&query.context);
+        let upstream_allows = |route: &UpstreamAccountRoute| {
+            ok_key_upstream_id.is_none_or(|upstream_id| route.supplier_id == Some(upstream_id))
+        };
+        let upstream_filter_removed_candidates =
+            ok_key_upstream_id.is_some() && routes.iter().any(|route| !upstream_allows(route));
+        let routes = routes
+            .into_iter()
+            .filter(upstream_allows)
+            .collect::<Vec<_>>();
+        let supplier_scoped_route_count = routes.len();
         // 先分组、后成员：分组通过后按成员级支持模型声明过滤账号；成员未配置
         // 表示全部支持，配置后覆盖分组声明。
         let screening_model = query
@@ -1008,6 +1005,20 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
             None => routes,
         };
         if routes.is_empty() {
+            if supplier_scoped_route_count == 0 && upstream_filter_removed_candidates {
+                return Err(UpstreamRouteSelectionError::upstream_route_unavailable(
+                    with_organization_scope_hint(
+                        format!(
+                            "upstream route is not available for configured upstream account route: the api key is bound to upstream supplier {} and no matching account route is available in account group {} (id {}) on api scope {}",
+                            ok_key_upstream_id.unwrap_or(0),
+                            query.context.group_code,
+                            query.context.group_id,
+                            query.api_code,
+                        ),
+                        query.context.organization_id,
+                    ),
+                ));
+            }
             if scoped_route_count > 0 {
                 let member_model = screening_model.as_deref().unwrap_or(query.api_code.as_str());
                 return Err(UpstreamRouteSelectionError::upstream_route_unavailable(
@@ -1146,6 +1157,21 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
         Err(UpstreamRouteSelectionError::upstream_route_unavailable(
             message,
         ))
+    }
+
+    /// Upstream supplier bound by an `ok-` API key, read only from the stored
+    /// key record. `None` means no supplier binding (standard keys and the
+    /// `ok-0-` organization default pool); a malformed `ok-` prefix maps to
+    /// `i64::MAX` so it authorizes no supplier.
+    fn ok_key_upstream_id(&self, context: &AuthenticatedApiKeyContext) -> Option<i64> {
+        self.catalog
+            .find_api_key(context.api_key_id)
+            .filter(|api_key| {
+                api_key.tenant_id == context.tenant_id
+                    && api_key.organization_id == context.organization_id
+                    && api_key.user_id == context.user_id
+            })
+            .and_then(|api_key| crate::domain::ok_api_key_bound_upstream_id(&api_key.key_prefix))
     }
 
     fn route_contexts(

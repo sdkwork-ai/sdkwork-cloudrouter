@@ -22,7 +22,8 @@ pub use account_group_routing::{
 };
 pub use account_group_support::{AccountGroupSupportScope, SupportedModelEntry};
 pub use api_key_prefix::{
-    is_ok_api_key_prefix, ok_api_key_prefix, parse_ok_api_key_upstream_id, OK_API_KEY_PREFIX,
+    is_ok_api_key_prefix, ok_api_key_bound_upstream_id, ok_api_key_prefix,
+    parse_ok_api_key_upstream_id, OK_API_KEY_PREFIX,
 };
 
 pub use async_usage_task::{

@@ -205,7 +205,9 @@ pub use openai_responses::openai_responses_router_with_relays_plugins_and_failur
 pub use openai_responses::openai_responses_router_with_relays_plugins_and_runtime_config;
 pub use openai_runtime::{OpenAiRuntimeFailureStrategy, OpenAiRuntimeRouteConfig};
 pub use openai_usage::OpenAiUsageRecorder;
-pub use openai_vendors::{list_group_scoped_vendors, openai_vendors_router};
+pub use openai_vendors::{
+    list_group_scoped_vendors, list_group_scoped_vendors_for_supplier, openai_vendors_router,
+};
 pub use payment_aggregate::payment_aggregate_router_with_runtime_store_and_registry;
 pub use payment_aggregate::payment_aggregate_router_with_runtime_store_and_route_resolver;
 pub use sdkwork_models_catalog_service::admin_ai_resource_router_with_store;

@@ -178,6 +178,30 @@ fn add_account_route(catalog: &mut InMemoryPricingCatalog, account_id: i64, supp
     add_account_route_with_priority(catalog, account_id, supplier_code, 100);
 }
 
+fn add_supplier_account_route(
+    catalog: &mut InMemoryPricingCatalog,
+    account_id: i64,
+    supplier_code: &str,
+    supplier_id: i64,
+    priority: i32,
+) {
+    catalog.add_upstream_account_route(
+        UpstreamAccountRoute::new(supplier_code, account_id)
+            .with_supplier_id(supplier_id)
+            .with_upstream_endpoint(
+                Some(format!("https://provider.example/{supplier_code}")),
+                Some(format!("vault://providers/{supplier_code}/main")),
+            )
+            .with_account_group_binding(10, priority, 100),
+    );
+}
+
+fn set_api_key_prefix(catalog: &mut InMemoryPricingCatalog, key_prefix: &str) {
+    catalog.add_api_key(
+        GatewayApiKey::new(100, 10, key_prefix, "hash:sk-test").with_owner(10, 20, 30),
+    );
+}
+
 fn add_account_route_with_priority(
     catalog: &mut InMemoryPricingCatalog,
     account_id: i64,
@@ -1532,5 +1556,322 @@ async fn account_route_failover_candidates_carry_the_selected_group() {
             .iter()
             .map(|c| (c.account_id, c.account_group_id))
             .collect::<Vec<_>>()
+    );
+}
+
+#[tokio::test]
+async fn ok_key_model_route_only_selects_its_bound_upstream_supplier() {
+    let mut catalog = base_catalog();
+    add_model_route(
+        &mut catalog,
+        3001,
+        "supplier-a",
+        "gpt-4o-mini-a",
+        "openai.chat_completions",
+        "0.110000",
+    );
+    add_supplier_account_route(&mut catalog, 3001, "supplier-a", 501, 100);
+    add_model_route(
+        &mut catalog,
+        3002,
+        "supplier-b",
+        "gpt-4o-mini-b",
+        "openai.chat_completions",
+        "0.110000",
+    );
+    add_supplier_account_route(&mut catalog, 3002, "supplier-b", 502, 100);
+    set_api_key_prefix(&mut catalog, "ok-501-");
+    let catalog = Arc::new(catalog);
+
+    let mut invocation = openai_invocation(
+        Method::POST,
+        "/v1/chat/completions",
+        InvocationBody::json(json!({
+            "model": "gpt-4o-mini",
+            "messages": [{"role": "user", "content": "ping"}]
+        })),
+    );
+    invocation.resource.requested_model = Some("gpt-4o-mini".to_owned());
+
+    RoutePlanningInterceptor::new(catalog.clone())
+        .before(&mut invocation)
+        .await
+        .expect("route planning");
+    let plan = invocation.routing.route_plan.as_ref().expect("route plan");
+    assert_eq!(
+        vec![(3001, "supplier-a")],
+        plan.candidates
+            .iter()
+            .map(|candidate| (candidate.account_id, candidate.supplier_code.as_str()))
+            .collect::<Vec<_>>(),
+        "an ok- key bound to supplier 501 must not select or fail over to supplier 502"
+    );
+
+    AccountResolutionInterceptor::new(catalog)
+        .before(&mut invocation)
+        .await
+        .expect("account resolution");
+    let account = invocation.account.expect("account");
+    assert_eq!(3001, account.account_id);
+    assert_eq!("supplier-a", account.supplier_code);
+}
+
+#[tokio::test]
+async fn ok_key_model_route_fails_closed_when_bound_supplier_has_no_route() {
+    let mut catalog = base_catalog();
+    add_model_route(
+        &mut catalog,
+        3002,
+        "supplier-b",
+        "gpt-4o-mini-b",
+        "openai.chat_completions",
+        "0.110000",
+    );
+    add_supplier_account_route(&mut catalog, 3002, "supplier-b", 502, 100);
+    set_api_key_prefix(&mut catalog, "ok-501-");
+    let catalog = Arc::new(catalog);
+
+    let mut invocation = openai_invocation(
+        Method::POST,
+        "/v1/chat/completions",
+        InvocationBody::json(json!({
+            "model": "gpt-4o-mini",
+            "messages": [{"role": "user", "content": "ping"}]
+        })),
+    );
+    invocation.resource.requested_model = Some("gpt-4o-mini".to_owned());
+
+    let error = RoutePlanningInterceptor::new(catalog)
+        .before(&mut invocation)
+        .await
+        .expect_err("no eligible route for the bound supplier must fail closed");
+    assert!(
+        error.message.contains("bound to upstream supplier 501"),
+        "{error}"
+    );
+    assert!(invocation.routing.route_plan.is_none());
+}
+
+fn supplier_route(
+    catalog: &mut InMemoryPricingCatalog,
+    account_id: i64,
+    supplier: &str,
+    supplier_id: i64,
+) {
+    add_model_route(
+        catalog,
+        account_id,
+        supplier,
+        &format!("gpt-4o-mini-{supplier}"),
+        "openai.chat_completions",
+        "0.110000",
+    );
+    add_supplier_account_route(catalog, account_id, supplier, supplier_id, 100);
+}
+
+fn chat_invocation_for_model() -> Invocation {
+    let mut invocation = openai_invocation(
+        Method::POST,
+        "/v1/chat/completions",
+        InvocationBody::json(json!({
+            "model": "gpt-4o-mini",
+            "messages": [{"role": "user", "content": "ping"}]
+        })),
+    );
+    invocation.resource.requested_model = Some("gpt-4o-mini".to_owned());
+    invocation
+}
+
+#[tokio::test]
+async fn ok_pool_key_uses_the_organization_default_pool_without_supplier_binding() {
+    let mut catalog = base_catalog();
+    supplier_route(&mut catalog, 3001, "supplier-a", 501);
+    supplier_route(&mut catalog, 3002, "supplier-b", 502);
+    set_api_key_prefix(&mut catalog, "ok-0-");
+    let catalog = Arc::new(catalog);
+    let mut invocation = chat_invocation_for_model();
+
+    RoutePlanningInterceptor::new(catalog)
+        .before(&mut invocation)
+        .await
+        .expect("ok-0- uses the organization default pool without supplier binding");
+    let plan = invocation.routing.route_plan.expect("route plan");
+    let mut accounts = plan
+        .candidates
+        .iter()
+        .map(|candidate| candidate.account_id)
+        .collect::<Vec<_>>();
+    accounts.sort_unstable();
+    assert_eq!(vec![3001, 3002], accounts);
+}
+
+#[tokio::test]
+async fn ok_key_with_malformed_prefix_authorizes_no_supplier() {
+    let mut catalog = base_catalog();
+    supplier_route(&mut catalog, 3001, "supplier-a", 501);
+    set_api_key_prefix(&mut catalog, "ok-abc-");
+    let catalog = Arc::new(catalog);
+    let mut invocation = chat_invocation_for_model();
+
+    let error = RoutePlanningInterceptor::new(catalog)
+        .before(&mut invocation)
+        .await
+        .expect_err("malformed ok- prefix authorizes no supplier");
+    assert!(
+        error.message.contains("bound to upstream supplier"),
+        "{error}"
+    );
+    assert!(invocation.routing.route_plan.is_none());
+}
+
+#[tokio::test]
+async fn ok_key_account_route_filters_primary_and_failover_candidates() {
+    let mut catalog = base_catalog();
+    for (account_id, supplier, supplier_id, priority) in [
+        (4002, "kling-a", 601, 100),
+        (4003, "kling-b", 602, 200),
+    ] {
+        catalog.add_upstream_account_route(
+            UpstreamAccountRoute::new(supplier, account_id)
+                .with_supplier_id(supplier_id)
+                .with_upstream_endpoint(
+                    Some(format!("https://provider.example/{supplier}")),
+                    Some(format!("vault://providers/{supplier}/main")),
+                )
+                .with_account_group_binding(10, priority, 100),
+        );
+        add_route_key_upstream_cost(&mut catalog, "kling.text_to_video", supplier, account_id);
+    }
+    set_api_key_prefix(&mut catalog, "ok-601-");
+    let catalog = Arc::new(catalog);
+
+    let mut invocation =
+        provider_native_invocation("kling", "/v1/videos/text2video", RoutingCapability::Video);
+    invocation.resource.requested_model = Some("kling-v2".to_owned());
+    invocation.resource.provider_native_model = Some("kling-v2".to_owned());
+    invocation.resource.requested_model_catalog_key = Some("kling/kling-v2".to_owned());
+
+    RoutePlanningInterceptor::new(catalog.clone())
+        .before(&mut invocation)
+        .await
+        .expect("account route planning");
+    let plan = invocation.routing.route_plan.as_ref().expect("route plan");
+    assert_eq!(
+        vec![4002],
+        plan.candidates
+            .iter()
+            .map(|candidate| candidate.account_id)
+            .collect::<Vec<_>>(),
+        "the primary and failover sequence must contain only the bound supplier's account"
+    );
+
+    AccountResolutionInterceptor::new(catalog)
+        .before(&mut invocation)
+        .await
+        .expect("account resolution");
+    let account = invocation.account.expect("account");
+    assert_eq!(4002, account.account_id);
+    assert_eq!("kling-a", account.supplier_code);
+}
+
+#[tokio::test]
+async fn ok_key_account_route_fails_closed_when_bound_supplier_has_no_route() {
+    let mut catalog = base_catalog();
+    catalog.add_upstream_account_route(
+        UpstreamAccountRoute::new("kling-b", 4003)
+            .with_supplier_id(602)
+            .with_upstream_endpoint(
+                Some("https://provider.example/kling-b"),
+                Some("vault://providers/kling-b/main"),
+            )
+            .with_account_group_binding(10, 100, 100),
+    );
+    add_route_key_upstream_cost(&mut catalog, "kling.text_to_video", "kling-b", 4003);
+    set_api_key_prefix(&mut catalog, "ok-601-");
+    let catalog = Arc::new(catalog);
+
+    let mut invocation =
+        provider_native_invocation("kling", "/v1/videos/text2video", RoutingCapability::Video);
+    invocation.resource.requested_model = Some("kling-v2".to_owned());
+    invocation.resource.provider_native_model = Some("kling-v2".to_owned());
+    invocation.resource.requested_model_catalog_key = Some("kling/kling-v2".to_owned());
+
+    let error = RoutePlanningInterceptor::new(catalog)
+        .before(&mut invocation)
+        .await
+        .expect_err("no eligible account route for the bound supplier must fail closed");
+    assert!(
+        error.message.contains("bound to upstream supplier 601"),
+        "{error}"
+    );
+    assert!(invocation.routing.route_plan.is_none());
+}
+
+#[tokio::test]
+async fn ok_key_sticky_route_for_another_supplier_falls_back_to_regular_planning() {
+    let mut catalog = base_catalog();
+    add_model_route(
+        &mut catalog,
+        3001,
+        "supplier-a",
+        "gpt-4o-mini-a",
+        "openai.chat_completions",
+        "0.110000",
+    );
+    add_supplier_account_route(&mut catalog, 3001, "supplier-a", 501, 100);
+    add_model_route(
+        &mut catalog,
+        3002,
+        "supplier-b",
+        "gpt-4o-mini-b",
+        "openai.chat_completions",
+        "0.110000",
+    );
+    add_supplier_account_route(&mut catalog, 3002, "supplier-b", 502, 100);
+    set_api_key_prefix(&mut catalog, "ok-501-");
+    let catalog = Arc::new(catalog);
+
+    let mut invocation = openai_invocation(
+        Method::POST,
+        "/v1/chat/completions",
+        InvocationBody::json(json!({
+            "model": "gpt-4o-mini",
+            "messages": [{"role": "user", "content": "ping"}]
+        })),
+    );
+    invocation.resource.requested_model = Some("gpt-4o-mini".to_owned());
+    invocation.routing.sticky = Some(StickyRouting::lookup("response", "resp_1"));
+    invocation.routing.sticky_route = Some(StickyRouteConstraint {
+        supplier_code: "supplier-b".to_owned(),
+        account_id: 3002,
+        account_group_id: Some(10),
+        vendor_code: Some("supplier-b".to_owned()),
+        api_code: Some("openai.chat_completions".to_owned()),
+        catalog_key: Some("openai/gpt-4o-mini".to_owned()),
+        provider_model: Some("gpt-4o-mini-b".to_owned()),
+        region_code: Some("global".to_owned()),
+        sticky_scope: Some("object".to_owned()),
+    });
+
+    RoutePlanningInterceptor::new(catalog)
+        .before(&mut invocation)
+        .await
+        .expect("route planning");
+    assert!(
+        invocation.routing.sticky_route.is_none(),
+        "a sticky target bound to another supplier must be invalidated"
+    );
+    let plan = invocation.routing.route_plan.expect("route plan");
+    assert_eq!(
+        vec![3001],
+        plan.candidates
+            .iter()
+            .map(|candidate| candidate.account_id)
+            .collect::<Vec<_>>(),
+        "sticky validation must not pin a foreign supplier; regular planning picks the bound supplier"
+    );
+    assert_eq!(
+        InvocationRouteCandidateKind::Model,
+        plan.candidates[0].kind
     );
 }

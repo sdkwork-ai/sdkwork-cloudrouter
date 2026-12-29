@@ -38,9 +38,28 @@ pub fn parse_ok_api_key_upstream_id(prefix: &str) -> Option<i64> {
     digits.parse::<i64>().ok().filter(|value| *value >= 0)
 }
 
+/// Resolves the upstream supplier an `ok-` key is bound to.
+/// @param prefix - stored `key_prefix`.
+/// @returns `None` when the key has no supplier binding (non-`ok-` or `ok-0-`), a positive supplier id for a bound key, or `i64::MAX` for a malformed `ok-` prefix so no supplier is eligible.
+pub fn ok_api_key_bound_upstream_id(prefix: &str) -> Option<i64> {
+    if !is_ok_api_key_prefix(prefix) {
+        return None;
+    }
+    match parse_ok_api_key_upstream_id(prefix) {
+        // `0` is the organization default pool: no supplier binding.
+        Some(0) => None,
+        Some(upstream_id) => Some(upstream_id),
+        // A malformed ok- prefix authorizes no supplier.
+        None => Some(i64::MAX),
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{is_ok_api_key_prefix, ok_api_key_prefix, parse_ok_api_key_upstream_id};
+    use super::{
+        is_ok_api_key_prefix, ok_api_key_bound_upstream_id, ok_api_key_prefix,
+        parse_ok_api_key_upstream_id,
+    };
 
     #[test]
     fn builds_and_parses_canonical_prefixes() {
@@ -59,6 +78,21 @@ mod tests {
                 None,
                 parse_ok_api_key_upstream_id(prefix),
                 "{prefix} must not parse as an ok- key prefix"
+            );
+        }
+    }
+
+    #[test]
+    fn supplier_binding_treats_pool_and_malformed_keys_fail_closed() {
+        assert_eq!(None, ok_api_key_bound_upstream_id("sk-abc"));
+        assert_eq!(None, ok_api_key_bound_upstream_id("sp-abc"));
+        assert_eq!(None, ok_api_key_bound_upstream_id("ok-0-"));
+        assert_eq!(Some(42), ok_api_key_bound_upstream_id("ok-42-"));
+        for prefix in ["ok-", "ok--", "ok-abc-", "ok-01-", "ok-42"] {
+            assert_eq!(
+                Some(i64::MAX),
+                ok_api_key_bound_upstream_id(prefix),
+                "{prefix} must authorize no supplier"
             );
         }
     }

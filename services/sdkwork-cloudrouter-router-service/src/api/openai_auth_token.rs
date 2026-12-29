@@ -985,6 +985,58 @@ mod tests {
     }
 
     #[test]
+    fn ok_key_scope_guard_requires_organization_member_and_canonical_prefix() {
+        let mut catalog = InMemoryPricingCatalog::default();
+        catalog.add_upstream_account_group(UpstreamAccountGroup::new_scoped(
+            10,
+            TENANT_ID,
+            7,
+            "org-7-pool",
+            "standard",
+            DecimalValue::ONE,
+        ));
+        for (id, prefix, organization_id, user_id) in [
+            (111, "ok-42-", 7, 30),
+            (112, "ok-42-", 0, 30),
+            (113, "ok-42-", 7, 0),
+            (114, "ok-abc-", 7, 30),
+        ] {
+            catalog.add_api_key(
+                GatewayApiKey::new(id, 10, prefix, "dummy").with_owner(
+                    TENANT_ID,
+                    organization_id,
+                    user_id,
+                ),
+            );
+        }
+        let context = |api_key_id: i64, organization_id: i64, user_id: i64| {
+            AuthenticatedApiKeyContext {
+                api_key_id,
+                tenant_id: TENANT_ID,
+                organization_id,
+                user_id,
+                api_key_name_snapshot: "ok-key".to_owned(),
+                group_id: 10,
+                group_code: "org-7-pool".to_owned(),
+                pricing_plan_code: "standard".to_owned(),
+            }
+        };
+        validate_api_key_context_scope(&catalog, &context(111, 7, 30))
+            .expect("organization member ok- key in its organization pool is valid");
+        for (id, organization_id, user_id) in [(112, 0, 30), (113, 7, 0)] {
+            let error = validate_api_key_context_scope(&catalog, &context(id, organization_id, user_id))
+                .expect_err("ok- key must be an organization-scoped member key");
+            assert!(
+                error.contains("organization-scoped member key record"),
+                "{error}"
+            );
+        }
+        let error = validate_api_key_context_scope(&catalog, &context(114, 7, 30))
+            .expect_err("malformed ok- prefix must be rejected");
+        assert!(error.contains("prefix is malformed"), "{error}");
+    }
+
+    #[test]
     fn organization_login_header_override_stays_inside_the_organization_scope() {
         let mut catalog = InMemoryPricingCatalog::default();
         add_scoped_default_group(&mut catalog, 10, 0, "default-group", "mixed", &[]);

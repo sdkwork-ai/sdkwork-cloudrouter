@@ -123,11 +123,21 @@ where
             .and_then(|value| value.to_str().ok()),
     );
 
-    let data = list_group_scoped_vendors(
+    let ok_key_supplier_id = state
+        .catalog
+        .find_api_key(context.api_key_id)
+        .filter(|api_key| {
+            api_key.tenant_id == context.tenant_id
+                && api_key.organization_id == context.organization_id
+                && api_key.user_id == context.user_id
+        })
+        .and_then(|api_key| crate::domain::ok_api_key_bound_upstream_id(&api_key.key_prefix));
+    let data = list_group_scoped_vendors_for_supplier(
         state.catalog.as_ref(),
         context.group_id,
         context.tenant_id,
         context.organization_id,
+        ok_key_supplier_id,
     )
         .into_iter()
         .map(|vendor| OpenAiVendorResponse {
@@ -181,6 +191,28 @@ pub fn list_group_scoped_vendors<C>(
 where
     C: UpstreamAccountRouteCatalog,
 {
+    list_group_scoped_vendors_for_supplier(
+        catalog,
+        account_group_id,
+        tenant_id,
+        organization_id,
+        None,
+    )
+}
+
+/// Variant of [`list_group_scoped_vendors`] that narrows the reachable
+/// accounts to the upstream supplier bound by an `ok-` API key. `None` keeps
+/// the whole account group (standard keys and `ok-0-`).
+pub fn list_group_scoped_vendors_for_supplier<C>(
+    catalog: &C,
+    account_group_id: i64,
+    tenant_id: i64,
+    organization_id: i64,
+    supplier_id: Option<i64>,
+) -> Vec<GatewayVendorModels>
+where
+    C: UpstreamAccountRouteCatalog,
+{
     let Some(group) = catalog
         .list_upstream_account_groups()
         .into_iter()
@@ -203,6 +235,9 @@ where
     let callable_accounts = catalog
         .list_upstream_account_routes()
         .into_iter()
+        .filter(|route| {
+            supplier_id.is_none_or(|supplier_id| route.supplier_id == Some(supplier_id))
+        })
         .filter(|route| {
             account_route_is_callable_for_group_with_mock(
                 route,
@@ -424,6 +459,61 @@ mod list_group_scoped_vendors_tests {
         let vendors = list_group_scoped_vendors(&catalog(), 10, 0, 0);
         assert_eq!(1, vendors.len());
         assert_eq!(2, vendors[0].models.len());
+    }
+
+    #[test]
+    fn ok_key_vendor_listing_only_exposes_its_bound_supplier_models() {
+        use super::list_group_scoped_vendors_for_supplier;
+        let mut catalog = catalog();
+        catalog.add_vendor(ModelVendorDefinition::new(
+            "anthropic",
+            ModelVendor::from_code("anthropic"),
+            "Anthropic",
+        ));
+        catalog.add_model(AiModel::new(
+            "claude-sonnet",
+            "Claude Sonnet",
+            "anthropic",
+            vec!["chat"],
+        ));
+        catalog.add_upstream_account_route(
+            UpstreamAccountRoute::new("anthropic-supplier", 1002)
+                .with_supplier_id(702)
+                .with_account_group_binding(10, 100, 100)
+                .with_upstream_endpoint(Some("https://api.anthropic.com"), Some("cred:anthropic")),
+        );
+        catalog.add_upstream_account_route(
+            UpstreamAccountRoute::new("openai-supplier", 1001)
+                .with_supplier_id(701)
+                .with_account_group_binding(10, 100, 100)
+                .with_upstream_endpoint(Some("https://api.openai.com"), Some("cred:openai")),
+        );
+        catalog.add_model_upstream_route(ModelUpstreamRoute::new(
+            "claude-sonnet",
+            "anthropic-supplier",
+            1002,
+            "claude-sonnet",
+        ));
+
+        let openai_only =
+            list_group_scoped_vendors_for_supplier(&catalog, 10, 0, 0, Some(701));
+        assert_eq!(1, openai_only.len());
+        assert_eq!("openai", openai_only[0].code);
+        let models = openai_only[0]
+            .models
+            .iter()
+            .map(|model| model.id.as_str())
+            .collect::<Vec<_>>();
+        assert!(models.contains(&"gpt-4o"));
+        assert!(!models.contains(&"claude-sonnet"));
+
+        let anthropic_only =
+            list_group_scoped_vendors_for_supplier(&catalog, 10, 0, 0, Some(702));
+        assert_eq!(1, anthropic_only.len());
+        assert_eq!("anthropic", anthropic_only[0].code);
+
+        let unbound = list_group_scoped_vendors_for_supplier(&catalog, 10, 0, 0, None);
+        assert_eq!(2, unbound.len());
     }
 
     #[test]

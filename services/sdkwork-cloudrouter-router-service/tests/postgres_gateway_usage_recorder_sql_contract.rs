@@ -384,6 +384,29 @@ fn billing_ledger_only_creates_charge_lines_for_positive_rated_amounts() {
 }
 
 #[test]
+fn billing_ledger_records_non_chargeable_usage_facts_without_charge_lines() {
+    let source = POSTGRES_GATEWAY_USAGE_RECORDER;
+    for expected in [
+        "let non_chargeable = command.decision_status == \"non_chargeable\"",
+        "matches!(command.billability.as_str(), \"free\" | \"not_applicable\")",
+        "if !rated && !non_chargeable {",
+        "// A non-chargeable pricing decision (free / not_applicable rate) still",
+    ] {
+        assert_sql_contains(source, expected);
+    }
+    // Free / not_applicable facts return Ok(true) so the caller persists the
+    // zero-charge usage fact, while the charge line insert stays behind
+    // `creates_charge_line` (rated && amount > 0).
+    let non_chargeable_branch = function_block(
+        source,
+        "if !rated && !non_chargeable {",
+        "if !creates_charge_line {",
+    );
+    assert!(non_chargeable_branch.contains("return Ok(true);"));
+    assert!(!non_chargeable_branch.contains("UPSERT_CHARGE_LINE"));
+}
+
+#[test]
 fn database_guards_allow_only_explicitly_rated_chargeable_amounts() {
     for expected in [
         "ck_pricing_rate_calculation_mode",
