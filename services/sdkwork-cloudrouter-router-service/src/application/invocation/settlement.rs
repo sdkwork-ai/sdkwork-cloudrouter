@@ -113,6 +113,17 @@ impl InvocationInterceptor for PricingSettlementInterceptor {
                     }
                 }
             }
+            if waived {
+                // A waived request produced no customer charge. Zero the
+                // persisted customer charge as well as the Token Bank debit so
+                // revenue, dashboard, and settlement projections that filter on
+                // `customer_charge_amount > 0` cannot report revenue the wallet
+                // never took. The priced/rated audit fields stay intact.
+                for command in commands.iter_mut() {
+                    command.customer_charge_amount = "0.000000000000".to_owned();
+                    command.debit_points = Some(0);
+                }
+            }
             invocation.usage.settlement_commands = commands;
             Ok(())
         })

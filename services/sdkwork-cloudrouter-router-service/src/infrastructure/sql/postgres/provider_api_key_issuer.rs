@@ -1,10 +1,15 @@
 //! Issues and reveals organization-scoped `ok-` model-provider API keys.
 //!
-//! Each active `(tenant_id, organization_id, upstream_id)` route owns one
-//! `ok-<upstream_id>-<secret>` key. `upstream_id = 0` is the organization
-//! default pool key. The raw secret is encrypted with the shared API key
-//! secret-storage codec and returned only to the authenticated organization
-//! model-provider document loader.
+//! Each active `(tenant_id, organization_id, user_id, upstream_id)` route owns
+//! one `ok-<upstream_id>-<secret>` key for the authenticated organization
+//! member who loaded the provider document. `upstream_id = 0` is the
+//! organization default pool key. The raw secret is encrypted with the shared
+//! API key secret-storage codec and returned only to that member's provider
+//! document loader. The key record keeps `organization_id > 0` and a positive
+//! `user_id`, so organization billing, membership, and team-seat admission
+//! resolve from the same verified subject as every other organization-bound
+//! credential instead of falling into the tenant/platform bucket.
+//! An organization key is never shared across organization members.
 
 use std::sync::Arc;
 
@@ -45,17 +50,18 @@ impl ProviderApiKeyIssuer {
         }
     }
 
-    /// Return the active raw `ok-` key for one organization route, creating it
-    /// with the organization default account group when missing.
+    /// Return the active raw `ok-` key for one organization member and route,
+    /// creating it with the organization default account group when missing.
     pub async fn ensure_key(
         &self,
         tenant_id: i64,
         organization_id: i64,
+        user_id: i64,
         upstream_id: i64,
     ) -> DomainResult<String> {
-        if tenant_id <= 0 || organization_id <= 0 || upstream_id < 0 {
+        if tenant_id <= 0 || organization_id <= 0 || user_id <= 0 || upstream_id < 0 {
             return Err(DomainError::new(
-                "ok- provider api keys require a tenant, organization, and non-negative upstream id",
+                "ok- provider api keys require a tenant, organization, member user, and non-negative upstream id",
             ));
         }
         let prefix = ok_api_key_prefix(upstream_id);
@@ -66,7 +72,7 @@ impl ProviderApiKeyIssuer {
             .map_err(|error| DomainError::new(format!("failed to begin ok key transaction: {error}")))?;
         sqlx::query("SELECT pg_advisory_xact_lock(hashtext($1)::bigint)")
             .bind(format!(
-                "ok-provider-key:{tenant_id}:{organization_id}:{upstream_id}"
+                "ok-provider-key:{tenant_id}:{organization_id}:{user_id}:{upstream_id}"
             ))
             .execute(&mut *tx)
             .await
@@ -79,6 +85,7 @@ impl ProviderApiKeyIssuer {
             FROM iam_gateway_api_key
             WHERE tenant_id = $1
               AND organization_id = $2
+              AND user_id = $4
               AND key_prefix = $3
               AND status = 1
               AND deleted_at IS NULL
@@ -91,6 +98,7 @@ impl ProviderApiKeyIssuer {
         .bind(tenant_id)
         .bind(organization_id)
         .bind(&prefix)
+        .bind(user_id)
         .fetch_optional(&mut *tx)
         .await
         .map_err(|error| DomainError::new(format!("failed to read ok key: {error}")))?;
@@ -158,12 +166,12 @@ impl ProviderApiKeyIssuer {
         };
         let display_masked = format!("{prefix}********");
         let idempotency_key = format!(
-            "ok-{tenant_id}-{organization_id}-{upstream_id}-{}",
+            "ok-{tenant_id}-{organization_id}-{user_id}-{upstream_id}-{}",
             uuid_generator.generate_entity_uuid()?
         );
         let metadata = serde_json::json!({
             "runtime": { "defaultForRuntime": false },
-            "okKey": { "upstreamId": upstream_id },
+            "okKey": { "upstreamId": upstream_id, "userId": user_id, "organizationId": organization_id },
         })
         .to_string();
 
@@ -175,14 +183,15 @@ impl ProviderApiKeyIssuer {
                  key_secret_mode, key_secret_plaintext, key_secret_ciphertext,
                  key_secret_key_id, idempotency_key, status, metadata)
             VALUES
-                ($1, $2, $3, $4, 0, $5, $6, $7, $8, $9, $10, $11,
-                 $12, $13, $14, $15, $16, 1, $17::jsonb)
+                ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
+                 $13, $14, $15, $16, $17, 1, $18::jsonb)
             "#,
         )
         .bind(key_id)
         .bind(format!("okkey-{key_uuid}"))
         .bind(tenant_id)
         .bind(organization_id)
+        .bind(user_id)
         .bind(group_id)
         .bind(&name)
         .bind(&prefix)
@@ -209,7 +218,7 @@ impl ProviderApiKeyIssuer {
                  priority, weight)
             VALUES
                 ($1, $2, $3, $4, 0, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0,
-                 '{}'::jsonb, 0, $5, $6, $7, 'route', 'auto', 100, 100)
+                 '{}'::jsonb, $8, $5, $6, $7, 'route', 'auto', 100, 100)
             "#,
         )
         .bind(next_cloud_runtime_id("ok provider key binding")?)
@@ -219,6 +228,7 @@ impl ProviderApiKeyIssuer {
         .bind(key_id)
         .bind(group_id)
         .bind(&group_code)
+        .bind(user_id)
         .execute(&mut *tx)
         .await
         .map_err(|error| DomainError::new(format!("failed to bind ok key pool: {error}")))?;

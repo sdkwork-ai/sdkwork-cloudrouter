@@ -80,9 +80,13 @@ where
                 );
             }
             if crate::domain::is_ok_api_key_prefix(&api_key.key_prefix) {
-                if context.organization_id <= 0 || api_key.organization_id <= 0 {
+                if context.organization_id <= 0
+                    || api_key.organization_id <= 0
+                    || context.user_id <= 0
+                    || api_key.user_id <= 0
+                {
                     return Err(
-                        "enterprise organization api keys require an organization-scoped key record"
+                        "enterprise organization api keys require an organization-scoped member key record"
                             .to_owned(),
                     );
                 }

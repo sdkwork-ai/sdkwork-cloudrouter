@@ -2,10 +2,11 @@
 //! to first-party clients.
 //!
 //! The document projects the organization's enabled upstream suppliers into
-//! the provider routes a local model provider catalog can register. It carries
-//! no credentials or upstream account identifiers: the client authenticates to
-//! the Cloud Router gateway with its own session, and each provider's model
-//! ids are the catalog keys the gateway routes.
+//! the provider routes a local model provider catalog can register. Each
+//! provider carries only its server-issued organization-member `ok-` gateway
+//! key; upstream credentials and account identifiers are never exposed. The
+//! client authenticates to the Cloud Router gateway with that key, and each
+//! provider's model ids are the catalog keys the gateway routes.
 
 use std::future::Future;
 use std::pin::Pin;
@@ -15,11 +16,17 @@ use crate::domain::DomainResult;
 pub type AppModelProviderConfigFuture<'a, T> =
     Pin<Box<dyn Future<Output = DomainResult<T>> + Send + 'a>>;
 
-/// Authenticated organization scope of a model-provider configuration read.
+/// Authenticated organization member reading the model-provider configuration.
+///
+/// `user_id` identifies the signed-in organization member. Server-issued
+/// `ok-` gateway keys are scoped to that member's organization and user so
+/// organization billing, membership, and seat admission resolve from the same
+/// verified subject as every other organization-bound credential.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AppModelProviderConfigSubject {
     pub tenant_id: i64,
     pub organization_id: i64,
+    pub user_id: i64,
 }
 
 /// One model offered by an upstream provider.
@@ -58,7 +65,8 @@ pub struct AppModelProvider {
     /// Upstream supplier id encoded in the provider's `ok-` API key; `0` for
     /// the organization default pool.
     pub upstream_id: String,
-    /// Organization-scoped `ok-` gateway API key for this provider route.
+    /// Organization-scoped `ok-` gateway API key issued to the authenticated
+    /// organization member for this provider route.
     pub api_key: String,
     /// Models the upstream provider serves.
     pub models: Vec<AppModelProviderModel>,

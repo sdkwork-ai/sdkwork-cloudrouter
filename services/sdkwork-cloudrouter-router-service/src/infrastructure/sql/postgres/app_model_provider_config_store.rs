@@ -691,6 +691,11 @@ impl AppModelProviderConfigStore for PostgresAppModelProviderConfigStore {
         subject: AppModelProviderConfigSubject,
     ) -> AppModelProviderConfigFuture<'a, AppModelProviderConfig> {
         Box::pin(async move {
+            if subject.organization_id > 0 && subject.user_id <= 0 {
+                return Err(DomainError::new(
+                    "organization model provider configuration requires an authenticated organization member",
+                ));
+            }
             let suppliers = self.load_suppliers(subject).await?;
             let group_models = self.load_group_models(subject).await?;
             let supplier_access = self.load_supplier_access(subject).await?;
@@ -739,7 +744,12 @@ impl AppModelProviderConfigStore for PostgresAppModelProviderConfigStore {
                             }
                             let api_key = self
                                 .api_keys
-                                .ensure_key(subject.tenant_id, subject.organization_id, 0)
+                                .ensure_key(
+                                    subject.tenant_id,
+                                    subject.organization_id,
+                                    subject.user_id,
+                                    0,
+                                )
                                 .await?;
                             let display_name = self.default_pool_display_name(subject).await?;
                             let organization_key = subject.organization_id.to_string();
@@ -773,6 +783,7 @@ impl AppModelProviderConfigStore for PostgresAppModelProviderConfigStore {
                                 .ensure_key(
                                     subject.tenant_id,
                                     subject.organization_id,
+                                    subject.user_id,
                                     upstream_id,
                                 )
                                 .await?;
@@ -811,6 +822,7 @@ impl AppModelProviderSettingStore for PostgresAppModelProviderConfigStore {
                 .load_download_strategy(AppModelProviderConfigSubject {
                     tenant_id: subject.tenant_id,
                     organization_id: subject.organization_id,
+                    user_id: 0,
                 })
                 .await?;
             Ok(AppModelProviderSetting {

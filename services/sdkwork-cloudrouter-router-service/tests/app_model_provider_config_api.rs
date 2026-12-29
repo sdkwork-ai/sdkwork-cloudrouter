@@ -73,10 +73,14 @@ fn config() -> AppModelProviderConfig {
 }
 
 fn get_request() -> Request<Body> {
+    get_request_for(subject())
+}
+
+fn get_request_for(subject: TrustedRequestSubject) -> Request<Body> {
     Request::builder()
         .method("GET")
         .uri(ROUTE)
-        .extension(subject())
+        .extension(subject)
         .body(Body::empty())
         .expect("request")
 }
@@ -97,7 +101,7 @@ async fn returns_the_scoped_provider_document_with_validator_headers() {
             .headers()
             .get("etag")
             .and_then(|value| value.to_str().ok()),
-        Some("\"mpc-abc123\"")
+        Some("\"mpc-abc123-u7\"")
     );
     assert_eq!(
         response
@@ -135,7 +139,7 @@ async fn answers_not_modified_when_if_none_match_matches() {
     let request = Request::builder()
         .method("GET")
         .uri(ROUTE)
-        .header("if-none-match", "\"mpc-abc123\"")
+        .header("if-none-match", "\"mpc-abc123-u7\"")
         .extension(subject())
         .body(Body::empty())
         .expect("request");
@@ -144,6 +148,38 @@ async fn answers_not_modified_when_if_none_match_matches() {
         .await
         .expect("router answers");
     assert_eq!(response.status(), StatusCode::NOT_MODIFIED);
+}
+
+#[tokio::test]
+async fn validator_is_isolated_per_organization_member() {
+    let store = Arc::new(FakeStore {
+        config: config(),
+        fail: false,
+    });
+    let other_member = TrustedRequestSubject {
+        user_id: 8,
+        operator_id: 8,
+        ..subject()
+    };
+    let request = Request::builder()
+        .method("GET")
+        .uri(ROUTE)
+        .header("if-none-match", "\"mpc-abc123-u7\"")
+        .extension(other_member)
+        .body(Body::empty())
+        .expect("request");
+    let response = app_model_provider_config_router_with_store(store)
+        .oneshot(request)
+        .await
+        .expect("router answers");
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        response
+            .headers()
+            .get("etag")
+            .and_then(|value| value.to_str().ok()),
+        Some("\"mpc-abc123-u8\"")
+    );
 }
 
 #[tokio::test]

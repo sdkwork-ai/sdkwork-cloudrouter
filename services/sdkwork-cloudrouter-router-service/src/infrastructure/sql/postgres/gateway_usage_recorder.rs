@@ -1326,11 +1326,18 @@ async fn upsert_billing_ledger(
             store_error("failed to upsert cloudrouter rating decision detail", error)
         })?;
 
-    if !creates_charge_line
+    if !rated
         || rating_decision.decision_status != "rated"
         || rating_decision.billability != "chargeable"
     {
         return Ok(false);
+    }
+    if !creates_charge_line {
+        // A rated chargeable fact with a zero customer amount (zero-price
+        // route, waived result-gate/business failure, or BYOK/admission-free
+        // waiver) still produces a usage fact for audit and reconciliation.
+        // Only the positive-amount charge line is withheld.
+        return Ok(true);
     }
     let charge_metadata = serde_json::json!({
         "source": "price-service",

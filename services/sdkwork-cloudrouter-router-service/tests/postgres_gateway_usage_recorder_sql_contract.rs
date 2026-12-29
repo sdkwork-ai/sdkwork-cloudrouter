@@ -369,6 +369,8 @@ fn billing_ledger_only_creates_charge_lines_for_positive_rated_amounts() {
     for expected in [
         "let rated = command.decision_status == \"rated\" && command.billability == \"chargeable\"",
         "let creates_charge_line = rated && charge_amount > DecimalValue::ZERO",
+        "if !rated",
+        "if !creates_charge_line {",
         "validate_resolved_identities",
         "let amount = rated.then_some(command.customer_charge_amount.as_str())",
         "rating_decision.decision_status != \"rated\"",

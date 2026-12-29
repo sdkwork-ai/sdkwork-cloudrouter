@@ -1078,6 +1078,11 @@ async fn settlement_records_zero_token_bank_points_for_a_waived_charge() {
             command.billing_meter_code
         );
         assert_eq!(
+            "0.000000000000", command.customer_charge_amount,
+            "a waived charge must record zero customer charge for meter {}",
+            command.billing_meter_code
+        );
+        assert_eq!(
             "rated", command.decision_status,
             "waiving must not change the priced decision of the usage fact"
         );

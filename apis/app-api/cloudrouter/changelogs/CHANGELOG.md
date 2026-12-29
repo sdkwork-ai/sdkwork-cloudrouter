@@ -15,8 +15,11 @@
   while the organization-pool download strategy publishes one provider whose id is the
   organization id, `upstreamId` is `"0"`, and the key routes through the organization's
   default account pool with no supplier binding. `ok-` keys always belong to an
-  organization (`organization_id > 0`) and authorize only that organization's accounts
-  and bound supplier.
+  organization (`organization_id > 0`) and an authenticated organization member
+  (`user_id > 0`), authorize only that organization's accounts and bound supplier, and
+  bill the organization Token Bank wallet under the standard membership-seat and
+  Credits/BYOK rules. The document validator (`ETag`) is isolated per member because
+  each member receives their own server-issued key.
 
 - The public app runtime configuration endpoint is now
   `GET /app/v3/api/system/app/runtime` (`app.runtime.retrieve`), replacing the

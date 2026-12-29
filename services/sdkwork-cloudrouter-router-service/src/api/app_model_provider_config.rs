@@ -5,8 +5,9 @@
 //! enabled upstream suppliers into local-provider routes (or one organization
 //! pool provider according to the saved download strategy), and returns the
 //! versioned document with an `ETag` validator. Each provider carries its own
-//! organization-scoped `ok-` gateway key; upstream account credentials and
-//! account ids are never exposed.
+//! organization-scoped `ok-` gateway key issued for the authenticated member;
+//! upstream account credentials and account ids are never exposed, and the
+//! validator is isolated per member.
 
 use std::sync::Arc;
 
@@ -130,8 +131,12 @@ impl From<AppModelProviderConfig> for AppModelProviderConfigResponse {
     }
 }
 
-fn etag_of(version: &str) -> String {
-    format!("\"mpc-{version}\"")
+fn etag_of(version: &str, user_id: i64) -> String {
+    // The served document contains a user-specific organization `ok-` key, so
+    // the validator must isolate the representation per member as well as per
+    // config version. A member must never receive a 304 for another member's
+    // provider document.
+    format!("\"mpc-{version}-u{user_id}\"")
 }
 
 fn if_none_match_matches(headers: &HeaderMap, etag: &str) -> bool {
@@ -162,10 +167,11 @@ async fn fetch_model_provider_config(
     let subject = AppModelProviderConfigSubject {
         tenant_id: subject.tenant_id,
         organization_id: subject.organization_id,
+        user_id: subject.user_id,
     };
     match state.store.load_model_provider_config(subject).await {
         Ok(config) => {
-            let etag = etag_of(&config.version);
+            let etag = etag_of(&config.version, subject.user_id);
             if if_none_match_matches(&headers, &etag) {
                 let mut not_modified = StatusCode::NOT_MODIFIED.into_response();
                 if let Ok(value) = HeaderValue::from_str(&etag) {
