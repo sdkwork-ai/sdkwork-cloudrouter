@@ -300,6 +300,16 @@ export async function verifyUpstreamAccount(
   return getCloudRouterBackendSdkClient().ai.upstreamAccounts.verify(accountId, input);
 }
 
+export async function fetchModelProviderSettings() {
+  return getCloudRouterBackendSdkClient().ai.modelProviderSettings.retrieve();
+}
+
+export async function updateModelProviderSettings(input: {
+  readonly downloadStrategy: 'organization_pool' | 'per_upstream';
+}) {
+  return getCloudRouterBackendSdkClient().ai.modelProviderSettings.update(input);
+}
+
 export async function listUpstreamAccountGroups(query: AiUpstreamAccountGroupsListParams = {}) {
   return getCloudRouterBackendSdkClient().ai.upstreamAccountGroups.list(query);
 }

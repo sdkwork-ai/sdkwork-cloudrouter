@@ -33,6 +33,7 @@ mod app_gateway;
 mod app_invite;
 mod app_model_groups;
 mod app_model_provider_config;
+mod app_model_provider_setting;
 mod app_notification;
 mod app_pricing;
 mod app_routing;
@@ -107,6 +108,10 @@ pub use app_model_groups::{
 pub use app_model_provider_config::{
     app_model_provider_config_router, app_model_provider_config_router_with_store,
     APP_MODEL_PROVIDER_CONFIG_ROUTES,
+};
+pub use app_model_provider_setting::{
+    app_model_provider_setting_router, app_model_provider_setting_router_with_store,
+    APP_MODEL_PROVIDER_SETTING_ROUTES,
 };
 pub use app_notification::app_notification_router;
 pub use app_notification::app_notification_router_with_store;

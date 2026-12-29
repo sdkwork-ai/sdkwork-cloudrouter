@@ -55,6 +55,11 @@ pub struct AppModelProvider {
     pub api: String,
     /// Presentation order inherited from the supplier.
     pub sort_order: i32,
+    /// Upstream supplier id encoded in the provider's `ok-` API key; `0` for
+    /// the organization default pool.
+    pub upstream_id: String,
+    /// Organization-scoped `ok-` gateway API key for this provider route.
+    pub api_key: String,
     /// Models the upstream provider serves.
     pub models: Vec<AppModelProviderModel>,
 }

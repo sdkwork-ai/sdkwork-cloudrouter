@@ -637,17 +637,74 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
             self.group_scoped_model_routes(model_routes, &account_routes, &account_group_bindings);
         let group_scoped_account_routes =
             self.group_scoped_account_routes(&account_routes, &account_group_bindings);
+        let ok_key_upstream_id = self
+            .catalog
+            .find_api_key(query.context.api_key_id)
+            .and_then(|api_key| {
+                if !crate::domain::is_ok_api_key_prefix(&api_key.key_prefix) {
+                    return None;
+                }
+                match crate::domain::parse_ok_api_key_upstream_id(&api_key.key_prefix) {
+                    // `0` is the organization default pool: no supplier binding.
+                    Some(0) => None,
+                    Some(upstream_id) => Some(upstream_id),
+                    // A malformed ok- prefix authorizes no supplier.
+                    None => Some(i64::MAX),
+                }
+            });
+        let upstream_filter_removed_candidates = ok_key_upstream_id.is_some_and(|upstream_id| {
+            group_scoped_account_routes
+                .iter()
+                .any(|route| route.supplier_id != Some(upstream_id))
+        });
+        let upstream_allows = |supplier_id: Option<i64>| {
+            ok_key_upstream_id.is_none_or(|upstream_id| supplier_id == Some(upstream_id))
+        };
+        let allowed_ok_account_ids: Option<std::collections::HashSet<i64>> =
+            ok_key_upstream_id.map(|_| {
+                group_scoped_account_routes
+                    .iter()
+                    .filter(|route| upstream_allows(route.supplier_id))
+                    .map(|route| route.account_id)
+                    .collect()
+            });
         let member_filter_removed_candidates = !group_scoped_model_routes.is_empty()
             || !group_scoped_account_routes.is_empty();
+        let member_filter_kept_any = group_scoped_model_routes
+            .iter()
+            .any(|route| member_allows(route.account_id))
+            && group_scoped_account_routes
+                .iter()
+                .any(|route| member_allows(route.account_id));
         let routes = group_scoped_model_routes
             .into_iter()
             .filter(|route| member_allows(route.account_id))
+            .filter(|route| {
+                allowed_ok_account_ids
+                    .as_ref()
+                    .is_none_or(|allowed| allowed.contains(&route.account_id))
+            })
             .collect::<Vec<_>>();
         let account_routes = group_scoped_account_routes
             .into_iter()
             .filter(|route| member_allows(route.account_id))
+            .filter(|route| upstream_allows(route.supplier_id))
             .collect::<Vec<_>>();
         if routes.is_empty() && account_routes.is_empty() {
+            if upstream_filter_removed_candidates && member_filter_kept_any {
+                return Err(UpstreamRouteSelectionError::upstream_route_unavailable(
+                    with_organization_scope_hint(
+                        format!(
+                            "upstream route is not available for model {}: the api key is bound to upstream supplier {} and no matching account route is available in account group {} (id {})",
+                            query.catalog_key,
+                            ok_key_upstream_id.unwrap_or(0),
+                            query.context.group_code,
+                            query.context.group_id,
+                        ),
+                        query.context.organization_id,
+                    ),
+                ));
+            }
             if member_filter_removed_candidates {
                 return Err(UpstreamRouteSelectionError::upstream_route_unavailable(
                     with_organization_scope_hint(

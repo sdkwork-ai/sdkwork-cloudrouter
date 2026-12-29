@@ -79,6 +79,17 @@ where
                     "api key context does not match the credential record ownership".to_owned(),
                 );
             }
+            if crate::domain::is_ok_api_key_prefix(&api_key.key_prefix) {
+                if context.organization_id <= 0 || api_key.organization_id <= 0 {
+                    return Err(
+                        "enterprise organization api keys require an organization-scoped key record"
+                            .to_owned(),
+                    );
+                }
+                if crate::domain::parse_ok_api_key_upstream_id(&api_key.key_prefix).is_none() {
+                    return Err("enterprise organization api key prefix is malformed".to_owned());
+                }
+            }
         }
     }
     let Some(group) = catalog.find_upstream_account_group(context.group_id) else {

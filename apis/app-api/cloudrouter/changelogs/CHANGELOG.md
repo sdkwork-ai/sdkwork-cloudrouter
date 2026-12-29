@@ -6,11 +6,17 @@
   `ORGANIZATION`-login clients; a `TENANT` login is rejected with `40304`. It projects
   the caller organization's enabled upstream suppliers into local model-provider routes
   (`provider`, `providerCode`, `displayName`, `supplierType`, `protocol`, `api`,
-  `sortOrder`, `models`) with a content-addressed `version`, `updatedAt`, and
+  `sortOrder`, `upstreamId`, `apiKey`, `models`) with a content-addressed `version`, `updatedAt`, and
   `ETag`/`If-None-Match` support. Providers without an active supplier account are
   omitted; upstream credentials and account ids are never exposed. Model ids come from
   the supplier allow-list, active group/membership declarations, or the published
-  catalog for the supplier's vendors.
+  catalog for the supplier's vendors. Each provider carries its own organization-scoped
+  `ok-<upstream_id>-<secret>` gateway key: per-upstream routes bind the supplier id,
+  while the organization-pool download strategy publishes one provider whose id is the
+  organization id, `upstreamId` is `"0"`, and the key routes through the organization's
+  default account pool with no supplier binding. `ok-` keys always belong to an
+  organization (`organization_id > 0`) and authorize only that organization's accounts
+  and bound supplier.
 
 - The public app runtime configuration endpoint is now
   `GET /app/v3/api/system/app/runtime` (`app.runtime.retrieve`), replacing the

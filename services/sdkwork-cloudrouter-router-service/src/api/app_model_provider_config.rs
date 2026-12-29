@@ -2,9 +2,11 @@
 //!
 //! `GET /app/v3/api/ai/model_provider_config` resolves the caller's
 //! `(tenant, organization)` from the verified dual-token subject, projects the
-//! enabled upstream suppliers into local-provider routes, and returns the
-//! versioned document with an `ETag` validator. The route is read-only and
-//! never exposes upstream credentials or account ids.
+//! enabled upstream suppliers into local-provider routes (or one organization
+//! pool provider according to the saved download strategy), and returns the
+//! versioned document with an `ETag` validator. Each provider carries its own
+//! organization-scoped `ok-` gateway key; upstream account credentials and
+//! account ids are never exposed.
 
 use std::sync::Arc;
 
@@ -79,6 +81,8 @@ struct AppModelProviderResponse {
     protocol: String,
     api: String,
     sort_order: i32,
+    upstream_id: String,
+    api_key: String,
     models: Vec<AppModelProviderModelResponse>,
 }
 
@@ -108,6 +112,8 @@ impl From<AppModelProviderConfig> for AppModelProviderConfigResponse {
                     protocol: provider.protocol,
                     api: provider.api,
                     sort_order: provider.sort_order,
+                    upstream_id: provider.upstream_id,
+                    api_key: provider.api_key,
                     models: provider
                         .models
                         .into_iter()

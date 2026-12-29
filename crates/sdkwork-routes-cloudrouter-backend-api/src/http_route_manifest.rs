@@ -84,6 +84,18 @@ const HTTP_ROUTES: &[HttpRoute] = &[
     ),
     HttpRoute::dual_token(
         HttpMethod::Get,
+        "/backend/v3/api/ai/model_provider_settings",
+        "ai",
+        "modelProviderSettings.retrieve",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Put,
+        "/backend/v3/api/ai/model_provider_settings",
+        "ai",
+        "modelProviderSettings.update",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Get,
         "/backend/v3/api/ai/upstream_account_group_tags",
         "ai",
         "upstreamAccountGroupTags.list",

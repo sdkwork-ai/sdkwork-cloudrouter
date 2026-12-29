@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "6c700fbd871a8af61a1c45e85881a76d32c9e6cbacc19ec5cb5c2560d9812a22",
+  "changeFingerprint": "c66ff6f29d463cdeeb83dff46ae437b569af291143aa68598444e7f982c1f7c8",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -363,7 +363,7 @@
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "6c700fbd871a8af61a1c45e85881a76d32c9e6cbacc19ec5cb5c2560d9812a22",
+    "changeFingerprint": "c66ff6f29d463cdeeb83dff46ae437b569af291143aa68598444e7f982c1f7c8",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",

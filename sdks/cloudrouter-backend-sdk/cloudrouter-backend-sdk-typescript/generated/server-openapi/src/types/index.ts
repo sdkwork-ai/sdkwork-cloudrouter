@@ -159,6 +159,9 @@ export type { MediaResource } from './media-resource';
 export type { MediaSource } from './media-source';
 export type { ModelLimitRuleItem } from './model-limit-rule-item';
 export type { ModelLimitRulePage } from './model-limit-rule-page';
+export type { ModelProviderSetting } from './model-provider-setting';
+export type { ModelProviderSettingResponse } from './model-provider-setting-response';
+
 export type { MonitorAlertPage } from './monitor-alert-page';
 
 export type { MonitorNodePage } from './monitor-node-page';
@@ -229,6 +232,7 @@ export type { SdkWorkResourceResponse } from './sdk-work-resource-response';
 
 export type { TokenLimitRuleItem } from './token-limit-rule-item';
 export type { TokenLimitRulePage } from './token-limit-rule-page';
+export type { UpdateModelProviderSettingRequest } from './update-model-provider-setting-request';
 export type { UpdatePaymentProviderRequest } from './update-payment-provider-request';
 export type { UpdateUpstreamAccountGroupRequest } from './update-upstream-account-group-request';
 export type { UpdateUpstreamAccountGroupTagRequest } from './update-upstream-account-group-tag-request';

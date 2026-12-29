@@ -48,6 +48,7 @@ mod app_gateway_traces_read_store;
 mod app_invite_store;
 mod app_model_group_store;
 mod app_model_provider_config_store;
+mod app_model_provider_setting_store;
 mod app_notification_store;
 mod app_routing_read_store;
 mod app_runtime_gateway_client;
@@ -291,6 +292,11 @@ pub use app_model_group_store::{
 pub use app_model_provider_config_store::{
     AppModelProvider, AppModelProviderConfig, AppModelProviderConfigFuture,
     AppModelProviderConfigStore, AppModelProviderConfigSubject, AppModelProviderModel,
+};
+pub use app_model_provider_setting_store::{
+    AppModelProviderSetting, AppModelProviderSettingFuture, AppModelProviderSettingStore,
+    AppModelProviderSettingSubject, ModelProviderDownloadStrategy,
+    UnavailableAppModelProviderSettingStore,
 };
 pub use app_notification_store::{
     AcknowledgeAppNotificationCommand, AppNotificationCursor, AppNotificationFuture,

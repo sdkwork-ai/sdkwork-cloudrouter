@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- New `GET/PUT /backend/v3/api/ai/model_provider_settings`
+  (`modelProviderSettings.retrieve` / `modelProviderSettings.update`) reads and saves
+  the organization client model-provider download strategy
+  (`downloadStrategy`: `organization_pool` default, or `per_upstream`). A tenant-level
+  caller (`organization_id = 0`) is rejected with `40304`; the setting is persisted in
+  `ai_model_provider_setting` and drives the `GET /app/v3/api/ai/model_provider_config`
+  provider layout.
 - Restored `GET /backend/v3/api/ai/upstream_accounts/{accountId}/credentials/{credentialId}/secret`
   (`upstreamAccounts.credentials.secrets.retrieve`) as an explicit, admin-only
   audited reveal for the account-edit form. List, detail, create, and reactivate

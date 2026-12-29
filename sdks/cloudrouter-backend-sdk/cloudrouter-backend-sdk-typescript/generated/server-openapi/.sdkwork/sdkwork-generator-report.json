@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "cbbfd5e4c168d9dedd54d047486bdba869a627ddb8688bb29a1ed975263bdfa1",
+  "changeFingerprint": "4240bf1150e0f03651cc0b9ad2d1f72a09de70e902c45246d24c79b43796e829",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -198,6 +198,8 @@
           "src/types/media-source.ts",
           "src/types/model-limit-rule-item.ts",
           "src/types/model-limit-rule-page.ts",
+          "src/types/model-provider-setting-response.ts",
+          "src/types/model-provider-setting.ts",
           "src/types/monitor-alert-page.ts",
           "src/types/monitor-node-page.ts",
           "src/types/monitor-performance-page.ts",
@@ -255,6 +257,7 @@
           "src/types/sdk-work-resource-response.ts",
           "src/types/token-limit-rule-item.ts",
           "src/types/token-limit-rule-page.ts",
+          "src/types/update-model-provider-setting-request.ts",
           "src/types/update-payment-provider-request.ts",
           "src/types/update-upstream-account-group-request.ts",
           "src/types/update-upstream-account-group-tag-request.ts",
@@ -512,10 +515,10 @@
     "localVersions": []
   },
   "stats": {
-    "totalFiles": 473,
-    "models": 442,
+    "totalFiles": 478,
+    "models": 447,
     "apis": 8,
-    "types": 444
+    "types": 449
   },
   "warnings": [
     {
@@ -562,12 +565,12 @@
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 327,
+    "writtenFiles": 330,
     "skippedScaffoldFiles": 0,
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "cbbfd5e4c168d9dedd54d047486bdba869a627ddb8688bb29a1ed975263bdfa1",
+    "changeFingerprint": "4240bf1150e0f03651cc0b9ad2d1f72a09de70e902c45246d24c79b43796e829",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -747,6 +750,8 @@
         "src/types/media-source.ts",
         "src/types/model-limit-rule-item.ts",
         "src/types/model-limit-rule-page.ts",
+        "src/types/model-provider-setting-response.ts",
+        "src/types/model-provider-setting.ts",
         "src/types/monitor-alert-page.ts",
         "src/types/monitor-node-page.ts",
         "src/types/monitor-performance-page.ts",
@@ -804,6 +809,7 @@
         "src/types/sdk-work-resource-response.ts",
         "src/types/token-limit-rule-item.ts",
         "src/types/token-limit-rule-page.ts",
+        "src/types/update-model-provider-setting-request.ts",
         "src/types/update-payment-provider-request.ts",
         "src/types/update-upstream-account-group-request.ts",
         "src/types/update-upstream-account-group-tag-request.ts",
@@ -1091,6 +1097,8 @@
             "src/types/media-source.ts",
             "src/types/model-limit-rule-item.ts",
             "src/types/model-limit-rule-page.ts",
+            "src/types/model-provider-setting-response.ts",
+            "src/types/model-provider-setting.ts",
             "src/types/monitor-alert-page.ts",
             "src/types/monitor-node-page.ts",
             "src/types/monitor-performance-page.ts",
@@ -1148,6 +1156,7 @@
             "src/types/sdk-work-resource-response.ts",
             "src/types/token-limit-rule-item.ts",
             "src/types/token-limit-rule-page.ts",
+            "src/types/update-model-provider-setting-request.ts",
             "src/types/update-payment-provider-request.ts",
             "src/types/update-upstream-account-group-request.ts",
             "src/types/update-upstream-account-group-tag-request.ts",

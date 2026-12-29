@@ -18,11 +18,16 @@ use std::sync::Arc;
 
 use sqlx::{PgPool, Row};
 
+use crate::application::{ApiKeySecretHasher, ApiKeySecretStorageConfig, EntityUuidGenerator};
 use crate::domain::{AiModel, DomainError, DomainResult};
+use crate::infrastructure::sql::postgres::provider_api_key_issuer::ProviderApiKeyIssuer;
+use crate::infrastructure::sql::runtime_id::next_cloud_runtime_id;
+use crate::infrastructure::OsApiKeySecretGenerator;
 use crate::ports::{
     AppModelProvider, AppModelProviderConfig, AppModelProviderConfigFuture,
     AppModelProviderConfigStore, AppModelProviderConfigSubject, AppModelProviderModel,
-    UpstreamAccountRouteCatalog,
+    AppModelProviderSetting, AppModelProviderSettingFuture, AppModelProviderSettingStore,
+    AppModelProviderSettingSubject, ModelProviderDownloadStrategy, UpstreamAccountRouteCatalog,
 };
 use sdkwork_utils_rust::datetime::current_timestamp_string;
 use sdkwork_utils_rust::sha256_hash;
@@ -34,14 +39,29 @@ const MAX_PROVIDER_MODELS: usize = 1_000;
 pub struct PostgresAppModelProviderConfigStore {
     catalog: Arc<dyn UpstreamAccountRouteCatalog + Send + Sync>,
     pool: PgPool,
+    api_keys: ProviderApiKeyIssuer,
 }
 
 impl PostgresAppModelProviderConfigStore {
-    pub fn new<C>(catalog: Arc<C>, pool: PgPool) -> Self
+    pub fn new<C>(
+        catalog: Arc<C>,
+        pool: PgPool,
+        api_key_hasher: Arc<dyn ApiKeySecretHasher + Send + Sync>,
+        api_key_secret_storage: ApiKeySecretStorageConfig,
+    ) -> Self
     where
         C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
     {
-        Self { catalog, pool }
+        let api_keys = ProviderApiKeyIssuer::new(
+            pool.clone(),
+            api_key_hasher,
+            api_key_secret_storage,
+        );
+        Self {
+            catalog,
+            pool,
+            api_keys,
+        }
     }
 }
 
@@ -479,6 +499,9 @@ impl PostgresAppModelProviderConfigStore {
                 UNION ALL
                 SELECT updated_at FROM ai_model_access_policy
                  WHERE tenant_id = $1 AND organization_id = $2
+                UNION ALL
+                SELECT updated_at FROM ai_model_provider_setting
+                 WHERE tenant_id = $1 AND organization_id = $2 AND deleted_at IS NULL
             ) source
             "#,
         )
@@ -493,6 +516,74 @@ impl PostgresAppModelProviderConfigStore {
         })?;
         let updated_at: Option<String> = row.try_get("updated_at").map_err(map_row_error)?;
         Ok(updated_at.unwrap_or_else(current_timestamp_string))
+    }
+
+    async fn load_download_strategy(
+        &self,
+        subject: AppModelProviderConfigSubject,
+    ) -> DomainResult<ModelProviderDownloadStrategy> {
+        if subject.organization_id <= 0 {
+            return Ok(ModelProviderDownloadStrategy::OrganizationPool);
+        }
+        let value: Option<String> = sqlx::query_scalar(
+            r#"
+            SELECT download_strategy
+            FROM ai_model_provider_setting
+            WHERE tenant_id = $1
+              AND organization_id = $2
+              AND status = 1
+              AND deleted_at IS NULL
+            LIMIT 1
+            "#,
+        )
+        .bind(subject.tenant_id)
+        .bind(subject.organization_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(|error| {
+            DomainError::new(format!(
+                "model provider download strategy could not be read: {error}"
+            ))
+        })?;
+        Ok(value
+            .as_deref()
+            .and_then(ModelProviderDownloadStrategy::parse)
+            .unwrap_or(ModelProviderDownloadStrategy::OrganizationPool))
+    }
+
+    async fn default_pool_display_name(
+        &self,
+        subject: AppModelProviderConfigSubject,
+    ) -> DomainResult<String> {
+        let name: Option<String> = sqlx::query_scalar(
+            r#"
+            SELECT group_name
+            FROM ai_upstream_account_group
+            WHERE tenant_id = $1
+              AND organization_id = $2
+              AND status = 1
+              AND deleted_at IS NULL
+            ORDER BY is_default DESC,
+                     (group_code = 'default-group') DESC,
+                     (group_code = 'default') DESC,
+                     priority ASC,
+                     id ASC
+            LIMIT 1
+            "#,
+        )
+        .bind(subject.tenant_id)
+        .bind(subject.organization_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(|error| {
+            DomainError::new(format!(
+                "organization default account pool could not be read: {error}"
+            ))
+        })?;
+        Ok(name
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty())
+            .unwrap_or_else(|| "Organization pool".to_owned()))
     }
 
     fn catalog_models_for_vendor(&self, vendor_code: &str) -> Vec<AppModelProviderModel> {
@@ -627,8 +718,67 @@ impl AppModelProviderConfigStore for PostgresAppModelProviderConfigStore {
                     protocol,
                     api,
                     sort_order: supplier.sort_order,
+                    upstream_id: supplier.id.to_string(),
+                    api_key: String::new(),
                     models,
                 });
+            }
+            if subject.organization_id > 0 {
+                let strategy = self.load_download_strategy(subject).await?;
+                match strategy {
+                    ModelProviderDownloadStrategy::OrganizationPool => {
+                        if !providers.is_empty() {
+                            let mut models: BTreeMap<String, AppModelProviderModel> =
+                                BTreeMap::new();
+                            for provider in &providers {
+                                for model in &provider.models {
+                                    models
+                                        .entry(model.id.clone())
+                                        .or_insert_with(|| model.clone());
+                                }
+                            }
+                            let api_key = self
+                                .api_keys
+                                .ensure_key(subject.tenant_id, subject.organization_id, 0)
+                                .await?;
+                            let display_name = self.default_pool_display_name(subject).await?;
+                            let organization_key = subject.organization_id.to_string();
+                            providers = vec![AppModelProvider {
+                                provider: organization_key.clone(),
+                                provider_code: organization_key,
+                                display_name,
+                                supplier_type: "relay".to_owned(),
+                                protocol: "openai_chat_completions".to_owned(),
+                                api: "openai-completions".to_owned(),
+                                sort_order: 0,
+                                upstream_id: "0".to_owned(),
+                                api_key,
+                                models: models.into_values().collect(),
+                            }];
+                        }
+                    }
+                    ModelProviderDownloadStrategy::PerUpstream => {
+                        for provider in &mut providers {
+                            let upstream_id = provider
+                                .upstream_id
+                                .trim()
+                                .parse::<i64>()
+                                .map_err(|_| {
+                                    DomainError::new(
+                                        "model provider upstream id is not a decimal integer",
+                                    )
+                                })?;
+                            provider.api_key = self
+                                .api_keys
+                                .ensure_key(
+                                    subject.tenant_id,
+                                    subject.organization_id,
+                                    upstream_id,
+                                )
+                                .await?;
+                        }
+                    }
+                }
             }
             let providers_json = serde_json::to_vec(&providers).map_err(|error| {
                 DomainError::new(format!(
@@ -641,6 +791,75 @@ impl AppModelProviderConfigStore for PostgresAppModelProviderConfigStore {
                 version,
                 updated_at,
                 providers,
+            })
+        })
+    }
+}
+
+impl AppModelProviderSettingStore for PostgresAppModelProviderConfigStore {
+    fn load_setting<'a>(
+        &'a self,
+        subject: AppModelProviderSettingSubject,
+    ) -> AppModelProviderSettingFuture<'a, AppModelProviderSetting> {
+        Box::pin(async move {
+            if subject.tenant_id <= 0 || subject.organization_id <= 0 {
+                return Err(DomainError::new(
+                    "model provider setting requires an organization scope",
+                ));
+            }
+            let strategy = self
+                .load_download_strategy(AppModelProviderConfigSubject {
+                    tenant_id: subject.tenant_id,
+                    organization_id: subject.organization_id,
+                })
+                .await?;
+            Ok(AppModelProviderSetting {
+                download_strategy: strategy,
+            })
+        })
+    }
+
+    fn update_setting<'a>(
+        &'a self,
+        subject: AppModelProviderSettingSubject,
+        strategy: ModelProviderDownloadStrategy,
+    ) -> AppModelProviderSettingFuture<'a, AppModelProviderSetting> {
+        Box::pin(async move {
+            if subject.tenant_id <= 0 || subject.organization_id <= 0 {
+                return Err(DomainError::new(
+                    "model provider setting requires an organization scope",
+                ));
+            }
+            let uuid_generator = OsApiKeySecretGenerator;
+            let id = next_cloud_runtime_id("model provider setting update")?;
+            let uuid = uuid_generator.generate_entity_uuid()?;
+            sqlx::query(
+                r#"
+                INSERT INTO ai_model_provider_setting
+                    (id, uuid, tenant_id, organization_id, data_scope, status, download_strategy)
+                VALUES
+                    ($1, $2, $3, $4, 0, 1, $5)
+                ON CONFLICT (tenant_id, organization_id) WHERE deleted_at IS NULL
+                DO UPDATE SET
+                    download_strategy = EXCLUDED.download_strategy,
+                    updated_at = CURRENT_TIMESTAMP,
+                    version = ai_model_provider_setting.version + 1
+                "#,
+            )
+            .bind(id)
+            .bind(format!("mps-{uuid}"))
+            .bind(subject.tenant_id)
+            .bind(subject.organization_id)
+            .bind(strategy.as_str())
+            .execute(&self.pool)
+            .await
+            .map_err(|error| {
+                DomainError::new(format!(
+                    "model provider setting could not be saved: {error}"
+                ))
+            })?;
+            Ok(AppModelProviderSetting {
+                download_strategy: strategy,
             })
         })
     }

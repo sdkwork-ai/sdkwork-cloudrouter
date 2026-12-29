@@ -47,7 +47,8 @@ use sdkwork_cloudrouter_router_service::infrastructure::sql::postgres::{
     PostgresAdminRecordStore, PostgresAdminReferralStore, PostgresAdminServiceNodeStore,
     PostgresAdminServiceRegistryStore,
     PostgresAdminStorageStore, PostgresAdminTransactionCenterStore,
-    PostgresAdminUpstreamAccountVerifier, PostgresAdminUpstreamStore, PostgresCatalogLoadError,
+    PostgresAdminUpstreamAccountVerifier, PostgresAdminUpstreamStore,
+    PostgresAppModelProviderConfigStore, PostgresCatalogLoadError,
     PostgresGatewayApiKeyCommandStore, PostgresOfficialPricingCatalogReadStore,
     PostgresPricingCatalogLoader, PostgresRuntimeRegionSettingsStore, PostgresSiteSettingsStore,
 };
@@ -56,6 +57,7 @@ use sdkwork_cloudrouter_router_service::ports::AdminBillingDecisionStore;
 use sdkwork_cloudrouter_router_service::ports::{
     AdminAnalyticsReadStore, AdminAnnouncementStore, AdminApiKeyRateLimitStore,
     AdminAuthSettingsStore, AdminChainPolicyStore, AdminCollectionStore, AdminDashboardReadStore,
+    AppModelProviderSettingStore,
     AdminFinanceStore, AdminFirewallRuleStore, AdminIpRateLimitStore, AdminMarketingStore,
     AdminModelRateLimitStore, AdminModuleEntryStore, AdminMonitorReadStore, AdminPricingStore,
     AdminRecordStore, AdminReferralStore, AdminServiceNodeStore, AdminServiceRegistryStore,
@@ -106,6 +108,8 @@ type FrontendConfigRuntimeStore =
     Arc<dyn sdkwork_models_contract_service::FrontendConfigStore + Send + Sync>;
 type AdminUpstreamRuntimeStore = Arc<dyn AdminUpstreamStore + Send + Sync>;
 type AdminUpstreamRuntimeVerifier = Arc<dyn AdminUpstreamAccountVerifier + Send + Sync>;
+type AppModelProviderSettingRuntimeStore =
+    Arc<dyn AppModelProviderSettingStore + Send + Sync>;
 type AdminIpRateLimitRuntimeStore = Arc<dyn AdminIpRateLimitStore + Send + Sync>;
 type AdminFirewallRuleRuntimeStore = Arc<dyn AdminFirewallRuleStore + Send + Sync>;
 type AdminChainPolicyRuntimeStore = Arc<dyn AdminChainPolicyStore + Send + Sync>;
@@ -190,6 +194,7 @@ struct AdminRouterRuntime<'a> {
     frontend_config_store: Option<FrontendConfigRuntimeStore>,
     upstream_store: Option<AdminUpstreamRuntimeStore>,
     upstream_verifier: Option<AdminUpstreamRuntimeVerifier>,
+    provider_setting_store: Option<AppModelProviderSettingRuntimeStore>,
     ip_rate_limit_store: Option<AdminIpRateLimitRuntimeStore>,
     firewall_rule_store: Option<AdminFirewallRuleRuntimeStore>,
     chain_policy_store: Option<AdminChainPolicyRuntimeStore>,
@@ -377,6 +382,7 @@ where
         frontend_config_store,
         upstream_store,
         upstream_verifier,
+        provider_setting_store,
         ip_rate_limit_store,
         firewall_rule_store,
         chain_policy_store,
@@ -647,6 +653,16 @@ where
                     recharge_client,
                 ),
             ));
+        }
+        if let Some(store) = provider_setting_store {
+            router = merge_admin_router_with_subject_boundary(
+                router,
+                &admin_subject_boundary_config,
+                sdkwork_cloudrouter_router_service::api::app_model_provider_setting_router_with_store(
+                    store,
+                ),
+                extension_boundary_only,
+            );
         }
         if let Some(store) = ip_rate_limit_store {
             router = router.merge(layer_with_admin_subject_boundary(
@@ -951,6 +967,13 @@ pub async fn router_with_postgres_shared_runtime(
             pool.clone(),
             build_api_key_secret_storage_config(&api_key_security_config)?,
         ));
+    let provider_setting_store: AppModelProviderSettingRuntimeStore =
+        Arc::new(PostgresAppModelProviderConfigStore::new(
+            Arc::clone(&catalog),
+            pool.clone(),
+            Arc::clone(&api_key_hasher),
+            build_api_key_secret_storage_config(&api_key_security_config)?,
+        ));
     // Site settings is read on every console page load; cache it so the pool is not
     // asked for the same single-row snapshot per request.
     let site_settings_store: SiteSettingsRuntimeStore = cached_site_settings_store(
@@ -1109,6 +1132,7 @@ pub async fn router_with_postgres_shared_runtime(
             frontend_config_store: Some(frontend_config_store),
             upstream_store: Some(upstream_store),
             upstream_verifier: Some(upstream_verifier),
+            provider_setting_store: Some(provider_setting_store),
             ip_rate_limit_store: Some(ip_rate_limit_store),
             firewall_rule_store: Some(firewall_rule_store),
             chain_policy_store: Some(chain_policy_store),
@@ -1282,6 +1306,7 @@ async fn router_with_database_api_key_trusted_subject_app_session_and_startup_in
     )
     .load_snapshot()
     .await?;
+    let catalog = Arc::new(snapshot);
     let announcement_store: AdminAnnouncementRuntimeStore =
         Arc::new(PostgresAdminAnnouncementStore::new(pool.clone()));
     let auth_settings_store: AdminAuthSettingsRuntimeStore =
@@ -1289,6 +1314,13 @@ async fn router_with_database_api_key_trusted_subject_app_session_and_startup_in
     let api_key_command_store: ApiKeyCommandRuntimeStore =
         Arc::new(PostgresGatewayApiKeyCommandStore::new(
             pool.clone(),
+            build_api_key_secret_storage_config(&api_key_security_config)?,
+        ));
+    let provider_setting_store: AppModelProviderSettingRuntimeStore =
+        Arc::new(PostgresAppModelProviderConfigStore::new(
+            Arc::clone(&catalog),
+            pool.clone(),
+            Arc::clone(&api_key_hasher),
             build_api_key_secret_storage_config(&api_key_security_config)?,
         ));
     // Site settings is read on every console page load; cache it so the pool is not
@@ -1374,7 +1406,7 @@ async fn router_with_database_api_key_trusted_subject_app_session_and_startup_in
         Arc::new(PostgresAdminDataCenterStore::new(pool.clone()));
     let admin_access_checker = AdminAccessChecker(pool.clone());
     Ok(router_with_product_catalog_and_runtime(
-                Arc::new(snapshot),
+                catalog,
                 AdminRouterRuntime {
                     database_config: Some(&config),
                     deployment_mode: Some(deployment_mode),
@@ -1391,6 +1423,7 @@ async fn router_with_database_api_key_trusted_subject_app_session_and_startup_in
             frontend_config_store: Some(frontend_config_store),
                     upstream_store: Some(upstream_store),
                     upstream_verifier: Some(upstream_verifier),
+                    provider_setting_store: Some(provider_setting_store),
                     ip_rate_limit_store: Some(ip_rate_limit_store),
                     firewall_rule_store: Some(firewall_rule_store),
                     chain_policy_store: Some(chain_policy_store),

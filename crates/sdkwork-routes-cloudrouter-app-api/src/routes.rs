@@ -98,6 +98,7 @@ struct AppApiKeyRuntimeDeps {
     read_store: Arc<dyn GatewayApiKeyManagementReadStore + Send + Sync>,
     command_store: Arc<dyn GatewayApiKeyCommandStore + Send + Sync>,
     api_key_hasher: Arc<dyn ApiKeySecretHasher + Send + Sync>,
+    api_key_secret_storage: ApiKeySecretStorageConfig,
 }
 
 fn app_api_key_runtime_deps_for_postgres(
@@ -128,10 +129,34 @@ fn app_api_key_runtime_deps_for_postgres(
         )),
         command_store: Arc::new(PostgresGatewayApiKeyCommandStore::new(
             pool.clone(),
-            api_key_secret_storage,
+            api_key_secret_storage.clone(),
         )),
         api_key_hasher: Arc::new(api_key_hasher),
+        api_key_secret_storage,
     })
+}
+
+fn provider_config_store_with_api_keys<C>(
+    catalog: Arc<C>,
+    pool: PgPool,
+    api_key_security_config: &ApiKeySecurityConfig,
+    credential_secret_codec: CredentialCodec,
+) -> Result<(PostgresAppModelProviderConfigStore, AppApiKeyRuntimeDeps), ProductCatalogRouterError>
+where
+    C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
+{
+    let deps = app_api_key_runtime_deps_for_postgres(
+        pool.clone(),
+        api_key_security_config,
+        credential_secret_codec,
+    )?;
+    let store = PostgresAppModelProviderConfigStore::new(
+        catalog,
+        pool,
+        Arc::clone(&deps.api_key_hasher),
+        deps.api_key_secret_storage.clone(),
+    );
+    Ok((store, deps))
 }
 
 type AppNotificationRuntimeStore = Arc<dyn AppNotificationStore + Send + Sync>;
@@ -735,10 +760,14 @@ pub async fn router_with_postgres_product_catalog(
         Arc::clone(&model_catalog),
         pool.clone(),
     ));
-    let app_model_provider_config_store = Arc::new(PostgresAppModelProviderConfigStore::new(
-        Arc::clone(&model_catalog),
-        pool.clone(),
-    ));
+    let (app_model_provider_config_store, api_key_runtime_deps) =
+        provider_config_store_with_api_keys(
+            Arc::clone(&model_catalog),
+            pool.clone(),
+            &api_key_security_config,
+            credential_secret_codec.clone(),
+        )?;
+    let app_model_provider_config_store = Arc::new(app_model_provider_config_store);
     let payment_intent_runtime_store =
         Arc::new(PostgresPaymentIntentRuntimeStore::new(pool.clone()));
     let payment_provider_route_resolver =
@@ -760,11 +789,7 @@ pub async fn router_with_postgres_product_catalog(
     let app_site_settings_store =
         cached_site_settings_store(Arc::new(PostgresSiteSettingsStore::new(pool.clone())), None);
     let auth_settings_store = Arc::new(PostgresAdminAuthSettingsStore::new(pool.clone()));
-    let api_key_runtime = Some(app_api_key_runtime_deps_for_postgres(
-        pool.clone(),
-        &api_key_security_config,
-        credential_secret_codec.clone(),
-    )?);
+    let api_key_runtime = Some(api_key_runtime_deps);
     let subject_boundary_config =
         AppSubjectBoundaryConfig::new(trusted_subject_config.clone(), app_session_config.clone())
             .with_tenant_signing_key_resolver(tenant_signing_key_resolver_from_pool(&pool));
@@ -908,16 +933,16 @@ pub async fn router_with_postgres_shared_runtime(
         Arc::clone(&catalog),
         commerce_pool.clone(),
     ));
-    let app_model_provider_config_store = Arc::new(PostgresAppModelProviderConfigStore::new(
-        Arc::clone(&catalog),
-        pool.clone(),
-    ));
+    let (app_model_provider_config_store, api_key_runtime_deps) =
+        provider_config_store_with_api_keys(
+            Arc::clone(&catalog),
+            pool.clone(),
+            &api_key_security_config,
+            credential_secret_codec.clone(),
+        )?;
+    let app_model_provider_config_store = Arc::new(app_model_provider_config_store);
     let entity_uuid_generator: EntityUuidGen = Arc::new(OsApiKeySecretGenerator);
-    let api_key_runtime = Some(app_api_key_runtime_deps_for_postgres(
-        pool.clone(),
-        &api_key_security_config,
-        credential_secret_codec.clone(),
-    )?);
+    let api_key_runtime = Some(api_key_runtime_deps);
     let subject_boundary_config =
         AppSubjectBoundaryConfig::new(trusted_subject_config.clone(), app_session_config.clone())
             .with_tenant_signing_key_resolver(tenant_signing_key_resolver_from_pool(&pool));
@@ -1173,16 +1198,16 @@ async fn router_with_database_config_api_key_trusted_subject_app_session_and_sta
         Arc::clone(&app_runtime_execution_catalog),
         pool.clone(),
     ));
-    let app_model_provider_config_store = Arc::new(PostgresAppModelProviderConfigStore::new(
-        Arc::clone(&app_runtime_execution_catalog),
-        pool.clone(),
-    ));
+    let (app_model_provider_config_store, api_key_runtime_deps) =
+        provider_config_store_with_api_keys(
+            Arc::clone(&app_runtime_execution_catalog),
+            pool.clone(),
+            &api_key_security_config,
+            credential_secret_codec.clone(),
+        )?;
+    let app_model_provider_config_store = Arc::new(app_model_provider_config_store);
     let entity_uuid_generator: EntityUuidGen = Arc::new(OsApiKeySecretGenerator);
-    let api_key_runtime = Some(app_api_key_runtime_deps_for_postgres(
-        pool.clone(),
-        &api_key_security_config,
-        credential_secret_codec.clone(),
-    )?);
+    let api_key_runtime = Some(api_key_runtime_deps);
     let usage_settlement_worker_config =
         sdkwork_cloudrouter_router_service::application::resolve_usage_settlement_worker_config(
             runtime_toml,

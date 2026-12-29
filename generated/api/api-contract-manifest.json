@@ -25992,6 +25992,68 @@
     },
     {
       "api_method": "GET",
+      "api_path": "/backend/v3/api/ai/model_provider_settings",
+      "api_surface": "backend",
+      "file_targets": [],
+      "idempotency_required": false,
+      "if_match_required": false,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts#fetchModelProviderSettings@/admin/upstream",
+      "kind": "read",
+      "module": "pc-admin-upstream",
+      "openapi_exposed": true,
+      "operation": "fetchModelProviderSettings",
+      "operation_id": "modelProviderSettings.retrieve",
+      "path_params": [],
+      "query_parameters": [],
+      "query_parameters_declared": true,
+      "read_sources": [
+        "ai_model_provider_setting"
+      ],
+      "request_body_required": null,
+      "request_id_header": false,
+      "response_schema": {
+        "name": "ModelProviderSettingResponse",
+        "schema": {
+          "additionalProperties": false,
+          "name": "ModelProviderSettingResponse",
+          "properties": {
+            "item": {
+              "additionalProperties": false,
+              "name": "ModelProviderSetting",
+              "properties": {
+                "downloadStrategy": {
+                  "enum": [
+                    "organization_pool",
+                    "per_upstream"
+                  ],
+                  "maxLength": 32,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "downloadStrategy"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "item"
+          ],
+          "type": "object"
+        }
+      },
+      "route": "/admin/upstream",
+      "route_scope": "admin",
+      "sdk_api_prefix": "/backend/v3/api",
+      "sdk_client": "SdkworkBackendClient",
+      "sdk_domain": "intelligence",
+      "sdk_family": "cloudrouter-backend-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+      "tag": "ai",
+      "write_tables": []
+    },
+    {
+      "api_method": "GET",
       "api_path": "/backend/v3/api/ai/upstream_resource_catalog",
       "api_surface": "backend",
       "file_targets": [],
@@ -29253,6 +29315,91 @@
       "tag": "ai",
       "write_tables": [
         "ops_audit_log"
+      ]
+    },
+    {
+      "api_method": "PUT",
+      "api_path": "/backend/v3/api/ai/model_provider_settings",
+      "api_surface": "backend",
+      "file_targets": [],
+      "idempotency_required": false,
+      "if_match_required": false,
+      "key": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts#updateModelProviderSettings@/admin/upstream",
+      "kind": "update",
+      "module": "pc-admin-upstream",
+      "openapi_exposed": true,
+      "operation": "updateModelProviderSettings",
+      "operation_id": "modelProviderSettings.update",
+      "path_params": [],
+      "query_parameters": [],
+      "query_parameters_declared": false,
+      "read_sources": [
+        "ai_model_provider_setting"
+      ],
+      "request_body_required": true,
+      "request_id_header": false,
+      "request_schema": {
+        "name": "UpdateModelProviderSettingRequest",
+        "schema": {
+          "additionalProperties": false,
+          "name": "UpdateModelProviderSettingRequest",
+          "properties": {
+            "downloadStrategy": {
+              "enum": [
+                "organization_pool",
+                "per_upstream"
+              ],
+              "maxLength": 32,
+              "type": "string"
+            }
+          },
+          "required": [
+            "downloadStrategy"
+          ],
+          "type": "object"
+        }
+      },
+      "response_schema": {
+        "name": "ModelProviderSettingResponse",
+        "schema": {
+          "additionalProperties": false,
+          "name": "ModelProviderSettingResponse",
+          "properties": {
+            "item": {
+              "additionalProperties": false,
+              "name": "ModelProviderSetting",
+              "properties": {
+                "downloadStrategy": {
+                  "enum": [
+                    "organization_pool",
+                    "per_upstream"
+                  ],
+                  "maxLength": 32,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "downloadStrategy"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "item"
+          ],
+          "type": "object"
+        }
+      },
+      "route": "/admin/upstream",
+      "route_scope": "admin",
+      "sdk_api_prefix": "/backend/v3/api",
+      "sdk_client": "SdkworkBackendClient",
+      "sdk_domain": "intelligence",
+      "sdk_family": "cloudrouter-backend-sdk",
+      "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
+      "tag": "ai",
+      "write_tables": [
+        "ai_model_provider_setting"
       ]
     },
     {
@@ -35161,6 +35308,10 @@
                     "maxLength": 64,
                     "type": "string"
                   },
+                  "apiKey": {
+                    "maxLength": 128,
+                    "type": "string"
+                  },
                   "displayName": {
                     "maxLength": 200,
                     "type": "string"
@@ -35225,6 +35376,10 @@
                     ],
                     "maxLength": 32,
                     "type": "string"
+                  },
+                  "upstreamId": {
+                    "maxLength": 32,
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -35235,6 +35390,8 @@
                   "protocol",
                   "api",
                   "sortOrder",
+                  "upstreamId",
+                  "apiKey",
                   "models"
                 ],
                 "type": "object"
@@ -42754,24 +42911,24 @@
   "summary": {
     "api_method_counts": {
       "DELETE": 25,
-      "GET": 141,
+      "GET": 142,
       "PATCH": 24,
       "POST": 73,
-      "PUT": 17
+      "PUT": 18
     },
     "api_surface_counts": {
       "app": 84,
-      "backend": 196
+      "backend": 198
     },
-    "operation_count": 280,
+    "operation_count": 282,
     "route_scope_counts": {
-      "admin": 196,
+      "admin": 198,
       "console": 40,
       "public": 44
     },
     "sdk_client_counts": {
       "SdkworkAppClient": 84,
-      "SdkworkBackendClient": 196
+      "SdkworkBackendClient": 198
     }
   }
 }

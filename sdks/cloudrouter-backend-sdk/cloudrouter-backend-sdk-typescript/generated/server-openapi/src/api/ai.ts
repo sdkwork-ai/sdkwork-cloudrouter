@@ -1,7 +1,7 @@
 import { backendApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { AiCollection, AiCollectionCategory, AiCollectionCategoryCreateRequest, AiCollectionCategoryPage, AiCollectionCategoryUpdateRequest, AiCollectionCreateRequest, AiCollectionItemsReplaceRequest, AiCollectionPage, AiCollectionReleasePage, AiCollectionStatusUpdateRequest, AiCollectionUpdateRequest, CreateUpstreamAccountCredentialRequest, CreateUpstreamAccountGroupRequest, CreateUpstreamAccountGroupTagRequest, CreateUpstreamAccountRequest, CreateUpstreamSupplierRechargeOrderRequest, CreateUpstreamSupplierRechargeSubscriptionOrderRequest, CreateUpstreamSupplierRequest, DefaultUpstreamAccountsInitialization, DiscoverUpstreamAccountModelsRequest, DiscoverUpstreamAccountModelsResponse, ExplainUpstreamAccountGroupRouteRequest, InitializeDefaultUpstreamAccountsRequest, InitializeOfficialUpstreamAccountGroupsRequest, OfficialUpstreamAccountGroupsInitialization, ReactivateUpstreamAccountCredentialRequest, RedeemUpstreamSupplierRechargeCouponRequest, ReplaceUpstreamAccountGroupMembersRequest, ReplaceUpstreamAccountGroupResourcePricesRequest, ReplaceUpstreamAccountGroupResourcesRequest, ReplaceUpstreamAccountResourcesRequest, ReplaceUpstreamSupplierAuthMethodsRequest, ReplaceUpstreamSupplierEndpointsRequest, ReplaceUpstreamSupplierResourcesRequest, UpdateUpstreamAccountGroupRequest, UpdateUpstreamAccountGroupTagRequest, UpdateUpstreamAccountRequest, UpdateUpstreamSupplierRequest, UpstreamAccount, UpstreamAccountCredential, UpstreamAccountCredentialListResponse, UpstreamAccountCredentialSecret, UpstreamAccountGroup, UpstreamAccountGroupInitializationPreviewRequest, UpstreamAccountGroupInitializationPreviewResponse, UpstreamAccountGroupListResponse, UpstreamAccountGroupMemberCollection, UpstreamAccountGroupMemberListResponse, UpstreamAccountGroupResourceCollection, UpstreamAccountGroupResourceListResponse, UpstreamAccountGroupResourcePriceCollection, UpstreamAccountGroupResourcePriceListResponse, UpstreamAccountGroupRouteExplanation, UpstreamAccountGroupTagListResponse, UpstreamAccountGroupTagsCreateResult, UpstreamAccountGroupTagsUpdateResult, UpstreamAccountListResponse, UpstreamAccountResourceCollection, UpstreamAccountResourceListResponse, UpstreamAccountVerification, UpstreamRechargeCouponRedemption, UpstreamRechargeOrder, UpstreamRechargeSubscriptionOrder, UpstreamRechargeSubscriptionPlans, UpstreamResourceCatalogResponse, UpstreamSupplier, UpstreamSupplierAuthMethodCollection, UpstreamSupplierAuthMethodListResponse, UpstreamSupplierEndpointCollection, UpstreamSupplierEndpointListResponse, UpstreamSupplierInitialization, UpstreamSupplierListResponse, UpstreamSupplierRechargeOverview, UpstreamSupplierResourceCollection, UpstreamSupplierResourceListResponse, VerifyUpstreamAccountRequest } from '../types';
+import type { AiCollection, AiCollectionCategory, AiCollectionCategoryCreateRequest, AiCollectionCategoryPage, AiCollectionCategoryUpdateRequest, AiCollectionCreateRequest, AiCollectionItemsReplaceRequest, AiCollectionPage, AiCollectionReleasePage, AiCollectionStatusUpdateRequest, AiCollectionUpdateRequest, CreateUpstreamAccountCredentialRequest, CreateUpstreamAccountGroupRequest, CreateUpstreamAccountGroupTagRequest, CreateUpstreamAccountRequest, CreateUpstreamSupplierRechargeOrderRequest, CreateUpstreamSupplierRechargeSubscriptionOrderRequest, CreateUpstreamSupplierRequest, DefaultUpstreamAccountsInitialization, DiscoverUpstreamAccountModelsRequest, DiscoverUpstreamAccountModelsResponse, ExplainUpstreamAccountGroupRouteRequest, InitializeDefaultUpstreamAccountsRequest, InitializeOfficialUpstreamAccountGroupsRequest, ModelProviderSetting, OfficialUpstreamAccountGroupsInitialization, ReactivateUpstreamAccountCredentialRequest, RedeemUpstreamSupplierRechargeCouponRequest, ReplaceUpstreamAccountGroupMembersRequest, ReplaceUpstreamAccountGroupResourcePricesRequest, ReplaceUpstreamAccountGroupResourcesRequest, ReplaceUpstreamAccountResourcesRequest, ReplaceUpstreamSupplierAuthMethodsRequest, ReplaceUpstreamSupplierEndpointsRequest, ReplaceUpstreamSupplierResourcesRequest, UpdateModelProviderSettingRequest, UpdateUpstreamAccountGroupRequest, UpdateUpstreamAccountGroupTagRequest, UpdateUpstreamAccountRequest, UpdateUpstreamSupplierRequest, UpstreamAccount, UpstreamAccountCredential, UpstreamAccountCredentialListResponse, UpstreamAccountCredentialSecret, UpstreamAccountGroup, UpstreamAccountGroupInitializationPreviewRequest, UpstreamAccountGroupInitializationPreviewResponse, UpstreamAccountGroupListResponse, UpstreamAccountGroupMemberCollection, UpstreamAccountGroupMemberListResponse, UpstreamAccountGroupResourceCollection, UpstreamAccountGroupResourceListResponse, UpstreamAccountGroupResourcePriceCollection, UpstreamAccountGroupResourcePriceListResponse, UpstreamAccountGroupRouteExplanation, UpstreamAccountGroupTagListResponse, UpstreamAccountGroupTagsCreateResult, UpstreamAccountGroupTagsUpdateResult, UpstreamAccountListResponse, UpstreamAccountResourceCollection, UpstreamAccountResourceListResponse, UpstreamAccountVerification, UpstreamRechargeCouponRedemption, UpstreamRechargeOrder, UpstreamRechargeSubscriptionOrder, UpstreamRechargeSubscriptionPlans, UpstreamResourceCatalogResponse, UpstreamSupplier, UpstreamSupplierAuthMethodCollection, UpstreamSupplierAuthMethodListResponse, UpstreamSupplierEndpointCollection, UpstreamSupplierEndpointListResponse, UpstreamSupplierInitialization, UpstreamSupplierListResponse, UpstreamSupplierRechargeOverview, UpstreamSupplierResourceCollection, UpstreamSupplierResourceListResponse, VerifyUpstreamAccountRequest } from '../types';
 
 
 export interface AiUpstreamSuppliersResourcesUpdateParams {
@@ -772,6 +772,25 @@ export class AiUpstreamAccountGroupTagsApi {
   }
 }
 
+export class AiModelProviderSettingsApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** List model provider settings */
+  async retrieve(requestOptions?: ApiRequestOptions): Promise<ModelProviderSetting> {
+    return this.client.request<ModelProviderSetting>(backendApiPath(`/ai/model_provider_settings`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'item' });
+  }
+
+/** Update model provider settings */
+  async update(body: UpdateModelProviderSettingRequest, requestOptions?: ApiRequestOptions): Promise<ModelProviderSetting> {
+    return this.client.request<ModelProviderSetting>(backendApiPath(`/ai/model_provider_settings`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'PUT' as any, body, contentType: 'application/json', sdkworkUnwrapKind: 'item' });
+  }
+}
+
 export class AiCollectionsStatusApi {
   private client: HttpClient;
 
@@ -947,6 +966,7 @@ export class AiCollectionCategoriesApi {
 export class AiApi {
   public readonly collectionCategories: AiCollectionCategoriesApi;
   public readonly collections: AiCollectionsApi;
+  public readonly modelProviderSettings: AiModelProviderSettingsApi;
   public readonly upstreamAccountGroupTags: AiUpstreamAccountGroupTagsApi;
   public readonly upstreamAccountGroups: AiUpstreamAccountGroupsApi;
   public readonly upstreamAccounts: AiUpstreamAccountsApi;
@@ -956,6 +976,7 @@ export class AiApi {
   constructor(client: HttpClient) {
     this.collectionCategories = new AiCollectionCategoriesApi(client);
     this.collections = new AiCollectionsApi(client);
+    this.modelProviderSettings = new AiModelProviderSettingsApi(client);
     this.upstreamAccountGroupTags = new AiUpstreamAccountGroupTagsApi(client);
     this.upstreamAccountGroups = new AiUpstreamAccountGroupsApi(client);
     this.upstreamAccounts = new AiUpstreamAccountsApi(client);

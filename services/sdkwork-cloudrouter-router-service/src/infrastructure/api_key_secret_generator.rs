@@ -20,6 +20,20 @@ impl ApiKeySecretGenerator for OsApiKeySecretGenerator {
     }
 }
 
+/// Generate an enterprise organization API key bound to `upstream_id`.
+/// @param upstream_id - positive upstream supplier id, or `0` for the default pool.
+/// @returns `ok-<upstream_id>-<64 hex characters>` from 32 CSPRNG bytes.
+pub fn generate_ok_api_key_secret(upstream_id: i64) -> DomainResult<String> {
+    let mut bytes = [0_u8; 32];
+    fill_random_bytes(&mut bytes)?;
+    Ok(format!(
+        "{}{}-{}",
+        crate::domain::OK_API_KEY_PREFIX,
+        upstream_id.max(0),
+        hex::encode(bytes)
+    ))
+}
+
 /// Fill `bytes` from the operating system CSPRNG via `getrandom`. This is
 /// non-blocking and cross-platform, and keeps the workspace `unsafe`-free on
 /// the API-key generation path.

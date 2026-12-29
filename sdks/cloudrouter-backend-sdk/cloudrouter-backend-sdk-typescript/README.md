@@ -27,7 +27,7 @@ client.setAuthToken('your-auth-token');
 client.setAccessToken('your-access-token');
 
 // Use the SDK
-const result = await client.ai.upstreamResourceCatalog.retrieve();
+const result = await client.ai.modelProviderSettings.retrieve();
 ```
 
 ## Authentication
@@ -68,8 +68,8 @@ const client = new SdkworkBackendClient({
 ### ai
 
 ```typescript
-// List upstream resource catalog
-const result = await client.ai.upstreamResourceCatalog.retrieve();
+// List model provider settings
+const result = await client.ai.modelProviderSettings.retrieve();
 ```
 
 ### billing
@@ -151,7 +151,7 @@ const result = await client.system.auth.settings.retrieve();
 import { SdkworkBackendClient, NetworkError, TimeoutError, AuthenticationError } from '@sdkwork/cloudrouter-backend-sdk';
 
 try {
-  const result = await client.ai.upstreamResourceCatalog.retrieve();
+  const result = await client.ai.modelProviderSettings.retrieve();
 } catch (error) {
   if (error instanceof AuthenticationError) {
     console.error('Authentication failed:', error.message);

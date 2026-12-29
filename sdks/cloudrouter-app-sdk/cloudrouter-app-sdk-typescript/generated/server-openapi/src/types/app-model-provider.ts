@@ -4,6 +4,8 @@ import type { AppModelProviderModel } from './app-model-provider-model';
 export interface AppModelProvider {
   /** Api field on app model provider. */
   api: 'openai-completions' | 'openai-responses' | 'anthropic-messages';
+  /** Api key field on app model provider. */
+  apiKey: string;
   /** Display name field on app model provider. */
   displayName: string;
   /** Models field on app model provider. */
@@ -18,4 +20,6 @@ export interface AppModelProvider {
   sortOrder: number;
   /** Supplier type field on app model provider. */
   supplierType: 'official' | 'relay';
+  /** Upstream id field on app model provider. */
+  upstreamId: string;
 }

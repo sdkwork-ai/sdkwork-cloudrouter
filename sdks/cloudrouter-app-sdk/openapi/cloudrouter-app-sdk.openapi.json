@@ -549,6 +549,11 @@
             "maxLength": 64,
             "type": "string"
           },
+          "apiKey": {
+            "description": "Api key field on app model provider.",
+            "maxLength": 128,
+            "type": "string"
+          },
           "displayName": {
             "description": "Display name field on app model provider.",
             "maxLength": 200,
@@ -594,6 +599,11 @@
             ],
             "maxLength": 32,
             "type": "string"
+          },
+          "upstreamId": {
+            "description": "Upstream id field on app model provider.",
+            "maxLength": 32,
+            "type": "string"
           }
         },
         "required": [
@@ -604,6 +614,8 @@
           "protocol",
           "api",
           "sortOrder",
+          "upstreamId",
+          "apiKey",
           "models"
         ],
         "type": "object"

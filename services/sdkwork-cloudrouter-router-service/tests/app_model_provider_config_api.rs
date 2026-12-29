@@ -60,6 +60,8 @@ fn config() -> AppModelProviderConfig {
             protocol: "openai_chat_completions".to_owned(),
             api: "openai-completions".to_owned(),
             sort_order: 10,
+            upstream_id: "42".to_owned(),
+            api_key: "ok-42-0123456789abcdef".to_owned(),
             models: vec![AppModelProviderModel {
                 id: "deepseek/deepseek-flash".to_owned(),
                 name: "DeepSeek Flash".to_owned(),
@@ -113,6 +115,11 @@ async fn returns_the_scoped_provider_document_with_validator_headers() {
     assert_eq!(payload["data"]["version"], "abc123");
     assert_eq!(payload["data"]["providers"][0]["provider"], "sdkwork");
     assert_eq!(payload["data"]["providers"][0]["api"], "openai-completions");
+    assert_eq!(payload["data"]["providers"][0]["upstreamId"], "42");
+    assert_eq!(
+        payload["data"]["providers"][0]["apiKey"],
+        "ok-42-0123456789abcdef"
+    );
     assert_eq!(
         payload["data"]["providers"][0]["models"][0]["id"],
         "deepseek/deepseek-flash"

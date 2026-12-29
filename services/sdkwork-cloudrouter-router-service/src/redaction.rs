@@ -1,7 +1,8 @@
 //! Shared credential redaction for error messages.
 //!
-//! Single source of truth for masking `sk-<token>`, `sp-<token>`, and
-//! `Bearer <token>` material before it reaches API clients. Both the
+//! Single source of truth for masking `sk-<token>`, `sp-<token>`,
+//! `ok-<upstream>-<token>`, and `Bearer <token>` material before it reaches API
+//! clients. Both the
 //! invocation pipeline (`response_normalization`) and the gateway HTTP layer
 //! (`invocation_http`) must use this function so redaction behavior cannot
 //! drift between paths.
@@ -10,8 +11,8 @@ use sdkwork_cloudrouter_security::REDACTED;
 
 /// Gateway API key prefixes that must be redacted wherever they appear.
 /// `sk-` identifies standard gateway API keys; `sp-` identifies platform
-/// keys issued through the same gateway key authority.
-const GATEWAY_KEY_PREFIXES: [&str; 2] = ["sk-", "sp-"];
+/// keys; `ok-` identifies organization-scoped enterprise upstream keys.
+const GATEWAY_KEY_PREFIXES: [&str; 3] = ["sk-", "sp-", "ok-"];
 
 /// Upstream provider credential prefixes that providers echo back in their own
 /// error messages.
@@ -246,6 +247,21 @@ mod tests {
     }
 
     #[test]
+    fn redacts_ok_organization_keys() {
+        let redacted = redact_sensitive_tokens("rejected ok-42-abcdefghijklmnopqrstuv secret");
+        assert!(
+            !redacted.contains("abcdefghijklmnopqrstuv"),
+            "the raw ok- token body must never survive redaction: {redacted}"
+        );
+        assert!(redacted.contains("ok-[REDACTED]"), "{redacted}");
+        assert!(
+            !redact_sensitive_tokens("upstream echoed OK-7-QWERTYUIOPASDFGHJK raw")
+                .contains("QWERTYUIOPASDFGHJK"),
+            "ok- keys must be redacted case-insensitively"
+        );
+    }
+
+    #[test]
     fn redacts_multiple_prefixes_in_one_message() {
         let redacted =
             redact_sensitive_tokens("sk-abcdefghijklmnop and sp-qrstuvwxyzabcd both leaked");
@@ -264,6 +280,7 @@ mod tests {
     fn keeps_short_sk_prefixes_and_plain_text() {
         assert_eq!("sk-abc", redact_sensitive_tokens("sk-abc"));
         assert_eq!("sp-abc", redact_sensitive_tokens("sp-abc"));
+        assert_eq!("ok-42-abc", redact_sensitive_tokens("ok-42-abc"));
         assert_eq!(
             "provider returned status 500",
             redact_sensitive_tokens("provider returned status 500")

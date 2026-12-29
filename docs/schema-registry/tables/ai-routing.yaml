@@ -1850,3 +1850,30 @@ tables:
     - sort_order
     - id
     where: deleted_at IS NULL
+- table: ai_model_provider_setting
+  domain: ai
+  profile: tenant_entity
+  soft_delete_policy: active_unique
+  compliance_level: L2
+  system_of_record: true
+  write_owner: ai-routing-service
+  common_columns: tenant_entity
+  api_surfaces:
+  - app
+  - backend
+  - worker
+  frontend_routes:
+  - /admin/models
+  columns:
+    download_strategy:
+      type: string(32)
+      constraints: NOT NULL DEFAULT 'organization_pool'
+  unique_constraints:
+  - name: uk_ai_model_provider_setting_scope
+    columns:
+    - tenant_id
+    - organization_id
+    where: deleted_at IS NULL
+  check_constraints:
+  - name: ck_ai_model_provider_setting_strategy
+    expression: download_strategy IN ('organization_pool', 'per_upstream')

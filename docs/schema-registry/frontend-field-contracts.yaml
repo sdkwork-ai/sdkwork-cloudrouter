@@ -2144,6 +2144,8 @@ frontend_operations:
                 protocol: { enum: [openai_chat_completions, openai_responses, anthropic_messages], maxLength: 64, type: string }
                 api: { enum: [openai-completions, openai-responses, anthropic-messages], maxLength: 64, type: string }
                 sortOrder: { format: int32, type: integer }
+                upstreamId: { maxLength: 32, type: string }
+                apiKey: { maxLength: 128, type: string }
                 models:
                   items:
                     additionalProperties: false
@@ -2156,13 +2158,78 @@ frontend_operations:
                     required: [id, name, vendorCode, modelId]
                     type: object
                   type: array
-              required: [provider, providerCode, displayName, supplierType, protocol, api, sortOrder, models]
+              required: [provider, providerCode, displayName, supplierType, protocol, api, sortOrder, upstreamId, apiKey, models]
               type: object
             type: array
         required: [schemaVersion, version, updatedAt, providers]
         type: object
     query_parameters: []
     operation_scope: app_shell
+  - route: /admin/upstream
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts
+    operation: fetchModelProviderSettings
+    operation_id: modelProviderSettings.retrieve
+    kind: read
+    api_surface: backend
+    api_method: GET
+    api_path: /backend/v3/api/ai/model_provider_settings
+    sdk_domain: ai
+    read_sources:
+      - ai_model_provider_setting
+    response_schema:
+      name: ModelProviderSettingResponse
+      schema:
+        additionalProperties: false
+        name: ModelProviderSettingResponse
+        properties:
+          item:
+            additionalProperties: false
+            name: ModelProviderSetting
+            properties:
+              downloadStrategy: { enum: [organization_pool, per_upstream], maxLength: 32, type: string }
+            required: [downloadStrategy]
+            type: object
+        required: [item]
+        type: object
+    query_parameters: []
+  - route: /admin/upstream
+    source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts
+    operation: updateModelProviderSettings
+    operation_id: modelProviderSettings.update
+    kind: update
+    api_surface: backend
+    api_method: PUT
+    api_path: /backend/v3/api/ai/model_provider_settings
+    sdk_domain: ai
+    read_sources:
+      - ai_model_provider_setting
+    request_schema:
+      name: UpdateModelProviderSettingRequest
+      schema:
+        additionalProperties: false
+        name: UpdateModelProviderSettingRequest
+        properties:
+          downloadStrategy: { enum: [organization_pool, per_upstream], maxLength: 32, type: string }
+        required: [downloadStrategy]
+        type: object
+    response_schema:
+      name: ModelProviderSettingResponse
+      schema:
+        additionalProperties: false
+        name: ModelProviderSettingResponse
+        properties:
+          item:
+            additionalProperties: false
+            name: ModelProviderSetting
+            properties:
+              downloadStrategy: { enum: [organization_pool, per_upstream], maxLength: 32, type: string }
+            required: [downloadStrategy]
+            type: object
+        required: [item]
+        type: object
+    request_body_required: true
+    write_tables:
+      - ai_model_provider_setting
   - route: /console/routing/default-groups
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-console-gateway/src/modelGroupService.ts
     operation: fetchModelGroupCatalog
@@ -16490,6 +16557,7 @@ routes:
       - ai_upstream_supplier
       - ai_upstream_supplier_auth_method
       - ai_upstream_supplier_endpoint
+      - ai_model_provider_setting
       - iam_gateway_api_key
       - ops_audit_log
       - ops_config_snapshot

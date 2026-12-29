@@ -1,5 +1,6 @@
 mod account_group_routing;
 mod account_group_support;
+mod api_key_prefix;
 mod async_usage_task;
 mod billing_owner;
 mod model_group;
@@ -20,6 +21,9 @@ pub use account_group_routing::{
     ACCOUNT_GROUP_ROUTING_HEADER, ACCOUNT_GROUP_ROUTING_HEADER_MAX_LEN,
 };
 pub use account_group_support::{AccountGroupSupportScope, SupportedModelEntry};
+pub use api_key_prefix::{
+    is_ok_api_key_prefix, ok_api_key_prefix, parse_ok_api_key_upstream_id, OK_API_KEY_PREFIX,
+};
 
 pub use async_usage_task::{
     AsyncUsageTask, AsyncUsageTaskKind, AsyncUsageTaskStatus, NewAsyncUsageTask,

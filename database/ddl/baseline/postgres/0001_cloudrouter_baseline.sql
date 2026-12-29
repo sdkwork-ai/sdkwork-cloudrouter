@@ -825,6 +825,29 @@ CREATE TABLE sdkwork_ai_prod.ai_model_access_policy (
 
 
 --
+-- Name: ai_model_provider_setting; Type: TABLE; Schema: sdkwork_ai_prod; Owner: -
+--
+
+CREATE TABLE sdkwork_ai_prod.ai_model_provider_setting (
+    id bigint NOT NULL,
+    uuid character varying(64) NOT NULL,
+    tenant_id bigint DEFAULT 0 NOT NULL,
+    organization_id bigint DEFAULT 0 NOT NULL,
+    data_scope integer DEFAULT 0 NOT NULL,
+    status integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    version bigint DEFAULT 0 NOT NULL,
+    deleted_at timestamp with time zone,
+    deleted_by bigint,
+    metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
+    download_strategy character varying(32) DEFAULT 'organization_pool'::character varying NOT NULL,
+    CONSTRAINT ck_ai_model_provider_setting_strategy CHECK (((download_strategy)::text = ANY ((ARRAY['organization_pool'::character varying, 'per_upstream'::character varying])::text[]))),
+    CONSTRAINT ck_ai_model_provider_setting_tenant_scope CHECK (((tenant_id >= 0) AND (organization_id >= 0) AND ((tenant_id > 0) OR (organization_id = 0))))
+);
+
+
+--
 -- Name: ai_model_mapping_rule; Type: TABLE; Schema: sdkwork_ai_prod; Owner: -
 --
 
@@ -2436,6 +2459,14 @@ ALTER TABLE ONLY sdkwork_ai_prod.ai_metering_usage
 
 ALTER TABLE ONLY sdkwork_ai_prod.ai_model_access_policy
     ADD CONSTRAINT ai_model_access_policy_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: ai_model_provider_setting ai_model_provider_setting_pkey; Type: CONSTRAINT; Schema: sdkwork_ai_prod; Owner: -
+--
+
+ALTER TABLE ONLY sdkwork_ai_prod.ai_model_provider_setting
+    ADD CONSTRAINT ai_model_provider_setting_pkey PRIMARY KEY (id);
 
 
 --
@@ -4160,6 +4191,13 @@ CREATE UNIQUE INDEX uk_ai_metering_usage_scope_id ON sdkwork_ai_prod.ai_metering
 --
 
 CREATE UNIQUE INDEX uk_ai_model_access_policy_scope_rule ON sdkwork_ai_prod.ai_model_access_policy USING btree (tenant_id, organization_id, scope_type, scope_id, effect, vendor_code, model_pattern) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: uk_ai_model_provider_setting_scope; Type: INDEX; Schema: sdkwork_ai_prod; Owner: -
+--
+
+CREATE UNIQUE INDEX uk_ai_model_provider_setting_scope ON sdkwork_ai_prod.ai_model_provider_setting USING btree (tenant_id, organization_id) WHERE (deleted_at IS NULL);
 
 
 --

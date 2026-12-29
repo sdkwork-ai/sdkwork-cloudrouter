@@ -44,7 +44,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "2d3da6dca4d1722474729d6dbbdec313696099760df16c8e21d88cd1cbc44430"
+      "sha256": "f30ab73919793f3f2fedd19963d0d57aeefcfc2c3cf86d814db96f34e5134273"
     },
     {
       "path": "sdkwork-sdk.json",
@@ -52,7 +52,7 @@
     },
     {
       "path": "src/api/ai.ts",
-      "sha256": "90b167f7f4fa2deedf83d7d395c4b5441daf843fb90c6f85bbc89d296c731e68"
+      "sha256": "356d520e4e1b06a10abb7ce86bea16c8ee9da0adee3371dd393be9955e2e2e23"
     },
     {
       "path": "src/api/base.ts",
@@ -640,7 +640,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "41f0feff28eac101997eab721f06af1ed58631ee4735add5da2ca4735f9957a0"
+      "sha256": "1bbf79925e63238bcaea2ca960796fd4eadac742e9c22912511f7784d1c190b9"
     },
     {
       "path": "src/types/initialize-default-upstream-accounts-request.ts",
@@ -717,6 +717,14 @@
     {
       "path": "src/types/model-limit-rule-page.ts",
       "sha256": "b82d62bded0a52fa9716bdc1db44d4fdaedf835320040ea3dea3f15af0ec231c"
+    },
+    {
+      "path": "src/types/model-provider-setting-response.ts",
+      "sha256": "edb032bb49789915407cea3e6bdc0397fca1bd098b19c6ef99d7727fee1a54ab"
+    },
+    {
+      "path": "src/types/model-provider-setting.ts",
+      "sha256": "43ac4d9ee1e4307d4526c17eafd658475ff03e473f0c7c51c7c6c4d416fb38f6"
     },
     {
       "path": "src/types/monitor-alert-page.ts",
@@ -945,6 +953,10 @@
     {
       "path": "src/types/token-limit-rule-page.ts",
       "sha256": "ab3b791c0deb67af98b3fcc94430122d2659ee5664d2835a0ac26f63027ca387"
+    },
+    {
+      "path": "src/types/update-model-provider-setting-request.ts",
+      "sha256": "94d19a21ed29257e06ee23a80fe4ecdf91a3067153e2f06b4791cc410ab146f5"
     },
     {
       "path": "src/types/update-payment-provider-request.ts",
