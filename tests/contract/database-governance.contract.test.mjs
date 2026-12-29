@@ -32,9 +32,9 @@ assert.equal(check.status, 0, check.stderr || check.stdout);
 
 const facts = JSON.parse(readFileSync(factsPath, 'utf8'));
 assert.deepEqual(facts.facts.tableConsistency.counts, {
-  ddl: 43,
-  registry: 43,
-  schemaYaml: 43,
+  ddl: 65,
+  registry: 65,
+  schemaYaml: 65,
 });
 assert.equal(facts.facts.tableConsistency.consistent, true);
 assert.equal(facts.facts.tablePartition.allPartitioned, false);

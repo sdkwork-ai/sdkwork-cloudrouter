@@ -291,6 +291,85 @@ pub fn select_session_account_group_with_user_routing_and_support(
         })
 }
 
+/// Resolves the account group for an auth-token `ORGANIZATION` login.
+///
+/// The organization-scoped routing resources are always the primary tier. Only
+/// when the organization has no usable selected group (no organization group,
+/// no modality/model-capable group, or no default/rule in scope) does this
+/// enterprise-subscription channel fall back to the verified tenant's unified
+/// (`organization_id == 0`) account group. The organization identity is not
+/// replaced: callers keep the organization as the authorization, seat, billing,
+/// usage, and request-log subject. A `model_forbidden` declaration from the
+/// organization's own support scope must be decided by the caller before this
+/// fallback is attempted.
+#[allow(clippy::too_many_arguments)]
+pub fn select_session_account_group_with_tenant_unified_fallback(
+    groups: &[SessionAccountGroup],
+    user_routes: &[UserAccountGroupRoute],
+    tenant_id: i64,
+    organization_id: i64,
+    user_id: i64,
+    modality: Option<SessionAccountGroupModality>,
+    requested_model_keys: &[String],
+    requested_vendor_codes: &[String],
+    header_group: Option<&str>,
+    organization_supported_group_ids: Option<&[i64]>,
+    tenant_unified_supported_group_ids: Option<&[i64]>,
+) -> Option<SessionAccountGroupRoutingSelection> {
+    if let Some(selection) = select_session_account_group_with_user_routing_and_support(
+        groups,
+        user_routes,
+        tenant_id,
+        organization_id,
+        user_id,
+        modality,
+        requested_model_keys,
+        requested_vendor_codes,
+        header_group,
+        organization_supported_group_ids,
+    ) {
+        return Some(selection);
+    }
+    if organization_id <= 0 {
+        return None;
+    }
+    let tenant_groups = groups
+        .iter()
+        .filter(|group| {
+            group.group.organization_id == 0
+                && (group.group.tenant_id == 0 || group.group.tenant_id == tenant_id)
+        })
+        .cloned()
+        .collect::<Vec<_>>();
+    if tenant_groups.is_empty() {
+        return None;
+    }
+    // The organization's own user rules remain authoritative when they point
+    // at the tenant-unified group; rewriting only the rule's scope plane lets
+    // the shared selection walk match those tenant-level groups.
+    let tenant_routes = user_routes
+        .iter()
+        .filter(|rule| rule.belongs_to(tenant_id, organization_id, user_id))
+        .cloned()
+        .map(|mut rule| {
+            rule.organization_id = 0;
+            rule
+        })
+        .collect::<Vec<_>>();
+    select_session_account_group_with_user_routing_and_support(
+        &tenant_groups,
+        &tenant_routes,
+        tenant_id,
+        0,
+        user_id,
+        modality,
+        requested_model_keys,
+        requested_vendor_codes,
+        header_group,
+        tenant_unified_supported_group_ids,
+    )
+}
+
 /// Groups the subject may route through (same predicate the account-level
 /// default selection uses), sorted by id for reproducibility.
 fn in_scope_groups(

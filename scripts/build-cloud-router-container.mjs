@@ -385,19 +385,32 @@ function createBuildPlan(settings, root = workspaceRoot) {
     ],
     // Installed alongside the unpacked container package into the docker build
     // context (the install package builder only archives declared artifacts,
-    // so database modules are attached here instead).
-    databaseModules: CORE_DATABASE_MODULES.flatMap((item) => [
-      {
-        archivePath: `database-modules/${item.repo}/database`,
-        sourcePath: path.join(root, '..', item.repo, 'database'),
-        envKey: item.envKey,
-      },
-      ...(item.extraPaths ?? []).map((extra) => ({
-        archivePath: `database-modules/${item.repo}/${extra}`,
-        sourcePath: path.join(root, '..', item.repo, extra),
-        envKey: item.envKey,
-      })),
-    ]),
+    // so database modules are attached here instead). Every module that owns a
+    // repository OEM catalog ships `etc/oem` beside `database/` so runtime
+    // lifecycle resolution applies the same OEM seed scope and capability gates
+    // as a source checkout.
+    databaseModules: CORE_DATABASE_MODULES.flatMap((item) => {
+      const moduleRoot = path.join(root, '..', item.repo);
+      const extraPaths = [...(item.extraPaths ?? [])];
+      if (
+        existsSync(path.join(moduleRoot, 'etc', 'oem'))
+        && !extraPaths.includes('etc/oem')
+      ) {
+        extraPaths.push('etc/oem');
+      }
+      return [
+        {
+          archivePath: `database-modules/${item.repo}/database`,
+          sourcePath: path.join(moduleRoot, 'database'),
+          envKey: item.envKey,
+        },
+        ...extraPaths.map((extra) => ({
+          archivePath: `database-modules/${item.repo}/${extra}`,
+          sourcePath: path.join(moduleRoot, extra),
+          envKey: item.envKey,
+        })),
+      ];
+    }),
     // Application identity manifest at the install root: IAM tenant-application
     // provisioning resolves agent.app.config.json under the app root
     // (SDKWORK_APP_ROOT / SDKWORK_CLOUDROUTER_APP_ROOT).

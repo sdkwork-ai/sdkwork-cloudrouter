@@ -3,11 +3,11 @@ use std::sync::Arc;
 use sdkwork_utils_rust::is_blank;
 
 use super::{
-    apply_pricing_identity, mock_enabled_for_dispatch, resolve_pricing_identity,
-    routing_filter_context, DispatchMode, FilterRejectionKind, Invocation, InvocationAccount,
-    InvocationError, InvocationErrorKind, InvocationFuture, InvocationInterceptor,
-    InvocationRouteCandidate, InvocationRouteCandidateKind, InvocationSurface, MockVendorDispatch,
-    RoutingFilterChain,
+    apply_account_billing_waiver, apply_pricing_identity, mock_enabled_for_dispatch,
+    resolve_pricing_identity, routing_filter_context, DispatchMode, FilterRejectionKind,
+    Invocation, InvocationAccount, InvocationError, InvocationErrorKind, InvocationFuture,
+    InvocationInterceptor, InvocationRouteCandidate, InvocationRouteCandidateKind,
+    InvocationSurface, MockVendorDispatch, RoutingFilterChain,
 };
 use crate::ports::UpstreamAccountRouteCatalog;
 
@@ -65,10 +65,17 @@ where
                         .map(|identity| identity.model_id())
                         .filter(|model| !model.trim().is_empty())
                 });
+            let routing_organization_id = plan
+                .candidates
+                .first()
+                .and_then(|candidate| candidate.account_group_id)
+                .and_then(|group_id| self.catalog.find_upstream_account_group(group_id))
+                .map(|group| group.organization_id)
+                .unwrap_or(invocation.subject.organization_id);
             let ctx = routing_filter_context(
                 self.catalog.as_ref(),
                 invocation.subject.tenant_id,
-                invocation.subject.organization_id,
+                routing_organization_id,
                 screening_model.as_deref(),
                 invocation.resource.requested_model_catalog_key.as_deref(),
             );
@@ -107,6 +114,7 @@ where
                 account_group_code: candidate.account_group_code.clone(),
                 pricing_plan_code: candidate.pricing_plan_code.clone(),
             });
+            apply_account_billing_waiver(invocation, candidate.billing_enabled);
             invocation.dispatch.mock =
                 mock_enabled_for_dispatch(candidate.mock_enabled).then(|| MockVendorDispatch {
                     supplier_code: candidate.supplier_code.clone(),

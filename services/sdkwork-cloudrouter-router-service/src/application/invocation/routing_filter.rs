@@ -590,6 +590,7 @@ mod tests {
             timeout_ms: Some(30_000),
             retry_policy: None,
             billing_mode: AccountBillingMode::Prepay,
+            billing_enabled: true,
             mock_enabled: false,
             circuit_failure_threshold: None,
         }

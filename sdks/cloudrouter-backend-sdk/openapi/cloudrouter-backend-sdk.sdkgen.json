@@ -8697,6 +8697,16 @@
             "maxLength": 128,
             "type": "string"
           },
+          "billingEnabled": {
+            "description": "Whether invocations routed to this upstream account participate in billing and may deduct Token Bank balance. Defaults to true; false serves traffic without holds, Token Bank debits, or customer charges and records zero-charge usage facts.",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "billingMode": {
+            "description": "Funding mode of this upstream account: prepay holds an estimated charge before dispatch, postpay settles after completion. Independent of billingEnabled, which decides whether the account participates in billing at all.",
+            "nullable": true,
+            "type": "string"
+          },
           "contractCostMultiplier": {
             "description": "Contract cost multiplier field on create upstream account request.",
             "maxLength": 64,
@@ -8734,6 +8744,12 @@
             "description": "Mock enabled field on create upstream account request.",
             "nullable": true,
             "type": "boolean"
+          },
+          "organizationId": {
+            "description": "Organization that owns the upstream account. Optional on the wire; when supplied it must equal the authenticated organization scope, which is always persisted as the account organization_id.",
+            "maxLength": 32,
+            "nullable": true,
+            "type": "string"
           },
           "preferredEndpointId": {
             "description": "Preferred endpoint id field on create upstream account request.",
@@ -16731,6 +16747,16 @@
             "maxLength": 128,
             "type": "string"
           },
+          "billingEnabled": {
+            "description": "Whether invocations routed to this upstream account participate in billing and may deduct Token Bank balance. Omitted keeps the current value; false serves traffic without holds, Token Bank debits, or customer charges and records zero-charge usage facts.",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "billingMode": {
+            "description": "Funding mode of this upstream account: prepay or postpay. Omitted keeps the current value; independent of billingEnabled.",
+            "nullable": true,
+            "type": "string"
+          },
           "contractCostMultiplier": {
             "description": "Contract cost multiplier field on update upstream account request.",
             "maxLength": 64,
@@ -16768,6 +16794,12 @@
             "description": "Mock enabled field on update upstream account request.",
             "nullable": true,
             "type": "boolean"
+          },
+          "organizationId": {
+            "description": "Organization that owns the upstream account. Immutable; when supplied it must equal the account's existing organization scope.",
+            "maxLength": 32,
+            "nullable": true,
+            "type": "string"
           },
           "preferredEndpointId": {
             "description": "Preferred endpoint id field on update upstream account request.",
@@ -16967,6 +16999,14 @@
             "maxLength": 128,
             "type": "string"
           },
+          "billingEnabled": {
+            "description": "Whether invocations routed to this upstream account participate in billing and deduct Token Bank balance. False means the account serves traffic without holds, Token Bank debits, or customer charges and records zero-charge usage facts.",
+            "type": "boolean"
+          },
+          "billingMode": {
+            "description": "Funding mode of this upstream account: prepay (hold before dispatch) or postpay (settle after completion). Independent of billingEnabled.",
+            "type": "string"
+          },
           "contractCostMultiplier": {
             "description": "Contract cost multiplier field on upstream account.",
             "maxLength": 64,
@@ -17020,6 +17060,11 @@
           "mockEnabled": {
             "description": "Mock enabled field on upstream account.",
             "type": "boolean"
+          },
+          "organizationId": {
+            "description": "Organization that owns this upstream account (organization_id scope).",
+            "maxLength": 32,
+            "type": "string"
           },
           "preferredEndpointId": {
             "description": "Preferred endpoint id field on upstream account.",
@@ -17137,7 +17182,10 @@
           "status",
           "version",
           "updatedAt",
-          "mockEnabled"
+          "mockEnabled",
+          "billingEnabled",
+          "billingMode",
+          "organizationId"
         ],
         "type": "object"
       },

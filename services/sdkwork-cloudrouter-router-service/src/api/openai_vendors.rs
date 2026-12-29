@@ -123,6 +123,11 @@ where
             .and_then(|value| value.to_str().ok()),
     );
 
+    let allow_tenant_unified = crate::domain::is_auth_token_session_organization_login(
+        context.api_key_id,
+        &context.api_key_name_snapshot,
+        context.organization_id,
+    );
     let ok_key_supplier_id = state
         .catalog
         .find_api_key(context.api_key_id)
@@ -132,11 +137,12 @@ where
                 && api_key.user_id == context.user_id
         })
         .and_then(|api_key| crate::domain::ok_api_key_bound_upstream_id(&api_key.key_prefix));
-    let data = list_group_scoped_vendors_for_supplier(
+    let data = list_group_scoped_vendors_for_subject_and_supplier(
         state.catalog.as_ref(),
         context.group_id,
         context.tenant_id,
         context.organization_id,
+        allow_tenant_unified,
         ok_key_supplier_id,
     )
         .into_iter()
@@ -191,23 +197,48 @@ pub fn list_group_scoped_vendors<C>(
 where
     C: UpstreamAccountRouteCatalog,
 {
-    list_group_scoped_vendors_for_supplier(
+    list_group_scoped_vendors_for_subject(
         catalog,
         account_group_id,
         tenant_id,
         organization_id,
-        None,
+        false,
     )
 }
 
-/// Variant of [`list_group_scoped_vendors`] that narrows the reachable
-/// accounts to the upstream supplier bound by an `ok-` API key. `None` keeps
-/// the whole account group (standard keys and `ok-0-`).
-pub fn list_group_scoped_vendors_for_supplier<C>(
+/// Variant of [`list_group_scoped_vendors`] that admits the verified tenant's
+/// unified (`organization_id == 0`) routing group for an auth-token
+/// `ORGANIZATION` login. The organization scope stays authoritative for all
+/// billing and attribution; only the routing pool may fall back.
+pub fn list_group_scoped_vendors_for_subject<C>(
     catalog: &C,
     account_group_id: i64,
     tenant_id: i64,
     organization_id: i64,
+    allow_tenant_unified: bool,
+) -> Vec<GatewayVendorModels>
+where
+    C: UpstreamAccountRouteCatalog,
+{
+    list_group_scoped_vendors_for_subject_and_supplier(
+        catalog,
+        account_group_id,
+        tenant_id,
+        organization_id,
+        allow_tenant_unified,
+        None,
+    )
+}
+
+/// Variant of [`list_group_scoped_vendors_for_subject`] that narrows the
+/// reachable accounts to the upstream supplier bound by an `ok-` API key.
+/// `None` keeps the whole account group (standard keys and `ok-0-`).
+pub fn list_group_scoped_vendors_for_subject_and_supplier<C>(
+    catalog: &C,
+    account_group_id: i64,
+    tenant_id: i64,
+    organization_id: i64,
+    allow_tenant_unified: bool,
     supplier_id: Option<i64>,
 ) -> Vec<GatewayVendorModels>
 where
@@ -220,8 +251,12 @@ where
     else {
         return Vec::new();
     };
-    if !crate::domain::upstream_account_group_in_subject_scope(&group, tenant_id, organization_id)
-    {
+    if !crate::domain::upstream_account_group_in_routing_scope(
+        &group,
+        tenant_id,
+        organization_id,
+        allow_tenant_unified,
+    ) {
         tracing::warn!(
             account_group_id,
             group_tenant_id = group.tenant_id,
@@ -462,8 +497,34 @@ mod list_group_scoped_vendors_tests {
     }
 
     #[test]
+    fn vendors_exclude_models_outside_support_scope() {
+        use crate::domain::{AccountGroupSupportScope, SupportedModelEntry};
+        let mut catalog = catalog();
+        catalog.set_account_group_support_scope(
+            10,
+            AccountGroupSupportScope::new(
+                &[],
+                vec![SupportedModelEntry::new(
+                    "openai",
+                    vec!["gpt-4o".to_owned()],
+                )],
+            ),
+        );
+        let vendors = list_group_scoped_vendors(&catalog, 10, 0, 0);
+        assert_eq!(1, vendors.len());
+        assert_eq!(
+            vec!["gpt-4o"],
+            vendors[0]
+                .models
+                .iter()
+                .map(|model| model.id.as_str())
+                .collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
     fn ok_key_vendor_listing_only_exposes_its_bound_supplier_models() {
-        use super::list_group_scoped_vendors_for_supplier;
+        use super::list_group_scoped_vendors_for_subject_and_supplier;
         let mut catalog = catalog();
         catalog.add_vendor(ModelVendorDefinition::new(
             "anthropic",
@@ -496,7 +557,7 @@ mod list_group_scoped_vendors_tests {
         ));
 
         let openai_only =
-            list_group_scoped_vendors_for_supplier(&catalog, 10, 0, 0, Some(701));
+            list_group_scoped_vendors_for_subject_and_supplier(&catalog, 10, 0, 0, false, Some(701));
         assert_eq!(1, openai_only.len());
         assert_eq!("openai", openai_only[0].code);
         let models = openai_only[0]
@@ -508,37 +569,13 @@ mod list_group_scoped_vendors_tests {
         assert!(!models.contains(&"claude-sonnet"));
 
         let anthropic_only =
-            list_group_scoped_vendors_for_supplier(&catalog, 10, 0, 0, Some(702));
+            list_group_scoped_vendors_for_subject_and_supplier(&catalog, 10, 0, 0, false, Some(702));
         assert_eq!(1, anthropic_only.len());
         assert_eq!("anthropic", anthropic_only[0].code);
 
-        let unbound = list_group_scoped_vendors_for_supplier(&catalog, 10, 0, 0, None);
+        let unbound = list_group_scoped_vendors_for_subject_and_supplier(
+            &catalog, 10, 0, 0, false, None,
+        );
         assert_eq!(2, unbound.len());
-    }
-
-    #[test]
-    fn vendors_exclude_models_outside_support_scope() {
-        use crate::domain::{AccountGroupSupportScope, SupportedModelEntry};
-        let mut catalog = catalog();
-        catalog.set_account_group_support_scope(
-            10,
-            AccountGroupSupportScope::new(
-                &[],
-                vec![SupportedModelEntry::new(
-                    "openai",
-                    vec!["gpt-4o".to_owned()],
-                )],
-            ),
-        );
-        let vendors = list_group_scoped_vendors(&catalog, 10, 0, 0);
-        assert_eq!(1, vendors.len());
-        assert_eq!(
-            vec!["gpt-4o"],
-            vendors[0]
-                .models
-                .iter()
-                .map(|model| model.id.as_str())
-                .collect::<Vec<_>>()
-        );
     }
 }

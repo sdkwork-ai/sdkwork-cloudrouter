@@ -205,10 +205,12 @@ pub enum UpstreamAccountRoutingStrategy {
 
 ### 3. 计费模式
 ```rust
-pub enum AccountBillingMode { Prepay, Postpay }  // 默认 Prepay
+pub enum AccountBillingMode { Prepay, Postpay }  // 默认 Prepay，仅决定参与计费账号的扣费时机
 // Prepay：调用前冻结估算金额，成功后结算差额，失败释放
 // Postpay：调用后按真实用量结算
 ```
+
+账号另由 `billing_enabled`（默认 true）控制是否参与计费：false 时账号仍正常路由和转发，但不冻结、不扣减 Token Bank、不产生客户费用，并记录零费用用量事实；该字段与 `billing_mode` 正交，可在管理端按账号自由编辑。
 
 ---
 

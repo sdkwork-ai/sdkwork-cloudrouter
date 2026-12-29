@@ -47,6 +47,7 @@ const ACCOUNT_GROUP_ID: i64 = 10;
 const ACCOUNT_ID: i64 = 3001;
 const SUBSCRIPTION_ID: &str = "subscription-team-1";
 const SEAT_ASSIGNMENT_ID: &str = "seat-team-1";
+const ORGANIZATION_MEMBER_ID: &str = "org-member-team-1";
 
 const ASYNC_USAGE_ENV: &str = "SDKWORK_CLOUDROUTER_ASYNC_USAGE_WORKER_ENABLED";
 static ASYNC_USAGE_ENV_LOCK: Mutex<()> = Mutex::new(());
@@ -98,6 +99,7 @@ fn seat_assignment() -> TeamSeatAdmission {
         seat_assignment_id: SEAT_ASSIGNMENT_ID.to_owned(),
         seat_no: 1,
         subscription_status: "active".to_owned(),
+        organization_member_id: Some(ORGANIZATION_MEMBER_ID.to_owned()),
     }
 }
 
@@ -443,6 +445,7 @@ fn team_attribution() -> GatewayUsageAttribution {
     );
     attribution.membership_subscription_id = Some(SUBSCRIPTION_ID.to_owned());
     attribution.membership_seat_assignment_id = Some(SEAT_ASSIGNMENT_ID.to_owned());
+    attribution.organization_member_id = Some(ORGANIZATION_MEMBER_ID.to_owned());
     attribution.commerce_subscription_id = Some(SUBSCRIPTION_ID.to_owned());
     attribution
 }
@@ -586,6 +589,10 @@ fn assert_org_membership_attribution(command: &GatewayUsageRecordCommand) {
     assert_eq!(
         Some(SEAT_ASSIGNMENT_ID),
         command.usage_attribution.membership_seat_assignment_id.as_deref()
+    );
+    assert_eq!(
+        Some(ORGANIZATION_MEMBER_ID),
+        command.usage_attribution.organization_member_id.as_deref()
     );
 }
 

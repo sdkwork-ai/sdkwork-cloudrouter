@@ -184,10 +184,10 @@ fn gateway_trace_upsert_placeholder_order_matches_all_postgres_bindings() {
         "async fn usage_fact_is_frozen(",
     );
     assert_eq!(
-        (1..=71).collect::<std::collections::BTreeSet<_>>(),
+        (1..=72).collect::<std::collections::BTreeSet<_>>(),
         numbered_placeholders(postgres_sql, '$')
     );
-    assert_eq!(76, postgres_bindings.matches(".bind(").count());
+    assert_eq!(77, postgres_bindings.matches(".bind(").count());
     assert_sql_contains(
         postgres_sql,
         "$28, to_timestamp($29::double precision / 1000.0), to_timestamp($30::double precision / 1000.0), $31",
@@ -207,15 +207,18 @@ fn gateway_usage_upsert_placeholder_order_matches_all_postgres_bindings() {
         "async fn upsert_billing_ledger(",
     );
     assert_eq!(
-        (1..=79).collect::<std::collections::BTreeSet<_>>(),
+        (1..=80).collect::<std::collections::BTreeSet<_>>(),
         numbered_placeholders(postgres_sql, '$')
     );
-    assert_eq!(84, postgres_bindings.matches(".bind(").count());
+    assert_eq!(85, postgres_bindings.matches(".bind(").count());
     assert_sql_contains(
         postgres_sql,
         "$44, $45, $46::jsonb, to_timestamp($47::double precision / 1000.0), $48, $49, $50",
     );
-    assert_sql_contains(postgres_sql, "$73, $74::jsonb, $75, $76, $77, $78, $79::numeric)");
+    assert_sql_contains(
+        postgres_sql,
+        "$73, $74::jsonb, $75, $76, $77, $78, $79::numeric, $80",
+    );
     // The usage fact persists the billing owner's display-name snapshot in
     // `owner_name_snapshot` (column + VALUES slot + ON CONFLICT projection);
     // dropping any of the three halves breaks the bind/placeholder contract.
@@ -241,7 +244,7 @@ fn gateway_attribution_columns_are_projected_by_the_conflict_update_branch() {
     // Attribution columns written by `upsert_trace` (owner of
     // `UPSERT_TRACE`) and `upsert_usage_fact` (owner of
     // `UPSERT_USAGE_FACT`), as a fixed list so an added column fails here.
-    const ATTRIBUTION_COLUMNS: [&str; 27] = [
+    const ATTRIBUTION_COLUMNS: [&str; 28] = [
         "authorization_organization_id",
         "billing_organization_id",
         "application_id",
@@ -267,6 +270,7 @@ fn gateway_attribution_columns_are_projected_by_the_conflict_update_branch() {
         "membership_seat_assignment_id",
         "membership_seat_no",
         "membership_subscription_status",
+        "organization_member_id",
         "usage_attribution_schema_version",
         "usage_attribution_snapshot",
     ];
@@ -290,6 +294,7 @@ fn gateway_attribution_columns_are_projected_by_the_conflict_update_branch() {
             "commerce_order_id, commerce_subscription_id, commerce_payment_id, billing_wallet_id",
             "membership_subscription_id, membership_seat_assignment_id, membership_seat_no",
             "membership_subscription_status",
+            "organization_member_id",
             "usage_attribution_schema_version, usage_attribution_snapshot",
             snapshot_placeholder,
         ] {
@@ -314,6 +319,12 @@ fn gateway_attribution_columns_are_projected_by_the_conflict_update_branch() {
         "ck_ai_metering_usage_membership_seat",
         "ck_ai_metering_request_trace_membership_seat",
         "membership_seat_assignment_id IS NULL OR membership_subscription_id IS NOT NULL",
+        "organization_member_id",
+        "ck_ai_metering_usage_organization_member",
+        "ck_ai_metering_request_trace_organization_member",
+        "idx_ai_metering_usage_organization_member",
+        "idx_ai_metering_request_trace_organization_member",
+        "WHERE organization_member_id IS NOT NULL",
     ] {
         assert_sql_contains(CLOUDROUTER_BASELINE, expected);
     }
@@ -995,9 +1006,9 @@ fn gateway_usage_fact_placeholders_are_sequential_without_gaps_or_duplicates() {
     }
 
     assert_eq!(
-        (1..=79).collect::<Vec<_>>(),
+        (1..=80).collect::<Vec<_>>(),
         seen,
-        "UPSERT_USAGE_FACT placeholders must appear as $1..$79 in ascending order"
+        "UPSERT_USAGE_FACT placeholders must appear as $1..$80 in ascending order"
     );
     let distinct = seen
         .iter()
@@ -1009,7 +1020,7 @@ fn gateway_usage_fact_placeholders_are_sequential_without_gaps_or_duplicates() {
         "UPSERT_USAGE_FACT must not repeat a placeholder ordinal: {seen:?}"
     );
     assert_eq!(
-        Some(79),
+        Some(80),
         distinct.iter().next_back().copied(),
         "UPSERT_USAGE_FACT must reach the last bound parameter"
     );

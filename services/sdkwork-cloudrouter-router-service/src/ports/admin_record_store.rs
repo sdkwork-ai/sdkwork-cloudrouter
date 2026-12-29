@@ -33,6 +33,7 @@ pub struct ListAdminRecordLogsQuery {
     pub seat_id: Option<String>,
     pub enterprise_order_id: Option<String>,
     pub membership_seat_assignment_id: Option<String>,
+    pub organization_member_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -42,6 +43,7 @@ pub struct AdminRecordSummaryQuery {
     pub seat_id: Option<String>,
     pub enterprise_order_id: Option<String>,
     pub membership_seat_assignment_id: Option<String>,
+    pub organization_member_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -159,6 +161,7 @@ pub struct AdminRecordLogItem {
     pub membership_seat_assignment_id: Option<String>,
     pub membership_seat_no: Option<String>,
     pub membership_subscription_status: Option<String>,
+    pub organization_member_id: Option<String>,
     pub attribution: UsageAttributionView,
 }
 

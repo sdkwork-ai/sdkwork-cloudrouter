@@ -47,6 +47,7 @@ FROM (
           AND ($6::bigint IS NULL
                OR (t.started_at, t.id) < (TIMESTAMPTZ 'epoch' + ($6::bigint * INTERVAL '1 microsecond'), $7::bigint))
           AND ($9::text IS NULL OR t.membership_seat_assignment_id = $9)
+          AND ($10::text IS NULL OR t.organization_member_id = $10)
         ORDER BY t.started_at DESC, t.id DESC
         LIMIT $8
     )
@@ -68,6 +69,7 @@ FROM (
           AND ($6::bigint IS NULL
                OR (t.started_at, t.id) < (TIMESTAMPTZ 'epoch' + ($6::bigint * INTERVAL '1 microsecond'), $7::bigint))
           AND ($9::text IS NULL OR t.membership_seat_assignment_id = $9)
+          AND ($10::text IS NULL OR t.organization_member_id = $10)
         ORDER BY t.started_at DESC, t.id DESC
         LIMIT $8
     )
@@ -95,6 +97,7 @@ const LOAD_USAGE_LOGS: &str = r#"
         t.commerce_subscription_id, t.commerce_payment_id, t.billing_wallet_id,
         t.membership_subscription_id, t.membership_seat_assignment_id,
         t.membership_seat_no, t.membership_subscription_status,
+        t.organization_member_id,
         t.usage_attribution_schema_version, t.attempt_no, t.decision_log_id,
         t.api_key_id, t.api_key_name_snapshot, t.account_group_id,
         t.account_group_snapshot, t.owner_type, t.owner_id, t.owner_name_snapshot,
@@ -263,6 +266,7 @@ AND (
     )
 )
 AND ($14::text IS NULL OR t.membership_seat_assignment_id = $14)
+AND ($15::text IS NULL OR t.organization_member_id = $15)
 ORDER BY t.started_at DESC NULLS LAST, t.id DESC
 LIMIT $8
 "#;
@@ -328,6 +332,7 @@ impl UsageLogsReadStore for PostgresUsageLogsReadStore {
                         .bind(scan_cursor.map(|cursor| cursor.1))
                         .bind(CANDIDATE_BATCH)
                         .bind(query.membership_seat_assignment_id.as_deref())
+                        .bind(query.organization_member_id.as_deref())
                         .fetch_all(&self.pool)
                         .await
                         .map_err(sql_error)?;
@@ -370,6 +375,7 @@ impl UsageLogsReadStore for PostgresUsageLogsReadStore {
                     .bind(&selected_ids)
                     .bind(&selected_keys)
                     .bind(query.membership_seat_assignment_id.as_deref())
+                    .bind(query.organization_member_id.as_deref())
                     .fetch_all(&self.pool)
                     .await
                     .map_err(sql_error)?;
@@ -456,6 +462,7 @@ fn row_to_usage_log(row: sqlx::postgres::PgRow) -> Result<UsageLogItem, DomainEr
         membership_seat_assignment_id: attribution.membership_seat_assignment_id.clone(),
         membership_seat_no: attribution.membership_seat_no.clone(),
         membership_subscription_status: attribution.membership_subscription_status.clone(),
+        organization_member_id: attribution.organization_member_id.clone(),
         id: string_cell(&row, "id"),
         gateway_request_id: string_cell(&row, "request_id"),
         time: string_cell(&row, "started_at"),

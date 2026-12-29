@@ -31,7 +31,7 @@
         "src/infrastructure/sql/postgres/api_key_command_store.rs",
         "src/infrastructure/sql/postgres/pricing_region_preference.rs"
       ],
-      "fallbackRule": "For model pricing and pricing-plan resolution only: select the organization-owned tier first, then the tenant-global organization_id = 0 tier when no organization row applies, and the platform-global tenant_id = 0 / organization_id = 0 catalog tier as the final declared tier. A single lookup returns one highest-specificity tier. tenant_id remains bound to the verified tenant for tenant-owned rows. Routing resources (account groups, upstream accounts, credentials, membership, permissions, quotas) never use this fallback."
+      "fallbackRule": "For model pricing and pricing-plan resolution only: select the organization-owned tier first, then the tenant-global organization_id = 0 tier when no organization row applies, and the platform-global tenant_id = 0 / organization_id = 0 catalog tier as the final declared tier. A single lookup returns one highest-specificity tier. tenant_id remains bound to the verified tenant for tenant-owned rows. Routing resources (account groups, upstream accounts, credentials, membership, permissions, quotas) never use this SQL fallback; the separate auth-token ORGANIZATION enterprise-subscription routing contract in API_SPEC §10.4.2.3 keeps billing, seats, usage, and request logs on the verified organization."
     },
     {
       "domain": "base-data",

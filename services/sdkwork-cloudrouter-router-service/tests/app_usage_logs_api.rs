@@ -71,6 +71,7 @@ fn resolved_log() -> UsageLogItem {
         membership_seat_assignment_id: Some("membership-seat-1".to_owned()),
         membership_seat_no: Some("3".to_owned()),
         membership_subscription_status: Some("active".to_owned()),
+        organization_member_id: Some("org-member-1".to_owned()),
         attribution: UsageAttributionView {
             user_id: Some("40003".to_owned()),
             authorization_organization_id: Some("30002".to_owned()),
@@ -79,6 +80,7 @@ fn resolved_log() -> UsageLogItem {
             membership_seat_assignment_id: Some("membership-seat-1".to_owned()),
             membership_seat_no: Some("3".to_owned()),
             membership_subscription_status: Some("active".to_owned()),
+            organization_member_id: Some("org-member-1".to_owned()),
             seat_id: Some("seat-1".to_owned()),
             status: "resolved".to_owned(),
             seat_status: "resolved".to_owned(),
@@ -120,6 +122,14 @@ async fn usage_logs_expose_immutable_seat_and_commerce_attribution() {
         payload["data"]["items"][0]["membershipSeatAssignmentId"]
     );
     assert_eq!("3", payload["data"]["items"][0]["membershipSeatNo"]);
+    assert_eq!(
+        "org-member-1",
+        payload["data"]["items"][0]["organizationMemberId"]
+    );
+    assert_eq!(
+        "org-member-1",
+        payload["data"]["items"][0]["attribution"]["organizationMemberId"]
+    );
 }
 
 #[tokio::test]
@@ -203,7 +213,7 @@ async fn usage_logs_forward_membership_seat_assignment_filter() {
     let response = router
         .oneshot(common::web_framework_app_request(
             "GET",
-            "/app/v3/api/ai/usage/logs?page_size=20&membership_seat_assignment_id=%20membership-seat-1%20",
+            "/app/v3/api/ai/usage/logs?page_size=20&membership_seat_assignment_id=%20membership-seat-1%20&organization_member_id=%20org-member-1%20",
             Body::empty(),
             "100001",
             Some("30002"),
@@ -216,6 +226,10 @@ async fn usage_logs_forward_membership_seat_assignment_filter() {
     assert_eq!(
         Some("membership-seat-1".to_owned()),
         query.membership_seat_assignment_id
+    );
+    assert_eq!(
+        Some("org-member-1".to_owned()),
+        query.organization_member_id
     );
 }
 

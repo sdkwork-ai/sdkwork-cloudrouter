@@ -159,6 +159,7 @@ fn query(page_size: i64, cursor: Option<AdminRecordCursor>) -> ListAdminRecordLo
         seat_id: None,
         enterprise_order_id: None,
         membership_seat_assignment_id: None,
+        organization_member_id: None,
     }
 }
 
@@ -492,6 +493,7 @@ async fn admin_record_store_scopes_cross_org_attribution_and_filters_seats() {
             seat_id: Some("seat-2".to_owned()),
             enterprise_order_id: Some("enterprise-order-1".to_owned()),
             membership_seat_assignment_id: None,
+            organization_member_id: None,
         })
         .await
         .expect("seat summary");
@@ -654,6 +656,7 @@ async fn admin_record_store_batches_membership_seat_summaries_in_one_query() {
             seat_id: None,
             enterprise_order_id: Some("enterprise-order-1".to_owned()),
             membership_seat_assignment_id: Some("membership-seat-2".to_owned()),
+            organization_member_id: None,
         })
         .await
         .expect("single membership seat summary");

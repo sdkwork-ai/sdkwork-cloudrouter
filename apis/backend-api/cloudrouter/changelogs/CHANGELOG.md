@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Upstream account create/update/retrieve/list contracts now expose `billingMode`,
+  `billingEnabled` (default `true`), and `organizationId`. `billingEnabled: false`
+  keeps the account routable but waives Token Bank holds/debits and customer charges
+  (`account_billing_disabled` waiver, zero-charge usage facts); it is independent of
+  `billingMode` (`prepay`/`postpay`). Admin account creation requires a positive
+  verified organization scope, accepts `organizationId` only as a matching
+  assertion, and persists/exposes the account's `organization_id`.
 - New `GET/PUT /backend/v3/api/ai/model_provider_settings`
   (`modelProviderSettings.retrieve` / `modelProviderSettings.update`) reads and saves
   the organization client model-provider download strategy

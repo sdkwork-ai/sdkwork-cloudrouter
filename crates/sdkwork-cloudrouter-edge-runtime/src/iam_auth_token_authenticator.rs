@@ -36,7 +36,8 @@ use sdkwork_cloudrouter_router_service::ports::{
 use sdkwork_database_sqlx::DatabasePool;
 use sdkwork_iam_bootstrap::parse_iam_sql_organization_id;
 use sdkwork_iam_context_service::{
-    ActiveEnterpriseSeat, ActiveEnterpriseSeatError, ActiveEnterpriseSeatResolver, LoginScope,
+    ActiveEnterpriseSeat, ActiveEnterpriseSeatError, ActiveEnterpriseSeatResolver, IamAppContext,
+    LoginScope,
 };
 use sdkwork_iam_web_adapter::{
     resolve_iam_app_context_from_auth_token, resolve_iam_app_context_from_dual_tokens_pool,
@@ -116,6 +117,21 @@ fn session_usage_attribution(
     attribution
 }
 
+/// Verified IAM organization membership id for an ORGANIZATION login. The
+/// IAM session resolver already proved this active membership exists; binding
+/// the id to usage/request-log attribution lets callers aggregate per member.
+const ORGANIZATION_MEMBER_ID_SQL: &str = r#"
+SELECT m.id
+FROM iam_organization_membership m
+WHERE m.tenant_id = $1
+  AND m.organization_id = $2
+  AND m.user_id = $3
+  AND m.status = 'active'
+  AND m.organization_id <> '0'
+ORDER BY m.is_primary DESC, m.joined_at, m.id
+LIMIT 1
+"#;
+
 fn resolve_auth_token_organization_scope(
     organization_id: Option<&str>,
 ) -> Result<i64, OpenAiAuthTokenError> {
@@ -167,6 +183,59 @@ impl IamAuthTokenAuthenticator {
     pub fn with_cache(mut self, cache: Option<Arc<dyn AuthTokenCache>>) -> Self {
         self.cache = cache;
         self
+    }
+
+    /// Resolves the verified IAM organization membership id for an
+    /// ORGANIZATION login. TENANT logins have no organization member id.
+    async fn resolve_organization_member_id(
+        &self,
+        context: &IamAppContext,
+    ) -> Result<Option<String>, OpenAiAuthTokenError> {
+        if context.login_scope != LoginScope::Organization {
+            return Ok(None);
+        }
+        let organization_id = context.organization_scope();
+        if organization_id == "0" {
+            return Ok(None);
+        }
+        let Some(pg) = self.iam_pool.as_postgres() else {
+            return Err(auth_token_error(
+                "invalid_auth_token",
+                "IAM database is not available for organization membership resolution",
+            ));
+        };
+        let member_id = sqlx::query_scalar::<_, String>(ORGANIZATION_MEMBER_ID_SQL)
+            .bind(&context.tenant_id)
+            .bind(&organization_id)
+            .bind(&context.user_id)
+            .fetch_optional(pg)
+            .await
+            .map_err(|error| {
+                tracing::warn!(
+                    error = %error,
+                    tenant_id = %context.tenant_id,
+                    user_id = %context.user_id,
+                    "organization login membership id lookup failed"
+                );
+                auth_token_error(
+                    "invalid_auth_token",
+                    "organization login membership id could not be resolved",
+                )
+            })?;
+        match member_id
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty())
+        {
+            Some(value) if value.chars().count() <= 64 => Ok(Some(value)),
+            Some(_) => Err(auth_token_error(
+                "invalid_auth_token",
+                "organization login membership id is invalid",
+            )),
+            None => Err(auth_token_error(
+                "invalid_auth_token",
+                "organization login membership id is missing",
+            )),
+        }
     }
 
     /// Resolves the credential pair, preferring the dual-token channel when an
@@ -230,6 +299,7 @@ impl IamAuthTokenAuthenticator {
                 "auth token login scope and organization scope are inconsistent",
             ));
         }
+        let organization_member_id = self.resolve_organization_member_id(&context).await?;
         // The verified session's `user_id` may be a non-numeric synthetic
         // principal (e.g. the bootstrap `system` user issued by
         // `issue_standalone_bootstrap_access_credential` for portal login). The
@@ -281,7 +351,7 @@ impl IamAuthTokenAuthenticator {
             }
             None => (None, Some("active_enterprise_seat_resolver_unavailable")),
         };
-        let usage_attribution = session_usage_attribution(
+        let mut usage_attribution = session_usage_attribution(
             &context.app_id,
             &context.display_name,
             organization_id,
@@ -289,6 +359,7 @@ impl IamAuthTokenAuthenticator {
             unresolved_reason,
             resolved_at_epoch_millis,
         );
+        usage_attribution.organization_member_id = organization_member_id;
         Ok(Some(
             sdkwork_cloudrouter_router_service::api::OpenAiAuthTokenIdentity {
                 tenant_id,
@@ -330,12 +401,14 @@ impl OpenAiAuthTokenAuthenticator for IamAuthTokenAuthenticator {
             if let Some(mut usage_attribution) = identity.usage_attribution.clone() {
                 usage_attribution.authorization_organization_id = identity.organization_id;
                 usage_attribution.billing_organization_id = identity.organization_id;
+                let member_id_missing = identity.organization_id > 0
+                    && usage_attribution.organization_member_id.is_none();
                 if let Err(error) = usage_attribution.validate() {
                     tracing::warn!(
                         error = %error,
                         "discarding an invalid cached usage attribution snapshot"
                     );
-                } else {
+                } else if !member_id_missing {
                     return Ok(OpenAiAuthTokenIdentity {
                         tenant_id: identity.tenant_id,
                         organization_id: identity.organization_id,
@@ -427,6 +500,26 @@ mod tests {
                 .expect("another org")
                 != mapped
         );
+    }
+
+    #[test]
+    fn organization_member_id_query_selects_the_active_membership() {
+        for expected in [
+            "SELECT m.id",
+            "FROM iam_organization_membership m",
+            "m.tenant_id = $1",
+            "m.organization_id = $2",
+            "m.user_id = $3",
+            "m.status = 'active'",
+            "m.organization_id <> '0'",
+            "ORDER BY m.is_primary DESC, m.joined_at, m.id",
+            "LIMIT 1",
+        ] {
+            assert!(
+                ORGANIZATION_MEMBER_ID_SQL.contains(expected),
+                "organization member id SQL must contain `{expected}`"
+            );
+        }
     }
 
     #[test]

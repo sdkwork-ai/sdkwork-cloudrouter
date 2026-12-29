@@ -146,6 +146,11 @@ pub struct GatewayUsageAttribution {
     pub membership_seat_no: Option<i64>,
     #[serde(default)]
     pub membership_subscription_status: Option<String>,
+    /// Verified IAM organization member id for organization-login / team
+    /// traffic. Persisted as the first-class scalar `organization_member_id` on
+    /// usage facts and request traces for per-member statistics.
+    #[serde(default)]
+    pub organization_member_id: Option<String>,
 }
 
 impl GatewayUsageAttribution {
@@ -180,6 +185,7 @@ impl GatewayUsageAttribution {
             membership_seat_assignment_id: None,
             membership_seat_no: None,
             membership_subscription_status: None,
+            organization_member_id: None,
         }
     }
 
@@ -214,6 +220,7 @@ impl GatewayUsageAttribution {
             membership_seat_assignment_id: None,
             membership_seat_no: None,
             membership_subscription_status: None,
+            organization_member_id: None,
         }
     }
 
@@ -232,6 +239,9 @@ impl GatewayUsageAttribution {
         }
         if self.membership_subscription_status.is_none() {
             self.membership_subscription_status = Some(admission.subscription_status.clone());
+        }
+        if self.organization_member_id.is_none() {
+            self.organization_member_id = admission.organization_member_id.clone();
         }
         if self.commerce_subscription_id.is_none() {
             self.commerce_subscription_id = Some(admission.subscription_id.clone());
@@ -284,6 +294,11 @@ impl GatewayUsageAttribution {
                 "membership_subscription_status",
                 self.membership_subscription_status.as_deref(),
                 32,
+            ),
+            (
+                "organization_member_id",
+                self.organization_member_id.as_deref(),
+                64,
             ),
         ] {
             validate_optional_snapshot_text(field, value, max_characters)?;
@@ -441,6 +456,7 @@ impl Default for GatewayUsageAttribution {
             membership_seat_assignment_id: None,
             membership_seat_no: None,
             membership_subscription_status: None,
+            organization_member_id: None,
         }
     }
 }
@@ -1734,6 +1750,9 @@ mod tests {
         let mut membership_without_subscription = resolved.clone();
         membership_without_subscription.membership_seat_assignment_id =
             Some("membership-seat-1".to_owned());
+        let mut blank_member = resolved.clone();
+        blank_member.organization_member_id = Some("   ".to_owned());
+        assert!(blank_member.validate().is_err());
         assert!(membership_without_subscription.validate().is_err());
 
         let mut seat_no_without_assignment = resolved.clone();

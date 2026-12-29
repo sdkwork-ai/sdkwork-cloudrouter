@@ -477,7 +477,14 @@ function collectTableConsistencyFacts() {
     const ddl = readText(ddlPath);
     // Count CREATE TABLE IF NOT EXISTS <name> ( 锟??this regex already excludes
     // PARTITION OF attachments because they end with DEFAULT; (no opening paren).
-    ddlCount = (ddl.match(/CREATE TABLE IF NOT EXISTS\s+\w+\s*\(/g) || []).length;
+    const ddlWithoutComments = ddl
+      .replace(/--[^\n]*/g, "")
+      .replace(/\/\*[\s\S]*?\*\//g, "");
+    ddlCount = (
+      ddlWithoutComments.match(
+        /CREATE TABLE(?: IF NOT EXISTS)?\s+(?:"?[a-z0-9_]+"?\.)?"?[a-z0-9_]+"?\s*\(/gi,
+      ) || []
+    ).length;
   }
 
   let registryCount = 0;
@@ -489,7 +496,7 @@ function collectTableConsistencyFacts() {
   let schemaYamlCount = 0;
   if (fileExists(schemaYamlPath)) {
     const yaml = readText(schemaYamlPath);
-    schemaYamlCount = (yaml.match(/^- name:\s+[a-z][a-z0-9_]*\s*$/gm) || []).length;
+    schemaYamlCount = (yaml.match(/^  - name:\s+[a-z][a-z0-9_]*\s*$/gm) || []).length;
   }
 
   const counts = { ddl: ddlCount, registry: registryCount, schemaYaml: schemaYamlCount };

@@ -29,6 +29,7 @@ const WRAPPER_OPTIONS = new Set([
   '--environment',
   '--seed-profile',
   '--models-catalog-root',
+  '--oem-domain',
 ]);
 
 function cargoCommand(platform = process.platform) {
@@ -124,6 +125,7 @@ export function parseDatabaseManagementArgs(argv = []) {
     environment: null,
     seedProfile: null,
     modelsCatalogRoot: null,
+    oemDomain: null,
     installerArgs: [],
   };
 
@@ -200,6 +202,15 @@ export function parseDatabaseManagementArgs(argv = []) {
         }
         index += 1;
         break;
+      case '--oem-domain': {
+        const value = requireValue(argv, index, arg).trim().toLowerCase();
+        if (!value || value.includes('/') || value.includes(' ')) {
+          throw new Error('--oem-domain must be a bare registrable domain');
+        }
+        settings.oemDomain = value;
+        index += 1;
+        break;
+      }
       default:
         settings.installerArgs.push(arg);
         break;
@@ -267,6 +278,9 @@ export function createDatabaseManagementPlan({
     ...(settings.modelsCatalogRoot
       ? { SDKWORK_MODELS_CATALOG_ROOT: settings.modelsCatalogRoot }
       : {}),
+    ...(settings.oemDomain
+      ? { SDKWORK_OEM_DOMAIN: settings.oemDomain }
+      : {}),
   };
 
   return {
@@ -297,6 +311,7 @@ function redactedEnvSummary(env) {
     'SDKWORK_CLOUDROUTER_ROUTER_ENVIRONMENT',
     'SDKWORK_CLOUDROUTER_INSTALL_SEED_PROFILE',
     'SDKWORK_MODELS_CATALOG_ROOT',
+    'SDKWORK_OEM_DOMAIN',
   ];
   return keys
     .filter((key) => env[key])
@@ -366,6 +381,7 @@ Options:
   --environment <name>            Installation environment.
   --seed-profile <name>           Installation seed profile.
   --models-catalog-root <path>    sdkwork-models catalog root override.
+  --oem-domain <domain>           OEM registrable domain for seed selection.
   --dry-run                      Print the command and resolved environment.
   -h, --help                     Show this help.
 

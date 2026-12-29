@@ -16,6 +16,9 @@ This directory does not copy global `*_SPEC.md` bodies.
   their owning repository crates. It does not track a server-side SQLite implementation.
 - [process-database-pool.spec.json](process-database-pool.spec.json): PostgreSQL process pool
   ownership and injection evidence for each executable runtime.
+- [enterprise-subscription-invocation.md](enterprise-subscription-invocation.md): auth-token
+  ORGANIZATION enterprise-subscription routing, seat admission, and organization billing /
+  usage / request-log attribution rules (`API_SPEC.md` §10.4.2.3).
 
 Generated application composition is materialized at
 `generated/composition.resolved.json`; it is not duplicated as a hand-maintained contract here.

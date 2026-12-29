@@ -74,28 +74,29 @@
     }
   },
   "repository": {
-    "deployApplicationId": "390908468464193536"
+    "deployApplicationId": "396132602047631360",
+    "deployApplicationUuid": "87955140-389f-462a-bab4-86f62796fb77"
   },
   "surfaces": {
     "sdkwork-cloudrouter-pc": {
-      "deployApplicationId": "390908472088072192",
-      "primaryDomain": "platform{envSuffix}.{suffix}"
+      "deployApplicationId": "396132607219208192",
+      "deployApplicationUuid": "81642fa8-9c00-4d7c-b2ea-178bab80b1e6"
     },
     "sdkwork-cloudrouter-h5": {
-      "deployApplicationId": "390908470204829696",
-      "primaryDomain": "h5{envSuffix}.{suffix}"
+      "deployApplicationId": "396132604706820096",
+      "deployApplicationUuid": "09c35845-06d4-4761-bcbf-4da8da2a31ee"
     },
     "sdkwork-cloudrouter-flutter-mobile": {
-      "deployApplicationId": "390908468459999232",
-      "primaryDomain": "app{envSuffix}.{suffix}"
+      "deployApplicationId": "396132602383175680",
+      "deployApplicationUuid": "57a14fa9-9f25-4593-bcd6-1963f4e99de8"
     },
     "sdkwork-cloudrouter-mini-program": {
-      "deployApplicationId": "390908471949660160",
-      "primaryDomain": "mp{envSuffix}.{suffix}"
+      "deployApplicationId": "396132607219208193",
+      "deployApplicationUuid": "92fc2b55-b56a-494a-8137-88b9c3adce9e"
     },
     "sdkwork-cloudrouter-harmony-mobile": {
-      "deployApplicationId": "390908470263549952",
-      "primaryDomain": "harmony{envSuffix}.{suffix}"
+      "deployApplicationId": "396132604727791616",
+      "deployApplicationUuid": "7aefb087-1850-46f2-ba42-77856f9d17a6"
     }
   },
   "tokens": {

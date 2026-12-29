@@ -28,6 +28,7 @@ pub struct UsageLogsQuery {
     pub start_time: Option<String>,
     pub end_time: Option<String>,
     pub membership_seat_assignment_id: Option<String>,
+    pub organization_member_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -105,6 +106,7 @@ pub struct UsageLogItem {
     pub membership_seat_assignment_id: Option<String>,
     pub membership_seat_no: Option<String>,
     pub membership_subscription_status: Option<String>,
+    pub organization_member_id: Option<String>,
     pub attribution: UsageAttributionView,
 }
 

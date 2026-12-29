@@ -51,6 +51,7 @@ struct AppUsageLogsQuery {
     start_time: Option<String>,
     end_time: Option<String>,
     membership_seat_assignment_id: Option<String>,
+    organization_member_id: Option<String>,
 }
 
 /// Opaque base64url cursor payload (PAGINATION_SPEC §3: clients never parse
@@ -232,6 +233,16 @@ fn validate_usage_logs_query(
             "usage logs membership_seat_assignment_id must be visible ASCII and at most {MAX_USAGE_LOGS_SEAT_ID_LEN} characters"
         )));
     }
+    let organization_member_id =
+        normalize_usage_logs_query_string(query.organization_member_id);
+    if organization_member_id.as_ref().is_some_and(|value| {
+        value.chars().count() > MAX_USAGE_LOGS_SEAT_ID_LEN
+            || !value.bytes().all(|byte| (0x21..=0x7e).contains(&byte))
+    }) {
+        return Err(UsageLogsQueryValidationError::new(format!(
+            "usage logs organization_member_id must be visible ASCII and at most {MAX_USAGE_LOGS_SEAT_ID_LEN} characters"
+        )));
+    }
     let start_time = normalize_usage_logs_query_string(query.start_time);
     let end_time = normalize_usage_logs_query_string(query.end_time);
     let parsed_start = start_time
@@ -269,6 +280,7 @@ fn validate_usage_logs_query(
                 .as_ref()
                 .map(format_usage_logs_timestamp_for_query),
             membership_seat_assignment_id,
+            organization_member_id,
         },
     })
 }

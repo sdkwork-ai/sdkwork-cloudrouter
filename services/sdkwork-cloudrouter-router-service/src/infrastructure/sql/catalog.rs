@@ -212,6 +212,9 @@ pub struct SqlPricingCatalogSnapshot {
     /// Accounts that opted into the vendor-aligned mock profile. Populated only
     /// with the positive ids so the hot-path check is a set lookup.
     account_mock_enabled: HashSet<i64>,
+    /// Accounts whose `billing_enabled = false`; absent accounts participate
+    /// in billing. Stored as a set for the same reason as the mock opt-ins.
+    account_billing_disabled: HashSet<i64>,
     /// Per-account circuit-breaker failure thresholds parsed from
     /// `ai_upstream_account.circuit_breaker_policy`. Accounts without a
     /// valid policy are absent (interceptor default applies).
@@ -792,6 +795,12 @@ impl SqlPricingCatalogSnapshot {
             .filter(|row| row.mock_enabled)
             .map(|row| row.account_id)
             .collect::<HashSet<_>>();
+        let account_billing_disabled = rows
+            .upstream_account_routes
+            .iter()
+            .filter(|row| !row.billing_enabled)
+            .map(|row| row.account_id)
+            .collect::<HashSet<_>>();
         // Per-account circuit thresholds; invalid JSON is skipped with a
         // warning (the account keeps the interceptor default), mirroring
         // the legacy telemetry plugin's parser.
@@ -980,6 +989,7 @@ impl SqlPricingCatalogSnapshot {
             account_base_url_config_by_id,
             account_billing_modes,
             account_mock_enabled,
+            account_billing_disabled,
             account_circuit_failure_thresholds,
             models_by_key: HashMap::new(),
             models_by_name: HashMap::new(),
@@ -1380,6 +1390,10 @@ impl UpstreamAccountRouteCatalog for RefreshableSqlPricingCatalog {
 
     fn account_mock_enabled(&self, account_id: i64) -> bool {
         self.current_snapshot().account_mock_enabled(account_id)
+    }
+
+    fn account_billing_enabled(&self, account_id: i64) -> bool {
+        self.current_snapshot().account_billing_enabled(account_id)
     }
 
     fn circuit_breaker_failure_threshold(&self, account_id: i64) -> Option<u32> {
@@ -2067,6 +2081,10 @@ impl UpstreamAccountRouteCatalog for SqlPricingCatalogSnapshot {
 
     fn account_mock_enabled(&self, account_id: i64) -> bool {
         self.account_mock_enabled.contains(&account_id)
+    }
+
+    fn account_billing_enabled(&self, account_id: i64) -> bool {
+        !self.account_billing_disabled.contains(&account_id)
     }
 
     fn circuit_breaker_failure_threshold(&self, account_id: i64) -> Option<u32> {

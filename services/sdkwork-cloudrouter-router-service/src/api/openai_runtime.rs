@@ -36,6 +36,10 @@ pub struct ResolvedOpenAiUpstreamRoute {
     pub provider_auth_profile: ProviderAuthProfile,
     pub provider_timeout_ms: Option<u64>,
     pub provider_retry_policy: Option<ProviderRetryPolicy>,
+    /// Whether the selected upstream account participates in billing / Token
+    /// Bank deductions (`ai_upstream_account.billing_enabled`). False means the
+    /// relay records the usage fact with zero customer charge and zero debit.
+    pub billing_enabled: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -169,57 +173,44 @@ pub(super) async fn resolve_billing_subject_or_personal(
     >,
     context: &AuthenticatedApiKeyContext,
 ) -> Result<crate::ports::ResolvedBillingSubject, OpenAiRouteError> {
+    let mut resolved = resolve_billing_subject_without_credit_gate(resolver, context).await?;
+    apply_team_service_credit_for_route(
+        team_service_credit_store,
+        context,
+        &mut resolved,
+        true,
+    )
+    .await?;
+    Ok(resolved)
+}
+
+/// Resolves the billing subject and validates seat admission without evaluating
+/// the team Credits gate. Relay handlers use this before route selection and
+/// call [`apply_team_service_credit_for_route`] once the route's account
+/// billing participation is known.
+pub(super) async fn resolve_billing_subject_without_credit_gate(
+    resolver: Option<&Arc<dyn crate::ports::BillingSubjectResolver>>,
+    context: &AuthenticatedApiKeyContext,
+) -> Result<crate::ports::ResolvedBillingSubject, OpenAiRouteError> {
     let Some(resolver) = resolver else {
         return Ok(crate::ports::ResolvedBillingSubject::personal());
     };
     match resolver.resolve(context).await {
         Ok(resolved) => {
-            if resolved.kind == BillingOwnerKind::Organization {
-                let organization_id = resolved.organization_id;
-                if resolved.team_seat_admission.is_none() {
-                    // Defense in depth: seat admission must succeed before the
-                    // team credit gate is allowed to consider Credits.
-                    return Err(Box::new(openai_error(
-                        StatusCode::FORBIDDEN,
-                        "team_seat_required",
-                        "permission_error",
-                        format!(
-                            "organization {organization_id} team traffic requires an active commercial membership team seat"
-                        ),
-                    )));
-                }
-                let credit_admission = admit_team_service_credit(
-                    team_service_credit_store,
-                    TeamServiceCreditQuery {
-                        tenant_id: context.tenant_id,
-                        organization_id,
-                    },
-                    GatewayBillingContext {
-                        tenant_id: context.tenant_id,
-                        organization_id,
-                        user_id: context.user_id,
-                        api_key_id: Some(context.api_key_id),
-                        // The account policy resolver does not key on a request
-                        // id; the relay handler has not generated its invocation
-                        // request id yet.
-                        request_id: String::new(),
-                        pricing_plan_code: context.pricing_plan_code.clone(),
-                        billing_owner: BillingOwnerKind::Organization,
-                    },
-                )
-                .await;
-                match credit_admission {
-                    Ok(TeamServiceCreditAdmission::CreditsAvailable) => {}
-                    Ok(TeamServiceCreditAdmission::ByokExempt) => {
-                        // Server-owned account billing policy BYOK: the seat was
-                        // admitted above, no Credits are required, and the relay
-                        // usage recorder must not produce a customer charge.
-                        return Ok(resolved.with_byok_exemption());
-                    }
-                    Err(denial) => {
-                        return Err(Box::new(team_service_credit_openai_error(denial)));
-                    }
-                }
+            if resolved.kind == BillingOwnerKind::Organization
+                && resolved.team_seat_admission.is_none()
+            {
+                // Defense in depth: seat admission must succeed before the
+                // team credit gate is allowed to consider Credits.
+                return Err(Box::new(openai_error(
+                    StatusCode::FORBIDDEN,
+                    "team_seat_required",
+                    "permission_error",
+                    format!(
+                        "organization {} team traffic requires an active commercial membership team seat",
+                        resolved.organization_id
+                    ),
+                )));
             }
             Ok(resolved)
         }
@@ -284,6 +275,70 @@ pub(super) async fn resolve_billing_subject_or_personal(
             );
             Ok(crate::ports::ResolvedBillingSubject::personal())
         }
+    }
+}
+
+/// Applies the team usable-Credits / BYOK gate after route selection.
+///
+/// `route_billing_enabled` is true when at least one planned route can still
+/// charge Token Bank; it is false only when every planned account opted out of
+/// billing (`billing_enabled = false`), in which case the seat was already
+/// admitted and no Credits need to be reserved. A BYOK-exempt account policy
+/// marks the resolved subject so the relay usage fact carries zero charge.
+pub(super) async fn apply_team_service_credit_for_route(
+    team_service_credit_store: Option<
+        &Arc<dyn crate::ports::GatewayBillingStore + Send + Sync>,
+    >,
+    context: &AuthenticatedApiKeyContext,
+    resolved: &mut crate::ports::ResolvedBillingSubject,
+    route_billing_enabled: bool,
+) -> Result<(), OpenAiRouteError> {
+    if resolved.kind != BillingOwnerKind::Organization {
+        return Ok(());
+    }
+    let organization_id = resolved.organization_id;
+    if resolved.team_seat_admission.is_none() {
+        return Err(Box::new(openai_error(
+            StatusCode::FORBIDDEN,
+            "team_seat_required",
+            "permission_error",
+            format!(
+                "organization {organization_id} team traffic requires an active commercial membership team seat"
+            ),
+        )));
+    }
+    if !route_billing_enabled {
+        return Ok(());
+    }
+    let credit_admission = admit_team_service_credit(
+        team_service_credit_store,
+        TeamServiceCreditQuery {
+            tenant_id: context.tenant_id,
+            organization_id,
+        },
+        GatewayBillingContext {
+            tenant_id: context.tenant_id,
+            organization_id,
+            user_id: context.user_id,
+            api_key_id: Some(context.api_key_id),
+            // The account policy resolver does not key on a request id; the
+            // relay handler has not generated its invocation request id yet.
+            request_id: String::new(),
+            pricing_plan_code: context.pricing_plan_code.clone(),
+            billing_owner: BillingOwnerKind::Organization,
+        },
+    )
+    .await;
+    match credit_admission {
+        Ok(TeamServiceCreditAdmission::CreditsAvailable) => Ok(()),
+        Ok(TeamServiceCreditAdmission::ByokExempt) => {
+            // Server-owned account billing policy BYOK: the seat was admitted
+            // above, no Credits are required, and the relay usage recorder must
+            // not produce a customer charge.
+            resolved.byok_exempt = true;
+            Ok(())
+        }
+        Err(denial) => Err(Box::new(team_service_credit_openai_error(denial))),
     }
 }
 
@@ -648,8 +703,15 @@ fn resolve_model_route(
         ));
     }
 
-    let supplier_type =
-        catalog.supplier_type(&model_route.supplier_code, context.tenant_id, context.organization_id);
+    let routing_organization_id = catalog
+        .find_upstream_account_group(selection.group_id)
+        .map(|group| group.organization_id)
+        .unwrap_or(context.organization_id);
+    let supplier_type = catalog.supplier_type(
+        &model_route.supplier_code,
+        context.tenant_id,
+        routing_organization_id,
+    );
     let provider_model = account_mapping
         .as_ref()
         .and_then(|rule| rule.effective_provider_model().map(str::to_owned))
@@ -677,7 +739,7 @@ fn resolve_model_route(
     let supplier_default_base_url = catalog.supplier_default_base_url(
         &model_route.supplier_code,
         context.tenant_id,
-        context.organization_id,
+        routing_organization_id,
     );
     let protocol = protocol_code_from_api_code(model_route.api_code.as_deref());
     let provider_base_url = resolve_upstream_overrides(
@@ -727,6 +789,7 @@ fn resolve_model_route(
         provider_auth_profile: model_route.auth_profile,
         provider_timeout_ms: model_route.timeout_ms,
         provider_retry_policy: model_route.retry_policy,
+        billing_enabled: catalog.account_billing_enabled(model_route.account_id),
     })
 }
 
@@ -1006,6 +1069,7 @@ mod tests {
                 seat_assignment_id: "seat-1".to_owned(),
                 seat_no: 1,
                 subscription_status: "active".to_owned(),
+                organization_member_id: Some("org-member-1".to_owned()),
             });
         }
         resolved

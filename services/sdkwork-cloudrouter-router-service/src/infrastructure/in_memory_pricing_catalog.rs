@@ -60,6 +60,9 @@ pub struct InMemoryPricingCatalog {
     /// the routes so callability checks can treat them like credentialed
     /// accounts without teaching `UpstreamAccountRoute` about the mock.
     mock_account_ids: BTreeSet<i64>,
+    /// Accounts opted out of billing / Token Bank deductions. Mirrors
+    /// `ai_upstream_account.billing_enabled = false`; absent means enabled.
+    billing_disabled_account_ids: BTreeSet<i64>,
 }
 
 impl InMemoryPricingCatalog {
@@ -84,6 +87,16 @@ impl InMemoryPricingCatalog {
     /// Marks an account as mock-enabled for callability checks.
     pub fn add_mock_account(&mut self, account_id: i64) {
         self.mock_account_ids.insert(account_id);
+    }
+
+    /// Sets whether an account participates in billing / Token Bank
+    /// deductions for in-memory tests (default enabled).
+    pub fn set_account_billing_enabled(&mut self, account_id: i64, enabled: bool) {
+        if enabled {
+            self.billing_disabled_account_ids.remove(&account_id);
+        } else {
+            self.billing_disabled_account_ids.insert(account_id);
+        }
     }
 
     pub fn add_model_mapping(&mut self, rule: ModelMappingRule) {
@@ -540,6 +553,10 @@ impl UpstreamAccountRouteCatalog for InMemoryPricingCatalog {
 
     fn account_mock_enabled(&self, account_id: i64) -> bool {
         self.mock_account_ids.contains(&account_id)
+    }
+
+    fn account_billing_enabled(&self, account_id: i64) -> bool {
+        !self.billing_disabled_account_ids.contains(&account_id)
     }
 
     fn list_session_account_groups(&self) -> Vec<crate::domain::SessionAccountGroup> {

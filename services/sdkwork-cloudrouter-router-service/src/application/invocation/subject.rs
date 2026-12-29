@@ -242,6 +242,7 @@ mod tests {
             seat_assignment_id: "seat-assignment-1".to_owned(),
             seat_no: 2,
             subscription_status: "active".to_owned(),
+            organization_member_id: Some("org-member-9".to_owned()),
         });
         subject.apply_billing_resolution(&resolution);
 
@@ -261,6 +262,7 @@ mod tests {
             usage.commerce_subscription_id.as_deref(),
             Some("subscription-1")
         );
+        assert_eq!(usage.organization_member_id.as_deref(), Some("org-member-9"));
         // Membership evidence must not be reported as an IAM enterprise seat.
         assert_eq!(usage.seat_id, None);
         assert_eq!(

@@ -21,7 +21,7 @@ const MAX_HTTP_USER_AGENT_LEN: usize = 1024;
 /// (resolved by `IamAuthTokenAuthenticator` against the IAM database). Such
 /// sessions carry `api_key_id == 0` by design — no gateway API key backs
 /// them — so billing-subject validation must not demand an API key.
-pub const AUTH_TOKEN_SESSION_NAME_SNAPSHOT: &str = "auth-token-session";
+pub use crate::domain::AUTH_TOKEN_SESSION_NAME_SNAPSHOT;
 
 pub type OpenAiInvocationPluginFuture<'a> =
     Pin<Box<dyn Future<Output = Result<(), OpenAiInvocationPluginError>> + Send + 'a>>;

@@ -208,6 +208,9 @@ pub struct UpstreamAccountRouteRow {
     pub region_code: String,
     /// 账号级计费模式：prepay（预扣）| postpay（后扣）。
     pub billing_mode: String,
+    /// Whether invocations through this account participate in billing and
+    /// may deduct Token Bank balance (`ai_upstream_account.billing_enabled`).
+    pub billing_enabled: bool,
     /// Whether the account answers with the vendor-aligned mock profile.
     pub mock_enabled: bool,
     /// Raw `ai_upstream_account.circuit_breaker_policy` JSON (failure

@@ -46,6 +46,7 @@ struct AdminRecordListQuery {
     seat_id: Option<String>,
     enterprise_order_id: Option<String>,
     membership_seat_assignment_id: Option<String>,
+    organization_member_id: Option<String>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -55,6 +56,7 @@ struct AdminRecordSummaryQueryRequest {
     seat_id: Option<String>,
     enterprise_order_id: Option<String>,
     membership_seat_assignment_id: Option<String>,
+    organization_member_id: Option<String>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -186,6 +188,11 @@ fn build_query(
             "membership_seat_assignment_id",
             MAX_ATTRIBUTION_FILTER_LEN,
         )?,
+        organization_member_id: normalize_filter(
+            request.organization_member_id,
+            "organization_member_id",
+            MAX_ATTRIBUTION_FILTER_LEN,
+        )?,
     })
 }
 
@@ -212,6 +219,11 @@ fn build_summary_query(
             MAX_ATTRIBUTION_FILTER_LEN,
         )?,
         membership_seat_assignment_id,
+        organization_member_id: normalize_filter(
+            request.organization_member_id,
+            "organization_member_id",
+            MAX_ATTRIBUTION_FILTER_LEN,
+        )?,
     })
 }
 

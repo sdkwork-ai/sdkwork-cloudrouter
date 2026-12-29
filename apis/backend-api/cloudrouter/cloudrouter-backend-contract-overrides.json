@@ -163,6 +163,11 @@
           "nullable": true,
           "description": "Membership subscription lifecycle status captured at admission."
         },
+        "organizationMemberId": {
+          "type": "string",
+          "nullable": true,
+          "description": "Verified IAM organization member id captured for organization-login traffic."
+        },
         "snapshot": {
           "type": "object",
           "nullable": true,

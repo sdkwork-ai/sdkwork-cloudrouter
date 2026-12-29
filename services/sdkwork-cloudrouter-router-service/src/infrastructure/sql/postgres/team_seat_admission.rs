@@ -52,6 +52,7 @@ SELECT
     sa.id AS seat_assignment_id,
     sa.subscription_id,
     CAST(sa.seat_no AS BIGINT) AS seat_no,
+    COALESCE(sa.membership_id, '') AS organization_member_id,
     sa.organization_id AS seat_organization_id,
     (ms.id IS NOT NULL) AS subscription_found,
     COALESCE(ms.status, '') AS subscription_status,
@@ -87,6 +88,7 @@ struct ActiveSeatRow {
     seat_assignment_id: String,
     subscription_id: String,
     seat_no: i64,
+    organization_member_id: Option<String>,
     subscription_found: bool,
     subscription_status: String,
     subscription_scope_matches: bool,
@@ -138,10 +140,16 @@ fn active_seat_rows_for_organization(
                     requested_organization_id,
                     &subscription_organization_id,
                 ));
+        let organization_member_id = row
+            .try_get::<String, _>("organization_member_id")?
+            .trim()
+            .to_owned();
         active.push(ActiveSeatRow {
             seat_assignment_id: row.try_get("seat_assignment_id")?,
             subscription_id: row.try_get("subscription_id")?,
             seat_no: row.try_get("seat_no")?,
+            organization_member_id: (!organization_member_id.is_empty())
+                .then_some(organization_member_id),
             subscription_found,
             subscription_status: row.try_get("subscription_status")?,
             subscription_scope_matches,
@@ -230,6 +238,7 @@ fn decide_team_seat_admission(
             seat_assignment_id: row.seat_assignment_id.clone(),
             seat_no: row.seat_no,
             subscription_status: row.subscription_status.clone(),
+            organization_member_id: row.organization_member_id.clone(),
         });
     }
     if rows.is_empty() {
@@ -277,6 +286,7 @@ mod tests {
             seat_assignment_id: seat_assignment_id.to_owned(),
             subscription_id: subscription_id.to_owned(),
             seat_no: 1,
+            organization_member_id: Some("org-member-1".to_owned()),
             subscription_found: true,
             subscription_status: status.to_owned(),
             subscription_scope_matches: scope_matches,
@@ -362,6 +372,7 @@ mod tests {
             "sa.tenant_id = CAST($1 AS TEXT)",
             "sa.user_id = CAST($2 AS TEXT)",
             "sa.organization_id AS seat_organization_id",
+            "COALESCE(sa.membership_id, '') AS organization_member_id",
             "ms.subject_type",
             "ms.subject_id",
             "ms.organization_id",

@@ -186,9 +186,96 @@ product requirements later need mixed official and custom-model traffic on the
 same subject, a separate explicit model-level classification contract is
 required; neither a client field nor an estimate may stand in for it.
 
+## Addendum 2026-12-29: Enterprise subscription tenant-unified routing
+
+An open-api request authenticated by an SDKWork `auth_token` with an
+`ORGANIZATION` login scope may route through the verified tenant's unified
+(`organization_id = 0`) model configuration / account group when the
+organization has no usable organization-scoped route for the requested
+capability or model. This is the narrow exception declared in
+`API_SPEC.md` §10.4.2.3 and `specs/enterprise-subscription-invocation.md`.
+
+The routing fallback changes only the upstream account group used for dispatch.
+The verified organization remains the authorization, seat admission, billing,
+usage, and request-log subject: seat admission and team Credits/BYOK gates run
+for the organization exactly as before, the organization Token Bank wallet is
+debited, and `ai_metering_usage` / `ai_metering_request_trace` keep
+`organization_id = authorization_organization_id = billing_organization_id =`
+the verified organization while recording the routed tenant-unified account
+group id/code as the route snapshot. API-key, OAuth, flexible-bearer,
+internal-gateway, and `TENANT`-login traffic keep exact scope and never receive
+this fallback.
+
+The model-provider configuration app-api read (`/app/v3/api/ai/model_provider_config`)
+follows the same profile for an ORGANIZATION login: the verified tenant's
+unified providers are the base tier and organization-owned providers override
+the same provider code.
+
 Verification: `team_service_credit::tests` (17 passed) covers the server BYOK
 classification with zero Credits and a valid seat, ordinary billable denial,
 postpaid/credit-line denial, client spoof fields, missing-seat denial, personal
 traffic, policy resolution failure, and no hold/debit settlement (including
 async); `api::openai_runtime::tests` (4 passed) covers the same contract on the
 OpenAI relay gate.
+
+## Addendum 2026-12-30: Per-account billing participation and organization scope
+
+Upstream accounts now carry an explicit, editable billing-participation flag
+`ai_upstream_account.billing_enabled BOOLEAN NOT NULL DEFAULT TRUE` (migration
+`0083_upstream_account_billing_enabled`, exported as `billingEnabled` on the
+backend account DTO and editable in `sdkwork-enterprise-admin`). It controls
+whether invocations routed through the account participate in billing at all:
+when true (the default for every existing and newly created account) the
+account uses the existing prepay/postpay funding flow and may deduct the
+billing subject's Token Bank balance; when false the account remains fully
+routable and serves the upstream request, but the gateway creates no
+precharge/hold, no Token Bank debit, no customer charge, and no charge line,
+and records the usage facts with zero customer charge and zero debit points.
+
+`billing_enabled` is separate from and orthogonal to `billing_mode`:
+`billing_mode = prepay|postpay` decides when a participating account is
+charged (hold before dispatch or settle after completion), while
+`billing_enabled` decides whether the account is billed at all. Setting an
+account to postpay does not exempt it from Token Bank deductions, and disabling
+billing does not change its prepay/postpay funding mode.
+
+Every upstream account created through the admin API is organization-scoped:
+the verified admin subject organization must be positive, an explicit
+`organizationId` body field is accepted only as a matching assertion (never as
+a cross-organization selector), the persisted `organization_id` is the
+verified organization, and the account read model exposes `organizationId`
+and immutable update validation. A `TENANT`-scope admin subject without an
+organization cannot create an account through the backend API; default
+tenant-global bootstrap accounts retain `organization_id = 0` through the
+dedicated initialization path.
+
+Runtime propagation and billing behavior:
+
+- The routing catalog snapshot loads `billing_enabled` with the route rows and
+  exposes `UpstreamAccountRouteCatalog::account_billing_enabled(account_id)`
+  (defaults to true for in-memory/legacy catalogs). Every planned candidate
+  carries the account's flag; account resolution and dispatch failover
+  reconcile the `account_billing_disabled` waiver with the candidate that
+  actually serves the request, so a failover from a billing account to a
+  non-billing account releases any hold, and a failover to a billing account
+  restores billing.
+- `BillingTransactionInterceptor`, `BillingSettlementInterceptor`, and
+  `PricingSettlementInterceptor` all observe the waiver: no precharge/hold,
+  no ledger entry, zero customer charge and zero `debit_points` on the usage
+  facts. The usage rows remain durable zero-charge evidence, not silent drops.
+- For organization traffic the membership seat is still required before the
+  Credits gate. When every planned route candidate is non-billing, the usable
+  Token Bank Credits gate is skipped because no balance can be consumed; a
+  mixed plan race with at least one billing-enabled candidate keeps the
+  Credits gate so a failover cannot spend unbilled credits.
+- Asynchronous completion re-reads the account flag in
+  `ReplayAsyncUsageSettler`: an organization task whose account is non-billing
+  persists the `account_billing_disabled` waiver in its completion decision
+  (alongside the existing BYOK waiver) and settles with zero debit; personal
+  tasks use the same waiver without an organization decision row.
+- The OpenAI relay path carries `billing_enabled` on each resolved upstream
+  route. Relay handlers resolve the billing subject and seat before route
+  selection, validate the Credits/BYOK gate after route selection when any
+  route can still charge, and emit usage facts with `billing_waived = true`
+  (zero customer charge and zero debit points) when the actual route account
+  has `billing_enabled = false` or the subject has a BYOK exemption.

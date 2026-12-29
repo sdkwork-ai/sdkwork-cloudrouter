@@ -31,6 +31,10 @@ pub struct TeamSeatAdmission {
     pub seat_assignment_id: String,
     pub seat_no: i64,
     pub subscription_status: String,
+    /// IAM organization membership id snapshotted on the seat assignment.
+    /// Used for per-organization-member usage/request-log attribution; it is
+    /// evidence only and is never written back to the membership ledger.
+    pub organization_member_id: Option<String>,
 }
 
 /// Typed admission failures, grouped by whether the caller can change anything.

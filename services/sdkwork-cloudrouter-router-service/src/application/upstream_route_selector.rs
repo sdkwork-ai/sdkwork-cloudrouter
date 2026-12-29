@@ -1197,10 +1197,16 @@ impl<'a, C: UpstreamAccountRouteCatalog> UpstreamRouteSelector<'a, C> {
         // (organization_id == 0) or foreign-organization group: the selector
         // would otherwise match that group's bound accounts by id alone.
         if let Some(group) = self.catalog.find_upstream_account_group(context.group_id) {
-            if !crate::domain::upstream_account_group_in_subject_scope(
+            let allow_tenant_unified = crate::domain::is_auth_token_session_organization_login(
+                context.api_key_id,
+                &context.api_key_name_snapshot,
+                context.organization_id,
+            );
+            if !crate::domain::upstream_account_group_in_routing_scope(
                 &group,
                 context.tenant_id,
                 context.organization_id,
+                allow_tenant_unified,
             ) {
                 let scope = if context.organization_id > 0 {
                     "organization login scope".to_owned()

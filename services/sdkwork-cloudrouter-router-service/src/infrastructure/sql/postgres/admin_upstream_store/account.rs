@@ -28,7 +28,8 @@ fn normalize_billing_mode(value: &str) -> &str {
 }
 
 const ACCOUNT_COLUMNS: &str = r#"
-    account.id, account.uuid, account.supplier_id, account.supplier_code,
+    account.id, account.uuid, account.organization_id,
+    account.supplier_id, account.supplier_code,
     account.preferred_endpoint_id,
     account.default_base_url,
     account.protocols,
@@ -36,6 +37,7 @@ const ACCOUNT_COLUMNS: &str = r#"
     account.account_type, account.auth_method_code, account.external_account_id,
     account.environment, account.region_code,
     account.billing_mode,
+    account.billing_enabled,
     account.mock_enabled,
     account.quota_limit::text AS quota_limit,
     account.quota_used::text AS quota_used,
@@ -1089,7 +1091,7 @@ async fn insert(
             account_code, account_name, account_type, auth_method_code,
             external_account_id, environment, region_code,
             quota_limit, upstream_balance_currency, contract_cost_multiplier,
-            rpm_limit, timeout_ms, billing_mode, mock_enabled
+            rpm_limit, timeout_ms, billing_mode, billing_enabled, mock_enabled
         ) VALUES (
             $1, $2, $3, $4, $5, $6,
             $7::timestamptz, $7::timestamptz, 0, '{}'::jsonb,
@@ -1098,7 +1100,7 @@ async fn insert(
             $13, $14, $15, $16,
             $17, $18, $19,
             $20::numeric, $21, $22::numeric,
-            $23, $24, $25, $26
+            $23, $24, $25, $26, $27
         )
         "#,
     )
@@ -1127,6 +1129,7 @@ async fn insert(
     .bind(command.rpm_limit)
     .bind(command.timeout_ms)
     .bind(normalize_billing_mode(&command.billing_mode))
+    .bind(command.billing_enabled.unwrap_or(true))
     .bind(command.mock_enabled.unwrap_or(false))
     .execute(&mut **tx)
     .await
@@ -1266,7 +1269,8 @@ async fn update(
             billing_mode = $18,
             version = version + 1,
             updated_at = $19::timestamptz,
-            mock_enabled = COALESCE($24, mock_enabled)
+            mock_enabled = COALESCE($24, mock_enabled),
+            billing_enabled = COALESCE($25, billing_enabled)
         WHERE tenant_id = $20 AND organization_id = $21
           AND id = $22 AND version = $23 AND deleted_at IS NULL
         "#,
@@ -1295,6 +1299,7 @@ async fn update(
     .bind(account_id)
     .bind(expected_version)
     .bind(command.mock_enabled)
+    .bind(command.billing_enabled)
     .execute(&mut **tx)
     .await
     .map_err(|error| store_error("failed to update upstream account", error))?;
@@ -1640,6 +1645,11 @@ fn map_account_row(row: PgRow) -> DomainResult<AdminUpstreamAccountItem> {
     Ok(AdminUpstreamAccountItem {
         id: column(&row, "id", "failed to map upstream account id")?,
         uuid: column(&row, "uuid", "failed to map upstream account uuid")?,
+        organization_id: column(
+            &row,
+            "organization_id",
+            "failed to map upstream account organization id",
+        )?,
         supplier_id: column(
             &row,
             "supplier_id",
@@ -1721,6 +1731,12 @@ fn map_account_row(row: PgRow) -> DomainResult<AdminUpstreamAccountItem> {
             "failed to map upstream account billing mode",
         )
         .unwrap_or_else(|_| "prepay".to_owned()),
+        billing_enabled: column(
+            &row,
+            "billing_enabled",
+            "failed to map upstream account billing enabled flag",
+        )
+        .unwrap_or(true),
         mock_enabled: column(
             &row,
             "mock_enabled",

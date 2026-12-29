@@ -13,7 +13,6 @@ import {
   Image,
   Key,
   MessageSquare,
-  Mic,
   ReceiptText,
   RefreshCw,
   Users,
@@ -38,13 +37,16 @@ import { useTranslation } from 'react-i18next';
 import { formatTokenBankPoints } from '@sdkwork/cloudroutes-pc-commons/runtime';
 import {
   formatLocalizedDecimalAmount,
+  formatLocalizedInteger,
   resolveProblemMessage,
 } from '@sdkwork/cloudroutes-pc-commons/runtime';
 import {
   AdminDashboardService,
+  buildModalityShareItems,
   formatChargeAmount,
   formatCompactAxisValue,
   type DashboardSummaryCard,
+  type ModalityShareItem,
   type PieChartData,
   type RecentUsageTrace,
   type TrafficData,
@@ -64,6 +66,7 @@ type ChartPayloadEntry = {
     chartTokens?: string | number;
     chartRequests?: string | number;
     chartPoints?: string | number;
+    sharePercent?: number;
   };
 };
 
@@ -75,7 +78,6 @@ type CustomTooltipProps = {
 
 type CustomPieLegendProps = {
   payload?: ChartPayloadEntry[];
-  unit: '$' | '%';
 };
 
 type TooltipContentProps = Omit<CustomTooltipProps, 'payload'> & {
@@ -116,6 +118,123 @@ const SUMMARY_CARD_COLORS = [
 ] as const;
 
 type DashboardChartTab = 'modelDistribution' | 'userConsumption';
+
+const MODEL_AXIS_FONT_SIZE = 12;
+const MODEL_AXIS_MIN_WIDTH = 72;
+const MODEL_AXIS_MAX_WIDTH = 240;
+const MODEL_AXIS_LABEL_PADDING = 20;
+
+function estimateAxisCharWidth(char: string): number {
+  const codePoint = char.codePointAt(0) ?? 0;
+  // CJK and other wide glyphs take roughly a full em; Latin glyphs a little over half.
+  return codePoint > 0x2e7f ? MODEL_AXIS_FONT_SIZE : MODEL_AXIS_FONT_SIZE * 0.6;
+}
+
+function estimateAxisLabelWidth(label: string): number {
+  let width = 0;
+  for (const char of Array.from(label)) {
+    width += estimateAxisCharWidth(char);
+  }
+  return width;
+}
+
+/**
+ * Truncates a category label with a middle ellipsis so the head (provider) and
+ * the tail (model variant) that distinguish similar model names stay readable.
+ */
+function truncateAxisLabel(label: string, maxWidth: number): string {
+  if (estimateAxisLabelWidth(label) <= maxWidth) {
+    return label;
+  }
+  const ellipsis = '…';
+  const budget = maxWidth - estimateAxisCharWidth(ellipsis);
+  if (budget <= 0) {
+    return ellipsis;
+  }
+  const chars = Array.from(label);
+  const headBudget = budget * 0.55;
+  const tailBudget = budget - headBudget;
+  let headEnd = 0;
+  let headWidth = 0;
+  while (headEnd < chars.length) {
+    const nextWidth = headWidth + estimateAxisCharWidth(chars[headEnd]);
+    if (nextWidth > headBudget) {
+      break;
+    }
+    headWidth = nextWidth;
+    headEnd += 1;
+  }
+  let tailStart = chars.length;
+  let tailWidth = 0;
+  while (tailStart > headEnd) {
+    const nextWidth = tailWidth + estimateAxisCharWidth(chars[tailStart - 1]);
+    if (nextWidth > tailBudget) {
+      break;
+    }
+    tailWidth = nextWidth;
+    tailStart -= 1;
+  }
+  if (headEnd === 0 && tailStart === chars.length) {
+    return ellipsis;
+  }
+  return `${chars.slice(0, headEnd).join('')}${ellipsis}${chars.slice(tailStart).join('')}`;
+}
+
+type ModelAxisTickProps = {
+  x?: number;
+  y?: number;
+  payload?: { value?: string | number };
+  axisWidth?: number;
+};
+
+function ModelAxisTick({ x = 0, y = 0, payload, axisWidth = MODEL_AXIS_MAX_WIDTH }: ModelAxisTickProps) {
+  const fullLabel = payload?.value === undefined ? '' : String(payload.value);
+  const maxLabelWidth = Math.max(MODEL_AXIS_MIN_WIDTH - MODEL_AXIS_LABEL_PADDING, axisWidth - MODEL_AXIS_LABEL_PADDING);
+  const displayLabel = truncateAxisLabel(fullLabel, maxLabelWidth);
+  return (
+    <g transform={`translate(${x},${y})`}>
+      <text
+        dominantBaseline="middle"
+        fill="#888"
+        fontSize={MODEL_AXIS_FONT_SIZE}
+        textAnchor="end"
+        x={0}
+        y={0}
+      >
+        {displayLabel}
+        <title>{fullLabel}</title>
+      </text>
+    </g>
+  );
+}
+
+const MODALITY_LABEL_FALLBACKS: Record<string, string> = {
+  text: 'Text',
+  image: 'Image',
+  video: 'Video',
+  audio: 'Audio',
+  music: 'Music',
+  embedding: 'Embedding',
+  rerank: 'Rerank',
+  unknown: 'Unknown',
+};
+
+function translateModalityLabel(
+  value: string,
+  t: ReturnType<typeof useTranslation>['t'],
+): string {
+  const normalized = value.trim().toLowerCase();
+  const fallback = MODALITY_LABEL_FALLBACKS[normalized];
+  if (!fallback) {
+    return value;
+  }
+  return t(`admin.dashboard.modality.${normalized}`, fallback);
+}
+
+function formatSharePercent(sharePercent: number, locale: string): string {
+  const safeShare = Number.isFinite(sharePercent) ? Math.min(Math.max(sharePercent, 0), 100) : 0;
+  return `${formatLocalizedDecimalAmount(safeShare, locale, 1, 0)}%`;
+}
 
 function readTrendMetricLabel(
   t: ReturnType<typeof useTranslation>['t'],
@@ -161,8 +280,6 @@ const TREND_TOOLTIP_CURSOR_BAR = { fill: 'rgba(150,150,150,0.1)' };
 const MODEL_TOOLTIP_CURSOR = { fill: 'rgba(150,150,150,0.05)' };
 const toChargeTooltip = (_value: unknown, _name: unknown, item?: { payload?: { value?: string | number } }) =>
   `$${Number(item?.payload?.value ?? 0)}`;
-const toPercentTooltip = (_value: unknown, _name: unknown, item?: { payload?: { value?: string | number } }) =>
-  `${Number(item?.payload?.value ?? 0)}%`;
 
 export function DashboardAdmin() {
   const { t, i18n } = useTranslation();
@@ -181,7 +298,55 @@ export function DashboardAdmin() {
   const [trafficData, setTrafficData] = useState<TrafficData[]>([]);
   const [modelDistribution, setModelDistribution] = useState<PieChartData[]>([]);
   const [recentUsage, setRecentUsage] = useState<RecentUsageTrace[]>([]);
+  const [modelChartWidth, setModelChartWidth] = useState(0);
+  const modelChartContainerRef = useRef<HTMLDivElement | null>(null);
   const trendChartDataKey = TREND_CHART_DATA_KEYS[trendMetric];
+
+  useEffect(() => {
+    const node = modelChartContainerRef.current;
+    if (!node) {
+      return;
+    }
+    const updateWidth = () => {
+      const nextWidth = node.getBoundingClientRect().width;
+      setModelChartWidth(previous => (Math.abs(previous - nextWidth) < 1 ? previous : nextWidth));
+    };
+    updateWidth();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', updateWidth);
+      return () => window.removeEventListener('resize', updateWidth);
+    }
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [errorMessage, loading]);
+
+  const modelAxisWidth = useMemo(() => {
+    const longestLabelWidth = modelDistribution.reduce(
+      (longest, item) => Math.max(longest, estimateAxisLabelWidth(item.name)),
+      0,
+    );
+    const preferredWidth = Math.ceil(longestLabelWidth) + MODEL_AXIS_LABEL_PADDING;
+    // Keep the label column bounded on narrow viewports so the bars stay readable.
+    const containerLimit = modelChartWidth > 0
+      ? Math.max(MODEL_AXIS_MIN_WIDTH, Math.floor(modelChartWidth * 0.42))
+      : MODEL_AXIS_MAX_WIDTH;
+    return Math.max(
+      MODEL_AXIS_MIN_WIDTH,
+      Math.min(preferredWidth, MODEL_AXIS_MAX_WIDTH, containerLimit),
+    );
+  }, [modelChartWidth, modelDistribution]);
+  const multimodalChartData = useMemo<ModalityShareItem[]>(
+    () => buildModalityShareItems(multimodalData).map((item) => ({
+      ...item,
+      name: translateModalityLabel(item.name, t),
+    })),
+    [multimodalData, t],
+  );
+  const multimodalTotalCalls = useMemo(
+    () => multimodalData.reduce((sum, item) => sum + (Number.isFinite(item.value) ? Math.max(item.value, 0) : 0), 0),
+    [multimodalData],
+  );
   const requestRefresh = useCallback(() => {
     // A manual refresh must bypass the client snapshot instead of replaying it.
     forceRefreshRef.current = true;
@@ -252,7 +417,7 @@ export function DashboardAdmin() {
     return null;
   }, [displayLocale, t]);
 
-  const renderPieLegend = useCallback(({ payload = [], unit }: CustomPieLegendProps) => {
+  const renderPieLegend = useCallback(({ payload = [] }: CustomPieLegendProps) => {
     return (
       <ul className="flex flex-col gap-3">
         {payload.map((entry, index) => (
@@ -262,7 +427,7 @@ export function DashboardAdmin() {
               <span className="text-slate-600 dark:text-slate-400 font-medium">{entry.value}</span>
             </div>
             <span className="ml-4 font-bold tabular-nums text-slate-900 dark:text-white">
-              {unit === '$' ? `$${entry.payload?.value ?? 0}` : `${entry.payload?.value ?? 0}${unit}`}
+              {`$${entry.payload?.value ?? 0}`}
             </span>
           </li>
         ))}
@@ -270,18 +435,79 @@ export function DashboardAdmin() {
     );
   }, []);
 
+  const renderModalityLegend = useCallback(({ payload = [] }: CustomPieLegendProps) => {
+    return (
+      <ul className="flex w-full min-w-0 flex-col gap-3">
+        {payload.map((entry, index) => {
+          const name = String(entry.value ?? entry.payload?.name ?? '');
+          const matched = multimodalChartData.find((item) => item.name === name);
+          const calls = formatLocalizedInteger(entry.payload?.value ?? matched?.value ?? 0, displayLocale);
+          const sharePercent = entry.payload?.sharePercent ?? matched?.sharePercent ?? 0;
+          return (
+            <li
+              className="flex w-full min-w-0 items-center justify-between gap-2 text-xs"
+              key={`modality-${index}`}
+              title={t('admin.dashboard.modality.legendItemTitle', '{{name}}: {{calls}} calls', { name, calls })}
+            >
+              <div className="flex min-w-0 items-center gap-2">
+                <div className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: entry.color ?? '#64748b' }} />
+                <span className="truncate font-medium text-slate-600 dark:text-slate-400">{name}</span>
+              </div>
+              <span className="shrink-0 font-bold tabular-nums text-slate-900 dark:text-white">
+                {formatSharePercent(sharePercent, displayLocale)}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }, [displayLocale, multimodalChartData, t]);
+
+  const renderModalityTooltip = useCallback(({ active, payload = [] }: CustomTooltipProps) => {
+    if (!active || !payload.length) {
+      return null;
+    }
+    return (
+      <div className="bg-white dark:bg-[#1a1a1a] border border-slate-200 dark:border-white/10 p-3 rounded-lg shadow-xl outline-none">
+        <div className="flex flex-col gap-1.5">
+          {payload.map((entry, index) => {
+            const item = entry.payload as ModalityShareItem | undefined;
+            const name = item?.name ?? String(entry.name ?? '');
+            const matched = multimodalChartData.find((candidate) => candidate.name === name);
+            const calls = formatLocalizedInteger(item?.value ?? matched?.value ?? entry.value ?? 0, displayLocale);
+            const share = formatSharePercent(item?.sharePercent ?? matched?.sharePercent ?? 0, displayLocale);
+            return (
+              <div key={index} className="flex items-center gap-2 text-xs">
+                <div className="h-2 w-2 rounded-full" style={{ backgroundColor: entry.color ?? item?.color ?? matched?.color ?? '#64748b' }} />
+                <span className="font-semibold text-slate-700 dark:text-slate-300">{name}</span>
+                <span className="ml-auto pl-4 font-semibold tabular-nums text-slate-900 dark:text-white">
+                  {t('admin.dashboard.modality.tooltipValue', '{{calls}} calls · {{share}} share', { calls, share })}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }, [displayLocale, multimodalChartData, t]);
+
   const tooltipContent = useMemo(
     () => ({ active, payload, label }: TooltipContentProps) =>
       renderTooltip({ active, payload: payload as ChartPayloadEntry[] | undefined, label }),
     [renderTooltip],
   );
   const pieLegendContent = useMemo(
-    () => ({ payload }: PieLegendProps) => renderPieLegend({ payload: payload as ChartPayloadEntry[] | undefined, unit: '$' }),
+    () => ({ payload }: PieLegendProps) => renderPieLegend({ payload: payload as ChartPayloadEntry[] | undefined }),
     [renderPieLegend],
   );
-  const percentLegendContent = useMemo(
-    () => ({ payload }: PieLegendProps) => renderPieLegend({ payload: payload as ChartPayloadEntry[] | undefined, unit: '%' }),
-    [renderPieLegend],
+  const modalityLegendContent = useMemo(
+    () => ({ payload }: PieLegendProps) => renderModalityLegend({ payload: payload as ChartPayloadEntry[] | undefined }),
+    [renderModalityLegend],
+  );
+  const modalityTooltipContent = useMemo(
+    () => ({ active, payload }: TooltipContentProps) =>
+      renderModalityTooltip({ active, payload: payload as ChartPayloadEntry[] | undefined }),
+    [renderModalityTooltip],
   );
 
   const hasSnapshot = summaryCards.length > 0;
@@ -488,12 +714,19 @@ export function DashboardAdmin() {
                 {t("admin.dashboard.index.text.f8emjh", "用户消费榜")}</button>
             </div>
           </div>
-          <div className="relative h-72 shrink-0">
+          <div className="relative h-72 shrink-0" ref={modelChartContainerRef}>
             {chartTab === 'modelDistribution' ? (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={modelDistribution} layout="vertical" margin={{ top: 10, right: 20, left: 0, bottom: 10 }}>
                   <XAxis type="number" hide />
-                  <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#888' }} width={140} />
+                  <YAxis
+                    axisLine={false}
+                    dataKey="name"
+                    tick={<ModelAxisTick axisWidth={modelAxisWidth} />}
+                    tickLine={false}
+                    type="category"
+                    width={modelAxisWidth}
+                  />
                   <Tooltip cursor={MODEL_TOOLTIP_CURSOR} content={tooltipContent} />
                   <Bar dataKey="chartValue" radius={[0, 4, 4, 0]} barSize={14}>
                     {modelDistribution.map((entry, index) => (
@@ -539,18 +772,19 @@ export function DashboardAdmin() {
 
         {/* Right Chart Card: Multimodal Capabilities */}
         <div className="flex flex-col rounded-lg border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#1a1a1a]">
-          <div className="mb-6 flex justify-between items-center">
+          <div className="mb-6 flex justify-between items-center gap-3">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">{t("admin.dashboard.index.text.d43g8g", "多模态能力调用占比")}</h3>
-            <div className="flex items-center gap-3">
-              <span className="flex items-center gap-1 text-xs text-slate-500"><Image className="w-3.5 h-3.5" /> {t("admin.dashboard.index.text.1a5k09c", "视觉")}</span>
-              <span className="flex items-center gap-1 text-xs text-slate-500"><Mic className="w-3.5 h-3.5" /> {t("admin.dashboard.index.text.113w1g1", "语音")}</span>
-            </div>
+            <span className="shrink-0 text-xs tabular-nums text-slate-500 dark:text-slate-400">
+              {t('admin.dashboard.modality.totalCalls', '{{calls}} calls', {
+                calls: formatLocalizedInteger(multimodalTotalCalls, displayLocale),
+              })}
+            </span>
           </div>
           <div className="relative flex h-72 shrink-0 items-center">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
-                  data={multimodalData}
+                  data={multimodalChartData}
                   cx="40%"
                   cy="50%"
                   innerRadius={65}
@@ -560,20 +794,16 @@ export function DashboardAdmin() {
                   stroke="none"
                   cornerRadius={4}
                 >
-                  {multimodalData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  {multimodalChartData.map((entry, index) => (
+                    <Cell key={`modality-cell-${entry.name}-${index}`} fill={entry.color} />
                   ))}
                 </Pie>
-                <Tooltip
-                  contentStyle={PIE_TOOLTIP_CONTENT_STYLE}
-                  itemStyle={PIE_TOOLTIP_ITEM_STYLE}
-                  formatter={toPercentTooltip}
-                />
+                <Tooltip content={modalityTooltipContent} />
                 <Legend
                   layout="vertical"
                   verticalAlign="middle"
                   align="right"
-                  content={percentLegendContent}
+                  content={modalityLegendContent}
                 />
               </PieChart>
             </ResponsiveContainer>

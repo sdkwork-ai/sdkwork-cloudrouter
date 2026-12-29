@@ -1441,6 +1441,7 @@ mod tests {
         let mut attribution = GatewayUsageAttribution::resolved(20, 20, 1_000);
         attribution.membership_subscription_id = Some("subscription-team-1".to_owned());
         attribution.membership_seat_assignment_id = Some("seat-team-1".to_owned());
+        attribution.organization_member_id = Some("org-member-team-1".to_owned());
         attribution.commerce_subscription_id = Some("subscription-team-1".to_owned());
         invocation.subject.session_usage_attribution = Some(attribution);
         invocation
@@ -1458,6 +1459,7 @@ mod tests {
             "billingOrganizationId": 0,
             "membershipSubscriptionId": "spoofed-subscription",
             "membershipSeatAssignmentId": "spoofed-seat",
+            "organizationMemberId": "spoofed-member",
             "billingAdmission": "byok",
             "byok": true,
             "waived": true
@@ -1481,6 +1483,10 @@ mod tests {
         assert_eq!(
             Some("seat-team-1"),
             metadata["membershipSeatAssignmentId"].as_str()
+        );
+        assert_eq!(
+            Some("org-member-team-1"),
+            metadata["organizationMemberId"].as_str()
         );
         assert_eq!(Some("free"), metadata["billingMode"].as_str());
         assert_eq!(Some("credits"), metadata["billingAdmission"].as_str());
@@ -1533,6 +1539,7 @@ mod tests {
         assert_eq!(Some("personal"), metadata["billingAdmission"].as_str());
         assert!(metadata.get("membershipSubscriptionId").is_none());
         assert!(metadata.get("membershipSeatAssignmentId").is_none());
+        assert!(metadata.get("organizationMemberId").is_none());
     }
 
     #[tokio::test]

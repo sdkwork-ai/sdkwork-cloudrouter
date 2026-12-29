@@ -675,6 +675,7 @@ SELECT
     NULLIF(c.account_code, '') AS account_code,
     COALESCE(NULLIF(c.region_code, ''), 'global') AS region_code,
     COALESCE(NULLIF(c.billing_mode, ''), 'prepay') AS billing_mode,
+    COALESCE(c.billing_enabled, true) AS billing_enabled,
     COALESCE(c.mock_enabled, false) AS mock_enabled,
     c.circuit_breaker_policy::text AS circuit_breaker_policy_json,
     c.supplier_id,

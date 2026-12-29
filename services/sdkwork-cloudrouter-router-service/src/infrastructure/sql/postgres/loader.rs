@@ -731,6 +731,7 @@ mod tests {
             account_code: Some("primary".to_owned()),
             region_code: "global".to_owned(),
             billing_mode: "prepay".to_owned(),
+            billing_enabled: true,
             mock_enabled: false,
             circuit_breaker_policy_json: None,
             supplier_id: 13,

@@ -57,6 +57,9 @@ tables:
     mock_enabled:
       type: bool
       constraints: NOT NULL DEFAULT FALSE
+    billing_enabled:
+      type: bool
+      constraints: NOT NULL DEFAULT TRUE
     last_balance_checked_at: instant
     last_rotated_at: instant
     next_rotate_at: instant
@@ -158,6 +161,11 @@ tables:
     - tenant_id
     - organization_id
     where: mock_enabled AND deleted_at IS NULL
+  - name: idx_ai_upstream_account_billing_disabled
+    columns:
+    - tenant_id
+    - organization_id
+    where: NOT billing_enabled AND deleted_at IS NULL
 - table: ai_upstream_account_health_state
   domain: ai
   profile: operational_state

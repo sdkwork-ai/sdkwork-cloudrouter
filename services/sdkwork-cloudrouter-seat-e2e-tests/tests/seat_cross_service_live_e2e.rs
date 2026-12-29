@@ -916,6 +916,8 @@ async fn seed_routing_topology(
             timeout_ms: Some(30_000),
             status: 1,
             billing_mode: "prepay".to_owned(),
+
+            billing_enabled: None,
             mock_enabled: None,
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),

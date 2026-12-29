@@ -53,7 +53,10 @@ Root SDKWork standards remain authoritative. Local component specs can narrow or
   platform-global fallback under `API_SPEC.md` §10.4.2, plus the read-only base-data
   resource-catalog definition fallback (`ai_resource_group` / `ai_resource`) while
   resource bindings keep exact scope. Account groups, upstream accounts, credentials,
-  membership, permissions, and quotas never use that fallback.
+  membership, permissions, and quotas do not use that SQL fallback; the only routing
+  exception is the narrow open-api auth-token ORGANIZATION enterprise-subscription
+  profile in `API_SPEC.md` §10.4.2.3 (`specs/enterprise-subscription-invocation.md`),
+  which keeps billing/usage/request logs on the verified organization.
 
 ## Runtime ID Lease
 

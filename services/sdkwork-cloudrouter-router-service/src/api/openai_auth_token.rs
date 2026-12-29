@@ -157,6 +157,13 @@ where
 /// Both layers only choose among groups that are already in the subject's
 /// scope and serve the requested modality; an unknown or unreachable value
 /// falls through to the account-level default instead of failing the request.
+///
+/// Enterprise subscription profile: for an auth-token `ORGANIZATION` login the
+/// organization-scoped groups are the primary tier; when none serves the
+/// request, the verified tenant's unified (`organization_id == 0`) group is
+/// consulted. The context keeps the organization id so seat admission,
+/// billing, usage, and request logs stay bound to the organization
+/// (`API_SPEC.md` §10.4.2.3).
 pub fn authenticated_context_from_auth_token_identity_with_routing<C>(
     catalog: &C,
     identity: OpenAiAuthTokenIdentity,
@@ -236,57 +243,97 @@ where
     // 分开：前者是运营已配置的支持范围明确不含该模型 → 403 `model_forbidden`
     // （与 API Key 路径选路筛选用同一错误语义）；后者保持既有回退，让规划
     // 阶段报出精确的路由缺口，而不是在这里误报「没有默认分组」。
-    let mut narrowed_empty_for_model: Option<String> = None;
-    let model_support = requested_model.and_then(|model| {
-        let found = effective_model
+    let found_model = requested_model.and_then(|model| {
+        effective_model
             .clone()
-            .or_else(|| crate::application::resolve_catalog_model(catalog, model))?;
-        let reachable = crate::application::model_supported_group_ids(
-            catalog,
-            &found,
+            .or_else(|| crate::application::resolve_catalog_model(catalog, model))
+    });
+    let supported_for_scope =
+        |scope_organization_id: i64| -> Result<Option<Vec<i64>>, OpenAiAuthTokenError> {
+            let Some(found) = found_model.as_ref() else {
+                return Ok(None);
+            };
+            let reachable = crate::application::model_supported_group_ids(
+                catalog,
+                found,
+                identity.tenant_id,
+                scope_organization_id,
+            );
+            if reachable.is_empty() {
+                return Ok(None);
+            }
+            let narrowed = crate::application::narrow_candidates_to_declared_support(
+                catalog, found, reachable,
+            );
+            if narrowed.is_empty() {
+                return Err(Box::new(openai_error(
+                    StatusCode::FORBIDDEN,
+                    "model_forbidden",
+                    "permission_error",
+                    format!(
+                        "model {} is not declared in the supported model list of any \
+                         reachable upstream account group for this subject",
+                        found.catalog_key
+                    ),
+                )));
+            }
+            Ok(Some(narrowed))
+        };
+    let organization_support = supported_for_scope(identity.organization_id)?;
+    // Enterprise subscription routing profile: an auth-token ORGANIZATION
+    // login prefers its organization-scoped groups and may use the verified
+    // tenant's unified (organization_id == 0) routing only when the
+    // organization has no usable route. The organization stays the
+    // authorization, seat, billing, usage, and request-log subject.
+    let organization_selection =
+        crate::domain::select_session_account_group_with_user_routing_and_support(
+            &groups,
+            &user_routes,
             identity.tenant_id,
             identity.organization_id,
-        );
-        if reachable.is_empty() {
-            return None;
-        }
-        let narrowed =
-            crate::application::narrow_candidates_to_declared_support(catalog, &found, reachable);
-        if narrowed.is_empty() {
-            narrowed_empty_for_model = Some(found.catalog_key.clone());
-            return None;
-        }
-        Some(narrowed)
-    });
-    if let Some(catalog_key) = narrowed_empty_for_model {
-        return Err(Box::new(openai_error(
-            StatusCode::FORBIDDEN,
-            "model_forbidden",
-            "permission_error",
-            format!(
-                "model {catalog_key} is not declared in the supported model list of any \
-                 reachable upstream account group for this subject"
-            ),
-        )));
-    }
-    let Some(selection) = crate::domain::select_session_account_group_with_user_routing_and_support(
-        &groups,
-        &user_routes,
-        identity.tenant_id,
-        identity.organization_id,
-        identity.user_id,
-        modality,
-        &requested_model_keys,
-        &requested_vendor_codes,
-        requested_group,
-        model_support.as_deref(),
-    ) else {
-        return Err(session_account_group_unavailable_error(
-            &groups,
-            &identity,
+            identity.user_id,
             modality,
-            requested_model,
-        ));
+            &requested_model_keys,
+            &requested_vendor_codes,
+            requested_group,
+            organization_support.as_deref(),
+        );
+    let selection = match organization_selection {
+        Some(selection) => selection,
+        None if identity.organization_id > 0 => {
+            let tenant_unified_support = supported_for_scope(0)?;
+            let Some(selection) =
+                crate::domain::select_session_account_group_with_tenant_unified_fallback(
+                    &groups,
+                    &user_routes,
+                    identity.tenant_id,
+                    identity.organization_id,
+                    identity.user_id,
+                    modality,
+                    &requested_model_keys,
+                    &requested_vendor_codes,
+                    requested_group,
+                    organization_support.as_deref(),
+                    tenant_unified_support.as_deref(),
+                )
+            else {
+                return Err(session_account_group_unavailable_error(
+                    &groups,
+                    &identity,
+                    modality,
+                    requested_model,
+                ));
+            };
+            selection
+        }
+        None => {
+            return Err(session_account_group_unavailable_error(
+                &groups,
+                &identity,
+                modality,
+                requested_model,
+            ));
+        }
     };
     let group = selection.group().clone();
     tracing::debug!(
@@ -317,11 +364,11 @@ where
 /// routing data": it names the resolved organization scope, the capability and
 /// (when known) the model, and states what must be configured. An ORGANIZATION
 /// login (`organization_id > 0`) receives the distinct
-/// `organization_account_group_unavailable` code and is never told to fall back
-/// to a tenant-level default group — organization-owned groups are the only
-/// valid routing resources for that login. A TENANT login resolves to
-/// `organization_id == 0` and keeps the existing `account_group_unavailable`
-/// code with a message that explicitly names the tenant-level scope.
+/// `organization_account_group_unavailable` code when neither its own groups
+/// nor the verified tenant's unified routing group can serve the request. A
+/// TENANT login resolves to `organization_id == 0` and keeps the existing
+/// `account_group_unavailable` code with a message that explicitly names the
+/// tenant-level scope.
 fn session_account_group_unavailable_error(
     groups: &[crate::domain::SessionAccountGroup],
     identity: &OpenAiAuthTokenIdentity,
@@ -367,27 +414,27 @@ fn session_account_group_unavailable_error(
         let message = if scoped_group_count == 0 {
             format!(
                 "organization login scope has no upstream account group owned by this \
-                 organization; create an upstream account group scoped to this \
-                 organization with callable upstream accounts before routing requests \
-                 for capability '{capability}'{model_suffix}; tenant-level account \
-                 groups are not used by an organization login"
+                 organization, and the verified tenant has no usable unified routing \
+                 group; create an organization-scoped upstream account group or a \
+                 tenant-unified upstream account group with callable upstream accounts \
+                 before routing requests for capability '{capability}'{model_suffix}"
             )
         } else if capability_group_count == 0 {
             format!(
                 "organization login scope has {scoped_group_count} organization-scoped \
                  upstream account group(s), but none can serve capability \
-                 '{capability}'{model_suffix}; create or enable an organization-scoped \
-                 upstream account group for that capability; tenant-level account \
-                 groups are not used by an organization login"
+                 '{capability}'{model_suffix}, and the verified tenant has no usable \
+                 unified routing group for it; create or enable an upstream account \
+                 group for that capability"
             )
         } else {
             format!(
                 "organization login scope has {capability_group_count} organization-scoped \
                  upstream account group(s) serving capability '{capability}'{model_suffix}, \
-                 but none is selected as the default for this request; mark one of this \
+                 but none is selected as the default for this request, and the verified \
+                 tenant has no usable unified routing group for it; mark one of this \
                  organization's account groups as the default for that capability or \
-                 configure a model routing rule to one of them; tenant-level account \
-                 groups are not used by an organization login"
+                 configure a model routing rule to one of them"
             )
         };
         return Box::new(openai_error(
@@ -754,33 +801,28 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn organization_login_does_not_fall_back_to_tenant_level_default_group() {
+    async fn organization_login_uses_tenant_unified_route_while_keeping_organization_subject() {
         let catalog = catalog_with(&[(10, "default-group", "mixed", &[])]);
         let mut identity = identity();
         identity.organization_id = 7;
-        let error = authenticated_context_from_auth_token_identity(
+        let context = authenticated_context_from_auth_token_identity(
             &catalog,
             identity,
             Some(RoutingCapability::Chat),
         )
-        .expect_err("tenant-level group must not serve an organization login");
-        assert_eq!(StatusCode::SERVICE_UNAVAILABLE, error.status());
-        let body = error_body(error).await;
-        assert_eq!(
-            "organization_account_group_unavailable",
-            body["error"]["code"].as_str().expect("code")
-        );
-        let message = body["error"]["message"].as_str().expect("message");
-        assert!(message.contains("organization login scope"), "{message}");
-        assert!(
-            message.contains("tenant-level account groups are not used"),
-            "{message}"
-        );
-        assert!(!message.contains("organization_id"), "{message}");
+        .expect("organization login may use the tenant unified route");
+        assert_eq!(10, context.group_id);
+        assert_eq!("default-group", context.group_code);
+        // The routing pool is tenant-unified; billing/authorization stay on the
+        // verified organization.
+        assert_eq!(7, context.organization_id);
+        assert_eq!(TENANT_ID, context.tenant_id);
+        assert_eq!(0, context.api_key_id);
+        assert_eq!(AUTH_TOKEN_SESSION_NAME_SNAPSHOT, context.api_key_name_snapshot);
     }
 
     #[tokio::test]
-    async fn organization_login_routes_only_through_its_own_groups() {
+    async fn organization_login_prefers_its_own_group_then_falls_back_to_tenant_unified() {
         let mut catalog = InMemoryPricingCatalog::default();
         add_scoped_default_group(&mut catalog, 10, 0, "tenant-default", "mixed", &[]);
         add_scoped_default_group(&mut catalog, 20, 7, "org-7-pool", "llm", &["text"]);
@@ -796,7 +838,25 @@ mod tests {
         .expect("organization 7 routes through its own group");
         assert_eq!(20, selection.group_id);
         assert_eq!("org-7-pool", selection.group_code);
+        assert_eq!(7, selection.organization_id);
 
+        let mut org_nine = identity();
+        org_nine.organization_id = 9;
+        let selection = authenticated_context_from_auth_token_identity(
+            &catalog,
+            org_nine,
+            Some(RoutingCapability::Chat),
+        )
+        .expect("organization without its own group uses the tenant unified route");
+        assert_eq!(10, selection.group_id);
+        assert_eq!("tenant-default", selection.group_code);
+        assert_eq!(9, selection.organization_id);
+    }
+
+    #[tokio::test]
+    async fn organization_login_without_organization_or_tenant_route_fails_closed() {
+        let mut catalog = InMemoryPricingCatalog::default();
+        add_scoped_default_group(&mut catalog, 30, 8, "org-8-pool", "llm", &["text"]);
         let mut org_nine = identity();
         org_nine.organization_id = 9;
         let error = authenticated_context_from_auth_token_identity(
@@ -804,7 +864,8 @@ mod tests {
             org_nine,
             Some(RoutingCapability::Chat),
         )
-        .expect_err("organization without its own group fails closed");
+        .expect_err("no organization or tenant-unified route fails closed");
+        assert_eq!(StatusCode::SERVICE_UNAVAILABLE, error.status());
         let body = error_body(error).await;
         assert_eq!(
             "organization_account_group_unavailable",
@@ -863,6 +924,19 @@ mod tests {
             20,
             AccountGroupModalityScope::new("llm", vec!["text".to_owned()]),
         );
+        let second_group = UpstreamAccountGroup::new_scoped(
+            21,
+            TENANT_ID,
+            7,
+            "official.deepseek.llm.2x",
+            "standard",
+            DecimalValue::ONE,
+        );
+        catalog.add_upstream_account_group(second_group);
+        catalog.set_upstream_account_group_modality_scope(
+            21,
+            AccountGroupModalityScope::new("llm", vec!["text".to_owned()]),
+        );
         let mut identity = identity();
         identity.organization_id = 7;
         let error = authenticated_context_from_auth_token_identity_with_routing(
@@ -881,7 +955,7 @@ mod tests {
         let message = body["error"]["message"].as_str().expect("message");
         assert!(
             message.contains(
-                "1 organization-scoped upstream account group(s) serving capability 'llm'"
+                "2 organization-scoped upstream account group(s) serving capability 'llm'"
             ),
             "{message}"
         );
@@ -894,7 +968,7 @@ mod tests {
             "{message}"
         );
         assert!(
-            message.contains("tenant-level account groups are not used"),
+            message.contains("verified tenant has no usable unified routing group"),
             "{message}"
         );
     }

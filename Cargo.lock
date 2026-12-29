@@ -4673,6 +4673,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "sdkwork-agents-automation"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "chrono-tz",
+ "sdkwork-utils-rust",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "sdkwork-agents-contract"
 version = "0.1.0"
 dependencies = [
@@ -7049,6 +7060,7 @@ dependencies = [
  "rand 0.9.5",
  "reqwest 0.12.28",
  "sdkwork-agent-kernel",
+ "sdkwork-agents-automation",
  "sdkwork-agents-contract",
  "sdkwork-agents-growth",
  "sdkwork-agents-remote-transport",

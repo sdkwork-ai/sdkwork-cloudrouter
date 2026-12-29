@@ -26,9 +26,10 @@ use crate::api::openai_relay_execution::{
     OpenAiRelayExecution, OpenAiRouteRelayExecution,
 };
 use crate::api::openai_runtime::{
-    authenticate_api_key, provider_relay_attempt_retry_policy, resolve_billing_subject_or_personal,
-    resolve_openai_upstream_route_plan, route_http_status_is_retryable, OpenAiRouteError,
-    OpenAiRuntimeFailureStrategy, OpenAiRuntimeRouteConfig, ResolvedOpenAiUpstreamRoutePlan,
+    apply_team_service_credit_for_route, authenticate_api_key, provider_relay_attempt_retry_policy,
+    resolve_billing_subject_without_credit_gate, resolve_openai_upstream_route_plan,
+    route_http_status_is_retryable, OpenAiRouteError, OpenAiRuntimeFailureStrategy,
+    OpenAiRuntimeRouteConfig, ResolvedOpenAiUpstreamRoutePlan,
 };
 use crate::api::openai_usage::{
     build_request_trace_command, build_usage_record_command_builder, provider_error_code_from_body,
@@ -404,9 +405,8 @@ where
         Ok(context) => context,
         Err(response) => return *response,
     };
-    let billing_resolution = match resolve_billing_subject_or_personal(
+    let billing_resolution = match resolve_billing_subject_without_credit_gate(
         state.billing_subject_resolver.as_ref(),
-        state.team_service_credit_store.as_ref(),
         &context,
     )
     .await
@@ -414,7 +414,7 @@ where
         Ok(resolved) => resolved,
         Err(response) => return *response,
     };
-    let invocation_context = OpenAiInvocationContext::new(
+    let mut invocation_context = OpenAiInvocationContext::new(
         OpenAiInvocationEndpoint::Responses,
         context.clone(),
         request.model.clone(),
@@ -499,6 +499,31 @@ where
             );
         }
     };
+    let route_billing_enabled = route_plan.routes.iter().any(|route| route.billing_enabled);
+    if let Err(response) = apply_team_service_credit_for_route(
+        state.team_service_credit_store.as_ref(),
+        &context,
+        &mut invocation_context.billing,
+        route_billing_enabled,
+    )
+    .await
+    {
+        let http_status = response.status().as_u16();
+        record_request_trace(
+            state.usage_recorder.as_ref(),
+            build_request_trace_command(
+                &invocation_context,
+                Some(&route),
+                Some(http_status),
+                None,
+                Some("team_credits_denied".to_owned()),
+                Some("permission_error".to_owned()),
+                Some("organization team billing admission denied".to_owned()),
+            ),
+        )
+        .await;
+        return *response;
+    }
     if let Err(error) =
         notify_after_route_selection(&state.plugins, &invocation_context, &mut route).await
     {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildModalityShareItems,
   createDashboardSummaryCards,
   formatChargeAmount,
   formatCompactAxisValue,
@@ -112,5 +113,23 @@ describe('dashboard metric mapping', () => {
     expect(formatCompactAxisValue(250_000)).toBe('250k');
     expect(formatCompactAxisValue(999_999)).toBe('1M');
     expect(formatCompactAxisValue(999_999_999)).toBe('1B');
+  });
+
+  it('derives modality share percentages from raw request counts', () => {
+    const single = buildModalityShareItems([
+      { name: 'unknown', value: 148_778, chartValue: 148_778, color: '#2563eb' },
+    ]);
+    expect(single[0]?.sharePercent).toBe(100);
+
+    const mixed = buildModalityShareItems([
+      { name: 'text', value: 75, chartValue: 75, color: '#2563eb' },
+      { name: 'image', value: 25, chartValue: 25, color: '#7c3aed' },
+    ]);
+    expect(mixed.map((item) => item.sharePercent)).toEqual([75, 25]);
+
+    const empty = buildModalityShareItems([
+      { name: 'Text', value: 0, chartValue: 1, color: '#2563eb' },
+    ]);
+    expect(empty[0]?.sharePercent).toBe(0);
   });
 });

@@ -30,6 +30,7 @@ pub struct UsageAttributionView {
     pub membership_seat_assignment_id: Option<String>,
     pub membership_seat_no: Option<String>,
     pub membership_subscription_status: Option<String>,
+    pub organization_member_id: Option<String>,
     pub snapshot: Option<serde_json::Value>,
 }
 
@@ -63,6 +64,7 @@ impl Default for UsageAttributionView {
             membership_seat_assignment_id: None,
             membership_seat_no: None,
             membership_subscription_status: None,
+            organization_member_id: None,
             snapshot: None,
         }
     }
@@ -86,6 +88,7 @@ mod tests {
         assert!(value["seatId"].is_null());
         assert!(value["membershipSeatAssignmentId"].is_null());
         assert!(value["membershipSeatNo"].is_null());
+        assert!(value["organizationMemberId"].is_null());
         assert!(value["authorizationOrganizationId"].is_null());
         assert!(value.get("snapshot").is_some());
     }

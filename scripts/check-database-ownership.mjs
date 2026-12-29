@@ -25,10 +25,14 @@ function namespaceForTable(tableName, prefixOwners) {
 function collectCreateTables(sql) {
   const names = [];
   const seen = new Set();
-  for (const match of sql.matchAll(/CREATE TABLE IF NOT EXISTS ([a-z0-9_]+)/gi)) {
-    if (!seen.has(match[1])) {
-      seen.add(match[1]);
-      names.push(match[1]);
+  const withoutComments = sql.replace(/--[^\n]*/gu, '').replace(/\/\*[\s\S]*?\*\//gu, '');
+  for (const match of withoutComments.matchAll(
+    /CREATE TABLE(?: IF NOT EXISTS)?\s+(?:"?[a-z0-9_]+"?\.)?"?([a-z0-9_]+)"?/gi,
+  )) {
+    const tableName = match[1];
+    if (!seen.has(tableName)) {
+      seen.add(tableName);
+      names.push(tableName);
     }
   }
   return names;
@@ -149,6 +153,7 @@ function main() {
   }
 
   const declaredModules = rootOwnership?.manifest.modules;
+  const moduleRelativeRoots = [];
   if (!Array.isArray(declaredModules)) {
     failures.push('database/database.manifest.json: modules must be an array');
   } else {
@@ -164,6 +169,7 @@ function main() {
       }
       seenModules.add(moduleId);
       const relativeRoot = path.posix.join('database/modules', moduleId);
+      moduleRelativeRoots.push(relativeRoot);
       const moduleOwnership = loadModuleOwnership(
         args.root,
         relativeRoot,
@@ -192,6 +198,21 @@ function main() {
   );
   const baselineSql = fs.readFileSync(baselinePath, 'utf8');
   const baselineTables = new Set(collectCreateTables(baselineSql));
+  for (const relativeRoot of moduleRelativeRoots) {
+    const moduleBaselineDir = path.join(
+      args.root,
+      relativeRoot,
+      'ddl/baseline/postgres',
+    );
+    if (!fs.existsSync(moduleBaselineDir)) continue;
+    for (const entry of fs.readdirSync(moduleBaselineDir)) {
+      if (!entry.endsWith('.sql')) continue;
+      const sql = fs.readFileSync(path.join(moduleBaselineDir, entry), 'utf8');
+      for (const tableName of collectCreateTables(sql)) {
+        baselineTables.add(tableName);
+      }
+    }
+  }
   for (const tableName of baselineTables) {
     if (!allOwnedTables.has(tableName)) {
       failures.push(

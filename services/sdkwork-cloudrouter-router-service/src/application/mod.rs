@@ -163,6 +163,7 @@ pub use invocation::{
     FilterRejection, FilterRejectionKind, ModelRoutePlanner, RouteKind, RoutePlanningInterceptor,
     RoutePlanner, RoutePlannerRegistry, RoutingDecisionLogInterceptor, RoutingFilterChain,
     RoutingFilterContext, RoutingFramework, RoutingPipeline, routing_filter_context,
+    ACCOUNT_BILLING_DISABLED_WAIVER_REASON,
     SecretResolutionInterceptor,
     StickyCommitInterceptor, StickyMode, StickyResolutionInterceptor, StickyRouteConstraint,
     StickyRouting, StickyScope, StreamTerminalOutcome, StreamingUsageAccumulator,
@@ -172,7 +173,8 @@ pub use invocation::{
 pub use model_group_catalog::{
     account_route_is_callable_for_group, account_route_is_callable_for_group_with_mock,
     build_model_group_catalog, group_model_access_forbids, model_group_options,
-    model_group_options_for_context, model_modalities, model_primary_modality,
+    model_group_options_for_context, model_group_options_for_context_with_tenant_unified,
+    model_modalities, model_primary_modality,
     model_reachable_via_routes, model_supported_group_ids, narrow_candidates_to_declared_support,
     resolve_catalog_model, resolve_effective_catalog_model, route_is_callable, scope_serves_modality,
     ModelGroupRoutingIndex,

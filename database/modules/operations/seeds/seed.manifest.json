@@ -21,7 +21,7 @@
     "zh-CN": {
       "version": "1.0.0",
       "required": true,
-      "checksum": "sha256:operations-empty-v1",
+      "checksum": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "files": []
     },
     "en-US": {
@@ -35,14 +35,33 @@
     "minimal": {
       "common": [],
       "locales": {
-        "zh-CN": []
+        "zh-CN": [],
+        "en-US": []
       }
     },
     "standard": {
       "common": [],
       "locales": {
-        "zh-CN": []
+        "zh-CN": [],
+        "en-US": []
       }
+    }
+  },
+  "oems": {
+    "aidaxuesheng": {
+      "version": "1.0.0",
+      "checksum": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "files": []
+    },
+    "birdcoder": {
+      "version": "1.0.0",
+      "checksum": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "files": []
+    },
+    "sdkwork": {
+      "version": "1.0.0",
+      "checksum": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "files": []
     }
   }
 }

@@ -47,7 +47,10 @@ mod usage_extraction;
 mod usage_recording;
 mod web_tool_billing;
 
-pub use account::{AccountBillingMode, InvocationAccount};
+pub(crate) use account::apply_account_billing_waiver;
+pub use account::{
+    AccountBillingMode, InvocationAccount, ACCOUNT_BILLING_DISABLED_WAIVER_REASON,
+};
 pub use account_resolution::AccountResolutionInterceptor;
 pub use async_poll_transport::PipelineAsyncPollTransport;
 pub use batch_usage::{

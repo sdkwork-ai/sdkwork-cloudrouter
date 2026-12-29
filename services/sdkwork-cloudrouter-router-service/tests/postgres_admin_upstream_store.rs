@@ -170,6 +170,7 @@ async fn postgres_upstream_store_enforces_scope_concurrency_and_secret_safety() 
             timeout_ms: Some(30_000),
             status: 1,
             billing_mode: "prepay".to_owned(),
+            billing_enabled: None,
             mock_enabled: Some(true),
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
@@ -195,6 +196,11 @@ async fn postgres_upstream_store_enforces_scope_concurrency_and_secret_safety() 
     assert!(
         account.mock_enabled,
         "the create command must persist the mock opt-in"
+    );
+    assert_eq!(200001, account.organization_id);
+    assert!(
+        account.billing_enabled,
+        "new accounts must default to participating in billing"
     );
     let long_secret = format!("sk-test-{}", "x".repeat(1024));
     let credential_command = CreateAdminUpstreamAccountCredentialCommand {
@@ -562,6 +568,7 @@ async fn postgres_upstream_store_enforces_scope_concurrency_and_secret_safety() 
             timeout_ms: Some(30_000),
             status: 1,
             billing_mode: "prepay".to_owned(),
+            billing_enabled: None,
             mock_enabled: Some(false),
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
@@ -719,6 +726,7 @@ async fn postgres_upstream_store_enforces_scope_concurrency_and_secret_safety() 
             timeout_ms: Some(30_000),
             status: 1,
             billing_mode: "prepay".to_owned(),
+            billing_enabled: None,
             mock_enabled: Some(false),
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
@@ -975,6 +983,7 @@ async fn postgres_upstream_store_creates_initial_credential_atomically_with_acco
             timeout_ms: None,
             status: 1,
             billing_mode: "prepay".to_owned(),
+            billing_enabled: None,
             mock_enabled: None,
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
@@ -1022,6 +1031,7 @@ async fn postgres_upstream_store_creates_initial_credential_atomically_with_acco
             timeout_ms: None,
             status: 1,
             billing_mode: "prepay".to_owned(),
+            billing_enabled: None,
             mock_enabled: None,
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
@@ -1207,6 +1217,7 @@ async fn postgres_upstream_store_account_resources_scope_runtime_routes() {
             timeout_ms: None,
             status: 1,
             billing_mode: "prepay".to_owned(),
+            billing_enabled: None,
             mock_enabled: Some(true),
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
@@ -1670,6 +1681,7 @@ async fn postgres_upstream_store_stale_preferred_endpoint_does_not_block_edits()
             timeout_ms: None,
             status: 1,
             billing_mode: "prepay".to_owned(),
+            billing_enabled: None,
             mock_enabled: None,
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
@@ -1711,6 +1723,7 @@ async fn postgres_upstream_store_stale_preferred_endpoint_does_not_block_edits()
             timeout_ms: account.timeout_ms,
             status: account.status,
             billing_mode: account.billing_mode.clone(),
+            billing_enabled: None,
             mock_enabled: None,
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
@@ -1748,6 +1761,7 @@ async fn postgres_upstream_store_stale_preferred_endpoint_does_not_block_edits()
             timeout_ms: account.timeout_ms,
             status: account.status,
             billing_mode: account.billing_mode.clone(),
+            billing_enabled: None,
             mock_enabled: None,
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
@@ -1790,6 +1804,7 @@ async fn postgres_upstream_store_stale_preferred_endpoint_does_not_block_edits()
             timeout_ms: account.timeout_ms,
             status: account.status,
             billing_mode: account.billing_mode.clone(),
+            billing_enabled: None,
             mock_enabled: None,
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
@@ -2521,6 +2536,7 @@ async fn postgres_supplier_initialization_seeds_default_auth_methods_for_default
             timeout_ms: None,
             status: 1,
             billing_mode: "prepay".to_owned(),
+            billing_enabled: None,
             mock_enabled: Some(false),
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),

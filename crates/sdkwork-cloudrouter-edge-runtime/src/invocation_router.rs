@@ -565,14 +565,7 @@ where
         .with_interceptor(MetricsInterceptor::new())
         .with_interceptor(idempotency)
         .with_interceptor(PayloadExtractionInterceptor)
-        .with_interceptor(BillingPolicyInterceptor)
-        // Team-plan enterprise service availability: after the membership seat
-        // gate and the server-owned billing classification, but before route
-        // planning, pricing, precharge/holds, usage recording or dispatch.
-        .with_interceptor(
-            TeamServiceCreditInterceptor::new(billing_store.clone())
-                .with_async_usage_registration(async_usage_registration_active),
-        );
+        .with_interceptor(BillingPolicyInterceptor);
 
     if let Some(sticky_store) = sticky_store.clone() {
         pipeline = pipeline.with_interceptor(StickyResolutionInterceptor::new(sticky_store));
@@ -585,6 +578,14 @@ where
     pipeline = pipeline.with_interceptor(circuit_breaker);
 
     pipeline = pipeline.with_interceptor(AccountResolutionInterceptor::new(Arc::clone(&catalog)));
+
+    // Team-plan enterprise service availability runs after account resolution
+    // (so a non-billing upstream account can waive the usable-Credits gate),
+    // but still before pricing, precharge/holds, usage recording or dispatch.
+    pipeline = pipeline.with_interceptor(
+        TeamServiceCreditInterceptor::new(billing_store.clone())
+            .with_async_usage_registration(async_usage_registration_active),
+    );
 
     let mut dispatch_executor = match secret_resolver {
         Some(secret_resolver) => {

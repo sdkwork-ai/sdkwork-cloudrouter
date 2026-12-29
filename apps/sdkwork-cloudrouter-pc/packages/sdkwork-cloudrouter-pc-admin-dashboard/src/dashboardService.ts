@@ -33,6 +33,29 @@ export interface PieChartData {
   color: string;
 }
 
+export interface ModalityShareItem extends PieChartData {
+  sharePercent: number;
+}
+
+/**
+ * Turns raw modality call counts into proportional chart rows. The API returns
+ * absolute request counts, so rendering the raw value with a `%` suffix showed
+ * values like `148778%`; shares are derived here in the 0-100 range instead.
+ */
+export function buildModalityShareItems(items: readonly PieChartData[]): ModalityShareItem[] {
+  const total = items.reduce(
+    (sum, item) => sum + (Number.isFinite(item.value) && item.value > 0 ? item.value : 0),
+    0,
+  );
+  return items.map((item) => {
+    const value = Number.isFinite(item.value) ? Math.max(item.value, 0) : 0;
+    return {
+      ...item,
+      sharePercent: total > 0 ? (value / total) * 100 : 0,
+    };
+  });
+}
+
 export interface TrafficData {
   time: string;
   tokens: string | number;

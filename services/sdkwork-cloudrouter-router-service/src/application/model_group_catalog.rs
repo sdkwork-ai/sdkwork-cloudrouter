@@ -152,6 +152,35 @@ impl ModelGroupRoutingIndex {
     where
         C: UpstreamAccountRouteCatalog + ?Sized,
     {
+        self.groups_for_model_with_effective_default_and_scope(
+            catalog,
+            model,
+            tenant_id,
+            organization_id,
+            user_id,
+            modality,
+            false,
+        )
+    }
+
+    /// Variant of [`Self::groups_for_model_with_effective_default`] for the
+    /// open-api auth-token `ORGANIZATION` enterprise-subscription profile: when
+    /// `allow_tenant_unified` is true the verified tenant's unified
+    /// (`organization_id == 0`) groups are visible alongside the organization
+    /// groups. Organization-scoped groups remain the primary routing tier.
+    pub fn groups_for_model_with_effective_default_and_scope<C>(
+        &self,
+        catalog: &C,
+        model: &AiModel,
+        tenant_id: i64,
+        organization_id: i64,
+        user_id: Option<i64>,
+        modality: Option<SessionAccountGroupModality>,
+        allow_tenant_unified: bool,
+    ) -> (Vec<ModelGroupOption>, Option<(Vec<i64>, String)>)
+    where
+        C: UpstreamAccountRouteCatalog + ?Sized,
+    {
         let supported: Vec<&SessionAccountGroup> = self
             .groups
             .iter()
@@ -174,10 +203,11 @@ impl ModelGroupRoutingIndex {
         let groups = supported
             .into_iter()
             .filter(|group| {
-                crate::domain::upstream_account_group_in_subject_scope(
+                crate::domain::upstream_account_group_in_routing_scope(
                     &group.group,
                     tenant_id,
                     organization_id,
+                    allow_tenant_unified,
                 )
             })
             .filter(|group| {
@@ -842,9 +872,44 @@ pub fn model_group_options_for_context<C>(
 where
     C: UpstreamAccountRouteCatalog + ?Sized,
 {
+    model_group_options_for_context_with_tenant_unified(
+        catalog,
+        model,
+        tenant_id,
+        organization_id,
+        user_id,
+        fallback_group_id,
+        false,
+    )
+}
+
+/// Open-api projection variant admitting the verified tenant's unified
+/// (`organization_id == 0`) routing group for an auth-token `ORGANIZATION`
+/// enterprise-subscription login.
+pub fn model_group_options_for_context_with_tenant_unified<C>(
+    catalog: &C,
+    model: &AiModel,
+    tenant_id: i64,
+    organization_id: i64,
+    user_id: Option<i64>,
+    fallback_group_id: Option<i64>,
+    allow_tenant_unified: bool,
+) -> Vec<ModelGroupOption>
+where
+    C: UpstreamAccountRouteCatalog + ?Sized,
+{
     let index = ModelGroupRoutingIndex::build(catalog);
-    let mut groups =
-        index.groups_for_model(catalog, model, tenant_id, organization_id, user_id, None);
+    let mut groups = index
+        .groups_for_model_with_effective_default_and_scope(
+            catalog,
+            model,
+            tenant_id,
+            organization_id,
+            user_id,
+            None,
+            allow_tenant_unified,
+        )
+        .0;
     if groups.iter().any(|group| group.selected) {
         return groups;
     }
@@ -852,6 +917,28 @@ where
         index
             .account_default(catalog, model, tenant_id, organization_id)
             .map(|(id, _)| id)
+            .or_else(|| {
+                if !allow_tenant_unified || organization_id <= 0 {
+                    return None;
+                }
+                let modality = model_primary_modality(model);
+                let keys = [model.model.clone(), model.catalog_key.clone()];
+                let vendors = [model.vendor_code.clone()];
+                crate::domain::select_session_account_group_with_tenant_unified_fallback(
+                    &index.groups,
+                    &index.user_routes,
+                    tenant_id,
+                    organization_id,
+                    0,
+                    modality,
+                    &keys,
+                    &vendors,
+                    None,
+                    None,
+                    None,
+                )
+                .map(|selection| selection.group().id)
+            })
     });
     if let Some(default_group_id) = default_group_id {
         for group in &mut groups {

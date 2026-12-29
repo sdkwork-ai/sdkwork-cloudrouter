@@ -45,6 +45,7 @@ tables:
     membership_seat_assignment_id: string(64)
     membership_seat_no: int64
     membership_subscription_status: string(32)
+    organization_member_id: string(64)
     usage_attribution_schema_version: string(16)
     usage_attribution_snapshot: json
     decision_log_id: int64
@@ -191,6 +192,9 @@ tables:
       AND (membership_seat_no IS NULL OR membership_seat_assignment_id IS NOT NULL)
       AND (membership_seat_assignment_id IS NULL OR membership_subscription_id IS NOT NULL)
       AND (membership_subscription_status IS NULL OR membership_subscription_id IS NOT NULL)
+  - name: ck_ai_metering_usage_organization_member
+    expression: organization_member_id IS NULL
+      OR length(trim(organization_member_id)) BETWEEN 1 AND 64
   - name: ck_ai_metering_usage_currency
     expression: length(trim(currency)) BETWEEN 3 AND 10
   indexes:
@@ -246,6 +250,13 @@ tables:
     - occurred_at
     - id
     where: membership_seat_assignment_id IS NOT NULL
+  - name: idx_ai_metering_usage_organization_member
+    columns:
+    - tenant_id
+    - organization_member_id
+    - occurred_at
+    - id
+    where: organization_member_id IS NOT NULL
   - name: idx_ai_metering_usage_settlement_claim
     columns:
     - settlement_status
@@ -438,6 +449,7 @@ tables:
     membership_seat_assignment_id: string(64)
     membership_seat_no: int64
     membership_subscription_status: string(32)
+    organization_member_id: string(64)
     usage_attribution_schema_version: string(16)
     usage_attribution_snapshot: json
     attempt_no: int32
@@ -532,6 +544,9 @@ tables:
       AND (membership_seat_no IS NULL OR membership_seat_assignment_id IS NOT NULL)
       AND (membership_seat_assignment_id IS NULL OR membership_subscription_id IS NOT NULL)
       AND (membership_subscription_status IS NULL OR membership_subscription_id IS NOT NULL)
+  - name: ck_ai_metering_request_trace_organization_member
+    expression: organization_member_id IS NULL
+      OR length(trim(organization_member_id)) BETWEEN 1 AND 64
   - name: ck_ai_metering_request_trace_attempt
     expression: attempt_no >= 1
   - name: ck_ai_metering_request_trace_http_status
@@ -596,6 +611,13 @@ tables:
     - started_at
     - id
     where: membership_seat_assignment_id IS NOT NULL
+  - name: idx_ai_metering_request_trace_organization_member
+    columns:
+    - tenant_id
+    - organization_member_id
+    - started_at
+    - id
+    where: organization_member_id IS NOT NULL
   - name: idx_ai_metering_request_trace_tenant_trace
     columns:
     - tenant_id

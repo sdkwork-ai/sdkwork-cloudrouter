@@ -15,7 +15,8 @@ mod vendor_code_alias;
 pub(crate) use account_group_routing::rule_matches_request;
 pub use account_group_routing::{
     account_group_can_serve_modality, normalize_account_group_header,
-    select_api_key_account_group_override, select_session_account_group_with_user_routing,
+    select_api_key_account_group_override, select_session_account_group_with_tenant_unified_fallback,
+    select_session_account_group_with_user_routing,
     select_session_account_group_with_user_routing_and_support, session_modality_from_wire,
     AccountGroupRouteScope, SessionAccountGroupRoutingSelection, UserAccountGroupRoute,
     ACCOUNT_GROUP_ROUTING_HEADER, ACCOUNT_GROUP_ROUTING_HEADER_MAX_LEN,
@@ -79,10 +80,11 @@ pub use storage_delivery::{
     VENDOR_EXPIRY_ACTION_KEEP_REFERENCE,
 };
 pub use upstream_account_group_selection::{
-    select_default_account_group_for_subject, select_default_session_account_group,
+    is_auth_token_session_organization_login, select_default_account_group_for_subject,
+    select_default_session_account_group, upstream_account_group_in_routing_scope,
     upstream_account_group_in_subject_scope, AccountGroupModalityScope,
     DefaultAccountGroupSelection, DefaultAccountGroupSelectionReason, SessionAccountGroup,
-    SessionAccountGroupModality, DEFAULT_ACCOUNT_GROUP_CODE,
+    SessionAccountGroupModality, AUTH_TOKEN_SESSION_NAME_SNAPSHOT, DEFAULT_ACCOUNT_GROUP_CODE,
 };
 pub use upstream_auth::{
     canonical_upstream_runtime_auth_config, resolve_upstream_runtime_auth_profile,

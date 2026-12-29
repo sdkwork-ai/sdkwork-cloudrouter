@@ -776,6 +776,7 @@ fn upstream_account_route_row(account_id: i64) -> UpstreamAccountRouteRow {
         account_code: Some(format!("openai-{account_id}")),
         region_code: "global".to_owned(),
         billing_mode: "prepay".to_owned(),
+        billing_enabled: true,
         mock_enabled: false,
         circuit_breaker_policy_json: None,
         supplier_id: 5001,

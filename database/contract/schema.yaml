@@ -3176,6 +3176,11 @@ tables:
         required: false
         postgres_type: VARCHAR(32)
         constraints: ''
+      organization_member_id:
+        type: string(64)
+        required: false
+        postgres_type: VARCHAR(64)
+        constraints: ''
       usage_attribution_schema_version:
         type: string(16)
         required: true
@@ -3463,6 +3468,10 @@ tables:
           AND 32) AND (membership_seat_no IS NULL OR membership_seat_assignment_id IS NOT NULL) AND (membership_seat_assignment_id
           IS NULL OR membership_subscription_id IS NOT NULL) AND (membership_subscription_status IS NULL OR membership_subscription_id
           IS NOT NULL)
+      - name: ck_ai_metering_request_trace_organization_member
+        type: check
+        columns: []
+        expression: organization_member_id IS NULL OR length(trim(organization_member_id)) BETWEEN 1 AND 64
       - name: ck_ai_metering_request_trace_attempt
         type: check
         columns: []
@@ -3547,6 +3556,14 @@ tables:
           - id
         unique: false
         where: membership_seat_assignment_id IS NOT NULL
+      - name: idx_ai_metering_request_trace_organization_member
+        columns:
+          - tenant_id
+          - organization_member_id
+          - started_at
+          - id
+        unique: false
+        where: organization_member_id IS NOT NULL
       - name: idx_ai_metering_request_trace_tenant_trace
         columns:
           - tenant_id
@@ -3924,6 +3941,11 @@ tables:
         type: string(32)
         required: false
         postgres_type: VARCHAR(32)
+        constraints: ''
+      organization_member_id:
+        type: string(64)
+        required: false
+        postgres_type: VARCHAR(64)
         constraints: ''
       usage_attribution_schema_version:
         type: string(16)
@@ -4325,6 +4347,10 @@ tables:
           AND 32) AND (membership_seat_no IS NULL OR membership_seat_assignment_id IS NOT NULL) AND (membership_seat_assignment_id
           IS NULL OR membership_subscription_id IS NOT NULL) AND (membership_subscription_status IS NULL OR membership_subscription_id
           IS NOT NULL)
+      - name: ck_ai_metering_usage_organization_member
+        type: check
+        columns: []
+        expression: organization_member_id IS NULL OR length(trim(organization_member_id)) BETWEEN 1 AND 64
       - name: ck_ai_metering_usage_currency
         type: check
         columns: []
@@ -4407,6 +4433,14 @@ tables:
           - id
         unique: false
         where: membership_seat_assignment_id IS NOT NULL
+      - name: idx_ai_metering_usage_organization_member
+        columns:
+          - tenant_id
+          - organization_member_id
+          - occurred_at
+          - id
+        unique: false
+        where: organization_member_id IS NOT NULL
       - name: idx_ai_metering_usage_settlement_claim
         columns:
           - settlement_status
@@ -7508,6 +7542,11 @@ tables:
         required: true
         postgres_type: BOOLEAN
         constraints: NOT NULL DEFAULT FALSE
+      billing_enabled:
+        type: bool
+        required: true
+        postgres_type: BOOLEAN
+        constraints: NOT NULL DEFAULT TRUE
       last_balance_checked_at:
         type: instant
         required: false
@@ -7679,6 +7718,12 @@ tables:
           - organization_id
         unique: false
         where: mock_enabled AND deleted_at IS NULL
+      - name: idx_ai_upstream_account_billing_disabled
+        columns:
+          - tenant_id
+          - organization_id
+        unique: false
+        where: NOT billing_enabled AND deleted_at IS NULL
     source_tables: []
     source_refs: []
     projection_policy: null

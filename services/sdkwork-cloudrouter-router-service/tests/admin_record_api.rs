@@ -22,7 +22,7 @@ async fn admin_record_route_lists_logs_and_normalizes_filters() {
         router,
         signed_request(
             "GET",
-            "/backend/v3/api/system/records?user=%20owner@example.com%20&token=Production&model=gpt-4o-mini&seat_id=seat-1&enterprise_order_id=enterprise-order-1&membership_seat_assignment_id=membership-seat-1&page_size=50&cursor=eyJzdGFydGVkX2F0X21pY3JvcyI6MTc2MjAwMDAwMDAwMDAwMCwiaWQiOjQyfQ",
+            "/backend/v3/api/system/records?user=%20owner@example.com%20&token=Production&model=gpt-4o-mini&seat_id=seat-1&enterprise_order_id=enterprise-order-1&membership_seat_assignment_id=membership-seat-1&organization_member_id=org-member-1&page_size=50&cursor=eyJzdGFydGVkX2F0X21pY3JvcyI6MTc2MjAwMDAwMDAwMDAwMCwiaWQiOjQyfQ",
         ),
     )
     .await;
@@ -64,6 +64,14 @@ async fn admin_record_route_lists_logs_and_normalizes_filters() {
         payload["data"]["items"][0]["membershipSeatAssignmentId"]
     );
     assert_eq!("3", payload["data"]["items"][0]["membershipSeatNo"]);
+    assert_eq!(
+        "org-member-1",
+        payload["data"]["items"][0]["organizationMemberId"]
+    );
+    assert_eq!(
+        "org-member-1",
+        payload["data"]["items"][0]["attribution"]["organizationMemberId"]
+    );
     assert_eq!(
         "req-admin-record-1",
         payload["data"]["items"][0]["gatewayRequestId"]
@@ -131,6 +139,10 @@ async fn admin_record_route_lists_logs_and_normalizes_filters() {
     assert_eq!(
         Some("membership-seat-1".to_owned()),
         query.membership_seat_assignment_id
+    );
+    assert_eq!(
+        Some("org-member-1".to_owned()),
+        query.organization_member_id
     );
 }
 
@@ -259,13 +271,14 @@ async fn admin_record_summary_requires_seat_and_returns_complete_totals() {
     );
     assert_eq!(Some("owner@example.com".to_owned()), query.user);
     assert_eq!(None, query.membership_seat_assignment_id);
+    assert_eq!(None, query.organization_member_id);
     drop(captured);
 
     let membership_payload = request_json(
         router,
         signed_request(
             "GET",
-            "/backend/v3/api/system/records/summary?membership_seat_assignment_id=membership-seat-1&enterprise_order_id=enterprise-order-1",
+            "/backend/v3/api/system/records/summary?membership_seat_assignment_id=membership-seat-1&enterprise_order_id=enterprise-order-1&organization_member_id=org-member-1",
         ),
     )
     .await;
@@ -276,6 +289,10 @@ async fn admin_record_summary_requires_seat_and_returns_complete_totals() {
     assert_eq!(
         Some("membership-seat-1".to_owned()),
         query.membership_seat_assignment_id
+    );
+    assert_eq!(
+        Some("org-member-1".to_owned()),
+        query.organization_member_id
     );
 }
 
@@ -525,6 +542,7 @@ impl AdminRecordStore for TestAdminRecordStore {
                     membership_seat_assignment_id: Some("membership-seat-1".to_owned()),
                     membership_seat_no: Some("3".to_owned()),
                     membership_subscription_status: Some("active".to_owned()),
+                    organization_member_id: Some("org-member-1".to_owned()),
                     attribution: UsageAttributionView {
                         tenant_id: Some("10001".to_owned()),
                         user_id: Some("20002".to_owned()),
@@ -534,6 +552,7 @@ impl AdminRecordStore for TestAdminRecordStore {
                         membership_seat_assignment_id: Some("membership-seat-1".to_owned()),
                         membership_seat_no: Some("3".to_owned()),
                         membership_subscription_status: Some("active".to_owned()),
+                        organization_member_id: Some("org-member-1".to_owned()),
                         application_id: Some("deploy-app-1".to_owned()),
                         enterprise_order_id: Some("enterprise-order-1".to_owned()),
                         enterprise_order_no: Some("EO-1".to_owned()),

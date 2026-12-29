@@ -48,6 +48,10 @@ fn normalize_billing_mode(value: Option<&str>) -> String {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct AccountCreateRequest {
     supplier_id: String,
+    /// Optional target organization id; when present it must equal the
+    /// authenticated admin organization and the account is always persisted
+    /// with that verified organization scope.
+    organization_id: Option<String>,
     preferred_endpoint_id: Option<String>,
     /// 账号级默认 Base URL；空/缺省 = 未配置（继承供应商默认）。
     default_base_url: Option<String>,
@@ -68,6 +72,9 @@ struct AccountCreateRequest {
     timeout_ms: Option<i32>,
     status: Option<i32>,
     billing_mode: Option<String>,
+    /// Whether invocations routed to this account participate in billing and
+    /// deduct Token Bank balance; omitted defaults to true.
+    billing_enabled: Option<bool>,
     mock_enabled: Option<bool>,
     /// 账号级模型黑白名单（scope_type='account'；deny 行 → 黑名单，allow 行 → 白名单）。
     model_blacklist: Option<Vec<ModelListEntryInput>>,
@@ -91,6 +98,9 @@ struct AccountMembershipInput {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct AccountUpdateRequest {
     supplier_id: Option<String>,
+    /// Organization scope precheck; when present it must equal the account's
+    /// existing verified organization scope (the scope is immutable).
+    organization_id: Option<String>,
     /// 更新语义：字段缺省 = 保持当前值；显式 null = 清除（恢复自动选择）；字符串 = 设置为该端点。
     /// 外层 Option 区分「字段是否提交」（缺省经 #[serde(default)] 为 None），
     /// 内层 Option 区分「显式 null」与「具体端点 id」（见 deserialize_preferred_endpoint）。
@@ -114,6 +124,9 @@ struct AccountUpdateRequest {
     timeout_ms: Option<i32>,
     status: Option<i32>,
     billing_mode: Option<String>,
+    /// Whether the account participates in billing / Token Bank deductions;
+    /// omitted keeps the current value.
+    billing_enabled: Option<bool>,
     mock_enabled: Option<bool>,
     /// 账号级模型黑白名单；缺省 = 保持当前；空数组 = 清除全部规则。
     model_blacklist: Option<Vec<ModelListEntryInput>>,
@@ -196,6 +209,7 @@ struct AccountResourceRequestItem {
 struct AccountResponse {
     id: String,
     uuid: String,
+    organization_id: String,
     supplier_id: String,
     supplier_code: String,
     preferred_endpoint_id: Option<String>,
@@ -216,6 +230,7 @@ struct AccountResponse {
     rpm_limit: Option<String>,
     timeout_ms: Option<i32>,
     billing_mode: String,
+    billing_enabled: bool,
     mock_enabled: bool,
     model_blacklist: Vec<ModelListEntryResponse>,
     model_whitelist: Vec<ModelListEntryResponse>,
@@ -895,11 +910,73 @@ fn generate_account_code() -> RequestResult<String> {
     Ok(format!("account-{:016x}", u64::from_be_bytes(bytes)))
 }
 
+/// Validates the organization scope of a new upstream account. Every account
+/// created through the admin API is organization-scoped: the verified admin
+/// subject organization is authoritative and must be positive, and an explicit
+/// body organizationId is accepted only as a matching assertion, never as a
+/// cross-organization selector.
+fn resolve_account_organization_id(
+    tenant_id: i64,
+    subject_organization_id: i64,
+    requested_organization_id: Option<String>,
+) -> RequestResult<i64> {
+    if tenant_id <= 0 || subject_organization_id <= 0 {
+        return Err(problem_keyed(
+            SdkWorkResultCode::InvalidParameter,
+            "validation.admin.upstream.account.organizationId.required",
+            serde_json::Value::Null,
+            "upstream accounts require a verified positive organization scope",
+        ));
+    }
+    if let Some(requested) = requested_organization_id {
+        let requested = parse_id(requested, "organizationId")?;
+        if requested != subject_organization_id {
+            return Err(problem_keyed(
+                SdkWorkResultCode::InvalidParameter,
+                "validation.admin.upstream.account.organizationId.mismatch",
+                serde_json::json!({ "organizationId": requested }),
+                "organizationId must equal the authenticated organization scope",
+            ));
+        }
+    }
+    Ok(subject_organization_id)
+}
+
+/// Validates that an update cannot move an account across organizations and
+/// that an explicit organizationId assertion matches the stored scope.
+fn validate_account_organization_scope(
+    subject_organization_id: i64,
+    existing_organization_id: i64,
+    requested_organization_id: Option<String>,
+) -> RequestResult<()> {
+    if existing_organization_id != subject_organization_id {
+        return Err(problem_keyed(
+            SdkWorkResultCode::InvalidParameter,
+            "validation.admin.upstream.account.organizationId.mismatch",
+            serde_json::json!({ "organizationId": existing_organization_id }),
+            "upstream account organization scope does not match the authenticated organization",
+        ));
+    }
+    if let Some(requested) = requested_organization_id {
+        let requested = parse_id(requested, "organizationId")?;
+        if requested != existing_organization_id {
+            return Err(problem_keyed(
+                SdkWorkResultCode::InvalidParameter,
+                "validation.admin.upstream.account.organizationId.mismatch",
+                serde_json::json!({ "organizationId": requested }),
+                "organizationId is immutable and must equal the account organization scope",
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn create_command(
     subject: sdkwork_cloudrouter_router_service::ports::AdminUpstreamSubject,
     uuid: String,
     request: AccountCreateRequest,
 ) -> RequestResult<SaveAdminUpstreamAccountCommand> {
+    resolve_account_organization_id(subject.tenant_id, subject.organization_id, request.organization_id)?;
     Ok(SaveAdminUpstreamAccountCommand {
         subject,
         account_id: None,
@@ -959,6 +1036,7 @@ fn create_command(
         timeout_ms: positive_i32(request.timeout_ms, "timeoutMs")?,
         status: status(request.status.unwrap_or(1))?,
         billing_mode: normalize_billing_mode(request.billing_mode.as_deref()),
+        billing_enabled: request.billing_enabled,
         mock_enabled: request.mock_enabled,
         model_blacklist: model_list("account", request.model_blacklist)?,
         model_whitelist: model_list("account", request.model_whitelist)?,
@@ -1058,6 +1136,11 @@ fn update_command(
     expected_version: i64,
     request: AccountUpdateRequest,
 ) -> RequestResult<SaveAdminUpstreamAccountCommand> {
+    validate_account_organization_scope(
+        subject.organization_id,
+        existing.organization_id,
+        request.organization_id,
+    )?;
     Ok(SaveAdminUpstreamAccountCommand {
         subject,
         account_id: Some(existing.id),
@@ -1144,6 +1227,7 @@ fn update_command(
                 .as_deref()
                 .unwrap_or(existing.billing_mode.as_str()),
         )),
+        billing_enabled: request.billing_enabled,
         mock_enabled: request.mock_enabled,
         model_blacklist: match request.model_blacklist {
             Some(values) => model_list("account", Some(values))?,
@@ -1268,6 +1352,7 @@ impl From<AdminUpstreamAccountItem> for AccountResponse {
         Self {
             id: item.id.to_string(),
             uuid: item.uuid,
+            organization_id: item.organization_id.to_string(),
             supplier_id: item.supplier_id.to_string(),
             supplier_code: item.supplier_code,
             preferred_endpoint_id: item.preferred_endpoint_id.map(|value| value.to_string()),
@@ -1288,6 +1373,7 @@ impl From<AdminUpstreamAccountItem> for AccountResponse {
             rpm_limit: item.rpm_limit.map(|value| value.to_string()),
             timeout_ms: item.timeout_ms,
             billing_mode: item.billing_mode,
+            billing_enabled: item.billing_enabled,
             mock_enabled: item.mock_enabled,
             model_blacklist: item
                 .model_blacklist
@@ -1477,6 +1563,7 @@ mod tests {
         let response = AccountResponse::from(AdminUpstreamAccountItem {
             id: 9,
             uuid: "account-uuid".to_owned(),
+            organization_id: 2,
             supplier_id: 11,
             supplier_code: "openai".to_owned(),
             preferred_endpoint_id: None,
@@ -1497,6 +1584,7 @@ mod tests {
             rpm_limit: None,
             timeout_ms: None,
             billing_mode: "prepay".to_owned(),
+            billing_enabled: true,
             mock_enabled: false,
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
@@ -1521,6 +1609,9 @@ mod tests {
         let payload = serde_json::to_value(response).unwrap();
 
         assert_eq!(serde_json::json!(["41"]), payload["groupIds"]);
+        assert_eq!("2", payload["organizationId"]);
+        assert_eq!(true, payload["billingEnabled"]);
+        assert_eq!("prepay", payload["billingMode"]);
         assert_eq!("77", payload["memberships"][0]["id"]);
         assert_eq!("41", payload["memberships"][0]["accountGroupId"]);
         assert_eq!(10, payload["memberships"][0]["priority"]);
@@ -1644,6 +1735,7 @@ mod tests {
         let existing = AdminUpstreamAccountItem {
             id: 9,
             uuid: "account-uuid".to_owned(),
+            organization_id: 2,
             supplier_id: 11,
             supplier_code: "openai".to_owned(),
             preferred_endpoint_id: Some(101),
@@ -1667,6 +1759,7 @@ mod tests {
             rpm_limit: None,
             timeout_ms: None,
             billing_mode: "prepay".to_owned(),
+            billing_enabled: true,
             mock_enabled: false,
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
@@ -1684,6 +1777,7 @@ mod tests {
             3,
             AccountUpdateRequest {
                 supplier_id: None,
+                organization_id: None,
                 preferred_endpoint_id: None,
                 default_base_url: None,
                 protocols: None,
@@ -1701,6 +1795,7 @@ mod tests {
                 status: None,
 
                 billing_mode: None,
+                billing_enabled: None,
                 mock_enabled: None,
                 model_blacklist: None,
                 model_whitelist: None,
@@ -1721,6 +1816,7 @@ mod tests {
             3,
             AccountUpdateRequest {
                 supplier_id: None,
+                organization_id: None,
                 preferred_endpoint_id: Some(None),
                 default_base_url: Some(String::new()),
                 protocols: Some(Vec::new()),
@@ -1738,6 +1834,7 @@ mod tests {
                 status: None,
 
                 billing_mode: None,
+                billing_enabled: None,
                 mock_enabled: None,
                 model_blacklist: None,
                 model_whitelist: None,
@@ -1755,6 +1852,7 @@ mod tests {
             3,
             AccountUpdateRequest {
                 supplier_id: None,
+                organization_id: None,
                 preferred_endpoint_id: Some(Some("202".to_owned())),
                 default_base_url: None,
                 protocols: None,
@@ -1772,6 +1870,7 @@ mod tests {
                 status: None,
 
                 billing_mode: None,
+                billing_enabled: None,
                 mock_enabled: None,
                 model_blacklist: None,
                 model_whitelist: None,
@@ -1780,6 +1879,74 @@ mod tests {
         )
         .expect("rebind preferred endpoint");
         assert_eq!(Some(202), rebound.preferred_endpoint_id);
+    }
+
+    #[test]
+    fn account_creation_requires_organization_scope_and_accepts_billing_participation() {
+        let subject = sdkwork_cloudrouter_router_service::ports::AdminUpstreamSubject {
+            tenant_id: 1,
+            organization_id: 2,
+            operator_id: 3,
+            operator_type: 1,
+        };
+        let base_request = || AccountCreateRequest {
+            supplier_id: "11".to_owned(),
+            organization_id: None,
+            preferred_endpoint_id: None,
+            default_base_url: Some("https://relay.example.com/v1".to_owned()),
+            protocols: None,
+            account_code: None,
+            account_name: "Relay account".to_owned(),
+            account_type: None,
+            auth_method_code: "api-key".to_owned(),
+            external_account_id: None,
+            environment: Some(1),
+            region_code: None,
+            quota_limit: None,
+            upstream_balance_currency: None,
+            contract_cost_multiplier: None,
+            rpm_limit: None,
+            timeout_ms: None,
+            status: None,
+            billing_mode: None,
+            billing_enabled: None,
+            mock_enabled: None,
+            model_blacklist: None,
+            model_whitelist: None,
+            api_key: None,
+            memberships: None,
+        };
+
+        let mut tenant_wide = subject.clone();
+        tenant_wide.organization_id = 0;
+        let error = create_command(tenant_wide, "account-uuid".to_owned(), base_request())
+            .expect_err("tenant-wide admin subjects cannot create organization accounts");
+        assert_eq!(
+            StatusCode::BAD_REQUEST,
+            error.into_response().status()
+        );
+
+        let mut mismatched = base_request();
+        mismatched.organization_id = Some("3".to_owned());
+        let error = create_command(subject.clone(), "account-uuid".to_owned(), mismatched)
+            .expect_err("an explicit foreign organizationId must be rejected");
+        assert_eq!(
+            StatusCode::BAD_REQUEST,
+            error.into_response().status()
+        );
+
+        let mut accepted_request = base_request();
+        accepted_request.organization_id = Some("2".to_owned());
+        accepted_request.billing_enabled = Some(false);
+        let command = create_command(subject, "account-uuid".to_owned(), accepted_request)
+            .expect("matching organization and billingEnabled are accepted");
+        assert_eq!(2, command.subject.organization_id);
+        assert_eq!(Some(false), command.billing_enabled);
+
+        assert!(resolve_account_organization_id(1, 2, None).is_ok());
+        assert!(validate_account_organization_scope(2, 2, Some("2".to_owned())).is_ok());
+        assert!(validate_account_organization_scope(2, 2, Some("3".to_owned())).is_err());
+        assert!(validate_account_organization_scope(2, 3, None).is_err());
     }
 
     #[test]
@@ -1861,6 +2028,7 @@ mod tests {
             "account-uuid".to_owned(),
             AccountCreateRequest {
                 supplier_id: "11".to_owned(),
+                organization_id: None,
                 preferred_endpoint_id: None,
                 default_base_url: Some("http://relay.example.com/v1".to_owned()),
                 protocols: None,
@@ -1879,6 +2047,7 @@ mod tests {
                 status: None,
 
                 billing_mode: None,
+                billing_enabled: None,
                 mock_enabled: None,
                 model_blacklist: None,
                 model_whitelist: None,
@@ -1897,6 +2066,7 @@ mod tests {
             "account-uuid".to_owned(),
             AccountCreateRequest {
                 supplier_id: "11".to_owned(),
+                organization_id: None,
                 preferred_endpoint_id: None,
                 default_base_url: Some("https://relay.example.com/v1".to_owned()),
                 protocols: Some(vec![ProtocolConfigInput {
@@ -1917,6 +2087,7 @@ mod tests {
                 timeout_ms: None,
                 status: None,
                 billing_mode: None,
+                billing_enabled: None,
                 mock_enabled: None,
                 model_blacklist: None,
                 model_whitelist: None,

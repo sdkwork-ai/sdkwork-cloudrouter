@@ -409,6 +409,17 @@ pub trait UpstreamAccountRouteCatalog: PricingCatalog + PricingDefaultRegionProv
         None
     }
 
+    /// Returns whether the upstream account participates in billing and may
+    /// deduct Token Bank balance (`ai_upstream_account.billing_enabled`).
+    ///
+    /// Defaults to `true`: a catalog that predates the flag keeps charging
+    /// every account. When `false`, the account remains routable but
+    /// invocations through it are waived without Token Bank holds, debits, or
+    /// customer charges and record zero-charge usage facts.
+    fn account_billing_enabled(&self, _account_id: i64) -> bool {
+        true
+    }
+
     /// Returns whether the account opted into the vendor-aligned mock profile.
     ///
     /// Defaults to `false`: a catalog that predates the mock feature keeps

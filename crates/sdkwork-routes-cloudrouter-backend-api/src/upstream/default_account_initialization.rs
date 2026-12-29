@@ -667,6 +667,7 @@ fn default_account_command(
         timeout_ms: None,
         status: 1,
         billing_mode: "prepay".to_owned(),
+        billing_enabled: Some(true),
         mock_enabled: Some(false),
         model_blacklist: Vec::new(),
         model_whitelist: Vec::new(),

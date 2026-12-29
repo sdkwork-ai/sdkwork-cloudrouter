@@ -677,6 +677,45 @@ impl PostgresAppModelProviderConfigStore {
         }
         values
     }
+
+    async fn load_scope_providers(
+        &self,
+        subject: AppModelProviderConfigSubject,
+    ) -> DomainResult<(Vec<AppModelProvider>, String)> {
+        let suppliers = self.load_suppliers(subject).await?;
+        let group_models = self.load_group_models(subject).await?;
+        let supplier_access = self.load_supplier_access(subject).await?;
+        let updated_at = self.load_updated_at(subject).await?;
+        let mut providers = Vec::with_capacity(suppliers.len());
+        for supplier in suppliers {
+            let (protocol, api) =
+                provider_api_for_supplier(&supplier.protocol_code, &supplier.protocols_json);
+            let models = self.provider_models(
+                &supplier,
+                group_models.get(&supplier.id),
+                supplier_access.get(&supplier.id),
+            );
+            let provider_code = supplier.supplier_code.trim().to_owned();
+            let provider = if provider_code.is_empty() {
+                format!("upstream-{}", supplier.id)
+            } else {
+                provider_code.clone()
+            };
+            providers.push(AppModelProvider {
+                provider,
+                provider_code,
+                display_name: supplier.display_name,
+                supplier_type: supplier.supplier_type,
+                protocol,
+                api,
+                sort_order: supplier.sort_order,
+                upstream_id: supplier.id.to_string(),
+                api_key: String::new(),
+                models,
+            });
+        }
+        Ok((providers, updated_at))
+    }
 }
 
 fn map_row_error(error: sqlx::Error) -> DomainError {
@@ -696,37 +735,39 @@ impl AppModelProviderConfigStore for PostgresAppModelProviderConfigStore {
                     "organization model provider configuration requires an authenticated organization member",
                 ));
             }
-            let suppliers = self.load_suppliers(subject).await?;
-            let group_models = self.load_group_models(subject).await?;
-            let supplier_access = self.load_supplier_access(subject).await?;
-            let updated_at = self.load_updated_at(subject).await?;
-            let mut providers = Vec::with_capacity(suppliers.len());
-            for supplier in suppliers {
-                let (protocol, api) =
-                    provider_api_for_supplier(&supplier.protocol_code, &supplier.protocols_json);
-                let models = self.provider_models(
-                    &supplier,
-                    group_models.get(&supplier.id),
-                    supplier_access.get(&supplier.id),
-                );
-                let provider_code = supplier.supplier_code.trim().to_owned();
-                let provider = if provider_code.is_empty() {
-                    format!("upstream-{}", supplier.id)
-                } else {
-                    provider_code.clone()
-                };
-                providers.push(AppModelProvider {
-                    provider,
-                    provider_code,
-                    display_name: supplier.display_name,
-                    supplier_type: supplier.supplier_type,
-                    protocol,
-                    api,
-                    sort_order: supplier.sort_order,
-                    upstream_id: supplier.id.to_string(),
-                    api_key: String::new(),
-                    models,
+            let (mut providers, mut updated_at) = self.load_scope_providers(subject).await?;
+            // Enterprise subscription profile: an ORGANIZATION login sees its
+            // own enabled providers with the verified tenant's unified
+            // (`organization_id = 0`) provider configuration as the base tier.
+            // An organization row with the same provider code overrides the
+            // tenant row; routing/billing/usage remain organization-scoped.
+            if subject.organization_id > 0 {
+                let (tenant_providers, tenant_updated_at) = self
+                    .load_scope_providers(AppModelProviderConfigSubject {
+                        tenant_id: subject.tenant_id,
+                        organization_id: 0,
+                        user_id: subject.user_id,
+                    })
+                    .await?;
+                let mut merged: BTreeMap<String, AppModelProvider> = tenant_providers
+                    .into_iter()
+                    .map(|provider| (provider.provider.clone(), provider))
+                    .collect();
+                for provider in providers {
+                    merged.insert(provider.provider.clone(), provider);
+                }
+                providers = merged.into_values().collect();
+                providers.sort_by(|left, right| {
+                    left.sort_order
+                        .cmp(&right.sort_order)
+                        .then_with(|| left.provider.cmp(&right.provider))
                 });
+                if providers.len() > MAX_PROVIDERS {
+                    providers.truncate(MAX_PROVIDERS);
+                }
+                if tenant_updated_at > updated_at {
+                    updated_at = tenant_updated_at;
+                }
             }
             if subject.organization_id > 0 {
                 let strategy = self.load_download_strategy(subject).await?;

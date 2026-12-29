@@ -76,6 +76,9 @@ pub struct InvocationRouteCandidate {
     pub region_code: String,
     /// 账号级计费模式（prepay/postpay），路由解析时从账号配置读取。
     pub billing_mode: AccountBillingMode,
+    /// Whether invocations through this account participate in billing and may
+    /// deduct Token Bank balance (`ai_upstream_account.billing_enabled`).
+    pub billing_enabled: bool,
     /// Whether the account opted into the vendor-aligned mock profile.
     pub mock_enabled: bool,
     /// Per-account circuit-breaker failure threshold from the catalog

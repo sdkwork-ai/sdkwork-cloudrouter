@@ -299,6 +299,49 @@ pub fn upstream_account_group_in_subject_scope(
         && group.organization_id == organization_id
 }
 
+/// Synthetic `api_key_name_snapshot` used by the open-api auth-token channel.
+pub const AUTH_TOKEN_SESSION_NAME_SNAPSHOT: &str = "auth-token-session";
+
+/// True for an open-api auth-token session signed in with an `ORGANIZATION`
+/// login scope.
+///
+/// Only this credential channel may use the tenant's unified routing profile
+/// when the organization has no own routing resource: the token itself carries
+/// the verified organization that remains the authorization and billing
+/// subject. API keys never receive this fallback.
+pub fn is_auth_token_session_organization_login(
+    api_key_id: i64,
+    api_key_name_snapshot: &str,
+    organization_id: i64,
+) -> bool {
+    api_key_id == 0
+        && api_key_name_snapshot == AUTH_TOKEN_SESSION_NAME_SNAPSHOT
+        && organization_id > 0
+}
+
+/// True when `group` may route a request for a subject scope.
+///
+/// `allow_tenant_unified` is only set for an open-api auth-token
+/// `ORGANIZATION` login (`is_auth_token_session_organization_login`): its
+/// routing may use the verified tenant's unified (`organization_id == 0`)
+/// account group while authorization, seat admission, billing, usage, and
+/// request logs stay bound to the organization. It never widens to another
+/// tenant, another organization, or a platform-global group.
+pub fn upstream_account_group_in_routing_scope(
+    group: &UpstreamAccountGroup,
+    tenant_id: i64,
+    organization_id: i64,
+    allow_tenant_unified: bool,
+) -> bool {
+    if upstream_account_group_in_subject_scope(group, tenant_id, organization_id) {
+        return true;
+    }
+    allow_tenant_unified
+        && organization_id > 0
+        && group.organization_id == 0
+        && (group.tenant_id == 0 || group.tenant_id == tenant_id)
+}
+
 /// Resolves the upstream account group for a session of `(tenant_id,
 /// organization_id)` and an optional requested modality.
 ///

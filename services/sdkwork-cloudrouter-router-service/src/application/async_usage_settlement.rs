@@ -16,7 +16,8 @@ use super::{
     resolve_pricing_identity,
 };
 use super::{
-    TEAM_BYOK_ACCOUNT_POLICY_WAIVER_REASON, TeamServiceCreditAdmission, admit_team_service_credit,
+    ACCOUNT_BILLING_DISABLED_WAIVER_REASON, TEAM_BYOK_ACCOUNT_POLICY_WAIVER_REASON,
+    TeamServiceCreditAdmission, admit_team_service_credit,
 };
 use crate::domain::{
     AsyncUsageTask, AsyncUsageTaskKind, BillingOwnerKind, DomainError, DomainResult,
@@ -183,34 +184,50 @@ where
             .as_ref()
             .is_some_and(|decision| decision.waived)
         {
-            Some(TEAM_BYOK_ACCOUNT_POLICY_WAIVER_REASON.to_owned())
-        } else {
-            let admitted = admit_team_service_credit(
-                Some(&self.billing_store),
-                TeamServiceCreditQuery {
-                    tenant_id: task.tenant_id,
-                    organization_id: context.billing_organization_id,
-                },
-                billing_context,
+            Some(
+                persisted_decision
+                    .as_ref()
+                    .and_then(|decision| decision.waiver_reason.clone())
+                    .unwrap_or_else(|| TEAM_BYOK_ACCOUNT_POLICY_WAIVER_REASON.to_owned()),
             )
-            .await
-            .map_err(|denial| {
-                DomainError::new(format!(
-                    "organization asynchronous usage settlement denied: {}",
-                    denial.message()
-                ))
-            })?;
-            let current_waived = match admitted {
-                TeamServiceCreditAdmission::CreditsAvailable => None,
-                TeamServiceCreditAdmission::ByokExempt => {
-                    Some(TEAM_BYOK_ACCOUNT_POLICY_WAIVER_REASON.to_owned())
+        } else {
+            let account_billing_disabled =
+                !self.catalog.account_billing_enabled(task.account_id);
+            let admitted = if persisted_decision.is_none() && account_billing_disabled {
+                TeamServiceCreditAdmission::CreditsAvailable
+            } else {
+                admit_team_service_credit(
+                    Some(&self.billing_store),
+                    TeamServiceCreditQuery {
+                        tenant_id: task.tenant_id,
+                        organization_id: context.billing_organization_id,
+                    },
+                    billing_context,
+                )
+                .await
+                .map_err(|denial| {
+                    DomainError::new(format!(
+                        "organization asynchronous usage settlement denied: {}",
+                        denial.message()
+                    ))
+                })?
+            };
+            let current_waived = if persisted_decision.is_some() {
+                // A persisted non-waived decision stays a charged decision; do
+                // not let a later BYOK or account-billing switch flip an
+                // already-decided task.
+                None
+            } else if account_billing_disabled {
+                Some(ACCOUNT_BILLING_DISABLED_WAIVER_REASON.to_owned())
+            } else {
+                match admitted {
+                    TeamServiceCreditAdmission::CreditsAvailable => None,
+                    TeamServiceCreditAdmission::ByokExempt => {
+                        Some(TEAM_BYOK_ACCOUNT_POLICY_WAIVER_REASON.to_owned())
+                    }
                 }
             };
-            if persisted_decision.is_some() {
-                // A persisted non-waived decision stays a charged decision; do
-                // not let a later BYOK switch flip an already-decided task.
-                None
-            } else {
+            if persisted_decision.is_none() {
                 let decision = context.completion_decision_json(current_waived.as_deref())?;
                 if let Some(store) = self.task_store.as_ref() {
                     store
@@ -222,8 +239,8 @@ where
                             ))
                         })?;
                 }
-                current_waived
             }
+            current_waived
         };
         Ok(TaskBillingDecision::Organization {
             context,
@@ -239,7 +256,13 @@ where
         decision: &TaskBillingDecision,
     ) -> DomainResult<Invocation> {
         let (billing_owner, billing_organization_id, attribution, waived) = match decision {
-            TaskBillingDecision::Personal => (BillingOwnerKind::Personal, 0, None, None),
+            TaskBillingDecision::Personal => (
+                BillingOwnerKind::Personal,
+                0,
+                None,
+                (!self.catalog.account_billing_enabled(task.account_id))
+                    .then(|| ACCOUNT_BILLING_DISABLED_WAIVER_REASON.to_owned()),
+            ),
             TaskBillingDecision::Organization {
                 context,
                 admission,

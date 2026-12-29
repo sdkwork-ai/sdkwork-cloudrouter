@@ -4,11 +4,12 @@ use std::time::{Duration, Instant};
 use super::provider_adapter_dispatch::validate_provider_adapter_target;
 use super::provider_request::ProviderRequestBuilder;
 use super::{
-    adapter_response_status_code, mock_enabled_for_dispatch, tenant_lease_loss_error, BillingMode,
-    BillingQuantitySource, DispatchMode, Invocation, InvocationAccount, InvocationBody,
-    InvocationCancellationSignal, InvocationDispatchResponse, InvocationError, InvocationErrorKind,
-    InvocationFuture, InvocationInterceptor, InvocationRouteAttempt, InvocationRouteCandidate,
-    InvocationShape, InvocationSurface, MockVendorDispatch, ResolvedProviderSecret,
+    adapter_response_status_code, apply_account_billing_waiver, mock_enabled_for_dispatch,
+    tenant_lease_loss_error, BillingMode, BillingQuantitySource, DispatchMode, Invocation,
+    InvocationAccount, InvocationBody, InvocationCancellationSignal, InvocationDispatchResponse,
+    InvocationError, InvocationErrorKind, InvocationFuture, InvocationInterceptor,
+    InvocationRouteAttempt, InvocationRouteCandidate, InvocationShape, InvocationSurface,
+    MockVendorDispatch, ResolvedProviderSecret,
 };
 use crate::domain::AiRouteFailureStrategy;
 use crate::ports::{
@@ -93,6 +94,7 @@ impl InvocationInterceptor for DispatchExecutor {
                 let account = account_from_candidate(candidate)?;
                 apply_candidate_resource(invocation, candidate);
                 invocation.account = Some(account.clone());
+                apply_account_billing_waiver(invocation, candidate.billing_enabled);
                 // Keep the mock marker on the candidate that is actually being
                 // dispatched: a failover from a mock account to a real account
                 // must reach the vendor again.

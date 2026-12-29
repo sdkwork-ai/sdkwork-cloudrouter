@@ -150,6 +150,7 @@ mod tests {
             seat_assignment_id: "seat-1".to_owned(),
             seat_no: 3,
             subscription_status: "active".to_owned(),
+            organization_member_id: Some("org-member-1".to_owned()),
         }
     }
 

@@ -14,7 +14,9 @@
 use serde_json::{Map, Value, json};
 
 use crate::application::invocation::BillingMode;
-use crate::application::TEAM_BYOK_ACCOUNT_POLICY_WAIVER_REASON;
+use crate::application::{
+    ACCOUNT_BILLING_DISABLED_WAIVER_REASON, TEAM_BYOK_ACCOUNT_POLICY_WAIVER_REASON,
+};
 use crate::domain::{AsyncUsageTask, BillingOwnerKind, DomainError, DomainResult};
 use crate::ports::TeamSeatAdmission;
 
@@ -30,6 +32,7 @@ const MEMBERSHIP_SUBSCRIPTION_ID: &str = "membershipSubscriptionId";
 const MEMBERSHIP_SEAT_ASSIGNMENT_ID: &str = "membershipSeatAssignmentId";
 const MEMBERSHIP_SEAT_NO: &str = "membershipSeatNo";
 const MEMBERSHIP_SUBSCRIPTION_STATUS: &str = "membershipSubscriptionStatus";
+const ORGANIZATION_MEMBER_ID: &str = "organizationMemberId";
 const CAPTURED_AT_EPOCH_MILLIS: &str = "billingContextCapturedAtEpochMillis";
 const BILLING_CONTEXT_VERSION_FIELD: &str = "billingContextVersion";
 const COMPLETION_BILLING_DECISION: &str = "completionBillingDecision";
@@ -43,6 +46,7 @@ pub(crate) struct AsyncUsageBillingContext {
     pub membership_seat_assignment_id: Option<String>,
     pub membership_seat_no: Option<i64>,
     pub membership_subscription_status: Option<String>,
+    pub organization_member_id: Option<String>,
     pub captured_at_epoch_millis: i64,
 }
 
@@ -59,6 +63,7 @@ impl AsyncUsageBillingContext {
             membership_seat_assignment_id: None,
             membership_seat_no: None,
             membership_subscription_status: None,
+            organization_member_id: None,
             captured_at_epoch_millis: 0,
         }
     }
@@ -75,8 +80,13 @@ impl AsyncUsageBillingContext {
             BillingOwnerKind::Organization => invocation.subject.billing_organization_id,
             BillingOwnerKind::Personal => 0,
         };
-        let (subscription_id, seat_assignment_id, seat_no, subscription_status) =
-            match billing_owner {
+        let (
+            subscription_id,
+            seat_assignment_id,
+            seat_no,
+            subscription_status,
+            organization_member_id,
+        ) = match billing_owner {
                 BillingOwnerKind::Organization => {
                     if invocation.subject.tenant_id <= 0 || invocation.subject.user_id <= 0 {
                         return Err(DomainError::new(
@@ -112,14 +122,21 @@ impl AsyncUsageBillingContext {
                         .map(str::trim)
                         .filter(|value| !value.is_empty())
                         .map(str::to_owned);
+                    let organization_member_id = attribution
+                        .organization_member_id
+                        .as_deref()
+                        .map(str::trim)
+                        .filter(|value| !value.is_empty())
+                        .map(str::to_owned);
                     (
                         Some(subscription_id),
                         Some(seat_assignment_id),
                         seat_no,
                         subscription_status,
+                        organization_member_id,
                     )
                 }
-                BillingOwnerKind::Personal => (None, None, None, None),
+                BillingOwnerKind::Personal => (None, None, None, None, None),
             };
         Ok(Self {
             billing_owner,
@@ -128,6 +145,7 @@ impl AsyncUsageBillingContext {
             membership_seat_assignment_id: seat_assignment_id,
             membership_seat_no: seat_no,
             membership_subscription_status: subscription_status,
+            organization_member_id,
             captured_at_epoch_millis: chrono::Utc::now().timestamp_millis().max(1),
         })
     }
@@ -184,6 +202,12 @@ impl AsyncUsageBillingContext {
                 Value::String(status.to_owned()),
             );
         }
+        if let Some(member_id) = self.organization_member_id.as_deref() {
+            metadata.insert(
+                ORGANIZATION_MEMBER_ID.to_owned(),
+                Value::String(member_id.to_owned()),
+            );
+        }
     }
 
     /// Reconstructs the membership attribution snapshot at completion from the
@@ -199,6 +223,7 @@ impl AsyncUsageBillingContext {
             self.billing_organization_id,
             self.captured_at_epoch_millis.max(1),
         );
+        attribution.organization_member_id = self.organization_member_id.clone();
         attribution.apply_membership_team_seat(admission);
         attribution
     }
@@ -220,7 +245,7 @@ impl AsyncUsageBillingContext {
                 "personal async usage does not persist an organization completion decision",
             ));
         }
-        if waived.is_some_and(|reason| reason != TEAM_BYOK_ACCOUNT_POLICY_WAIVER_REASON) {
+        if waived.is_some_and(|reason| !is_supported_completion_waiver_reason(reason)) {
             return Err(DomainError::new(
                 "async usage completion decision has an unsupported waiver reason",
             ));
@@ -236,6 +261,7 @@ impl AsyncUsageBillingContext {
             "billingOrganizationId": self.billing_organization_id,
             "membershipSubscriptionId": self.membership_subscription_id.as_deref(),
             "membershipSeatAssignmentId": self.membership_seat_assignment_id.as_deref(),
+            "organizationMemberId": self.organization_member_id.as_deref(),
             "waived": waived.is_some(),
             "waiverReason": waived,
             "decidedAtEpochMillis": chrono::Utc::now().timestamp_millis().max(1),
@@ -265,8 +291,10 @@ impl PersistedCompletionBillingDecision {
             && self.membership_seat_assignment_id.as_str()
                 == context.membership_seat_assignment_id.as_deref().unwrap_or_default()
             && (!self.waived
-                || self.waiver_reason.as_deref()
-                    == Some(TEAM_BYOK_ACCOUNT_POLICY_WAIVER_REASON))
+                || self
+                    .waiver_reason
+                    .as_deref()
+                    .is_some_and(is_supported_completion_waiver_reason))
     }
 }
 
@@ -338,6 +366,7 @@ pub(crate) fn persisted_billing_context(
                 membership_seat_assignment_id: None,
                 membership_seat_no: None,
                 membership_subscription_status: None,
+                organization_member_id: None,
                 captured_at_epoch_millis,
             }))
         }
@@ -369,6 +398,20 @@ pub(crate) fn persisted_billing_context(
                 .map(str::trim)
                 .filter(|value| !value.is_empty())
                 .map(str::to_owned);
+            let organization_member_id = metadata
+                .get(ORGANIZATION_MEMBER_ID)
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .map(str::to_owned);
+            if organization_member_id
+                .as_ref()
+                .is_some_and(|value| value.chars().count() > 64)
+            {
+                return Err(DomainError::new(
+                    "async usage task has an invalid persisted organization member id",
+                ));
+            }
             Ok(Some(AsyncUsageBillingContext {
                 billing_owner: owner,
                 billing_organization_id,
@@ -376,6 +419,7 @@ pub(crate) fn persisted_billing_context(
                 membership_seat_assignment_id: Some(seat_assignment_id),
                 membership_seat_no,
                 membership_subscription_status,
+                organization_member_id,
                 captured_at_epoch_millis,
             }))
         }
@@ -439,7 +483,9 @@ pub(crate) fn persisted_completion_decision(
         .filter(|value| !value.is_empty())
         .map(str::to_owned);
     if waived
-        && waiver_reason.as_deref() != Some(TEAM_BYOK_ACCOUNT_POLICY_WAIVER_REASON)
+        && !waiver_reason
+            .as_deref()
+            .is_some_and(is_supported_completion_waiver_reason)
     {
         return Err(DomainError::new(
             "completion billing decision has an unsupported waiver reason",
@@ -467,6 +513,13 @@ fn non_empty(value: Option<&str>, label: &str) -> DomainResult<String> {
         .ok_or_else(|| DomainError::new(format!("async usage task is missing its {label}")))
 }
 
+fn is_supported_completion_waiver_reason(reason: &str) -> bool {
+    matches!(
+        reason,
+        TEAM_BYOK_ACCOUNT_POLICY_WAIVER_REASON | ACCOUNT_BILLING_DISABLED_WAIVER_REASON
+    )
+}
+
 fn billing_admission_code(invocation: &Invocation) -> &'static str {
     match invocation.subject.billing_owner {
         BillingOwnerKind::Personal => "personal",
@@ -475,6 +528,12 @@ fn billing_admission_code(invocation: &Invocation) -> &'static str {
                 == Some(TEAM_BYOK_ACCOUNT_POLICY_WAIVER_REASON) =>
         {
             "byok"
+        }
+        BillingOwnerKind::Organization
+            if invocation.charging.waived.as_deref()
+                == Some(ACCOUNT_BILLING_DISABLED_WAIVER_REASON) =>
+        {
+            "account_billing_disabled"
         }
         BillingOwnerKind::Organization => "credits",
     }

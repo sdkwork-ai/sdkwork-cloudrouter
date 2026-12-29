@@ -237,13 +237,18 @@ where
         .routes
         .into_iter()
         .map(|selection| {
+            let routing_organization_id = routing_organization_id_for_group(
+                catalog,
+                Some(selection.group_id),
+                organization_id,
+            );
             mapped_model_candidate(
                 catalog,
                 &requested_model,
                 invocation.resource.capability,
                 selection,
                 tenant_id,
-                organization_id,
+                routing_organization_id,
             )
         })
         .collect::<Result<Vec<_>, _>>()?;
@@ -482,10 +487,17 @@ where
     let group = sticky_route
         .account_group_id
         .and_then(|group_id| catalog.find_upstream_account_group(group_id));
+    let routing_organization_id = routing_organization_id_for_group(
+        catalog,
+        sticky_route
+            .account_group_id
+            .or(invocation.subject.account_group_id),
+        invocation.subject.organization_id,
+    );
     let supplier_type = catalog.supplier_type(
         &sticky_route.supplier_code,
         invocation.subject.tenant_id,
-        invocation.subject.organization_id,
+        routing_organization_id,
     );
     InvocationRouteCandidate {
         kind: InvocationRouteCandidateKind::Sticky,
@@ -532,7 +544,7 @@ where
             catalog.supplier_default_base_url(
                 &sticky_route.supplier_code,
                 invocation.subject.tenant_id,
-                invocation.subject.organization_id,
+                routing_organization_id,
             ),
             account_route
                 .as_ref()
@@ -550,6 +562,7 @@ where
             .as_ref()
             .and_then(|route| route.retry_policy.clone()),
         billing_mode: billing_mode_for(catalog, sticky_route.account_id),
+        billing_enabled: catalog.account_billing_enabled(sticky_route.account_id),
         mock_enabled: catalog.account_mock_enabled(sticky_route.account_id),
         circuit_failure_threshold: catalog
             .circuit_breaker_failure_threshold(sticky_route.account_id),
@@ -703,6 +716,7 @@ where
     candidate.provider_model = Some(resolved_provider_model);
     candidate.supplier_type = supplier_type;
     candidate.billing_mode = billing_mode_for(catalog, candidate.account_id);
+    candidate.billing_enabled = catalog.account_billing_enabled(candidate.account_id);
     candidate.mock_enabled = catalog.account_mock_enabled(candidate.account_id);
     candidate.circuit_failure_threshold =
         catalog.circuit_breaker_failure_threshold(candidate.account_id);
@@ -775,6 +789,7 @@ fn model_candidate(
         retry_policy: route.retry_policy.clone(),
         billing_mode: AccountBillingMode::default(),
         // Model routes are filled in by the caller, which has the catalog.
+        billing_enabled: true,
         mock_enabled: false,
         circuit_failure_threshold: None,
         supplier_type: None,
@@ -791,10 +806,15 @@ where
     C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
 {
     let route = selection.route;
+    let routing_organization_id = routing_organization_id_for_group(
+        catalog,
+        Some(selection.group_id),
+        invocation.subject.organization_id,
+    );
     let supplier_type = catalog.supplier_type(
         &route.supplier_code,
         invocation.subject.tenant_id,
-        invocation.subject.organization_id,
+        routing_organization_id,
     );
     InvocationRouteCandidate {
         kind: InvocationRouteCandidateKind::UpstreamAccount,
@@ -827,7 +847,7 @@ where
             catalog.supplier_default_base_url(
                 &route.supplier_code,
                 invocation.subject.tenant_id,
-                invocation.subject.organization_id,
+                routing_organization_id,
             ),
             route.base_url.clone(),
         ),
@@ -836,6 +856,7 @@ where
         timeout_ms: route.timeout_ms,
         retry_policy: route.retry_policy.clone(),
         billing_mode: billing_mode_for(catalog, route.account_id),
+        billing_enabled: catalog.account_billing_enabled(route.account_id),
         mock_enabled: catalog.account_mock_enabled(route.account_id),
         circuit_failure_threshold: catalog.circuit_breaker_failure_threshold(route.account_id),
         supplier_type,
@@ -857,10 +878,15 @@ fn account_route_candidate<C>(
 where
     C: UpstreamAccountRouteCatalog + Send + Sync + 'static,
 {
+    let routing_organization_id = routing_organization_id_for_group(
+        catalog,
+        Some(selected_group_id),
+        invocation.subject.organization_id,
+    );
     let supplier_type = catalog.supplier_type(
         &route.supplier_code,
         invocation.subject.tenant_id,
-        invocation.subject.organization_id,
+        routing_organization_id,
     );
     InvocationRouteCandidate {
         kind: InvocationRouteCandidateKind::UpstreamAccount,
@@ -893,7 +919,7 @@ where
             catalog.supplier_default_base_url(
                 &route.supplier_code,
                 invocation.subject.tenant_id,
-                invocation.subject.organization_id,
+                routing_organization_id,
             ),
             route.base_url.clone(),
         ),
@@ -902,10 +928,31 @@ where
         timeout_ms: route.timeout_ms,
         retry_policy: route.retry_policy.clone(),
         billing_mode: billing_mode_for(catalog, route.account_id),
+        billing_enabled: catalog.account_billing_enabled(route.account_id),
         mock_enabled: catalog.account_mock_enabled(route.account_id),
         circuit_failure_threshold: catalog.circuit_breaker_failure_threshold(route.account_id),
         supplier_type,
     }
+}
+
+/// Resolves the organization scope that owns the selected routing group.
+///
+/// For the enterprise-subscription tenant-unified fallback this is the
+/// tenant-global `0` scope, so tenant-owned supplier metadata, model access,
+/// and base-URL configuration resolve against the group's own scope while the
+/// invocation subject keeps the organization for billing and audit.
+fn routing_organization_id_for_group<C>(
+    catalog: &C,
+    group_id: Option<i64>,
+    fallback_organization_id: i64,
+) -> i64
+where
+    C: UpstreamAccountRouteCatalog + ?Sized,
+{
+    group_id
+        .and_then(|group_id| catalog.find_upstream_account_group(group_id))
+        .map(|group| group.organization_id)
+        .unwrap_or(fallback_organization_id)
 }
 
 /// 从 catalog 读取账号计费模式；未配置/未知时回退默认（prepay 预扣）。
@@ -1129,16 +1176,27 @@ where
         let Some(group) = catalog.find_upstream_account_group(group_id) else {
             return Some("sticky upstream account group not found".to_owned());
         };
-        if !crate::domain::upstream_account_group_in_subject_scope(
+        let allow_tenant_unified = crate::domain::is_auth_token_session_organization_login(
+            invocation.subject.api_key_id.unwrap_or_default(),
+            invocation
+                .subject
+                .api_key_name_snapshot
+                .as_deref()
+                .unwrap_or_default(),
+            invocation.subject.organization_id,
+        );
+        if !crate::domain::upstream_account_group_in_routing_scope(
             &group,
             invocation.subject.tenant_id,
             invocation.subject.organization_id,
+            allow_tenant_unified,
         ) {
             return Some(
                 "sticky upstream account group is outside the resolved tenant/organization scope"
                     .to_owned(),
             );
         }
+        let routing_organization_id = group.organization_id;
         let group_code = group.code;
         let route_kind = RouteKind::of(&invocation.resource);
         let requested_model = invocation
@@ -1271,7 +1329,7 @@ where
             if let Some(access) = catalog.supplier_model_access(
                 account_route.supplier_code.trim(),
                 invocation.subject.tenant_id,
-                invocation.subject.organization_id,
+                routing_organization_id,
             ) {
                 if model_access_forbidden_reason_lists(
                     vendor_code.as_deref(),

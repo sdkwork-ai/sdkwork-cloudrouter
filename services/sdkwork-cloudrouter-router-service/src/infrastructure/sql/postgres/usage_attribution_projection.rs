@@ -47,6 +47,7 @@ pub(crate) fn attribution_projection(alias: &str) -> String {
             "membership_subscription_status",
             "membership_subscription_status",
         ),
+        ("organization_member_id", "organization_member_id"),
     ];
     let mut projection = id_columns
         .into_iter()
@@ -128,6 +129,7 @@ pub(crate) fn map_attribution(row: &sqlx::postgres::PgRow) -> DomainResult<Usage
             row,
             "attribution_membership_subscription_status",
         ),
+        organization_member_id: optional_text(row, "attribution_organization_member_id"),
         snapshot: row
             .try_get::<Option<serde_json::Value>, _>("attribution_snapshot")
             .map_err(|error| {
@@ -175,6 +177,7 @@ mod tests {
             "t.membership_seat_assignment_id AS attribution_membership_seat_assignment_id",
             "t.membership_seat_no AS attribution_membership_seat_no",
             "t.membership_subscription_status AS attribution_membership_subscription_status",
+            "t.organization_member_id AS attribution_organization_member_id",
             "t.attribution_resolved_at_epoch_millis",
             "trace_detail.usage_attribution_snapshot",
             "COALESCE(t.usage_attribution_status, 'legacy_unresolved')",

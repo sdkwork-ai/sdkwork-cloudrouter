@@ -29,7 +29,7 @@ use std::sync::Arc;
 
 use crate::application::invocation::{
     BillingMode, Invocation, InvocationError, InvocationErrorKind, InvocationFuture,
-    InvocationInterceptor,
+    InvocationInterceptor, ACCOUNT_BILLING_DISABLED_WAIVER_REASON,
 };
 use crate::domain::BillingOwnerKind;
 use crate::ports::{GatewayBillingContext, GatewayBillingStore, TeamServiceCreditQuery};
@@ -202,6 +202,21 @@ pub fn route_classification_is_explicitly_non_charging(mode: &BillingMode) -> bo
     matches!(mode, BillingMode::Free)
 }
 
+/// Whether every planned candidate account opted out of billing
+/// (`ai_upstream_account.billing_enabled = false`). When true no route in the
+/// plan can debit Token Bank, so organization traffic skips the usable-Credits
+/// gate (the membership seat still had to pass). A mixed plan keeps the credits
+/// gate because an enabled failover candidate could still be charged.
+fn route_plan_excludes_billing(invocation: &Invocation) -> bool {
+    invocation
+        .routing
+        .route_plan
+        .as_ref()
+        .is_some_and(|plan| {
+            !plan.candidates.is_empty() && plan.candidates.iter().all(|candidate| !candidate.billing_enabled)
+        })
+}
+
 /// Pipeline gate placed immediately after the server-side billing policy
 /// classification and before route planning, pricing, precharge, holds or
 /// dispatch.
@@ -278,6 +293,17 @@ impl InvocationInterceptor for TeamServiceCreditInterceptor {
                     ));
                 }
             }
+            if route_plan_excludes_billing(invocation) {
+                // Every routable account is non-billing: no Token Bank debit or
+                // customer charge can occur, so no usable Credits are required.
+                // The waiver was installed by account resolution; keep it if a
+                // policy/route waiver already claimed the invocation.
+                if invocation.charging.waived.is_none() {
+                    invocation.charging.waived =
+                        Some(ACCOUNT_BILLING_DISABLED_WAIVER_REASON.to_owned());
+                }
+                return Ok(());
+            }
             let billing_context = crate::application::invocation::billing_context(invocation);
             match admit_team_service_credit(
                 self.store.as_ref(),
@@ -318,19 +344,22 @@ mod tests {
     use super::{
         TEAM_BYOK_ACCOUNT_POLICY_WAIVER_REASON, TeamServiceCreditInterceptor,
         account_charge_mode_is_explicit_byok, route_classification_is_explicitly_non_charging,
+        route_plan_excludes_billing,
     };
     use crate::application::AuthenticatedApiKeyContext;
     use crate::application::invocation::{
-        BillingMode, BillingPolicyInterceptor, BillingSettlementInterceptor,
-        BillingTransactionInterceptor, Invocation, InvocationBilling, InvocationBody,
-        InvocationErrorKind, InvocationInterceptor, InvocationRequest, InvocationResource,
-        InvocationSubject,
+        ACCOUNT_BILLING_DISABLED_WAIVER_REASON, AccountBillingMode, BillingMode,
+        BillingPolicyInterceptor, BillingSettlementInterceptor, BillingTransactionInterceptor,
+        Invocation, InvocationBilling, InvocationBody, InvocationErrorKind, InvocationInterceptor,
+        InvocationRequest, InvocationResource, InvocationRouteCandidate,
+        InvocationRouteCandidateKind, InvocationRoutePlan, InvocationSubject,
     };
     use crate::application::{
         InvocationClassificationRequest, InvocationResourceClassifier, OpenAiResourceClassifier,
     };
     use crate::domain::{
-        AiRouteModelRequirement, BillingMeter, BillingOwnerKind, DomainError, RoutingCapability,
+        AiRouteModelRequirement, BillingMeter, BillingOwnerKind, DomainError, ProviderAuthProfile,
+        RoutingCapability,
     };
     use crate::ports::{
         BillingSubjectSource, CustomerChargeMode, GatewayBillingAmount, GatewayBillingContext,
@@ -552,6 +581,7 @@ mod tests {
                 seat_assignment_id: "seat-1".to_owned(),
                 seat_no: 1,
                 subscription_status: "active".to_owned(),
+                organization_member_id: Some("org-member-1".to_owned()),
             });
         }
         subject.apply_billing_resolution(&resolved);
@@ -580,6 +610,34 @@ mod tests {
     fn interceptor(store: &Arc<FakeCreditStore>) -> TeamServiceCreditInterceptor {
         let store: Arc<dyn GatewayBillingStore + Send + Sync> = store.clone();
         TeamServiceCreditInterceptor::new(Some(store))
+    }
+
+    fn route_candidate(billing_enabled: bool) -> InvocationRouteCandidate {
+        InvocationRouteCandidate {
+            kind: InvocationRouteCandidateKind::Model,
+            supplier_code: "openai".to_owned(),
+            account_id: 9001,
+            account_group_id: Some(200),
+            account_group_code: Some("standard-group".to_owned()),
+            pricing_plan_code: Some("standard".to_owned()),
+            api_code: "openai.chat_completions".to_owned(),
+            catalog_key: Some("openai/test-model".to_owned()),
+            requested_model: Some("test-model".to_owned()),
+            provider_model: Some("test-model".to_owned()),
+            supplier_type: None,
+            region_code: "global".to_owned(),
+            credential_id: None,
+            credential_rotation: None,
+            base_url: Some("https://provider.example".to_owned()),
+            secret_ref: None,
+            auth_profile: ProviderAuthProfile::default(),
+            timeout_ms: None,
+            retry_policy: None,
+            billing_mode: AccountBillingMode::Prepay,
+            billing_enabled,
+            mock_enabled: false,
+            circuit_failure_threshold: None,
+        }
     }
 
     fn team_async_creation(with_seat_evidence: bool) -> Invocation {
@@ -643,6 +701,72 @@ mod tests {
                 "{mode:?} must remain credit-gated"
             );
         }
+    }
+
+    #[test]
+    fn route_plan_excludes_billing_only_when_every_candidate_disables_billing() {
+        let mut invocation = team_invocation(true);
+        assert!(!route_plan_excludes_billing(&invocation));
+        invocation.routing.route_plan = Some(InvocationRoutePlan::new(vec![route_candidate(false)]));
+        assert!(route_plan_excludes_billing(&invocation));
+        invocation.routing.route_plan = Some(InvocationRoutePlan::new(vec![
+            route_candidate(false),
+            route_candidate(true),
+        ]));
+        assert!(!route_plan_excludes_billing(&invocation));
+        invocation.routing.route_plan = Some(InvocationRoutePlan::new(Vec::new()));
+        assert!(!route_plan_excludes_billing(&invocation));
+    }
+
+    #[tokio::test]
+    async fn non_billing_account_route_skips_team_credits_and_records_a_zero_charge() {
+        let store = Arc::new(FakeCreditStore::with_usable(0));
+        let mut invocation = team_invocation(true);
+        invocation.routing.route_plan = Some(InvocationRoutePlan::new(vec![route_candidate(false)]));
+        interceptor(&store)
+            .before(&mut invocation)
+            .await
+            .expect("a non-billing account route must not require usable Credits");
+        assert_eq!(0, store.policy_calls());
+        assert_eq!(0, store.usable_calls());
+        assert_eq!(
+            Some(ACCOUNT_BILLING_DISABLED_WAIVER_REASON),
+            invocation.charging.waived.as_deref()
+        );
+
+        BillingTransactionInterceptor::new(store.clone())
+            .before(&mut invocation)
+            .await
+            .expect("waived non-billing call must not precharge or create a hold");
+        assert!(invocation.charging.hold_id.is_none());
+        assert!(invocation.charging.reserved_amount.is_none());
+        assert!(invocation.charging.billing_wallet_id.is_none());
+
+        BillingSettlementInterceptor::new(store.clone())
+            .after(&mut invocation)
+            .await
+            .expect("waived non-billing call must settle without a customer charge");
+        assert!(invocation.charging.settled);
+        assert_eq!(1, store.settled_calls());
+    }
+
+    #[tokio::test]
+    async fn non_billing_account_override_skips_precharge_and_settles_without_a_debit() {
+        let store = Arc::new(FakeCreditStore::with_usable(0));
+        let mut invocation = team_invocation(true);
+        invocation.charging.waived = Some(ACCOUNT_BILLING_DISABLED_WAIVER_REASON.to_owned());
+        BillingTransactionInterceptor::new(store.clone())
+            .before(&mut invocation)
+            .await
+            .expect("account billing disabled waiver never needs a precharge");
+        assert!(invocation.charging.hold_id.is_none());
+        assert!(invocation.charging.reserved_amount.is_none());
+        BillingSettlementInterceptor::new(store.clone())
+            .after(&mut invocation)
+            .await
+            .expect("account billing disabled waiver settles without a debit");
+        assert!(invocation.charging.settled);
+        assert_eq!(1, store.settled_calls());
     }
 
     #[test]

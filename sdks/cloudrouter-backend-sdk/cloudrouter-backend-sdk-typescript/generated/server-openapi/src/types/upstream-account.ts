@@ -11,6 +11,10 @@ export interface UpstreamAccount {
   accountType: string;
   /** Auth method code field on upstream account. */
   authMethodCode: string;
+  /** Whether invocations routed to this upstream account participate in billing and deduct Token Bank balance. False means the account serves traffic without holds, Token Bank debits, or customer charges and records zero-charge usage facts. */
+  billingEnabled: boolean;
+  /** Funding mode of this upstream account: prepay (hold before dispatch) or postpay (settle after completion). Independent of billingEnabled. */
+  billingMode: string;
   /** Contract cost multiplier field on upstream account. */
   contractCostMultiplier: string;
   /** Default base url field on upstream account. */
@@ -29,6 +33,8 @@ export interface UpstreamAccount {
   memberships: UpstreamAccountMembership[];
   /** Mock enabled field on upstream account. */
   mockEnabled: boolean;
+  /** Organization that owns this upstream account (organization_id scope). */
+  organizationId: string;
   /** Preferred endpoint id field on upstream account. */
   preferredEndpointId: string | null;
   /** Protocols field on upstream account. */

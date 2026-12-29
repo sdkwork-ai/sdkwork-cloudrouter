@@ -385,6 +385,78 @@ async fn unusable_user_rule_falls_back_to_the_account_default_pool() {
 /// 登录后直接用 auth token 调 `/v1/chat/completions`：
 /// 种子里默认分组 + 账号齐全，期望 200 并命中 relay；若返回 503，断言信息会把
 /// 失败阶段的 detail 打出来，便于定位。
+struct OrganizationAuthTokenAuthenticator;
+
+#[async_trait]
+impl OpenAiAuthTokenAuthenticator for OrganizationAuthTokenAuthenticator {
+    async fn authenticate(
+        &self,
+        _raw_bearer_token: &str,
+        _access_token: Option<&str>,
+    ) -> Result<OpenAiAuthTokenIdentity, OpenAiAuthTokenError> {
+        Ok(OpenAiAuthTokenIdentity {
+            tenant_id: TENANT_ID,
+            organization_id: 7,
+            user_id: 30,
+            usage_attribution:
+                sdkwork_cloudrouter_router_service::ports::GatewayUsageAttribution::resolved(
+                    7, 7, 1_000,
+                ),
+        })
+    }
+}
+
+#[tokio::test]
+async fn organization_auth_token_uses_the_tenant_unified_route() {
+    let captured = Arc::new(Mutex::new(Vec::new()));
+    let relay = Arc::new(GatewayRecordingRelay::new(Arc::clone(&captured)));
+    let router = openai_chat_completions_router_with_auth_extensions(
+        Arc::new(catalog_with_default_group_and_account()),
+        hasher(),
+        Some(relay),
+        None,
+        None,
+        Vec::new(),
+        OpenAiRuntimeRouteConfig::default(),
+        Some(Arc::new(OrganizationAuthTokenAuthenticator)),
+        sdkwork_web_core::default_open_api_bearer_classifier(),
+    );
+
+    let response = router
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/v1/chat/completions")
+                .header("authorization", "Bearer <login-auth-token>")
+                .header("Access-Token", "login-access-token")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"model":"gpt-4o-mini","messages":[{"role":"user","content":"ping"}]}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    let status = response.status();
+    let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
+    let text = String::from_utf8_lossy(&body);
+    assert_eq!(
+        StatusCode::OK,
+        status,
+        "organization auth-token chat completion failed with HTTP {status}: {text}"
+    );
+    let request = captured
+        .lock()
+        .unwrap()
+        .first()
+        .cloned()
+        .expect("relay called");
+    assert_eq!(SUPPLIER_CODE, request.supplier_code);
+}
+
 #[tokio::test]
 async fn auth_token_chat_completion_reaches_relay_when_default_group_and_account_are_seeded() {
     let captured = Arc::new(Mutex::new(Vec::new()));

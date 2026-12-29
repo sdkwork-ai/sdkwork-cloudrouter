@@ -353,6 +353,9 @@ pub struct AdminUpstreamResourceInput {
 pub struct AdminUpstreamAccountItem {
     pub id: i64,
     pub uuid: String,
+    /// Organization scope (`ai_upstream_account.organization_id`); every
+    /// account read by an organization-scoped admin carries this value.
+    pub organization_id: i64,
     pub supplier_id: i64,
     pub supplier_code: String,
     pub preferred_endpoint_id: Option<i64>,
@@ -376,6 +379,9 @@ pub struct AdminUpstreamAccountItem {
     pub timeout_ms: Option<i32>,
     /// 计费模式（prepay/postpay）。
     pub billing_mode: String,
+    /// Whether invocations through this account participate in billing and may
+    /// deduct Token Bank balance. Defaults to true.
+    pub billing_enabled: bool,
     /// 账号是否使用厂商对齐的 Mock 调用（默认 false）。
     pub mock_enabled: bool,
     /// 账号级模型黑白名单（`ai_model_access_policy` scope_type='account' 聚合）。
@@ -419,6 +425,9 @@ pub struct SaveAdminUpstreamAccountCommand {
     pub status: i32,
     /// 计费模式（prepay/postpay，默认 prepay）。
     pub billing_mode: String,
+    /// Whether the account participates in billing / Token Bank deductions;
+    /// `None` = new accounts default true, updates keep the current value.
+    pub billing_enabled: Option<bool>,
     /// 账号是否使用厂商对齐的 Mock 调用；None = 新建默认 false / 更新保持。
     pub mock_enabled: Option<bool>,
     /// 账号级模型黑白名单（`ai_model_access_policy` scope_type='account'）。

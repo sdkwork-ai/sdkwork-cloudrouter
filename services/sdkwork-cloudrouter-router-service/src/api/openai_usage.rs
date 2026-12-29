@@ -908,7 +908,7 @@ where
         input_quote,
         output_quote: output_price,
         cache_read_quote: cache_read_price,
-        billing_waived: invocation_context.billing.byok_exempt,
+        billing_waived: invocation_context.billing.byok_exempt || !route.billing_enabled,
     })
 }
 
@@ -1239,6 +1239,7 @@ mod tests {
             provider_auth_profile: Default::default(),
             provider_timeout_ms: None,
             provider_retry_policy: None,
+            billing_enabled: true,
         }
     }
 
@@ -1330,6 +1331,61 @@ mod tests {
             assert_eq!(actual.application_id.as_deref(), Some("app-1"));
             actual.validate().expect("valid attribution");
         }
+    }
+
+    #[test]
+    fn tenant_unified_route_keeps_organization_billing_usage_and_trace_attribution() {
+        let mut auth_context = context(100, 7);
+        auth_context.api_key_id = 0;
+        auth_context.api_key_name_snapshot =
+            crate::api::AUTH_TOKEN_SESSION_NAME_SNAPSHOT.to_owned();
+        auth_context.group_id = 10;
+        auth_context.group_code = "tenant-default".to_owned();
+        let attribution = GatewayUsageAttribution::resolved(7, 7, 1_000);
+        let headers = HeaderMap::new();
+        let uri: Uri = "/v1/chat/completions".parse().expect("uri");
+        let invocation = OpenAiInvocationContext::new(
+            OpenAiInvocationEndpoint::ChatCompletions,
+            auth_context,
+            "gpt-4o-mini",
+            false,
+            serde_json::json!({"model": "gpt-4o-mini"}),
+            &headers,
+            &uri,
+        )
+        .with_billing(ResolvedBillingSubject::team(
+            7,
+            Some("Acme Org".to_owned()),
+            BillingSubjectSource::KeyBound,
+        ))
+        .with_session_usage_attribution(Some(attribution));
+
+        let mut tenant_route = route("openai/gpt-4o-mini", "global");
+        tenant_route.group_id = 10;
+        tenant_route.group_code = "tenant-default".to_owned();
+        let trace = build_request_trace_command(
+            &invocation,
+            Some(&tenant_route),
+            Some(200),
+            None,
+            None,
+            None,
+            None,
+        );
+        assert_eq!(trace.organization_id, 7);
+        assert_eq!(trace.billing_owner, BillingOwnerKind::Organization);
+        assert_eq!(trace.account_group_id, 10);
+        assert_eq!(trace.upstream_account_group_snapshot, "tenant-default");
+        assert_eq!(trace.usage_attribution.authorization_organization_id, 7);
+        assert_eq!(trace.usage_attribution.billing_organization_id, 7);
+        assert_eq!(
+            trace
+                .usage_attribution
+                .billing_organization_name_snapshot
+                .as_deref(),
+            Some("Acme Org")
+        );
+        trace.usage_attribution.validate().expect("valid attribution");
     }
 
     #[test]

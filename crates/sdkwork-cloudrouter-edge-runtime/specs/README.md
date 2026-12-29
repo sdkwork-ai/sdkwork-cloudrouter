@@ -50,7 +50,10 @@ Root SDKWork standards remain authoritative. Local component specs can narrow or
 
 - [organization-global-fallback.json](./organization-global-fallback.json) declares the
   read-only gateway pricing-plan metadata fallback (`settlementMode` / `chargeMode`) under
-  `API_SPEC.md` §10.4.2. Routing resources and credentials never use that fallback.
+  `API_SPEC.md` §10.4.2. Routing resources and credentials do not use that SQL
+  fallback; the narrow auth-token ORGANIZATION enterprise-subscription routing
+  exception is declared in `API_SPEC.md` §10.4.2.3 and keeps seats, billing,
+  usage, and request logs on the verified organization.
 
 ## Verification
 

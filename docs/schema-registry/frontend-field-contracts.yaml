@@ -2786,6 +2786,7 @@ frontend_operations:
                 membershipSeatNo: { format: int64, nullable: true, pattern: '^-?[0-9]+$', type: string, x-sdkwork-int64-string: true, x-sdkwork-rust-type: i64 }
                 membershipSubscriptionId: { maxLength: 64, nullable: true, type: string }
                 membershipSubscriptionStatus: { maxLength: 32, nullable: true, type: string }
+                organizationMemberId: { maxLength: 64, nullable: true, type: string }
                 model: { maxLength: 256, type: string }
                 multiplier: {pattern: '^[0-9]+(?:\.[0-9]{1,6})?$', type: string}
                 originalCurrencyAmount: {pattern: '^[0-9]+(?:\.[0-9]{1,12})?$', type: string}
@@ -2838,6 +2839,9 @@ frontend_operations:
         schema: { type: string, format: date-time, maxLength: 64 }
       - name: membership_seat_assignment_id
         description: Attributed membership team seat assignment filter.
+        schema: { type: string, maxLength: 64 }
+      - name: organization_member_id
+        description: Verified IAM organization member filter for per-member statistics.
         schema: { type: string, maxLength: 64 }
   - route: /auth/forgot-password
     source: apps/sdkwork-cloudrouter-pc/src/auth/cloudRouterAuthController.ts
@@ -7721,6 +7725,8 @@ frontend_operations:
                 accountName: { maxLength: 200, type: string }
                 accountType: { maxLength: 32, type: string }
                 authMethodCode: { maxLength: 128, type: string }
+                billingEnabled: { type: boolean }
+                billingMode: { type: string }
                 contractCostMultiplier: { maxLength: 64, type: string }
                 defaultBaseUrl: { maxLength: 2048, nullable: true, type: string }
                 environment: { format: int32, nullable: true, type: integer }
@@ -7782,8 +7788,9 @@ frontend_operations:
                 uuid: { maxLength: 64, type: string }
                 version: { maxLength: 32, type: string }
                 mockEnabled: { type: boolean }
+                organizationId: { maxLength: 32, type: string }
               required: [id, uuid, supplierId, supplierCode, preferredEndpointId, defaultBaseUrl, protocols, groupIds, memberships, accountCode, accountName, accountType, authMethodCode, externalAccountId, environment, regionCode, quotaLimit, quotaUsed, upstreamBalanceAmount,
-                upstreamBalanceCurrency, contractCostMultiplier, rpmLimit, timeoutMs, healthStatus, status, version, updatedAt, mockEnabled]
+                upstreamBalanceCurrency, contractCostMultiplier, rpmLimit, timeoutMs, healthStatus, status, version, updatedAt, mockEnabled, billingEnabled, billingMode, organizationId]
               type: object
             type: array
           pageInfo:
@@ -7835,6 +7842,8 @@ frontend_operations:
             type: string
             writeOnly: true
           authMethodCode: { maxLength: 128, type: string }
+          billingEnabled: { nullable: true, type: boolean }
+          billingMode: { nullable: true, type: string }
           contractCostMultiplier: { maxLength: 64, nullable: true, type: string }
           defaultBaseUrl: { maxLength: 2048, nullable: true, type: string }
           environment: { format: int32, nullable: true, type: integer }
@@ -7868,6 +7877,7 @@ frontend_operations:
             maxItems: 100
             nullable: true
             type: array
+          organizationId: { maxLength: 32, nullable: true, type: string }
           preferredEndpointId: { maxLength: 32, nullable: true, type: string }
           protocols:
             items:
@@ -7975,6 +7985,8 @@ frontend_operations:
           accountName: { maxLength: 200, type: string }
           accountType: { maxLength: 32, nullable: true, type: string }
           authMethodCode: { maxLength: 128, type: string }
+          billingEnabled: { nullable: true, type: boolean }
+          billingMode: { nullable: true, type: string }
           contractCostMultiplier: { maxLength: 64, nullable: true, type: string }
           defaultBaseUrl: { maxLength: 2048, nullable: true, type: string }
           environment: { format: int32, nullable: true, type: integer }
@@ -7986,6 +7998,7 @@ frontend_operations:
             maxItems: 100
             nullable: true
             type: array
+          organizationId: { maxLength: 32, nullable: true, type: string }
           preferredEndpointId: { maxLength: 32, nullable: true, type: string }
           protocols:
             items:
@@ -12500,6 +12513,7 @@ frontend_operations:
                 membershipSeatNo: { format: int64, nullable: true, pattern: '^-?[0-9]+$', type: string, x-sdkwork-int64-string: true, x-sdkwork-rust-type: i64 }
                 membershipSubscriptionId: { maxLength: 64, nullable: true, type: string }
                 membershipSubscriptionStatus: { maxLength: 32, nullable: true, type: string }
+                organizationMemberId: { maxLength: 64, nullable: true, type: string }
                 model: { maxLength: 256, type: string }
                 multiplier: {pattern: '^[0-9]+(?:\.[0-9]{1,6})?$', type: string}
                 originalCurrencyAmount: {pattern: '^[0-9]+(?:\.[0-9]{1,12})?$', type: string}
@@ -12565,6 +12579,9 @@ frontend_operations:
         schema: { type: string, maxLength: 64 }
       - name: membership_seat_assignment_id
         description: Attributed membership team seat assignment filter.
+        schema: { type: string, maxLength: 64 }
+      - name: organization_member_id
+        description: Verified IAM organization member filter for per-member statistics.
         schema: { type: string, maxLength: 64 }
   - route: /admin/record
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-record/src/recordService.ts
@@ -12653,6 +12670,9 @@ frontend_operations:
         schema: { type: string, maxLength: 64 }
       - name: membership_seat_assignment_id
         description: Attributed membership team seat assignment the summary is scoped to; supply seat_id or membership_seat_assignment_id.
+        schema: { type: string, maxLength: 64 }
+      - name: organization_member_id
+        description: Optional verified organization member filter for per-member statistics.
         schema: { type: string, maxLength: 64 }
   - route: /admin/record
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-record/src/recordService.ts

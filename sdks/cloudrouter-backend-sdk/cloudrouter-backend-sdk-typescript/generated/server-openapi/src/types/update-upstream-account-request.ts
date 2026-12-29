@@ -9,6 +9,10 @@ export interface UpdateUpstreamAccountRequest {
   accountType?: string | null;
   /** Auth method code field on update upstream account request. */
   authMethodCode?: string;
+  /** Whether invocations routed to this upstream account participate in billing and may deduct Token Bank balance. Omitted keeps the current value; false serves traffic without holds, Token Bank debits, or customer charges and records zero-charge usage facts. */
+  billingEnabled?: boolean | null;
+  /** Funding mode of this upstream account: prepay or postpay. Omitted keeps the current value; independent of billingEnabled. */
+  billingMode?: string | null;
   /** Contract cost multiplier field on update upstream account request. */
   contractCostMultiplier?: string | null;
   /** Default base url field on update upstream account request. */
@@ -21,6 +25,8 @@ export interface UpdateUpstreamAccountRequest {
   memberships?: CreateUpstreamAccountMembershipInput[] | null;
   /** Mock enabled field on update upstream account request. */
   mockEnabled?: boolean | null;
+  /** Organization that owns the upstream account. Immutable; when supplied it must equal the account's existing organization scope. */
+  organizationId?: string | null;
   /** Preferred endpoint id field on update upstream account request. */
   preferredEndpointId?: string | null;
   /** Protocols field on update upstream account request. */

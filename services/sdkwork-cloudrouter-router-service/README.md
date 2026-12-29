@@ -23,6 +23,18 @@ Configuration keys, runtime entrypoints, and integration contracts are declared 
 
 This component follows the deployment and runtime rules referenced by its `canonicalSpecs` entries. SaaS, private, and local behavior must stay compatible with the relevant SDKWork specs before implementation changes are made.
 
+## Billing Participation
+
+Each upstream account carries `organization_id` and an explicit
+`billing_enabled` flag (default true). `billing_enabled = false` keeps the
+account routable and serving traffic while waiving Token Bank holds, debits,
+and customer charges (`account_billing_disabled` waiver, zero-charge usage
+facts). Organization traffic still requires a membership seat; the Credits
+gate is skipped when every planned account excludes billing. `billing_mode`
+(`prepay`/`postpay`) only selects the funding timing for billing-enabled
+accounts. See `docs/architecture/decisions/ADR-20261130-usage-seat-attribution.md`
+("Per-account billing participation and organization scope").
+
 ## Security
 
 Do not add secrets, live tokens, manual auth headers, or app-local credential handling to this module. Protected API and SDK access must use the generated SDK or approved service boundary declared in the component contract.

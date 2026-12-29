@@ -93,6 +93,9 @@ pub async fn load_upstream_account_routes(
                 .try_get::<Option<String>, _>("billing_mode")?
                 .filter(|value| !value.trim().is_empty())
                 .unwrap_or_else(|| "prepay".to_owned()),
+            billing_enabled: row
+                .try_get::<Option<bool>, _>("billing_enabled")?
+                .unwrap_or(true),
             mock_enabled: row
                 .try_get::<Option<bool>, _>("mock_enabled")?
                 .unwrap_or(false),

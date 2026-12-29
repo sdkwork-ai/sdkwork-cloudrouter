@@ -232,13 +232,19 @@ where
         // API key: the key's bound default group is the fallback.
         (None, Some(context.group_id))
     };
-    let data = crate::application::model_group_options_for_context(
+    let allow_tenant_unified = crate::domain::is_auth_token_session_organization_login(
+        context.api_key_id,
+        &context.api_key_name_snapshot,
+        context.organization_id,
+    );
+    let data = crate::application::model_group_options_for_context_with_tenant_unified(
         state.catalog.as_ref(),
         &found,
         context.tenant_id,
         context.organization_id,
         user_id,
         fallback_group_id,
+        allow_tenant_unified,
     )
     .into_iter()
     .map(|group| OpenAiModelGroupResponse {
