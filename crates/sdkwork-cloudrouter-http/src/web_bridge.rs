@@ -4,7 +4,7 @@ use sdkwork_iam_bootstrap::{
     parse_iam_sql_organization_id, parse_iam_sql_tenant_id, parse_iam_sql_user_id,
 };
 use sdkwork_iam_context_service::IamAppContext;
-use sdkwork_web_core::WebRequestContext;
+use sdkwork_web_core::{WebAuthMode, WebRequestContext};
 
 use crate::auth::{
     project_trusted_subject_for_legacy_handlers, TrustedRequestSubject, DEFAULT_USER_OPERATOR_TYPE,
@@ -48,6 +48,17 @@ pub fn authenticated_principal_failed_trusted_subject_projection(extensions: &Ex
     let Some(context) = extensions.get::<WebRequestContext>() else {
         return false;
     };
+    // A public application Access-Token is isolation-only input for IAM
+    // credential entry. Its verified principal is the application service
+    // account, whose string ids intentionally do not fit the legacy numeric
+    // `TrustedRequestSubject`. Credential-entry handlers consume the
+    // WebRequestContext directly; requiring a legacy projection here rejects
+    // every public application token before IAM can issue a real user session.
+    // Keep the fail-closed projection requirement on every other auth mode so
+    // legacy SQL handlers cannot run without the numeric subject they require.
+    if context.auth_mode == WebAuthMode::CredentialEntryBootstrap {
+        return false;
+    }
     let Some(principal) = context.principal.as_ref() else {
         return false;
     };
@@ -387,6 +398,48 @@ mod tests {
         .is_none());
         assert!(authenticated_principal_failed_trusted_subject_projection(
             request.extensions()
+        ));
+    }
+
+    #[test]
+    fn credential_entry_bootstrap_allows_the_service_account_principal() {
+        let principal = WebRequestPrincipal::builder()
+            .tenant_id("100001")
+            .organization_id(Some("0".to_owned()))
+            .user_id("system")
+            .login_scope(WebLoginScope::Tenant)
+            .session_id(Some("bootstrap-public-session".to_owned()))
+            .app_id("sdkwork-cloudrouter")
+            .environment(WebEnvironment::Prod)
+            .deployment_mode(WebDeploymentMode::Saas)
+            .auth_level(WebAuthLevel::System)
+            .build();
+        let context = WebRequestContext {
+            request_id: ServerRequestId("test-request".to_owned()),
+            trace_id: None,
+            api_surface: WebApiSurface::AppApi,
+            auth_mode: WebAuthMode::CredentialEntryBootstrap,
+            transport: WebTransportFacts {
+                path: "/app/v3/api/auth/sessions".to_owned(),
+                method: "POST".to_owned(),
+                auth_token_present: false,
+                access_token_present: true,
+                api_key_present: false,
+                ingress_token_present: false,
+                oauth_bearer_present: false,
+                agent_token_present: false,
+            },
+            principal: Some(principal),
+            locale: None,
+            client_kind: None,
+            operation: None,
+            idempotency_key: None,
+        };
+        let mut extensions = axum::http::Extensions::new();
+        extensions.insert(context);
+
+        assert!(!authenticated_principal_failed_trusted_subject_projection(
+            &extensions
         ));
     }
 }
