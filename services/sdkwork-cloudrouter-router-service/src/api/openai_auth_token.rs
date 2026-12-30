@@ -279,13 +279,27 @@ where
             }
             Ok(Some(narrowed))
         };
-    let organization_support = supported_for_scope(identity.organization_id)?;
-    // Enterprise subscription routing profile: an auth-token ORGANIZATION
-    // login prefers its organization-scoped groups and may use the verified
-    // tenant's unified (organization_id == 0) routing only when the
-    // organization has no usable route. The organization stays the
-    // authorization, seat, billing, usage, and request-log subject.
-    let organization_selection =
+    // Enterprise seat-based routing profile: an auth-token ORGANIZATION login
+    // uses the verified tenant's unified (organization_id == 0) routing pool
+    // exclusively; organization-owned groups/accounts are reserved for `ok-`
+    // API keys. The organization stays the authorization, seat, billing, usage,
+    // and request-log subject.
+    let selection = if identity.organization_id > 0 {
+        let tenant_unified_support = supported_for_scope(0)?;
+        crate::domain::select_session_account_group_for_tenant_unified_organization_login(
+            &groups,
+            &user_routes,
+            identity.tenant_id,
+            identity.organization_id,
+            identity.user_id,
+            modality,
+            &requested_model_keys,
+            &requested_vendor_codes,
+            requested_group,
+            tenant_unified_support.as_deref(),
+        )
+    } else {
+        let tenant_support = supported_for_scope(identity.organization_id)?;
         crate::domain::select_session_account_group_with_user_routing_and_support(
             &groups,
             &user_routes,
@@ -296,44 +310,16 @@ where
             &requested_model_keys,
             &requested_vendor_codes,
             requested_group,
-            organization_support.as_deref(),
-        );
-    let selection = match organization_selection {
-        Some(selection) => selection,
-        None if identity.organization_id > 0 => {
-            let tenant_unified_support = supported_for_scope(0)?;
-            let Some(selection) =
-                crate::domain::select_session_account_group_with_tenant_unified_fallback(
-                    &groups,
-                    &user_routes,
-                    identity.tenant_id,
-                    identity.organization_id,
-                    identity.user_id,
-                    modality,
-                    &requested_model_keys,
-                    &requested_vendor_codes,
-                    requested_group,
-                    organization_support.as_deref(),
-                    tenant_unified_support.as_deref(),
-                )
-            else {
-                return Err(session_account_group_unavailable_error(
-                    &groups,
-                    &identity,
-                    modality,
-                    requested_model,
-                ));
-            };
-            selection
-        }
-        None => {
-            return Err(session_account_group_unavailable_error(
-                &groups,
-                &identity,
-                modality,
-                requested_model,
-            ));
-        }
+            tenant_support.as_deref(),
+        )
+    };
+    let Some(selection) = selection else {
+        return Err(session_account_group_unavailable_error(
+            &groups,
+            &identity,
+            modality,
+            requested_model,
+        ));
     };
     let group = selection.group().clone();
     tracing::debug!(
@@ -364,9 +350,9 @@ where
 /// routing data": it names the resolved organization scope, the capability and
 /// (when known) the model, and states what must be configured. An ORGANIZATION
 /// login (`organization_id > 0`) receives the distinct
-/// `organization_account_group_unavailable` code when neither its own groups
-/// nor the verified tenant's unified routing group can serve the request. A
-/// TENANT login resolves to `organization_id == 0` and keeps the existing
+/// `organization_account_group_unavailable` code when the verified tenant's
+/// unified routing pool has no usable group for the request. A TENANT login
+/// resolves to `organization_id == 0` and keeps the existing
 /// `account_group_unavailable` code with a message that explicitly names the
 /// tenant-level scope.
 fn session_account_group_unavailable_error(
@@ -384,6 +370,62 @@ fn session_account_group_unavailable_error(
         .filter(|model| !model.is_empty())
         .map(|model| format!(" for model '{model}'"))
         .unwrap_or_default();
+    if organization_id > 0 {
+        // Seat-based organization login routes through the verified tenant's
+        // unified (organization_id == 0) pool only.
+        let unified_groups = groups
+            .iter()
+            .filter(|group| {
+                group.group.organization_id == 0
+                    && (group.group.tenant_id == 0 || group.group.tenant_id == identity.tenant_id)
+            })
+            .collect::<Vec<_>>();
+        let unified_group_count = unified_groups.len();
+        let capability_group_count = modality
+            .map(|modality| {
+                unified_groups
+                    .iter()
+                    .filter(|group| {
+                        group.modality_scope.serves(modality) || group.modality_scope.is_mixed()
+                    })
+                    .count()
+            })
+            .unwrap_or(unified_group_count);
+        let message = if unified_group_count == 0 {
+            format!(
+                "organization login scope uses the verified tenant's unified model-routing \
+                 pool, which has no upstream account group for capability \
+                 '{capability}'{model_suffix}; create a tenant-level unified upstream \
+                 account group with callable upstream accounts before seat-based \
+                 organization logins can route (organization-owned accounts serve ok- \
+                 API keys only)"
+            )
+        } else if capability_group_count == 0 {
+            format!(
+                "organization login scope uses the verified tenant's unified model-routing \
+                 pool, which has {unified_group_count} upstream account group(s) but none \
+                 can serve capability '{capability}'{model_suffix}; create or enable a \
+                 tenant-level unified account group for that capability before seat-based \
+                 organization logins can route (organization-owned accounts serve ok- \
+                 API keys only)"
+            )
+        } else {
+            format!(
+                "organization login scope uses the verified tenant's unified model-routing \
+                 pool, which has {capability_group_count} upstream account group(s) serving \
+                 capability '{capability}'{model_suffix} but none is selected as the default \
+                 for this request; mark one of the tenant-level unified groups as the default \
+                 for that capability or configure a model routing rule to one of them \
+                 (organization-owned accounts serve ok- API keys only)"
+            )
+        };
+        return Box::new(openai_error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "organization_account_group_unavailable",
+            "server_error",
+            message,
+        ));
+    }
     let scoped_groups = groups
         .iter()
         .filter(|group| {
@@ -410,40 +452,6 @@ fn session_account_group_unavailable_error(
                 .count()
         })
         .unwrap_or(scoped_group_count);
-    if organization_id > 0 {
-        let message = if scoped_group_count == 0 {
-            format!(
-                "organization login scope has no upstream account group owned by this \
-                 organization, and the verified tenant has no usable unified routing \
-                 group; create an organization-scoped upstream account group or a \
-                 tenant-unified upstream account group with callable upstream accounts \
-                 before routing requests for capability '{capability}'{model_suffix}"
-            )
-        } else if capability_group_count == 0 {
-            format!(
-                "organization login scope has {scoped_group_count} organization-scoped \
-                 upstream account group(s), but none can serve capability \
-                 '{capability}'{model_suffix}, and the verified tenant has no usable \
-                 unified routing group for it; create or enable an upstream account \
-                 group for that capability"
-            )
-        } else {
-            format!(
-                "organization login scope has {capability_group_count} organization-scoped \
-                 upstream account group(s) serving capability '{capability}'{model_suffix}, \
-                 but none is selected as the default for this request, and the verified \
-                 tenant has no usable unified routing group for it; mark one of this \
-                 organization's account groups as the default for that capability or \
-                 configure a model routing rule to one of them"
-            )
-        };
-        return Box::new(openai_error(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "organization_account_group_unavailable",
-            "server_error",
-            message,
-        ));
-    }
     let message = if scoped_group_count == 0 {
         format!(
             "tenant-level login scope has no upstream account group for capability \
@@ -822,7 +830,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn organization_login_prefers_its_own_group_then_falls_back_to_tenant_unified() {
+    async fn organization_login_uses_tenant_unified_group_even_when_organization_owns_groups() {
         let mut catalog = InMemoryPricingCatalog::default();
         add_scoped_default_group(&mut catalog, 10, 0, "tenant-default", "mixed", &[]);
         add_scoped_default_group(&mut catalog, 20, 7, "org-7-pool", "llm", &["text"]);
@@ -835,9 +843,9 @@ mod tests {
             org_seven,
             Some(RoutingCapability::Chat),
         )
-        .expect("organization 7 routes through its own group");
-        assert_eq!(20, selection.group_id);
-        assert_eq!("org-7-pool", selection.group_code);
+        .expect("seat-based organization login routes through the tenant unified pool");
+        assert_eq!(10, selection.group_id);
+        assert_eq!("tenant-default", selection.group_code);
         assert_eq!(7, selection.organization_id);
 
         let mut org_nine = identity();
@@ -847,14 +855,37 @@ mod tests {
             org_nine,
             Some(RoutingCapability::Chat),
         )
-        .expect("organization without its own group uses the tenant unified route");
+        .expect("organization login uses the tenant unified route");
         assert_eq!(10, selection.group_id);
         assert_eq!("tenant-default", selection.group_code);
         assert_eq!(9, selection.organization_id);
     }
 
     #[tokio::test]
-    async fn organization_login_without_organization_or_tenant_route_fails_closed() {
+    async fn organization_login_never_routes_through_organization_owned_groups() {
+        let mut catalog = InMemoryPricingCatalog::default();
+        add_scoped_default_group(&mut catalog, 20, 7, "org-7-pool", "llm", &["text"]);
+        let mut org_seven = identity();
+        org_seven.organization_id = 7;
+        let error = authenticated_context_from_auth_token_identity(
+            &catalog,
+            org_seven,
+            Some(RoutingCapability::Chat),
+        )
+        .expect_err("organization-owned groups are reserved for ok- API keys");
+        assert_eq!(StatusCode::SERVICE_UNAVAILABLE, error.status());
+        let body = error_body(error).await;
+        assert_eq!(
+            "organization_account_group_unavailable",
+            body["error"]["code"].as_str().expect("code")
+        );
+        let message = body["error"]["message"].as_str().expect("message");
+        assert!(message.contains("organization login scope"), "{message}");
+        assert!(message.contains("unified model-routing pool"), "{message}");
+    }
+
+    #[tokio::test]
+    async fn organization_login_without_tenant_unified_route_fails_closed() {
         let mut catalog = InMemoryPricingCatalog::default();
         add_scoped_default_group(&mut catalog, 30, 8, "org-8-pool", "llm", &["text"]);
         let mut org_nine = identity();
@@ -864,7 +895,7 @@ mod tests {
             org_nine,
             Some(RoutingCapability::Chat),
         )
-        .expect_err("no organization or tenant-unified route fails closed");
+        .expect_err("no tenant-unified route fails closed");
         assert_eq!(StatusCode::SERVICE_UNAVAILABLE, error.status());
         let body = error_body(error).await;
         assert_eq!(
@@ -881,9 +912,9 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn organization_login_explains_when_its_groups_do_not_serve_the_capability() {
+    async fn organization_login_explains_when_unified_groups_do_not_serve_the_capability() {
         let mut catalog = InMemoryPricingCatalog::default();
-        add_scoped_default_group(&mut catalog, 20, 7, "org-7-video", "video", &["video"]);
+        add_scoped_default_group(&mut catalog, 20, 0, "tenant-video", "video", &["video"]);
         let mut identity = identity();
         identity.organization_id = 7;
         let error = authenticated_context_from_auth_token_identity(
@@ -891,7 +922,7 @@ mod tests {
             identity,
             Some(RoutingCapability::Chat),
         )
-        .expect_err("a video-only organization pool must not serve chat");
+        .expect_err("a video-only tenant unified pool must not serve chat");
         let body = error_body(error).await;
         assert_eq!(
             "organization_account_group_unavailable",
@@ -899,7 +930,7 @@ mod tests {
         );
         let message = body["error"]["message"].as_str().expect("message");
         assert!(
-            message.contains("1 organization-scoped upstream account group(s)"),
+            message.contains("1 upstream account group(s) but none can serve capability"),
             "{message}"
         );
         assert!(message.contains("capability 'llm'"), "{message}");
@@ -913,8 +944,8 @@ mod tests {
         let group = UpstreamAccountGroup::new_scoped(
             20,
             TENANT_ID,
-            7,
-            "official.deepseek.llm.1x",
+            0,
+            "tenant.deepseek.llm.1x",
             "standard",
             DecimalValue::ONE,
         );
@@ -927,8 +958,8 @@ mod tests {
         let second_group = UpstreamAccountGroup::new_scoped(
             21,
             TENANT_ID,
-            7,
-            "official.deepseek.llm.2x",
+            0,
+            "tenant.deepseek.llm.2x",
             "standard",
             DecimalValue::ONE,
         );
@@ -946,7 +977,7 @@ mod tests {
             Some("deepseek/deepseek-flash"),
             None,
         )
-        .expect_err("a capable organization group without a default must fail closed");
+        .expect_err("a capable tenant unified group without a default must fail closed");
         let body = error_body(error).await;
         assert_eq!(
             "organization_account_group_unavailable",
@@ -955,7 +986,7 @@ mod tests {
         let message = body["error"]["message"].as_str().expect("message");
         assert!(
             message.contains(
-                "2 organization-scoped upstream account group(s) serving capability 'llm'"
+                "2 upstream account group(s) serving capability 'llm'"
             ),
             "{message}"
         );
@@ -968,7 +999,7 @@ mod tests {
             "{message}"
         );
         assert!(
-            message.contains("verified tenant has no usable unified routing group"),
+            message.contains("unified model-routing pool"),
             "{message}"
         );
     }
@@ -1111,7 +1142,7 @@ mod tests {
     }
 
     #[test]
-    fn organization_login_header_override_stays_inside_the_organization_scope() {
+    fn organization_login_header_override_cannot_select_organization_owned_group() {
         let mut catalog = InMemoryPricingCatalog::default();
         add_scoped_default_group(&mut catalog, 10, 0, "default-group", "mixed", &[]);
         add_scoped_default_group(&mut catalog, 20, 7, "org-7-pool", "llm", &["text"]);
@@ -1122,11 +1153,42 @@ mod tests {
             identity,
             Some(RoutingCapability::Chat),
             None,
-            Some("default-group"),
+            Some("org-7-pool"),
         )
-        .expect("organization 7 routes through its own group");
-        assert_eq!(20, context.group_id);
-        assert_eq!("org-7-pool", context.group_code);
+        .expect("organization login falls back to the tenant unified pool");
+        assert_eq!(10, context.group_id);
+        assert_eq!("default-group", context.group_code);
+    }
+
+    #[test]
+    fn organization_login_user_rule_cannot_select_organization_owned_group() {
+        let mut catalog = InMemoryPricingCatalog::default();
+        add_scoped_default_group(&mut catalog, 10, 0, "tenant-default", "mixed", &[]);
+        add_scoped_default_group(&mut catalog, 20, 7, "org-7-pool", "llm", &["text"]);
+        catalog.add_user_account_group_route(crate::domain::UserAccountGroupRoute {
+            tenant_id: TENANT_ID,
+            organization_id: 7,
+            user_id: 30,
+            scope: crate::domain::AccountGroupRouteScope::Modality,
+            modality: "text".to_owned(),
+            vendor_code: String::new(),
+            model: String::new(),
+            account_group_id: 20,
+            account_group_code: "org-7-pool".to_owned(),
+            priority: 100,
+        });
+        let mut identity = identity();
+        identity.organization_id = 7;
+        let context = authenticated_context_from_auth_token_identity_with_routing(
+            &catalog,
+            identity,
+            Some(RoutingCapability::Chat),
+            None,
+            None,
+        )
+        .expect("organization login ignores organization-owned user rule");
+        assert_eq!(10, context.group_id);
+        assert_eq!("tenant-default", context.group_code);
     }
 
     #[test]

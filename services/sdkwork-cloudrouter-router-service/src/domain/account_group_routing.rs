@@ -291,19 +291,23 @@ pub fn select_session_account_group_with_user_routing_and_support(
         })
 }
 
-/// Resolves the account group for an auth-token `ORGANIZATION` login.
+/// Resolves the account group for a seat-based auth-token `ORGANIZATION`
+/// login.
 ///
-/// The organization-scoped routing resources are always the primary tier. Only
-/// when the organization has no usable selected group (no organization group,
-/// no modality/model-capable group, or no default/rule in scope) does this
-/// enterprise-subscription channel fall back to the verified tenant's unified
-/// (`organization_id == 0`) account group. The organization identity is not
-/// replaced: callers keep the organization as the authorization, seat, billing,
-/// usage, and request-log subject. A `model_forbidden` declaration from the
-/// organization's own support scope must be decided by the caller before this
-/// fallback is attempted.
+/// A verified organization login uses the verified tenant's unified
+/// (`organization_id == 0`) account routing pool exclusively. The
+/// organization's own configured account groups and accounts are reserved for
+/// `ok-` organization API keys; an organization-owned group is never a routing
+/// candidate, header override, or user-rule target for this profile
+/// (`API_SPEC.md` §10.4.2.3, `API_KEY_SPEC.md` §4).
+///
+/// The organization identity is not replaced: callers keep the organization as
+/// the authorization, seat admission, billing, usage, and request-log subject.
+/// The verified tenant's unified group (matching the verified tenant or the
+/// platform-global tenant dimension) is the only routing scope; another
+/// organization's or another tenant's group is never selected.
 #[allow(clippy::too_many_arguments)]
-pub fn select_session_account_group_with_tenant_unified_fallback(
+pub fn select_session_account_group_for_tenant_unified_organization_login(
     groups: &[SessionAccountGroup],
     user_routes: &[UserAccountGroupRoute],
     tenant_id: i64,
@@ -313,23 +317,8 @@ pub fn select_session_account_group_with_tenant_unified_fallback(
     requested_model_keys: &[String],
     requested_vendor_codes: &[String],
     header_group: Option<&str>,
-    organization_supported_group_ids: Option<&[i64]>,
     tenant_unified_supported_group_ids: Option<&[i64]>,
 ) -> Option<SessionAccountGroupRoutingSelection> {
-    if let Some(selection) = select_session_account_group_with_user_routing_and_support(
-        groups,
-        user_routes,
-        tenant_id,
-        organization_id,
-        user_id,
-        modality,
-        requested_model_keys,
-        requested_vendor_codes,
-        header_group,
-        organization_supported_group_ids,
-    ) {
-        return Some(selection);
-    }
     if organization_id <= 0 {
         return None;
     }
@@ -346,7 +335,9 @@ pub fn select_session_account_group_with_tenant_unified_fallback(
     }
     // The organization's own user rules remain authoritative when they point
     // at the tenant-unified group; rewriting only the rule's scope plane lets
-    // the shared selection walk match those tenant-level groups.
+    // the shared selection walk match those tenant-level groups. A rule that
+    // names an organization-owned group is skipped because that group is not in
+    // `tenant_groups`.
     let tenant_routes = user_routes
         .iter()
         .filter(|rule| rule.belongs_to(tenant_id, organization_id, user_id))

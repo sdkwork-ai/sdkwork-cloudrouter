@@ -166,8 +166,9 @@ impl ModelGroupRoutingIndex {
     /// Variant of [`Self::groups_for_model_with_effective_default`] for the
     /// open-api auth-token `ORGANIZATION` enterprise-subscription profile: when
     /// `allow_tenant_unified` is true the verified tenant's unified
-    /// (`organization_id == 0`) groups are visible alongside the organization
-    /// groups. Organization-scoped groups remain the primary routing tier.
+    /// (`organization_id == 0`) groups are the only routing tier. Organization
+    /// groups are reserved for `ok-` API keys and are excluded from this
+    /// profile.
     pub fn groups_for_model_with_effective_default_and_scope<C>(
         &self,
         catalog: &C,
@@ -185,9 +186,21 @@ impl ModelGroupRoutingIndex {
             .groups
             .iter()
             .filter(|group| self.group_supports_model(catalog, group, model))
+            .filter(|group| {
+                crate::domain::upstream_account_group_in_routing_scope(
+                    &group.group,
+                    tenant_id,
+                    organization_id,
+                    allow_tenant_unified,
+                )
+            })
             .collect();
         let supported_ids: Vec<i64> = supported.iter().map(|group| group.group.id).collect();
         let effective = user_id.and_then(|user_id| {
+            // User rules are stored under the verified login organization while
+            // the supported set only contains the tenant-unified group ids for
+            // this profile; a rule naming an organization-owned group is
+            // therefore excluded by the supported-id filter.
             self.effective_default_with_supported_ids(
                 model,
                 tenant_id,
@@ -202,14 +215,6 @@ impl ModelGroupRoutingIndex {
             .unwrap_or(&[]);
         let groups = supported
             .into_iter()
-            .filter(|group| {
-                crate::domain::upstream_account_group_in_routing_scope(
-                    &group.group,
-                    tenant_id,
-                    organization_id,
-                    allow_tenant_unified,
-                )
-            })
             .filter(|group| {
                 modality.is_none_or( |modality| {
                     account_group_can_serve_modality(&group.modality_scope, modality)
@@ -884,8 +889,9 @@ where
 }
 
 /// Open-api projection variant admitting the verified tenant's unified
-/// (`organization_id == 0`) routing group for an auth-token `ORGANIZATION`
-/// enterprise-subscription login.
+/// (`organization_id == 0`) routing group for a seat-based auth-token
+/// `ORGANIZATION` login. The tenant-unified pool is the only routing tier for
+/// that profile.
 pub fn model_group_options_for_context_with_tenant_unified<C>(
     catalog: &C,
     model: &AiModel,
@@ -899,6 +905,8 @@ where
     C: UpstreamAccountRouteCatalog + ?Sized,
 {
     let index = ModelGroupRoutingIndex::build(catalog);
+    let tenant_unified_only = allow_tenant_unified && organization_id > 0;
+    let effective_organization_id = if tenant_unified_only { 0 } else { organization_id };
     let mut groups = index
         .groups_for_model_with_effective_default_and_scope(
             catalog,
@@ -915,16 +923,16 @@ where
     }
     let default_group_id = fallback_group_id.or_else(|| {
         index
-            .account_default(catalog, model, tenant_id, organization_id)
+            .account_default(catalog, model, tenant_id, effective_organization_id)
             .map(|(id, _)| id)
             .or_else(|| {
-                if !allow_tenant_unified || organization_id <= 0 {
+                if !tenant_unified_only {
                     return None;
                 }
                 let modality = model_primary_modality(model);
                 let keys = [model.model.clone(), model.catalog_key.clone()];
                 let vendors = [model.vendor_code.clone()];
-                crate::domain::select_session_account_group_with_tenant_unified_fallback(
+                crate::domain::select_session_account_group_for_tenant_unified_organization_login(
                     &index.groups,
                     &index.user_routes,
                     tenant_id,
@@ -933,7 +941,6 @@ where
                     modality,
                     &keys,
                     &vendors,
-                    None,
                     None,
                     None,
                 )
