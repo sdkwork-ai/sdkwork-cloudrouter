@@ -406,7 +406,7 @@ fn catalog() -> Arc<InMemoryPricingCatalog> {
         GatewayApiKey::new(
             API_KEY_ID,
             ACCOUNT_GROUP_ID,
-            "sk-test",
+            "ok-0-",
             "hash:sk-test",
         )
         .with_owner(TENANT_ID, ORGANIZATION_ID, USER_ID),

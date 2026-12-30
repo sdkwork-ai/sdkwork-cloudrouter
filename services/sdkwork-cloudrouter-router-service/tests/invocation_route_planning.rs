@@ -59,7 +59,7 @@ fn base_catalog_with_group_strategy(
         .with_routing_strategy(routing_strategy),
     );
     catalog
-        .add_api_key(GatewayApiKey::new(100, 10, "sk-test", "hash:sk-test").with_owner(10, 20, 30));
+        .add_api_key(GatewayApiKey::new(100, 10, "ok-0-", "hash:sk-test").with_owner(10, 20, 30));
     catalog.add_price(ModelPrice::new_for_catalog_key(
         "openai/gpt-4o-mini",
         "gpt-4o-mini",
@@ -1502,7 +1502,7 @@ async fn account_route_failover_candidates_carry_the_selected_group() {
         .with_fallback_mode(UpstreamAccountFallbackMode::CrossSupplier),
     );
     catalog.add_api_key(
-        GatewayApiKey::new(100, 10, "sk-test", "hash:sk-test")
+        GatewayApiKey::new(100, 10, "ok-0-", "hash:sk-test")
             .with_owner(10, 20, 30)
             .with_account_group_bindings(vec![
                 GatewayApiKeyAccountGroupBinding::new(10, "standard-group", "standard", 100, 100),

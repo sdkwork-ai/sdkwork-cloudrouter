@@ -4987,7 +4987,7 @@ impl sdkwork_cloudrouter_router_service::ports::PricingCatalog for TestRuntimeCa
                     sdkwork_cloudrouter_router_service::domain::GatewayApiKey::new(
                         fixture.id,
                         fixture.group_id,
-                        "sk-app",
+                        "ok-0-",
                         "hash",
                     )
                     .with_owner(TEST_TENANT_ID, TEST_ORGANIZATION_ID, TEST_USER_ID)
@@ -4996,7 +4996,7 @@ impl sdkwork_cloudrouter_router_service::ports::PricingCatalog for TestRuntimeCa
                 .collect();
         }
         let api_key = sdkwork_cloudrouter_router_service::domain::GatewayApiKey::new(
-            101, 10, "sk-app", "hash",
+            101, 10, "ok-0-", "hash",
         )
         .with_owner(TEST_TENANT_ID, TEST_ORGANIZATION_ID, TEST_USER_ID);
         let mut api_keys = vec![api_key];
@@ -5005,7 +5005,7 @@ impl sdkwork_cloudrouter_router_service::ports::PricingCatalog for TestRuntimeCa
                 sdkwork_cloudrouter_router_service::domain::GatewayApiKey::new(
                     api_key_id,
                     10,
-                    "sk-foreign",
+                    "ok-0-",
                     "foreign-hash",
                 )
                 .with_owner(TEST_TENANT_ID + 1, TEST_ORGANIZATION_ID, TEST_USER_ID),

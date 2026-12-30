@@ -393,7 +393,7 @@ fn relay_harness_with_balance(
         Money::usd("0.000000").expect("money"),
     ));
     catalog.add_api_key(
-        GatewayApiKey::new(101, 10, "sk-relay", &key_hash).with_owner(
+        GatewayApiKey::new(101, 10, "ok-0-", &key_hash).with_owner(
             TENANT_ID,
             ORGANIZATION_ID,
             OWNER_USER_ID,

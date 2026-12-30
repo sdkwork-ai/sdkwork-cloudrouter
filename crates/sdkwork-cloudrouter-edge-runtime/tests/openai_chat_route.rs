@@ -64,7 +64,7 @@ fn catalog_with_hashed_api_key(key_hash: String) -> InMemoryPricingCatalog {
         "standard",
         DecimalValue::parse("1.000000").unwrap(),
     ));
-    catalog.add_api_key(GatewayApiKey::new(101, 10, "sk-live", &key_hash).with_owner(10, 20, 30));
+    catalog.add_api_key(GatewayApiKey::new(101, 10, "ok-0-", &key_hash).with_owner(10, 20, 30));
     // Composite (chat) billing settles input, output, and cache-read meters,
     // so the official reference must exist for all three.
     for meter in [

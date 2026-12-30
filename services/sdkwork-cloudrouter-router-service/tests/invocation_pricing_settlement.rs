@@ -54,7 +54,7 @@ fn catalog_with_chat_prices() -> InMemoryPricingCatalog {
         DecimalValue::parse("1.000000").unwrap(),
     ));
     catalog
-        .add_api_key(GatewayApiKey::new(100, 10, "sk-test", "hash:sk-test").with_owner(10, 20, 30));
+        .add_api_key(GatewayApiKey::new(100, 10, "ok-0-", "hash:sk-test").with_owner(10, 20, 30));
     catalog.add_model_upstream_route(
         ModelUpstreamRoute::new_for_catalog_key(
             "openai/gpt-4o-mini",
@@ -1383,7 +1383,7 @@ fn catalog_with_deepseek_dual_region_chat_prices() -> InMemoryPricingCatalog {
         DecimalValue::parse("1.000000").unwrap(),
     ));
     catalog
-        .add_api_key(GatewayApiKey::new(100, 10, "sk-test", "hash:sk-test").with_owner(10, 20, 30));
+        .add_api_key(GatewayApiKey::new(100, 10, "ok-0-", "hash:sk-test").with_owner(10, 20, 30));
     // 刻意不添加任何模型上游路由：模型路由已废弃（恒空），计费 region
     // 判定不得依赖它。
     catalog.add_upstream_account_route(

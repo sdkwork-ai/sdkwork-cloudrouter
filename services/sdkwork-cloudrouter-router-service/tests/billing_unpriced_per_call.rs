@@ -66,7 +66,7 @@ fn catalog_without_per_request_rates() -> InMemoryPricingCatalog {
         DecimalValue::parse("1.000000").unwrap(),
     ));
     catalog
-        .add_api_key(GatewayApiKey::new(100, 10, "sk-test", "hash:sk-test").with_owner(10, 20, 30));
+        .add_api_key(GatewayApiKey::new(100, 10, "ok-0-", "hash:sk-test").with_owner(10, 20, 30));
     catalog
 }
 

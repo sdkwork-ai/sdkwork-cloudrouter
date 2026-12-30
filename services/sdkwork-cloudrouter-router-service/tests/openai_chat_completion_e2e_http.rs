@@ -170,7 +170,7 @@ fn catalog_for_upstream_base_url(
         )
         .with_routing_strategy(UpstreamAccountRoutingStrategy::Failover),
     );
-    catalog.add_api_key(GatewayApiKey::new(101, 10, "sk-live", &key_hash).with_owner(10, 20, 30));
+    catalog.add_api_key(GatewayApiKey::new(101, 10, "ok-0-", &key_hash).with_owner(10, 20, 30));
     for (meter, official, upstream) in [
         (BillingMeter::LlmInputToken, "0.150000", "0.110000"),
         (BillingMeter::LlmOutputToken, "0.600000", "0.440000"),

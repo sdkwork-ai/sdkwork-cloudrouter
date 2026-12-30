@@ -101,7 +101,7 @@ fn catalog_for_group(group: UpstreamAccountGroup) -> InMemoryPricingCatalog {
     }
     catalog.add_upstream_account_group(group);
     catalog.add_api_key(
-        GatewayApiKey::new(API_KEY_ID, group_id, "sk-test", "hash:sk-test").with_owner(
+        GatewayApiKey::new(API_KEY_ID, group_id, "ok-0-", "hash:sk-test").with_owner(
             TENANT_ID,
             ORGANIZATION_ID,
             USER_ID,
@@ -286,7 +286,7 @@ fn bind_two_route_groups(
         UpstreamAccountFallbackMode::None,
     ));
     catalog.add_api_key(
-        GatewayApiKey::new(API_KEY_ID, standard_group_id, "sk-test", "hash:sk-test")
+        GatewayApiKey::new(API_KEY_ID, standard_group_id, "ok-0-", "hash:sk-test")
             .with_owner(TENANT_ID, ORGANIZATION_ID, USER_ID)
             .with_account_group_bindings(vec![
                 GatewayApiKeyAccountGroupBinding::new(
@@ -585,7 +585,7 @@ fn non_route_binding_does_not_override_the_group_routing_strategy() {
     // A settlement binding for the same group must not be treated as the
     // per-key route override (the unique key includes binding_role).
     catalog.add_api_key(
-        GatewayApiKey::new(API_KEY_ID, group_id, "sk-test", "hash:sk-test")
+        GatewayApiKey::new(API_KEY_ID, group_id, "ok-0-", "hash:sk-test")
             .with_owner(TENANT_ID, ORGANIZATION_ID, USER_ID)
             .with_account_group_bindings(vec![GatewayApiKeyAccountGroupBinding::new(
                 group_id,
@@ -1090,7 +1090,7 @@ fn api_key_account_group_binding_priority_selects_the_premium_group() {
         UpstreamAccountFallbackMode::None,
     ));
     catalog.add_api_key(
-        GatewayApiKey::new(API_KEY_ID, standard_group_id, "sk-test", "hash:sk-test")
+        GatewayApiKey::new(API_KEY_ID, standard_group_id, "ok-0-", "hash:sk-test")
             .with_owner(TENANT_ID, ORGANIZATION_ID, USER_ID)
             .with_account_group_bindings(vec![
                 GatewayApiKeyAccountGroupBinding::new(
@@ -1371,7 +1371,7 @@ fn pricing_gap_in_one_bound_group_falls_back_to_another_group() {
         UpstreamAccountFallbackMode::None,
     ));
     catalog.add_api_key(
-        GatewayApiKey::new(API_KEY_ID, standard_group_id, "sk-test", "hash:sk-test")
+        GatewayApiKey::new(API_KEY_ID, standard_group_id, "ok-0-", "hash:sk-test")
             .with_owner(TENANT_ID, ORGANIZATION_ID, USER_ID)
             .with_account_group_bindings(vec![
                 GatewayApiKeyAccountGroupBinding::new(
@@ -1807,7 +1807,7 @@ fn group_model_blacklist_wins_over_whitelist() {
 /// key is allowed to draw from several pools.
 fn bind_api_key_to_groups(catalog: &mut InMemoryPricingCatalog, bound_group_ids: &[i64]) {
     catalog.add_api_key(
-        GatewayApiKey::new(API_KEY_ID, bound_group_ids[0], "sk-test", "hash:sk-test")
+        GatewayApiKey::new(API_KEY_ID, bound_group_ids[0], "ok-0-", "hash:sk-test")
             .with_owner(TENANT_ID, ORGANIZATION_ID, USER_ID)
             .with_account_group_bindings(
                 bound_group_ids
@@ -2095,7 +2095,7 @@ fn binding_price_first_overrides_group_default_strategy() {
         UpstreamAccountFallbackMode::Sequential,
     ));
     catalog.add_api_key(
-        GatewayApiKey::new(API_KEY_ID, group_id, "sk-test", "hash:sk-test")
+        GatewayApiKey::new(API_KEY_ID, group_id, "ok-0-", "hash:sk-test")
             .with_owner(TENANT_ID, ORGANIZATION_ID, USER_ID)
             .with_account_group_bindings(vec![GatewayApiKeyAccountGroupBinding::new(
                 group_id,
@@ -2128,7 +2128,7 @@ fn binding_quality_first_prefers_healthy_account() {
         UpstreamAccountFallbackMode::Sequential,
     ));
     catalog.add_api_key(
-        GatewayApiKey::new(API_KEY_ID, group_id, "sk-test", "hash:sk-test")
+        GatewayApiKey::new(API_KEY_ID, group_id, "ok-0-", "hash:sk-test")
             .with_owner(TENANT_ID, ORGANIZATION_ID, USER_ID)
             .with_account_group_bindings(vec![GatewayApiKeyAccountGroupBinding::new(
                 group_id,
@@ -2161,7 +2161,7 @@ fn legacy_auto_binding_falls_back_to_group_default_strategy() {
         UpstreamAccountFallbackMode::Sequential,
     ));
     catalog.add_api_key(
-        GatewayApiKey::new(API_KEY_ID, group_id, "sk-test", "hash:sk-test")
+        GatewayApiKey::new(API_KEY_ID, group_id, "ok-0-", "hash:sk-test")
             .with_owner(TENANT_ID, ORGANIZATION_ID, USER_ID)
             .with_account_group_bindings(vec![GatewayApiKeyAccountGroupBinding::new(
                 group_id,

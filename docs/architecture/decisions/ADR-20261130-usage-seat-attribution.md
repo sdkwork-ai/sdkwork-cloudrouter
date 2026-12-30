@@ -200,6 +200,41 @@ per `(tenant_id, organization_member_id, time)` for per-member statistics.
 Async usage tasks persist it in their server-authored billing context. Historical
 rows remain NULL rather than being guessed.
 
+## Addendum 2026-12-31: Seat-based organization login routes exclusively through the tenant-unified pool
+
+Superseding the 2026-12-29 organization-first fallback ordering: an open-api
+request authenticated by an SDKWork `auth_token` with an `ORGANIZATION` login
+scope and an admitted commercial membership team seat routes exclusively through
+the verified tenant's unified (`organization_id = 0`) model configuration and
+account group. Organization-owned account groups/accounts are reserved for `ok-`
+organization API keys; they are never routing candidates, header overrides, or
+user-rule targets for the auth-token organization-login profile. This is the
+narrow exception declared in `API_SPEC.md` §10.4.2.3,
+`API_KEY_SPEC.md` §4, and `specs/enterprise-subscription-invocation.md`.
+
+The organization identity is not replaced: the verified organization remains
+the authorization, seat-admission, billing, seat-credit, usage, and request-log
+subject. A billable tenant-unified route whose upstream account participates in
+Token Bank billing (`organization_id = 0`, `billing_enabled = true`) debits the
+organization's Token Bank wallet and its team seat-credit lots; usage facts and
+request traces record the organization (including its name snapshot) plus
+membership subscription/seat evidence (`membership_subscription_id`,
+`membership_seat_assignment_id`, `membership_seat_no`,
+`membership_subscription_status`, `organization_member_id`) while recording the
+routed tenant-unified account group as the route snapshot.
+
+The two organization credential channels are intentionally distinct:
+
+| Channel | Credential | Account pool | Token Bank / customer charge | Usage & request-trace record |
+| --- | --- | --- | --- | --- |
+| BirdCoder model provider / member login | Verified IAM `auth_token` (`api_key_id = 0`, `loginScope=ORGANIZATION`) | Verified tenant unified `organization_id = 0` | Charged to the organization Token Bank wallet and team seat-credit lots when the tenant account is billing-enabled | Organization ids + name, membership seat evidence, tenant account group/account snapshot |
+| Organization-configured provider accounts | `ok-` API key (`ok-<supplier_id>-...` / `ok-0-...`, `api_key_id > 0`) | Organization-owned positive-scope account group/accounts | External organization-owned accounts are non-billing (`billing_enabled = false`): no hold/debit, no customer charge, no charge line | Complete organization usage and request trace: organization ids + name, membership seat evidence, API key identity, organization account group/account/supplier snapshot, `debit_points = 0`, `customer_charge_amount = 0` |
+
+A non-`ok-` key claiming a positive organization scope fails scope validation
+closed; `sk-`/`sp-` keys stay tenant-level. Both organization channels require an
+active commercial membership team seat; a non-billing `ok-` route skips only the
+usable-Credits gate, never the seat gate or usage/request-log recording.
+
 ## Addendum 2026-12-29: Enterprise subscription tenant-unified routing
 
 An open-api request authenticated by an SDKWork `auth_token` with an
@@ -208,6 +243,8 @@ An open-api request authenticated by an SDKWork `auth_token` with an
 organization has no usable organization-scoped route for the requested
 capability or model. This is the narrow exception declared in
 `API_SPEC.md` §10.4.2.3 and `specs/enterprise-subscription-invocation.md`.
+(The 2026-12-31 addendum above supersedes the organization-first tier ordering;
+the attribution and billing guarantees in this addendum remain in force.)
 
 The routing fallback changes only the upstream account group used for dispatch.
 The verified organization remains the authorization, seat admission, billing,

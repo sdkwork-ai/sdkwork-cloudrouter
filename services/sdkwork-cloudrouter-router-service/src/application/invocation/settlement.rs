@@ -285,6 +285,8 @@ fn command_from_pricing_decision(
         token_columns(line, quantity);
     let (base_input_unit_price, base_output_unit_price, cache_read_unit_price) =
         unit_price_columns(line, &pricing.base_unit_price);
+    let usage_attribution = invocation.usage_attribution(now_epoch_millis() as i64);
+    let billing_owner_name = usage_attribution.billing_organization_name_snapshot.clone();
 
     Ok(GatewayUsageRecordCommand {
         request_id: invocation.request.request_id.clone(),
@@ -297,9 +299,9 @@ fn command_from_pricing_decision(
             BillingOwnerKind::Personal => invocation.subject.organization_id,
         },
         user_id: invocation.subject.user_id,
-        usage_attribution: invocation.usage_attribution(now_epoch_millis() as i64),
+        usage_attribution,
         billing_owner: invocation.subject.billing_owner,
-        billing_owner_name: None,
+        billing_owner_name,
         api_key_id: invocation.subject.api_key_id.unwrap_or_default(),
         api_key_name_snapshot: invocation
             .subject

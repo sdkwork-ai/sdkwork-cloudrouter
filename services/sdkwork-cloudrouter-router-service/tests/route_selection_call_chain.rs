@@ -157,7 +157,7 @@ fn catalog_with_callable_account(key_hash: String) -> InMemoryPricingCatalog {
         )
         .with_routing_strategy(UpstreamAccountRoutingStrategy::Failover),
     );
-    catalog.add_api_key(GatewayApiKey::new(101, 10, "sk-live", &key_hash).with_owner(10, 20, 30));
+    catalog.add_api_key(GatewayApiKey::new(101, 10, "ok-0-", &key_hash).with_owner(10, 20, 30));
     for meter in [
         BillingMeter::LlmInputToken,
         BillingMeter::LlmOutputToken,
@@ -211,7 +211,7 @@ fn catalog_without_upstream_snapshot(key_hash: String) -> InMemoryPricingCatalog
         "standard",
         DecimalValue::parse("1.100000").unwrap(),
     ));
-    catalog.add_api_key(GatewayApiKey::new(101, 10, "sk-live", &key_hash).with_owner(10, 20, 30));
+    catalog.add_api_key(GatewayApiKey::new(101, 10, "ok-0-", &key_hash).with_owner(10, 20, 30));
     catalog
 }
 

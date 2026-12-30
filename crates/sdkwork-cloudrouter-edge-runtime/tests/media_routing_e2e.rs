@@ -689,7 +689,7 @@ fn catalog_with_all_media_accounts(
     ));
     catalog.add_api_key(
         sdkwork_cloudrouter_router_service::domain::GatewayApiKey::new(
-            101, 10, "sk-live", key_hash,
+            101, 10, "ok-0-", key_hash,
         )
         .with_owner(10, 20, 30),
     );

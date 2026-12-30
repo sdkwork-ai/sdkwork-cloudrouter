@@ -34,6 +34,7 @@ const MEMBERSHIP_SEAT_ASSIGNMENT_ID: &str = "membershipSeatAssignmentId";
 const MEMBERSHIP_SEAT_NO: &str = "membershipSeatNo";
 const MEMBERSHIP_SUBSCRIPTION_STATUS: &str = "membershipSubscriptionStatus";
 const ORGANIZATION_MEMBER_ID: &str = "organizationMemberId";
+const BILLING_ORGANIZATION_NAME_SNAPSHOT: &str = "billingOrganizationNameSnapshot";
 const CAPTURED_AT_EPOCH_MILLIS: &str = "billingContextCapturedAtEpochMillis";
 const BILLING_CONTEXT_VERSION_FIELD: &str = "billingContextVersion";
 const COMPLETION_BILLING_DECISION: &str = "completionBillingDecision";
@@ -48,6 +49,7 @@ pub(crate) struct AsyncUsageBillingContext {
     pub membership_seat_no: Option<i64>,
     pub membership_subscription_status: Option<String>,
     pub organization_member_id: Option<String>,
+    pub billing_organization_name_snapshot: Option<String>,
     pub captured_at_epoch_millis: i64,
 }
 
@@ -65,6 +67,7 @@ impl AsyncUsageBillingContext {
             membership_seat_no: None,
             membership_subscription_status: None,
             organization_member_id: None,
+            billing_organization_name_snapshot: None,
             captured_at_epoch_millis: 0,
         }
     }
@@ -139,6 +142,11 @@ impl AsyncUsageBillingContext {
                 }
                 BillingOwnerKind::Personal => (None, None, None, None, None),
             };
+        let billing_organization_name_snapshot = invocation
+            .usage_attribution(0)
+            .billing_organization_name_snapshot
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty());
         Ok(Self {
             billing_owner,
             billing_organization_id,
@@ -147,6 +155,7 @@ impl AsyncUsageBillingContext {
             membership_seat_no: seat_no,
             membership_subscription_status: subscription_status,
             organization_member_id,
+            billing_organization_name_snapshot,
             captured_at_epoch_millis: chrono::Utc::now().timestamp_millis().max(1),
         })
     }
@@ -209,6 +218,12 @@ impl AsyncUsageBillingContext {
                 Value::String(member_id.to_owned()),
             );
         }
+        if let Some(name) = self.billing_organization_name_snapshot.as_deref() {
+            metadata.insert(
+                BILLING_ORGANIZATION_NAME_SNAPSHOT.to_owned(),
+                Value::String(name.to_owned()),
+            );
+        }
     }
 
     /// Reconstructs the membership attribution snapshot at completion from the
@@ -225,6 +240,12 @@ impl AsyncUsageBillingContext {
             self.captured_at_epoch_millis.max(1),
         );
         attribution.organization_member_id = self.organization_member_id.clone();
+        attribution.billing_organization_name_snapshot =
+            self.billing_organization_name_snapshot.clone();
+        if authorization_organization_id == self.billing_organization_id {
+            attribution.authorization_organization_name_snapshot =
+                self.billing_organization_name_snapshot.clone();
+        }
         attribution.apply_membership_team_seat(admission);
         attribution
     }
@@ -369,6 +390,7 @@ pub(crate) fn persisted_billing_context(
                 membership_seat_no: None,
                 membership_subscription_status: None,
                 organization_member_id: None,
+                billing_organization_name_snapshot: None,
                 captured_at_epoch_millis,
             }))
         }
@@ -414,6 +436,20 @@ pub(crate) fn persisted_billing_context(
                     "async usage task has an invalid persisted organization member id",
                 ));
             }
+            let billing_organization_name_snapshot = metadata
+                .get(BILLING_ORGANIZATION_NAME_SNAPSHOT)
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .map(str::to_owned);
+            if billing_organization_name_snapshot
+                .as_ref()
+                .is_some_and(|value| value.chars().count() > 200)
+            {
+                return Err(DomainError::new(
+                    "async usage task has an invalid persisted billing organization name",
+                ));
+            }
             Ok(Some(AsyncUsageBillingContext {
                 billing_owner: owner,
                 billing_organization_id,
@@ -422,6 +458,7 @@ pub(crate) fn persisted_billing_context(
                 membership_seat_no,
                 membership_subscription_status,
                 organization_member_id,
+                billing_organization_name_snapshot,
                 captured_at_epoch_millis,
             }))
         }

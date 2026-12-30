@@ -151,7 +151,7 @@ fn catalog_with_rates(catalog_key: &str, meters: &[BillingMeter]) -> InMemoryPri
         DecimalValue::ONE,
     ));
     catalog.add_api_key(
-        GatewayApiKey::new(API_KEY_ID, ACCOUNT_GROUP_ID, "sk-test", "hash:sk-test").with_owner(
+        GatewayApiKey::new(API_KEY_ID, ACCOUNT_GROUP_ID, "ok-0-", "hash:sk-test").with_owner(
             TENANT_ID,
             ORGANIZATION_ID,
             30,

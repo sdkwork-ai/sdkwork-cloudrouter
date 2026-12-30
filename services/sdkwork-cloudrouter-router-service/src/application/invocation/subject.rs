@@ -87,24 +87,45 @@ impl InvocationSubject {
             BillingOwnerKind::Organization => {
                 self.billing_owner = BillingOwnerKind::Organization;
                 self.billing_organization_id = resolution.organization_id;
-                if let Some(admission) = resolution.team_seat_admission.as_ref() {
-                    // Membership team-seat evidence rides on the immutable
-                    // usage-attribution snapshot. An existing session snapshot
-                    // (which carries IAM enterprise-seat attribution) keeps its
-                    // own status and seat fields; any other organization
-                    // billing attribution gets a resolved snapshot that
-                    // `usage_attribution` stamps with the request resolution
-                    // time.
-                    match self.session_usage_attribution.as_mut() {
-                        Some(attribution) => attribution.apply_membership_team_seat(admission),
-                        None => {
+                let organization_name_snapshot = resolution.organization_name_snapshot.clone();
+                // Membership team-seat evidence rides on the immutable
+                // usage-attribution snapshot. An existing session snapshot
+                // (which carries IAM enterprise-seat attribution) keeps its
+                // own status and seat fields; any other organization billing
+                // attribution gets a resolved snapshot that `usage_attribution`
+                // stamps with the request resolution time. The organization
+                // name snapshot is filled for both auth-token sessions and API
+                // keys so usage facts and request traces keep complete
+                // organization statistics on every credential channel.
+                match self.session_usage_attribution.as_mut() {
+                    Some(attribution) => {
+                        if attribution.billing_organization_name_snapshot.is_none() {
+                            attribution.billing_organization_name_snapshot =
+                                organization_name_snapshot.clone();
+                        }
+                        if attribution.authorization_organization_name_snapshot.is_none()
+                            && self.organization_id == self.billing_organization_id
+                        {
+                            attribution.authorization_organization_name_snapshot =
+                                organization_name_snapshot;
+                        }
+                        if let Some(admission) = resolution.team_seat_admission.as_ref() {
+                            attribution.apply_membership_team_seat(admission);
+                        }
+                    }
+                    None => {
+                        if let Some(admission) = resolution.team_seat_admission.as_ref() {
                             let mut attribution = GatewayUsageAttribution::resolved(
                                 self.organization_id,
                                 self.billing_organization_id,
                                 0,
                             );
                             attribution.billing_organization_name_snapshot =
-                                resolution.organization_name_snapshot.clone();
+                                organization_name_snapshot.clone();
+                            if self.organization_id == self.billing_organization_id {
+                                attribution.authorization_organization_name_snapshot =
+                                    organization_name_snapshot;
+                            }
                             attribution.apply_membership_team_seat(admission);
                             self.session_usage_attribution = Some(attribution);
                         }
@@ -273,6 +294,52 @@ mod tests {
         usage
             .validate()
             .expect("valid membership-team-seat attribution");
+    }
+
+    #[test]
+    fn auth_token_session_inherits_organization_name_and_membership_seat_evidence() {
+        let mut subject = InvocationSubject::from_app_session_context(
+            context(),
+            GatewayUsageAttribution::resolved(2, 2, 1_000),
+        );
+        let resolution = ResolvedBillingSubject::team(
+            2,
+            Some("Acme Org".to_owned()),
+            BillingSubjectSource::KeyBound,
+        )
+        .with_team_seat_admission(crate::ports::TeamSeatAdmission {
+            subscription_id: "subscription-2".to_owned(),
+            seat_assignment_id: "seat-assignment-2".to_owned(),
+            seat_no: 4,
+            subscription_status: "active".to_owned(),
+            organization_member_id: Some("org-member-2".to_owned()),
+        });
+        subject.apply_billing_resolution(&resolution);
+
+        let usage = subject.usage_attribution(2_000);
+
+        assert_eq!(
+            usage.billing_organization_name_snapshot.as_deref(),
+            Some("Acme Org")
+        );
+        assert_eq!(
+            usage.authorization_organization_name_snapshot.as_deref(),
+            Some("Acme Org")
+        );
+        assert_eq!(
+            usage.membership_subscription_id.as_deref(),
+            Some("subscription-2")
+        );
+        assert_eq!(
+            usage.membership_seat_assignment_id.as_deref(),
+            Some("seat-assignment-2")
+        );
+        assert_eq!(usage.membership_seat_no, Some(4));
+        assert_eq!(
+            usage.organization_member_id.as_deref(),
+            Some("org-member-2")
+        );
+        usage.validate().expect("valid attribution");
     }
 
     #[test]

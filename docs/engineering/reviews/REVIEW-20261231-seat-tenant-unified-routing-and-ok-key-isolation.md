@@ -27,9 +27,16 @@ to the tenant-unified group.
 - Model-group and vendor listing for the organization-login profile select tenant-unified
   groups only and compute the default/effective selection in tenant scope.
 - Organization-owned account groups/accounts remain available to `ok-` organization API
-  keys only; seat-based auth-token organization logins never route through them.
+  keys only; seat-based auth-token organization logins never route through them. API-key
+  scope validation rejects a non-`ok-` key record claiming a positive organization scope.
 - Failure messages explain the tenant-unified pool and the `ok-`-only organization-account
   rule.
+- Usage/request-trace completeness: auth-token organization sessions now inherit the
+  resolved organization name snapshot on existing session attribution; invocation-pipeline
+  trace/usage commands carry `billing_owner_name` from that snapshot; async task billing
+  context persists the optional organization name snapshot. `ok-` external accounts stay
+  non-billing (`billing_enabled = false`) with zero customer charge and zero Token Bank
+  debit, while still recording full organization/seat/member/API-key/route attribution.
 - Billing and usage attribution are unchanged and remain organization-bound: the verified
   organization is the authorization and billing organization, usage/traces carry membership
   subscription/seat evidence, and Token Bank debits hit the organization wallet and its
@@ -47,12 +54,14 @@ to the tenant-unified group.
 
 ## Verification
 
-- `cargo test -p sdkwork-cloudrouter-router-service --lib openai_auth_token` — 20 passed
+- `cargo test -p sdkwork-cloudrouter-router-service --lib openai_auth_token` — 21 passed
+- `cargo test -p sdkwork-cloudrouter-router-service --lib openai_usage` — 18 passed
+- `cargo test -p sdkwork-cloudrouter-router-service --lib invocation::subject` — 4 passed
 - `cargo test -p sdkwork-cloudrouter-router-service --lib account_group_routing` — 10 passed
 - `cargo test -p sdkwork-cloudrouter-router-service --lib billing_subject_resolver` — 4 passed
 - `cargo test -p sdkwork-cloudrouter-router-service --lib team_service_credit` — 27 passed
 - `cargo test -p sdkwork-cloudrouter-router-service --lib upstream_account_group_selection` — 15 passed
-- Full `--lib` regression: 1158 passed, 1 pre-existing unrelated failure
+- Full `--lib` regression: 1161 passed, 1 pre-existing unrelated failure
   (`infrastructure::sql::model_catalog_import::tests::decision_models_use_only_native_endpoints_with_the_declared_protocol`,
   unmodified file).
 - `node ../sdkwork-specs/tools/check-tenant-isolation-sql.mjs --root .` — passed

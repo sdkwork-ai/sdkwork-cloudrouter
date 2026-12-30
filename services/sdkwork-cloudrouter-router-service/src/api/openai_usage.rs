@@ -737,6 +737,14 @@ fn openai_usage_attribution(
                     .organization_name_snapshot
                     .clone();
             }
+            if attribution.authorization_organization_name_snapshot.is_none()
+                && authorization_organization_id == billing_organization_id
+            {
+                attribution.authorization_organization_name_snapshot = invocation_context
+                    .billing
+                    .organization_name_snapshot
+                    .clone();
+            }
             if attribution.status == GatewayUsageAttributionStatus::Resolved {
                 attribution.resolved_at_epoch_millis = Some(resolved_at_epoch_millis);
             }
@@ -751,6 +759,12 @@ fn openai_usage_attribution(
                 .billing
                 .organization_name_snapshot
                 .clone();
+            if authorization_organization_id == billing_organization_id {
+                attribution.authorization_organization_name_snapshot = invocation_context
+                    .billing
+                    .organization_name_snapshot
+                    .clone();
+            }
             attribution
         };
     if let Some(admission) = invocation_context.billing.team_seat_admission.as_ref() {
@@ -908,8 +922,23 @@ where
         input_quote,
         output_quote: output_price,
         cache_read_quote: cache_read_price,
-        billing_waived: invocation_context.billing.byok_exempt || !route.billing_enabled,
+        billing_waived: usage_billing_waived(invocation_context, route),
     })
+}
+
+/// Whether a relay usage fact is a zero-charge waiver while still being
+/// recorded for organization/member/seat statistics.
+///
+/// Two server-owned classifications waive the Token Bank charge:
+/// - an explicit account billing policy `ChargeMode::Byok` for the subject;
+/// - a routed upstream account that does not participate in Token Bank billing
+///   (`organization_id > 0` organization-owned accounts or `billing_enabled =
+///   false`), for example the external accounts configured for `ok-` API keys.
+fn usage_billing_waived(
+    invocation_context: &OpenAiInvocationContext,
+    route: &ResolvedOpenAiUpstreamRoute,
+) -> bool {
+    invocation_context.billing.byok_exempt || !route.billing_enabled
 }
 
 fn resolve_openai_price<C>(
@@ -1208,8 +1237,21 @@ fn endpoint_label(endpoint: OpenAiInvocationEndpoint) -> &'static str {
 mod tests {
     use super::*;
     use axum::http::{HeaderMap, Uri};
-    use crate::ports::{BillingSubjectSource, GatewaySeatAttributionStatus, ResolvedBillingSubject};
+    use crate::ports::{
+        BillingSubjectSource, GatewaySeatAttributionStatus, ResolvedBillingSubject,
+        TeamSeatAdmission,
+    };
     use crate::infrastructure::InMemoryPricingCatalog;
+
+    fn seat_admission() -> TeamSeatAdmission {
+        TeamSeatAdmission {
+            subscription_id: "subscription-7".to_owned(),
+            seat_assignment_id: "seat-assignment-7".to_owned(),
+            seat_no: 3,
+            subscription_status: "active".to_owned(),
+            organization_member_id: Some("org-member-7".to_owned()),
+        }
+    }
 
     fn context(tenant_id: i64, organization_id: i64) -> AuthenticatedApiKeyContext {
         AuthenticatedApiKeyContext {
@@ -1359,11 +1401,14 @@ mod tests {
             &headers,
             &uri,
         )
-        .with_billing(ResolvedBillingSubject::team(
-            7,
-            Some("Acme Org".to_owned()),
-            BillingSubjectSource::KeyBound,
-        ))
+        .with_billing(
+            ResolvedBillingSubject::team(
+                7,
+                Some("Acme Org".to_owned()),
+                BillingSubjectSource::KeyBound,
+            )
+            .with_team_seat_admission(seat_admission()),
+        )
         .with_session_usage_attribution(Some(attribution));
 
         let mut tenant_route = route("openai/gpt-4o-mini", "global");
@@ -1394,6 +1439,128 @@ mod tests {
                 .billing_organization_name_snapshot
                 .as_deref(),
             Some("Acme Org")
+        );
+        assert_eq!(
+            trace
+                .usage_attribution
+                .authorization_organization_name_snapshot
+                .as_deref(),
+            Some("Acme Org")
+        );
+        assert_eq!(
+            trace.usage_attribution.membership_subscription_id.as_deref(),
+            Some("subscription-7")
+        );
+        assert_eq!(
+            trace
+                .usage_attribution
+                .membership_seat_assignment_id
+                .as_deref(),
+            Some("seat-assignment-7")
+        );
+        assert_eq!(trace.usage_attribution.membership_seat_no, Some(3));
+        assert_eq!(
+            trace
+                .usage_attribution
+                .membership_subscription_status
+                .as_deref(),
+            Some("active")
+        );
+        trace.usage_attribution.validate().expect("valid attribution");
+    }
+
+    #[test]
+    fn ok_key_external_account_usage_and_trace_keep_organization_seat_and_key_attribution() {
+        let mut auth_context = context(100, 7);
+        auth_context.api_key_id = 501;
+        auth_context.api_key_name_snapshot = "ok-42-".to_owned();
+        auth_context.group_id = 20;
+        auth_context.group_code = "org-7-default".to_owned();
+        let headers = HeaderMap::new();
+        let uri: Uri = "/v1/chat/completions".parse().expect("uri");
+        let invocation = OpenAiInvocationContext::new(
+            OpenAiInvocationEndpoint::ChatCompletions,
+            auth_context,
+            "gpt-4o-mini",
+            false,
+            serde_json::json!({"model": "gpt-4o-mini"}),
+            &headers,
+            &uri,
+        )
+        .with_billing(
+            ResolvedBillingSubject::team(
+                7,
+                Some("Acme Org".to_owned()),
+                BillingSubjectSource::KeyBound,
+            )
+            .with_team_seat_admission(seat_admission()),
+        );
+
+        let mut organization_route = route("openai/gpt-4o-mini", "global");
+        organization_route.group_id = 20;
+        organization_route.group_code = "org-7-default".to_owned();
+        organization_route.billing_enabled = false;
+        assert!(
+            usage_billing_waived(&invocation, &organization_route),
+            "an organization-owned external account must be zero-charge while still recorded"
+        );
+        assert!(
+            !usage_billing_waived(&invocation, &route("openai/gpt-4o-mini", "global")),
+            "a tenant-global billing-enabled account remains Token Bank chargeable"
+        );
+
+        let trace = build_request_trace_command(
+            &invocation,
+            Some(&organization_route),
+            Some(200),
+            Some(12),
+            None,
+            None,
+            None,
+        );
+        assert_eq!(7, trace.organization_id);
+        assert_eq!(BillingOwnerKind::Organization, trace.billing_owner);
+        assert_eq!(trace.billing_owner_name.as_deref(), Some("Acme Org"));
+        assert_eq!(501, trace.api_key_id);
+        assert_eq!("ok-42-", trace.api_key_name_snapshot);
+        assert_eq!(20, trace.account_group_id);
+        assert_eq!("org-7-default", trace.upstream_account_group_snapshot);
+        assert_eq!("deepseek", trace.supplier_code);
+        assert_eq!(3001, trace.account_id);
+        assert_eq!(7, trace.usage_attribution.authorization_organization_id);
+        assert_eq!(7, trace.usage_attribution.billing_organization_id);
+        assert_eq!(
+            trace
+                .usage_attribution
+                .billing_organization_name_snapshot
+                .as_deref(),
+            Some("Acme Org")
+        );
+        assert_eq!(
+            trace
+                .usage_attribution
+                .authorization_organization_name_snapshot
+                .as_deref(),
+            Some("Acme Org")
+        );
+        assert_eq!(
+            trace.usage_attribution.membership_subscription_id.as_deref(),
+            Some("subscription-7")
+        );
+        assert_eq!(
+            trace
+                .usage_attribution
+                .membership_seat_assignment_id
+                .as_deref(),
+            Some("seat-assignment-7")
+        );
+        assert_eq!(trace.usage_attribution.membership_seat_no, Some(3));
+        assert_eq!(
+            trace
+                .usage_attribution
+                .organization_member_id
+                .as_deref(),
+            Some("org-member-7")
         );
         trace.usage_attribution.validate().expect("valid attribution");
     }

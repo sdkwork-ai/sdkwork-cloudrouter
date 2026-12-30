@@ -478,7 +478,7 @@ fn catalog_with_hashed_api_key_and_base_url(
         "standard",
         DecimalValue::parse("1.000000").unwrap(),
     ));
-    catalog.add_api_key(GatewayApiKey::new(101, 10, "sk-live", key_hash).with_owner(10, 20, 30));
+    catalog.add_api_key(GatewayApiKey::new(101, 10, "ok-0-", key_hash).with_owner(10, 20, 30));
     add_price_pair(
         &mut catalog,
         BillingMeter::LlmInputToken,
@@ -1009,7 +1009,7 @@ fn catalog_with_deepseek_chat_route(key_hash: &str) -> InMemoryPricingCatalog {
         "standard",
         DecimalValue::parse("1.000000").unwrap(),
     ));
-    catalog.add_api_key(GatewayApiKey::new(101, 10, "sk-live", key_hash).with_owner(10, 20, 30));
+    catalog.add_api_key(GatewayApiKey::new(101, 10, "ok-0-", key_hash).with_owner(10, 20, 30));
     for meter in [BillingMeter::LlmInputToken, BillingMeter::LlmOutputToken] {
         catalog.add_price(ModelPrice::new_for_catalog_key(
             "deepseek/deepseek-flash",
@@ -1176,7 +1176,7 @@ fn catalog_with_openrouter_style_model_and_hashed_api_key(
         "standard",
         DecimalValue::parse("1.000000").unwrap(),
     ));
-    catalog.add_api_key(GatewayApiKey::new(101, 10, "sk-live", key_hash).with_owner(10, 20, 30));
+    catalog.add_api_key(GatewayApiKey::new(101, 10, "ok-0-", key_hash).with_owner(10, 20, 30));
     for meter in [BillingMeter::LlmInputToken, BillingMeter::LlmOutputToken] {
         for side in [PriceSide::OfficialReference, PriceSide::UpstreamCost] {
             catalog.add_price(ModelPrice::new_for_catalog_key(

@@ -93,6 +93,16 @@ where
                 if crate::domain::parse_ok_api_key_upstream_id(&api_key.key_prefix).is_none() {
                     return Err("enterprise organization api key prefix is malformed".to_owned());
                 }
+            } else if context.organization_id > 0 {
+                // Organization-owned configured accounts are reserved for
+                // ok- organization API keys. A non-ok key must stay on the
+                // tenant-level routing pool; seat-based organization logins
+                // use the auth-token channel instead.
+                return Err(
+                    "organization-scoped account groups are reserved for ok- API keys; \
+                     non-ok keys must use tenant-level routing"
+                        .to_owned(),
+                );
             }
         }
     }
@@ -1058,10 +1068,10 @@ mod tests {
             DecimalValue::ONE,
         ));
         catalog.add_api_key(
-            GatewayApiKey::new(101, 10, "sk-org8", "dummy").with_owner(TENANT_ID, 8, 30),
+            GatewayApiKey::new(101, 10, "ok-42-", "dummy").with_owner(TENANT_ID, 8, 30),
         );
         catalog.add_api_key(
-            GatewayApiKey::new(102, 10, "sk-org7", "dummy").with_owner(TENANT_ID, 7, 30),
+            GatewayApiKey::new(102, 10, "ok-42-", "dummy").with_owner(TENANT_ID, 7, 30),
         );
         let out_of_scope = AuthenticatedApiKeyContext {
             api_key_id: 101,
@@ -1086,7 +1096,36 @@ mod tests {
             ..out_of_scope
         };
         validate_api_key_context_scope(&catalog, &in_scope)
-            .expect("a key and its default group in the same organization scope are valid");
+            .expect("an ok- key and its default group in the same organization scope are valid");
+    }
+
+    #[test]
+    fn non_ok_org_bound_api_key_cannot_use_organization_owned_accounts() {
+        let mut catalog = InMemoryPricingCatalog::default();
+        catalog.add_upstream_account_group(UpstreamAccountGroup::new_scoped(
+            10,
+            TENANT_ID,
+            7,
+            "org-7-pool",
+            "standard",
+            DecimalValue::ONE,
+        ));
+        catalog.add_api_key(
+            GatewayApiKey::new(103, 10, "sk-org7", "dummy").with_owner(TENANT_ID, 7, 30),
+        );
+        let context = AuthenticatedApiKeyContext {
+            api_key_id: 103,
+            tenant_id: TENANT_ID,
+            organization_id: 7,
+            user_id: 30,
+            api_key_name_snapshot: "sk-org7".to_owned(),
+            group_id: 10,
+            group_code: "org-7-pool".to_owned(),
+            pricing_plan_code: "standard".to_owned(),
+        };
+        let error = validate_api_key_context_scope(&catalog, &context)
+            .expect_err("organization-owned groups are reserved for ok- API keys");
+        assert!(error.contains("reserved for ok- API keys"), "{error}");
     }
 
     #[test]

@@ -130,7 +130,7 @@ fn catalog_with_hashed_api_key_without_routing(key_hash: String) -> InMemoryPric
         )
         .with_routing_strategy(UpstreamAccountRoutingStrategy::Failover),
     );
-    catalog.add_api_key(GatewayApiKey::new(101, 10, "sk-live", &key_hash).with_owner(10, 20, 30));
+    catalog.add_api_key(GatewayApiKey::new(101, 10, "ok-0-", &key_hash).with_owner(10, 20, 30));
     catalog.add_price(ModelPrice::new_for_catalog_key(
         "openai/gpt-4o-mini",
         "gpt-4o-mini",
@@ -214,7 +214,7 @@ fn catalog_with_hashed_api_key_without_upstream_route_snapshot(
         "standard",
         DecimalValue::parse("1.100000").unwrap(),
     ));
-    catalog.add_api_key(GatewayApiKey::new(101, 10, "sk-live", &key_hash).with_owner(10, 20, 30));
+    catalog.add_api_key(GatewayApiKey::new(101, 10, "ok-0-", &key_hash).with_owner(10, 20, 30));
     catalog.add_price(ModelPrice::new_for_catalog_key(
         "openai/gpt-4o-mini",
         "gpt-4o-mini",
@@ -308,7 +308,7 @@ fn catalog_with_group_channel_routes(
         DecimalValue::parse("1.000000").unwrap(),
     ));
     catalog.add_api_key(
-        GatewayApiKey::new(202, 20, "sk-premium", &premium_key_hash).with_owner(10, 20, 31),
+        GatewayApiKey::new(202, 20, "ok-0-", &premium_key_hash).with_owner(10, 20, 31),
     );
     catalog.add_model_upstream_route(
         ModelUpstreamRoute::new_for_catalog_key(
@@ -437,7 +437,7 @@ fn catalog_with_regional_minimax_pricing_and_routes(key_hash: String) -> InMemor
         "standard",
         DecimalValue::parse("1.000000").unwrap(),
     ));
-    catalog.add_api_key(GatewayApiKey::new(101, 10, "sk-live", &key_hash).with_owner(10, 20, 30));
+    catalog.add_api_key(GatewayApiKey::new(101, 10, "ok-0-", &key_hash).with_owner(10, 20, 30));
     catalog.add_price(
         ModelPrice::new_for_catalog_key(
             "minimax/MiniMax-M2.7",
@@ -1759,7 +1759,7 @@ async fn openai_chat_completions_routes_vendor_qualified_model_by_bare_model_fal
         )
         .with_routing_strategy(UpstreamAccountRoutingStrategy::Failover),
     );
-    catalog.add_api_key(GatewayApiKey::new(101, 10, "sk-live", &key_hash).with_owner(10, 20, 30));
+    catalog.add_api_key(GatewayApiKey::new(101, 10, "ok-0-", &key_hash).with_owner(10, 20, 30));
     for meter in [
         BillingMeter::LlmInputToken,
         BillingMeter::LlmOutputToken,
@@ -1869,7 +1869,7 @@ async fn openai_chat_completions_sends_relay_suppliers_the_qualified_catalog_key
         )
         .with_routing_strategy(UpstreamAccountRoutingStrategy::Failover),
     );
-    catalog.add_api_key(GatewayApiKey::new(101, 10, "sk-live", &key_hash).with_owner(10, 20, 30));
+    catalog.add_api_key(GatewayApiKey::new(101, 10, "ok-0-", &key_hash).with_owner(10, 20, 30));
     // A relay resells the catalog and addresses models by the fully-qualified
     // catalog key; it is not an official vendor that owns a bare model id.
     catalog.set_supplier_type("relay-account", "relay");
@@ -2072,7 +2072,7 @@ async fn openai_chat_completions_reports_pricing_unavailable_for_callable_route_
         "standard",
         DecimalValue::parse("1.100000").unwrap(),
     ));
-    catalog.add_api_key(GatewayApiKey::new(101, 10, "sk-live", &key_hash).with_owner(10, 20, 30));
+    catalog.add_api_key(GatewayApiKey::new(101, 10, "ok-0-", &key_hash).with_owner(10, 20, 30));
 
     let captured = Arc::new(Mutex::new(Vec::new()));
     let relay = Arc::new(RecordingRelay::new(Arc::clone(&captured)));
@@ -3608,7 +3608,7 @@ async fn openai_chat_completions_records_non_stream_usage_after_provider_success
     assert_eq!(101, command.api_key_id);
     assert_eq!(10, command.account_group_id);
     assert_eq!("standard-group", command.upstream_account_group_snapshot);
-    assert_eq!("sk-live", command.api_key_name_snapshot);
+    assert_eq!("ok-0-", command.api_key_name_snapshot);
     assert_eq!("openai/gpt-4o-mini", command.catalog_key);
     assert_eq!("gpt-4o-mini", command.requested_model);
     assert_eq!("openai/gpt-4o-mini", command.requested_model_catalog_key);

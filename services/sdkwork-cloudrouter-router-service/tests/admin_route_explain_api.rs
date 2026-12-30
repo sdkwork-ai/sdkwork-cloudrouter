@@ -29,9 +29,9 @@ fn catalog() -> InMemoryPricingCatalog {
         DecimalValue::parse("1.000000").unwrap(),
     ));
     catalog
-        .add_api_key(GatewayApiKey::new(100, 10, "sk-one", "hash-one").with_owner(100001, 7, 31));
+        .add_api_key(GatewayApiKey::new(100, 10, "ok-0-", "hash-one").with_owner(100001, 7, 31));
     catalog
-        .add_api_key(GatewayApiKey::new(200, 20, "sk-two", "hash-two").with_owner(200002, 8, 41));
+        .add_api_key(GatewayApiKey::new(200, 20, "ok-0-", "hash-two").with_owner(200002, 8, 41));
     catalog
 }
 
