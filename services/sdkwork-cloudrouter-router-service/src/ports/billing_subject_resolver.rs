@@ -1,10 +1,11 @@
 //! 计费主体解析端口。
 //!
-//! 网关在 API key 鉴权成功后调用本端口，把 (tenant_id, organization_id,
-//! user_id) 解析为本次请求的计费主体（个人钱包 or 团队钱包）。真源是 IAM
-//! 服务的 `iam_organization_membership`；网关侧通过
-//! `iam_gateway_billing_subject` 投影表消费（生产者负责在成员关系变更时
-//! 维护投影，消费者与生产者解耦）。
+//! 网关在 API key / 登录令牌鉴权成功后调用本端口，把 (tenant_id,
+//! organization_id, user_id) 解析为本次请求的计费主体（个人钱包 or 团队
+//! 钱包）。权威来源是 IAM 模块的 `iam_organization_membership`：网关直接读取
+//! active 组织成员关系，并在 Rust 侧通过 `organization_scope_id` 将原始
+//! IAM 组织 id（`iamorg-<uuid>` 或数值 snowflake）投影为规范数值 scope。
+//! 历史投影表 `iam_gateway_membership` 已退役，不再读取或维护。
 //!
 //! 作用域规则（API_SPEC §10.4）：凭证 `organization_id == 0`（TENANT 登录
 //! 或未绑定组织的 Key）固定为租户级个人计费桶，不得从成员关系列表推导
@@ -23,8 +24,8 @@ use crate::ports::TeamSeatAdmission;
 /// - `MembershipRequired`：key 显式绑定了组织，但用户当前不是该组织的
 ///   有效成员。对齐行业行为（OpenAI：移出组织后 key 立即失效），必须
 ///   显式拒绝而不是静默转个人计费。
-/// - `Transient`：投影存储暂时不可用等可降级错误，调用方应回退个人
-///   计费并记录告警。
+/// - `Transient`：IAM 成员关系读取等暂时不可用错误，调用方对个人主体可回
+///   退个人计费并记录告警，对组织主体必须 fail-closed。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BillingSubjectError {
     MembershipRequired { organization_id: i64 },
@@ -71,11 +72,7 @@ impl BillingSubjectError {
 pub enum BillingSubjectSource {
     /// 凭证显式绑定组织（组织登录或团队上下文创建的 key）。
     KeyBound,
-    /// 历史兼容：旧实现曾按单一成员关系自动跟随（当前租户级作用域不再推导组织）。
-    SingleMembership,
-    /// 历史兼容：旧实现曾按默认组织自动跟随（当前租户级作用域不再推导组织）。
-    PrimaryMembership,
-    /// 投影表显式指定的个人计费（例如用户主动关闭团队计费）。
+    /// 租户级/未绑定组织凭证的默认个人计费桶。
     ExplicitPersonal,
 }
 
@@ -83,8 +80,6 @@ impl BillingSubjectSource {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::KeyBound => "key_bound",
-            Self::SingleMembership => "single_membership",
-            Self::PrimaryMembership => "primary_membership",
             Self::ExplicitPersonal => "explicit_personal",
         }
     }

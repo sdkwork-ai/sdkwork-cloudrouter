@@ -67,6 +67,7 @@ development lifecycle history stays readable.
   installed from the earlier 0.5.0 baseline never received the new objects and
   the `postgres-runtime-schema` readiness probe failed closed; the migration
   provisions them idempotently so migrated and fresh-install schemas converge.
+  (`iam_gateway_membership` was retired by `0087_retire_iam_gateway_membership`.)
 - `0046_ai_metering_async_task.up.sql` creates
   `ai_metering_async_task`, the durable queue for async usage reconciliation
   (OpenAI/Anthropic batch, `background: true` Responses, thread runs). A worker
@@ -116,7 +117,11 @@ development lifecycle history stays readable.
   contract and a partial unique index over the scope plus group.
 
 - `0056_data_center_tables.up.sql` forward-fixes the unversioned baseline drift
-  that added the ten data-center administration tables (`dc_workspace`,
+  that added the ten data-center administration tables (six unused
+  design-stage tables were later retired by
+  `0088_retire_unused_data_center_tables`; the implemented surface uses
+  `dc_data_source`, `dc_table`, `dc_export_job`, and `dc_audit_log`):
+  (`dc_workspace`,
   `dc_data_source`, `dc_data_source_credential`,
   `dc_data_source_test_log`, `dc_table`, `dc_table_column`, `dc_dataset`,
   `dc_dataset_field`, `dc_export_job`, `dc_audit_log`) and their indexes to the
@@ -194,6 +199,20 @@ development lifecycle history stays readable.
   to `ai_metering_usage` and `ai_metering_request_trace` so organization-login
   traffic can be attributed and aggregated by verified IAM organization member.
   Existing rows stay NULL; the baseline carries the same schema for clean installs.
+
+- `0087_retire_iam_gateway_membership.up.sql` retires and drops the legacy
+  `iam_gateway_membership` projection table. It was never populated in
+  production and has no runtime reader: Cloud Router billing-subject resolution
+  and team-seat admission now read the authoritative IAM
+  `iam_organization_membership` directly and project raw organization ids with
+  `organization_scope_id`. The baseline no longer materializes the table.
+- `0088_retire_unused_data_center_tables.up.sql` drops the six design-stage
+  data-center tables that were provisioned by `0056_data_center_tables` but
+  never referenced by runtime code: `dc_workspace`,
+  `dc_data_source_credential`, `dc_data_source_test_log`, `dc_table_column`,
+  `dc_dataset`, and `dc_dataset_field`. The implemented admin data-center
+  surface keeps using `dc_data_source`, `dc_table`, `dc_export_job`, and
+  `dc_audit_log`; the baseline no longer materializes the retired tables.
 
 ## Historical migrations
 

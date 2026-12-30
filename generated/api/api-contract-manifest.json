@@ -8838,8 +8838,7 @@
       ],
       "query_parameters_declared": true,
       "read_sources": [
-        "dc_data_source",
-        "dc_data_source_test_log"
+        "dc_data_source"
       ],
       "request_body_required": null,
       "request_id_header": false,

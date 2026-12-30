@@ -2569,8 +2569,7 @@
       "operation": "listSources",
       "operation_scope": null,
       "read_sources": [
-        "dc_data_source",
-        "dc_data_source_test_log"
+        "dc_data_source"
       ],
       "route": "/admin/data/sources",
       "sdk_operations": [],

@@ -50,7 +50,7 @@
     "provider": "default",
     "hooks": []
   },
-  "materializedTableCount": 65,
+  "materializedTableCount": 59,
   "materializedTables": [
     "ai_account_group_tag",
     "ai_chat_context_snapshot",
@@ -98,14 +98,8 @@
     "ai_user_account_group_route",
     "dc_audit_log",
     "dc_data_source",
-    "dc_data_source_credential",
-    "dc_data_source_test_log",
-    "dc_dataset",
-    "dc_dataset_field",
     "dc_export_job",
     "dc_table",
-    "dc_table_column",
-    "dc_workspace",
     "iam_user_preference",
     "integration_webhook_endpoint",
     "storage_bucket",

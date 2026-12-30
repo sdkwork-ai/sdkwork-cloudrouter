@@ -1,6 +1,6 @@
 -- Generated from docs/schema-registry/sdkwork-cloudrouter.tables.yaml.
 -- Registry version: 0.5.0.
--- Registry SHA-256: fc728f7a95045d601d4435633c8fd8f7633ca815f86f64bcf12031566531883f.
+-- Registry SHA-256: 166c1f4fd9be607dd6a9a2956dfeb696b80bd088f20ab46c749844bf684dbf57.
 -- Dialect: postgres.
 -- Materialize: python -B -m tools.schema_compiler --dialect postgres --materialize.
 -- Do not edit by hand; update Schema Registry and regenerate.
@@ -2560,111 +2560,6 @@ CREATE TABLE IF NOT EXISTS dc_data_source (
 CREATE UNIQUE INDEX IF NOT EXISTS uk_dc_data_source_scope_name ON dc_data_source (tenant_id, organization_id, name);
 CREATE INDEX IF NOT EXISTS idx_dc_data_source_scope_health ON dc_data_source (tenant_id, organization_id, health, id);
 
-CREATE TABLE IF NOT EXISTS dc_data_source_credential (
-    id BIGINT NOT NULL PRIMARY KEY,
-    uuid VARCHAR(64) NOT NULL,
-    tenant_id BIGINT NOT NULL DEFAULT 0,
-    organization_id BIGINT NOT NULL DEFAULT 0,
-    data_scope INTEGER NOT NULL DEFAULT 0,
-    status INTEGER NOT NULL DEFAULT 1,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    version BIGINT NOT NULL DEFAULT 0,
-    deleted_at TIMESTAMPTZ,
-    deleted_by BIGINT,
-    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
-    data_source_id BIGINT NOT NULL,
-    secret_version INTEGER NOT NULL,
-    secret_ciphertext TEXT NOT NULL DEFAULT '',
-    secret_digest VARCHAR(128) NOT NULL DEFAULT '',
-    rotated_at TIMESTAMPTZ,
-    CONSTRAINT ck_dc_data_source_credential_tenant_scope CHECK (tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)),
-    CONSTRAINT ck_dc_data_source_credential_values CHECK (data_source_id > 0 AND secret_version >= 1)
-);
-
-CREATE UNIQUE INDEX IF NOT EXISTS uk_dc_data_source_credential_version ON dc_data_source_credential (tenant_id, organization_id, data_source_id, secret_version);
-CREATE INDEX IF NOT EXISTS idx_dc_data_source_credential_source ON dc_data_source_credential (tenant_id, organization_id, data_source_id, created_at);
-
-CREATE TABLE IF NOT EXISTS dc_data_source_test_log (
-    id BIGINT NOT NULL PRIMARY KEY,
-    uuid VARCHAR(64) NOT NULL,
-    tenant_id BIGINT NOT NULL DEFAULT 0,
-    organization_id BIGINT NOT NULL DEFAULT 0,
-    user_id BIGINT,
-    request_id VARCHAR(128),
-    trace_id VARCHAR(128),
-    payload_hash VARCHAR(128),
-    status INTEGER NOT NULL DEFAULT 1,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    retention_until TIMESTAMPTZ,
-    legal_hold BOOLEAN NOT NULL DEFAULT FALSE,
-    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
-    data_source_id BIGINT NOT NULL,
-    stage VARCHAR(32) NOT NULL DEFAULT 'connect',
-    result VARCHAR(16) NOT NULL,
-    latency_ms BIGINT NOT NULL DEFAULT 0,
-    CONSTRAINT ck_dc_data_source_test_log_tenant_scope CHECK (tenant_id > 0 AND organization_id >= 0),
-    CONSTRAINT ck_dc_data_source_test_log_result CHECK (result IN ('success', 'failure')),
-    CONSTRAINT ck_dc_data_source_test_log_values CHECK (data_source_id > 0 AND latency_ms >= 0)
-);
-
-CREATE INDEX IF NOT EXISTS idx_dc_data_source_test_log_source ON dc_data_source_test_log (tenant_id, organization_id, data_source_id, created_at, id);
-CREATE INDEX IF NOT EXISTS idx_dc_data_source_test_log_retention ON dc_data_source_test_log (retention_until, id);
-
-CREATE TABLE IF NOT EXISTS dc_dataset (
-    id BIGINT NOT NULL PRIMARY KEY,
-    uuid VARCHAR(64) NOT NULL,
-    tenant_id BIGINT NOT NULL DEFAULT 0,
-    organization_id BIGINT NOT NULL DEFAULT 0,
-    data_scope INTEGER NOT NULL DEFAULT 0,
-    status INTEGER NOT NULL DEFAULT 1,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    version BIGINT NOT NULL DEFAULT 0,
-    deleted_at TIMESTAMPTZ,
-    deleted_by BIGINT,
-    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
-    dataset_key VARCHAR(128) NOT NULL,
-    display_name VARCHAR(128) NOT NULL DEFAULT '',
-    table_id BIGINT,
-    row_filter VARCHAR(1024) NOT NULL DEFAULT '',
-    lifecycle_state VARCHAR(16) NOT NULL DEFAULT 'draft',
-    owner_name VARCHAR(128) NOT NULL DEFAULT '',
-    description VARCHAR(512) NOT NULL DEFAULT '',
-    CONSTRAINT ck_dc_dataset_tenant_scope CHECK (tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)),
-    CONSTRAINT ck_dc_dataset_state CHECK (lifecycle_state IN ('draft', 'published', 'retired')),
-    CONSTRAINT ck_dc_dataset_values CHECK (length(dataset_key) > 0)
-);
-
-CREATE UNIQUE INDEX IF NOT EXISTS uk_dc_dataset_scope_key ON dc_dataset (tenant_id, organization_id, dataset_key);
-CREATE INDEX IF NOT EXISTS idx_dc_dataset_scope_state ON dc_dataset (tenant_id, organization_id, lifecycle_state, updated_at, id);
-
-CREATE TABLE IF NOT EXISTS dc_dataset_field (
-    id BIGINT NOT NULL PRIMARY KEY,
-    uuid VARCHAR(64) NOT NULL,
-    tenant_id BIGINT NOT NULL DEFAULT 0,
-    organization_id BIGINT NOT NULL DEFAULT 0,
-    data_scope INTEGER NOT NULL DEFAULT 0,
-    status INTEGER NOT NULL DEFAULT 1,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    version BIGINT NOT NULL DEFAULT 0,
-    deleted_at TIMESTAMPTZ,
-    deleted_by BIGINT,
-    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
-    dataset_id BIGINT NOT NULL,
-    field_name VARCHAR(128) NOT NULL,
-    alias VARCHAR(128) NOT NULL DEFAULT '',
-    semantic VARCHAR(64) NOT NULL DEFAULT '',
-    ordinal INTEGER NOT NULL DEFAULT 0,
-    sensitive BOOLEAN NOT NULL DEFAULT FALSE,
-    CONSTRAINT ck_dc_dataset_field_tenant_scope CHECK (tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)),
-    CONSTRAINT ck_dc_dataset_field_values CHECK (dataset_id > 0 AND length(field_name) > 0 AND ordinal >= 0)
-);
-
-CREATE UNIQUE INDEX IF NOT EXISTS uk_dc_dataset_field_name ON dc_dataset_field (tenant_id, organization_id, dataset_id, field_name);
-CREATE INDEX IF NOT EXISTS idx_dc_dataset_field_dataset ON dc_dataset_field (tenant_id, organization_id, dataset_id, ordinal);
-
 CREATE TABLE IF NOT EXISTS dc_export_job (
     id BIGINT NOT NULL PRIMARY KEY,
     uuid VARCHAR(64) NOT NULL,
@@ -2729,60 +2624,6 @@ CREATE TABLE IF NOT EXISTS dc_table (
 
 CREATE UNIQUE INDEX IF NOT EXISTS uk_dc_table_scope_key ON dc_table (tenant_id, organization_id, table_key);
 CREATE INDEX IF NOT EXISTS idx_dc_table_scope_kind ON dc_table (tenant_id, organization_id, table_kind, updated_at, id);
-
-CREATE TABLE IF NOT EXISTS dc_table_column (
-    id BIGINT NOT NULL PRIMARY KEY,
-    uuid VARCHAR(64) NOT NULL,
-    tenant_id BIGINT NOT NULL DEFAULT 0,
-    organization_id BIGINT NOT NULL DEFAULT 0,
-    data_scope INTEGER NOT NULL DEFAULT 0,
-    status INTEGER NOT NULL DEFAULT 1,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    version BIGINT NOT NULL DEFAULT 0,
-    deleted_at TIMESTAMPTZ,
-    deleted_by BIGINT,
-    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
-    table_id BIGINT NOT NULL,
-    column_name VARCHAR(128) NOT NULL,
-    data_type VARCHAR(64) NOT NULL,
-    nullable BOOLEAN NOT NULL DEFAULT TRUE,
-    ordinal INTEGER NOT NULL DEFAULT 0,
-    is_primary_key BOOLEAN NOT NULL DEFAULT FALSE,
-    sensitivity VARCHAR(16) NOT NULL DEFAULT 'public',
-    description VARCHAR(512) NOT NULL DEFAULT '',
-    CONSTRAINT ck_dc_table_column_tenant_scope CHECK (tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)),
-    CONSTRAINT ck_dc_table_column_sensitivity CHECK (sensitivity IN ('public', 'internal', 'confidential', 'restricted')),
-    CONSTRAINT ck_dc_table_column_values CHECK (table_id > 0 AND length(column_name) > 0 AND ordinal >= 0)
-);
-
-CREATE UNIQUE INDEX IF NOT EXISTS uk_dc_table_column_name ON dc_table_column (tenant_id, organization_id, table_id, column_name);
-CREATE INDEX IF NOT EXISTS idx_dc_table_column_table ON dc_table_column (tenant_id, organization_id, table_id, ordinal);
-
-CREATE TABLE IF NOT EXISTS dc_workspace (
-    id BIGINT NOT NULL PRIMARY KEY,
-    uuid VARCHAR(64) NOT NULL,
-    tenant_id BIGINT NOT NULL DEFAULT 0,
-    organization_id BIGINT NOT NULL DEFAULT 0,
-    data_scope INTEGER NOT NULL DEFAULT 0,
-    status INTEGER NOT NULL DEFAULT 1,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    version BIGINT NOT NULL DEFAULT 0,
-    deleted_at TIMESTAMPTZ,
-    deleted_by BIGINT,
-    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
-    name VARCHAR(128) NOT NULL DEFAULT '',
-    description VARCHAR(512) NOT NULL DEFAULT '',
-    storage_quota_bytes BIGINT NOT NULL DEFAULT 5368709120,
-    instance_concurrency_quota INTEGER NOT NULL DEFAULT 4,
-    daily_export_row_quota BIGINT NOT NULL DEFAULT 10000,
-    audit_retention_days INTEGER NOT NULL DEFAULT 30,
-    CONSTRAINT ck_dc_workspace_tenant_scope CHECK (tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0))
-);
-
-CREATE UNIQUE INDEX IF NOT EXISTS uk_dc_workspace_scope_name ON dc_workspace (tenant_id, organization_id, name);
-CREATE INDEX IF NOT EXISTS idx_dc_workspace_scope_status ON dc_workspace (tenant_id, organization_id, status, id);
 
 CREATE TABLE IF NOT EXISTS iam_gateway_access_policy (
     id BIGINT NOT NULL PRIMARY KEY,
@@ -2933,29 +2774,6 @@ CREATE TABLE IF NOT EXISTS iam_gateway_chain_policy (
 
 CREATE UNIQUE INDEX IF NOT EXISTS uk_iam_gateway_chain_policy_scope ON iam_gateway_chain_policy (tenant_id, organization_id, scope_type, scope_id, status) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_iam_gateway_chain_policy_scope_status ON iam_gateway_chain_policy (tenant_id, organization_id, scope_type, scope_id, status);
-
-CREATE TABLE IF NOT EXISTS iam_gateway_membership (
-    id BIGINT NOT NULL PRIMARY KEY,
-    uuid VARCHAR(64) NOT NULL,
-    tenant_id BIGINT NOT NULL DEFAULT 0,
-    organization_id BIGINT NOT NULL DEFAULT 0,
-    data_scope INTEGER NOT NULL DEFAULT 0,
-    status INTEGER NOT NULL DEFAULT 1,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    version BIGINT NOT NULL DEFAULT 0,
-    deleted_at TIMESTAMPTZ,
-    deleted_by BIGINT,
-    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
-    user_id BIGINT,
-    organization_name_snapshot VARCHAR(200),
-    is_primary INTEGER,
-    member_no VARCHAR(64),
-    joined_at TIMESTAMPTZ,
-    CONSTRAINT ck_iam_gateway_membership_tenant_scope CHECK (tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0))
-);
-
-CREATE INDEX IF NOT EXISTS idx_iam_gateway_membership_tenant_user_status ON iam_gateway_membership (tenant_id, user_id, status, deleted_at, organization_id);
 
 CREATE TABLE IF NOT EXISTS iam_gateway_risk_rule (
     id BIGINT NOT NULL PRIMARY KEY,

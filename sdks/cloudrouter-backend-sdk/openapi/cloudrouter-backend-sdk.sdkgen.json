@@ -31525,7 +31525,7 @@
     },
     "/backend/v3/api/datacenter/data_sources": {
       "get": {
-        "description": "List configured data sources with their last connectivity result. Credentials are write-only and never returned. Reads dc_data_source, dc_data_source_test_log. Writes none. File targets none.",
+        "description": "List configured data sources with their last connectivity result. Credentials are write-only and never returned. Reads dc_data_source. Writes none. File targets none.",
         "operationId": "dataSources.list",
         "parameters": [
           {
@@ -31627,8 +31627,7 @@
         "x-contract-kind": "read",
         "x-file-targets": [],
         "x-read-sources": [
-          "dc_data_source",
-          "dc_data_source_test_log"
+          "dc_data_source"
         ],
         "x-route-scope": "admin",
         "x-sdk-domain": "datacenter",

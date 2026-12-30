@@ -78,7 +78,6 @@ frontend_operations:
     sdk_domain: datacenter
     read_sources:
     - dc_data_source
-    - dc_data_source_test_log
     response_schema:
       name: DataCenterSourcePage
       schema:

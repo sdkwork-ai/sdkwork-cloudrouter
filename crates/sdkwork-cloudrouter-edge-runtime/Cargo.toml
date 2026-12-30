@@ -43,7 +43,7 @@ sdkwork-cloudrouter-router-service.workspace = true
 sdkwork-cloudrouter-open-recharge-repository-sqlx.workspace = true
 sdkwork-cloudrouter-database-host.workspace = true
 sdkwork-database-config.workspace = true
-sdkwork-database-sqlx.workspace = true
+sdkwork-database-sqlx = { workspace = true, features = ["sqlite"] }
 sdkwork-routes-cloudrouter-app-api.workspace = true
 sdkwork-routes-cloudrouter-backend-api.workspace = true
 sdkwork_api_iam_assembly.workspace = true

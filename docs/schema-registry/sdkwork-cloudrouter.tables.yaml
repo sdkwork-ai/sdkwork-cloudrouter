@@ -414,21 +414,15 @@ modules:
   data-center:
     owner: cloud-router-platform
     description: Admin data-center governance plane (数据中心) behind
-      `/backend/v3/api/datacenter/*` — data sources with write-only credentials,
-      connectivity history, landed table and dataset catalogs, governed export
-      jobs, and the data-access audit trail. Landed data itself stays in a
-      Data Center-owned schema, never in the gateway/routing/billing tables.
+      `/backend/v3/api/datacenter/*` — data sources, landed table catalog,
+      governed export jobs, and the data-access audit trail. Landed data itself
+      stays in a Data Center-owned schema, never in the gateway/routing/billing
+      tables. Unused design-only tables were retired by migration 0088.
     compliance_level: L3
-    tables_count: 10
+    tables_count: 4
     tables:
-    - dc_workspace
     - dc_data_source
-    - dc_data_source_credential
-    - dc_data_source_test_log
     - dc_table
-    - dc_table_column
-    - dc_dataset
-    - dc_dataset_field
     - dc_export_job
     - dc_audit_log
     ddl_location: database/ddl/baseline/{engine}/0001_cloudrouter_baseline.sql

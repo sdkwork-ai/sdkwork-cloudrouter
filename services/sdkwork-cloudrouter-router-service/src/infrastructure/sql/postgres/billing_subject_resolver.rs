@@ -1,18 +1,24 @@
-//! `iam_gateway_billing_subject`（计费主体投影）读取实现。
+//! Billing-subject resolution backed by authoritative IAM organization
+//! membership.
 //!
-//! 真源是 IAM 服务的 `iam_organization_membership`；本表是网关侧的成员
-//! 关系投影（镜像），由生产者（IAM 同步或运维工具）在成员关系变更时
-//! 维护。网关只读，解析逻辑在网关侧执行：
+//! The IAM module's `iam_organization_membership` table is the source of truth
+//! for active organization membership. Rows carry raw string organization ids
+//! (`iamorg-<uuid>` or numeric snowflakes); the resolver projects them through
+//! the canonical numeric `organization_scope_id` mapping in Rust. The legacy
+//! `iam_gateway_membership` mirror was retired (migration 0087) and is no
+//! longer part of the schema or read path.
 //!
-//! 1. 凭证解析出的 `organization_id != 0`（ORGANIZATION 登录或绑定组织的
-//!    API Key）：投影中存在 (tenant, user, org) 的 active 行 → 团队计费；
-//!    不存在 → `MembershipRequired`（显式 403）。
-//! 2. 凭证解析出的 `organization_id == 0`（TENANT 登录或未绑定组织的 Key）：
-//!    计费主体固定为租户级个人桶，**不再**根据用户成员关系列表推导组织，
-//!    避免一个租户级凭据跨作用域扣费到某个组织钱包。
+//! 1. A credential scoped to `organization_id != 0` (ORGANIZATION login or an
+//!    organization-bound API key) resolves team billing only when the user has
+//!    an active IAM membership in that organization; otherwise it fails closed
+//!    with `MembershipRequired` (explicit 403).
+//! 2. A credential scoped to `organization_id == 0` (TENANT login or an
+//!    unbound Key) is fixed to the tenant-level personal bucket and never
+//!    derives an organization from the user's membership list.
 
 use sqlx::PgPool;
 
+use super::organization_membership::load_active_organization_memberships;
 use super::team_seat_admission::PostgresTeamSeatAdmissionResolver;
 use super::team_seat_login::PostgresTeamSeatLoginTrigger;
 use crate::application::AuthenticatedApiKeyContext;
@@ -40,11 +46,13 @@ impl PostgresBillingSubjectResolver {
         Self { pool }
     }
 
-    /// 启动期自检：投影表不存在时返回 false，组合层应降级为恒个人
-    /// 计费（fail-safe），避免每个请求都打出缺表告警。
+    /// 启动期自检：权威 IAM 组织成员表不存在时返回 false，组合层对组织流量
+    /// fail-closed，避免每个请求都打出缺表告警。
     pub async fn table_ready(&self) -> bool {
         sqlx::query_scalar::<_, i64>(
-            "SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'iam_gateway_membership'",
+            "SELECT COUNT(*) FROM information_schema.tables \
+             WHERE table_schema = current_schema() \
+               AND table_name = 'iam_organization_membership'",
         )
         .fetch_one(&self.pool)
         .await
@@ -57,43 +65,25 @@ impl PostgresBillingSubjectResolver {
         tenant_id: i64,
         user_id: i64,
     ) -> Result<Vec<MembershipRow>, BillingSubjectError> {
-        sqlx::query_as::<_, (i64, String)>(
-            r#"
-            -- organization_name_snapshot is nullable in the projection schema.
-            -- Decoding a NULL into String would turn the whole read into a
-            -- Transient error; normalize the nullable fact.
-            SELECT organization_id,
-                   COALESCE(organization_name_snapshot, '')
-            FROM iam_gateway_membership
-            WHERE tenant_id = $1
-              AND user_id = $2
-              AND status = 1
-              AND deleted_at IS NULL
-              -- organization_id = 0 is the tenant sentinel, never a commercial
-              -- organization.
-              AND organization_id > 0
-            "#,
-        )
-        .bind(tenant_id)
-        .bind(user_id)
-        .fetch_all(&self.pool)
-        .await
-        .map(|rows| {
-            rows.into_iter()
-                .map(
-                    |(organization_id, organization_name_snapshot)| MembershipRow {
-                        organization_id,
-                        organization_name_snapshot,
-                    },
-                )
-                .collect()
-        })
-        .map_err(|error| {
-            BillingSubjectError::Transient(
-                redacted_store_error("failed to load billing subject memberships", error)
+        load_active_organization_memberships(&self.pool, tenant_id, user_id)
+            .await
+            .map(|rows| {
+                rows.into_iter()
+                    .map(|row| MembershipRow {
+                        organization_id: row.organization_id,
+                        organization_name_snapshot: row.organization_name,
+                    })
+                    .collect()
+            })
+            .map_err(|error| {
+                BillingSubjectError::Transient(
+                    redacted_store_error(
+                        "failed to load billing subject IAM organization memberships",
+                        error,
+                    )
                     .to_string(),
-            )
-        })
+                )
+            })
     }
 }
 
@@ -143,7 +133,7 @@ fn non_empty(value: &str) -> Option<String> {
     }
 }
 
-/// 投影表缺失时的降级实现。
+/// 权威 IAM 组织成员来源缺失时的降级实现。
 ///
 /// 不含组织上下文的主体可以继续按个人计费（既有行为）；显式绑定组织的
 /// 流量属于团队/组织流量，无法验证成员关系时必须 fail-closed，不能静默
@@ -156,7 +146,7 @@ impl BillingSubjectResolver for PersonalFallbackBillingSubjectResolver {
         Box::pin(async move {
             if context.organization_id != 0 {
                 return Err(BillingSubjectError::Transient(
-                    "iam_gateway_membership projection is unavailable; cannot validate organization team traffic"
+                    "IAM organization membership source is unavailable; cannot validate organization team traffic"
                         .to_owned(),
                 ));
             }
@@ -165,8 +155,8 @@ impl BillingSubjectResolver for PersonalFallbackBillingSubjectResolver {
     }
 }
 
-/// 组合辅助：表就绪用真实投影解析，否则按上面的“个人可降级、组织流量
-/// fail-closed”规则处理；返回的解析器统一经过商业团队席位准入装饰器。
+/// 组合辅助：权威 IAM 组织成员表就绪时使用真实解析，否则按上面的“个人可
+/// 降级、组织流量 fail-closed”规则处理；返回的解析器统一经过商业团队席位准入装饰器。
 pub async fn billing_subject_resolver_for_pool(
     pool: PgPool,
 ) -> std::sync::Arc<dyn BillingSubjectResolver> {
@@ -175,7 +165,7 @@ pub async fn billing_subject_resolver_for_pool(
         std::sync::Arc::new(store)
     } else {
         tracing::warn!(
-            "iam_gateway_membership table is missing; billing subject resolution degrades to personal billing"
+            "iam_organization_membership table is missing; billing subject resolution fails closed for organization traffic"
         );
         std::sync::Arc::new(PersonalFallbackBillingSubjectResolver)
     };

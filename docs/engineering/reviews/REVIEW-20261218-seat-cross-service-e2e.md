@@ -1,5 +1,9 @@
 # REVIEW-20261218: Live cross-service seat E2E (membership ⇄ order ⇄ payment ⇄ account ⇄ CloudRouter)
 
+> 历史记录（2026-12-30 更新）：测试夹具已不再写入 `iam_gateway_membership`（该表已由
+> migration `0087_retire_iam_gateway_membership` 删除）；成员关系直接使用 IAM
+> `iam_organization_membership`，见 `REVIEW-20261230-iam-membership-billing-subject-authority.md`。
+
 - Status: implemented and PASSED locally (1 test, one process, one disposable PostgreSQL schema).
 - Scope: `sdkwork-cloudrouter` (new test crate), with narrow production fixes in
   `sdkwork-order` and `sdkwork-payment` found by running the chain.

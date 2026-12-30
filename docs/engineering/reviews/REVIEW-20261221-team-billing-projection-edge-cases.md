@@ -1,5 +1,9 @@
 # REVIEW-20261221: Team billing projection edge cases (nullable columns, zero organization)
 
+> 历史记录（2026-12-30 更新）：本文描述的 `iam_gateway_membership` 投影读取已废弃，
+> 该表由 migration `0087_retire_iam_gateway_membership` 删除；当前实现直接读取权威
+> IAM `iam_organization_membership`，见 `REVIEW-20261230-iam-membership-billing-subject-authority.md`。
+
 - Status: implemented and verified by live PostgreSQL e2e.
 - Scope: `sdkwork-cloudrouter-router-service` billing-subject projection read
   (`billing_subject_resolver.rs`) and the seat live e2e test file. No schema,

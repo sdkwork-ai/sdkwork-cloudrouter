@@ -1,5 +1,9 @@
 # REVIEW-20261221: 席位额度、运行时扣费与账户关联完整梳理
 
+> 历史记录（2026-12-30 更新）：文中 `iam_gateway_membership` 成员投影已退役并由
+> migration `0087_retire_iam_gateway_membership` 删除；当前计费主体与席位准入直接读取
+> 权威 IAM `iam_organization_membership`，见 `REVIEW-20261230-iam-membership-billing-subject-authority.md`。
+
 本文基于当前 `main` 上 `sdkwork-cloudrouter`、`sdkwork-membership`、`sdkwork-account`、
 `sdkwork-order` 的实际代码与数据库 schema，按“席位是什么 → 席位如何产生额度 →
 运行时如何使用额度 → 钱记到哪个账户 → 哪些情况会回收额度”的顺序梳理。

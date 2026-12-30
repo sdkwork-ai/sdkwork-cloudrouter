@@ -3,6 +3,8 @@
 > 状态：**P0 已实施**（代码已落地并通过编译与单元测试）。本文档是团队计费的唯一权威描述，
 > 取代并合并了同日的三份过程稿（billing-plan / resolution-logic / industry-standard）。
 > 后续迭代（P1/P2）直接在本文档上更新，不再另立过程稿。
+> **2026-12-30 修订**：`iam_gateway_membership` 投影表已退役并由 migration 0087 删除；
+> 计费主体解析与团队席位准入统一直接读取 IAM 权威 `iam_organization_membership`。
 
 ## 1. 目标与行业对齐
 
@@ -21,8 +23,8 @@
 
 | # | 事实 | 影响 |
 |---|------|------|
-| 1 | **IAM 服务与网关使用不同数据库**（IAM 为 TEXT 主键体系，网关为 BIGINT 体系）；网关库中的 `iam_gateway_*` 表是网关自有镜像面，不是 IAM 原表 | 计费判定**不能**直查 `iam_organization_membership`，采用**投影表**：网关库新增 `iam_gateway_membership`（网关只读，生产者同步维护） |
-| 2 | IAM `iam_organization_membership` 已有 `membership_kind`（owner/member）、`is_primary`、`status`、`left_at` | 角色/primary 语义已在 IAM 真源存在，**P0 无需 IAM migration**；投影 `role` 列直接映射 `membership_kind` |
+| 1 | 工作区为**单库单 schema**（网关与 IAM 共享数据库 schema）；IAM 组织/用户 id 为 TEXT/snowflake 体系，网关计费 scope 为正整数 `organization_scope_id` | 计费判定直接读取 IAM 权威 `iam_organization_membership`，在 Rust 侧用 `organization_scope_id` 投影原始组织 id；历史投影表 `iam_gateway_membership` 已退役并由 migration 0087 删除 |
+| 2 | IAM `iam_organization_membership` 已有 `membership_kind`（owner/member）、`is_primary`、`status`、`left_at`、`is_deleted` | 角色/primary 语义已在 IAM 真源存在，CloudRouter 直接读取；不再维护投影副本 |
 | 3 | `sdkwork-account` 台账/钱包原生支持 `owner_type`（USER/ORGANIZATION）、`account_purpose`、`expires_at`、`idempotency_key` | 商业化记账原语齐备，**account 仓库零改动** |
 | 4 | usage 四表已预留 `owner_type/owner_id/owner_name_snapshot` 列（此前未写入） | 本轮启用写入，报表与钱包口径对齐 |
 | 5 | 定价 region 偏好按 (tenant, org) 作用域、费率卡已有 `Organization` 主体类型 | 团队级定价免费获得，定价链路零改动 |
@@ -41,17 +43,14 @@ resolve_billing_subject(context)：              【BillingSubjectResolver 端�
       → Personal（行为与现状一致，不缓存）
 
   ① key.organization_id != 0（key 显式绑定团队上下文）
-      → 校验 active 成员关系（同一投影查询）
+      → 校验 IAM iam_organization_membership active 成员关系
           是成员   → Team(key.organization_id, source=KeyBound)
           非成员   → Err(MembershipRequired) → 403 拒绝
                      （key 声明主体失效，显式失败优于静默转个人；
                       行业对齐：OpenAI 移出组织即 key 失效）
 
-  ② key.organization_id == 0 → 查投影表 active 成员关系：
-       恰好 1 条        → Team(该 org, source=SingleMembership)
-       多条且有 primary → Team(primary org, source=PrimaryMembership)
-       多条且无 primary → Personal + 告警计数（ambiguous）
-       0 条             → Personal
+  ② key.organization_id == 0（TENANT 登录或未绑定组织的 Key）
+      → 恒为 Personal（租户级个人桶），不从成员关系列表推导组织
 ```
 
 ### 3.2 判定结果只决定"计费主体"，不影响
@@ -63,7 +62,7 @@ resolve_billing_subject(context)：              【BillingSubjectResolver 端�
 ### 3.3 数据流（已实现）
 
 ```
-鉴权（不改） → ② BillingSubjectResolver（缓存 60s + 投影表只读查询）
+鉴权（不改） → ② BillingSubjectResolver（缓存 60s + 权威 IAM 成员只读查询）
     → ③ InvocationSubject{billing_organization_id, billing_owner}
         ├─ pipeline 链路：invocation_http / invocation_router 接线
         └─ relay 链路：openai_chat / openai_responses / openai_embeddings 接线
@@ -80,43 +79,25 @@ resolve_billing_subject(context)：              【BillingSubjectResolver 端�
 
 ## 4. 数据模型
 
-### 4.1 网关投影表 `iam_gateway_membership`（新增）
+### 4.1 权威成员读取（2026-12-30 统一）
 
-```sql
-CREATE TABLE iam_gateway_membership (
-  id BIGINT PRIMARY KEY,
-  uuid CHAR(36) NOT NULL,
-  tenant_id BIGINT NOT NULL,
-  organization_id BIGINT NOT NULL,
-  user_id BIGINT NOT NULL,
-  role TEXT NOT NULL,                          -- 映射 IAM membership_kind（owner/member）
-  is_primary INTEGER NOT NULL DEFAULT 0,
-  status INTEGER NOT NULL,                     -- 1 = active（对齐网关整数编码）
-  organization_name_snapshot TEXT,
-  membership_source TEXT NOT NULL,
-  source_membership_id TEXT,                   -- IAM 原始 membership id（TEXT）
-  created_at/updated_at/deleted_at ...
-  UNIQUE (tenant_id, organization_id, user_id)
-);
-CREATE INDEX idx_iam_gateway_membership_tenant_user
-  ON iam_gateway_membership (tenant_id, user_id, status);
-```
+- **唯一真源**：IAM `iam_organization_membership`（TEXT 主键，`status='active'`，
+  `COALESCE(is_deleted, 0) = 0`，`organization_id <> '0'`）。
+- **读取方式**：CloudRouter 的 `organization_membership.rs` 按租户/用户读取 active
+  成员关系，`LEFT JOIN iam_organization` 取名称快照，并在 Rust 侧通过
+  `organization_scope_id` 把原始 IAM 组织 id（`iamorg-<uuid>` 或数值 snowflake）
+  投影为计费 scope；SQL 中不复制哈希映射，也不把原始字符串 id 与数值 scope 直接比较。
+- **历史投影已退役**：`iam_gateway_membership` 没有生产者、生产为空且无运行时读取；
+  migration `0087_retire_iam_gateway_membership` 删除该表，baseline/schema registry
+  不再物化它。旧投影不再作为回退来源，避免陈旧行放行已移除成员。
+- **内存缓存**：`CachedBillingSubjectResolver` 仍保留 60s TTL 与 invalidate 能力
+  （P1 可接成员变更主动失效接口 `POST /internal/v1/billing-subject/invalidate`）。
 
-登记于三处（镜像格式）：
-`database/modules/gateway-iam/ddl/baseline/postgres/0001_gateway_iam_baseline.sql`、
-`database/ddl/baseline/postgres/0001_cloudrouter_baseline.sql`、
-`database/modules/gateway-iam/contract/table-registry.json`（`system_of_record:false` —— 真源在 IAM 库）。
+### 4.2 团队成员属性
 
-### 4.2 投影生产者契约（IAM → 网关）
-
-- **真源**：IAM 库 `iam_organization_membership`（TEXT 主键，status TEXT 'active'，membership_kind owner/member）。
-- **生产者**（P0）：IAM 侧同步任务/运维脚本在成员变更时 upsert 网关库
-  `iam_gateway_membership`（按 `(tenant_id, organization_id, user_id)` 幂等），
-  置 `status=1/0` 反映 active/退出，`deleted_at` 软删。字段映射：
-  `membership_kind → role`，`is_primary`，org 名称快照由生产者填充。
-- **约束**：网关对该表**只读**（resolver 只 SELECT）；生产者唯一写。
-- **P1**：成员变更后调用网关主动失效接口（`POST /internal/v1/billing-subject/invalidate`，
-  body: tenant_id + user_id 列表）把 60s TTL 收敛到秒级。
+- 角色/primary 语义直接来自 IAM `membership_kind` / `is_primary`，不维护网关侧副本。
+- 团队钱包归属 `sdkwork-account`，团队席位/订阅归属 `sdkwork-membership`，CloudRouter
+  只读消费。
 
 ### 4.3 团队钱包（sdkwork-account，零改动）
 
@@ -138,7 +119,7 @@ billing_budget (id, tenant_id, organization_id, period_type DEFAULT 'monthly',
 | 场景 | 行为 |
 |------|------|
 | 成员变更生效延迟 | TTL 60s 缓存；期间用量记入旧主体（usage 有 user_id 可事后校正报表口径） |
-| 投影表不存在 | `PersonalFallbackBillingSubjectResolver` 降级恒个人 + 告警（fail-safe，不阻断网关启动；resolver 启动时 `table_ready()` 自检） |
+| 权威 IAM 成员表不存在/不可读 | 个人主体继续个人计费；组织主体 fail-closed（503），不绕过团队席位准入；resolver 启动时 `table_ready()` 自检 |
 | 存储瞬时错误（Transient） | 降级个人计费 + warn，**不缓存**（下请求自动重试） |
 | MembershipRequired（key 绑 org 但非成员） | 403 `billing_subject_membership_required`，**缓存**（防失效 key 高频打库） |
 | 团队钱包不存在/余额不足 | 首扣懒建户 → 预扣 fail-closed（现有"余额不足"错误路径） |
@@ -159,7 +140,7 @@ billing_budget (id, tenant_id, organization_id, period_type DEFAULT 'monthly',
 | 转让 Owner / 解散组织 | ✅ | ❌ | ❌ | ❌ |
 
 P0 角色即 IAM `membership_kind`（owner/member）；`billing_admin` 为 P1 扩展
-（IAM 侧扩展 membership_kind 取值或加 role 列，投影 role 列透传）。
+（IAM 侧扩展 membership_kind 取值或加 role 列，CloudRouter 直接读取）。
 用户可在多组织拥有不同角色；一人多团队用 `is_primary` 消歧。
 
 ## 7. 已实施代码清单（P0，全部完成）
@@ -169,8 +150,8 @@ P0 角色即 IAM `membership_kind`（owner/member）；`billing_admin` 为 P1 �
 | 层 | 文件 | 内容 |
 |----|------|------|
 | domain | `src/domain/billing_owner.rs` ★新 | `BillingOwnerKind{Personal,Organization}`；`usage_owner_type()` 1/2；serde Serialize/Deserialize（命令持久化需要） |
-| ports | `src/ports/billing_subject_resolver.rs` ★新 | trait（手工 `Pin<Box<dyn Future>>` 模式）；`BillingSubjectError{MembershipRequired,Transient}`；`ResolvedBillingSubject{kind,organization_id,organization_name_snapshot,source}`；来源 `KeyBound/SingleMembership/PrimaryMembership/ExplicitPersonal` |
-| infra | `src/infrastructure/sql/postgres/billing_subject_resolver.rs` ★新 | `PostgresBillingSubjectResolver`（只读投影表）；`table_ready()` information_schema 自检；`billing_subject_resolver_for_pool()` 组合辅助；`PersonalFallbackBillingSubjectResolver` 降级实现 |
+| ports | `src/ports/billing_subject_resolver.rs` ★新 | trait（手工 `Pin<Box<dyn Future>>` 模式）；`BillingSubjectError{MembershipRequired,Transient}`；`ResolvedBillingSubject{kind,organization_id,organization_name_snapshot,source}`；来源 `KeyBound/ExplicitPersonal`（已移除不再产生的 `SingleMembership/PrimaryMembership` 历史变体） |
+| infra | `src/infrastructure/sql/postgres/billing_subject_resolver.rs` ★新 | `PostgresBillingSubjectResolver`（直接读取权威 IAM `iam_organization_membership`）；`organization_membership.rs` 负责原始组织 id → `organization_scope_id` 投影；`table_ready()` 自检；`billing_subject_resolver_for_pool()` 组合辅助；`PersonalFallbackBillingSubjectResolver` fail-closed 降级实现 |
 | app | `src/application/billing_subject_cache.rs` ★新 | `CachedBillingSubjectResolver`（TTL 60s/容量 10 万）；`invalidate()`；`BillingSubjectCacheMetrics`（hits/misses/membership_required/transient） |
 | subject | `src/application/invocation/subject.rs` | `InvocationSubject` + `billing_organization_id`/`billing_owner`（默认 Personal/0）；`apply_billing_resolution()`；`billing_source_label()` |
 | billing | `src/ports/gateway_billing_store.rs`、`src/application/invocation/billing_transaction.rs` | `GatewayBillingContext` + `billing_owner`；`wallet_owner_user_id()`/`wallet_owner_type()`；`billing_context()` 按计费主体派生 organization_id |
@@ -214,8 +195,8 @@ P0 角色即 IAM `membership_kind`（owner/member）；`billing_admin` 为 P1 �
 
 | 阶段 | 内容 | 里程碑 |
 |------|------|--------|
-| **P0 团队计费 MVP** ✅ | 动态计费判定 + 投影表 + 团队钱包 + usage owner 归因 + 全链路接线 | 多人共用团队账户消费，可上线收钱（待 §10 验证） |
-| **P1 财务与治理** | IAM 成员管理闭环（自服务建组织/邀请/直接添加/退出/角色 API）+ 投影生产者实现与主动失效接口 + BillingAdmin + Budget 三档熔断 + webhook 告警（复用 `integration_webhook_endpoint`）+ Credits 赠送金（台账 expires_at）+ 日/月账单导出 + 成员分摊报表 + org_audit_log | 中小团队自助购买，财务可对账 |
+| **P0 团队计费 MVP** ✅ | 动态计费判定 + 权威 IAM 成员读取（`iam_gateway_membership` 投影已退役）+ 团队钱包 + usage owner 归因 + 全链路接线 | 多人共用团队账户消费，可上线收钱（待 §10 验证） |
+| **P1 财务与治理** | IAM 成员管理闭环（自服务建组织/邀请/直接添加/退出/角色 API）+ 成员变更主动失效接口 + BillingAdmin + Budget 三档熔断 + webhook 告警（复用 `integration_webhook_endpoint`）+ Credits 赠送金（台账 expires_at）+ 日/月账单导出 + 成员分摊报表 + org_audit_log | 中小团队自助购买，财务可对账 |
 | **P2 企业版** | Postpaid 月结 + 信用额度 + 组织级合同价费率卡（`AdminRateCardSubjectType::Organization` 已预留）+ 组织级限速 tier + Project 维度 + SSO/SCIM | 可签企业合同 |
 | **P3 规模化** | 分销/代理分成（复用 referral 基础）、seat 混合计费 | 渠道生态 |
 
@@ -226,13 +207,13 @@ P0 角色即 IAM `membership_kind`（owner/member）；`billing_admin` 为 P1 �
 dev 环境（本地 gateway 3900；E2E 用 `X-Api-Key` = `iam_gateway_api_key.key_secret_plaintext`，
 不可用 Bearer，40001）：
 
-1. 投影表已建且生产者已同步成员数据；
+1. 权威 IAM `iam_organization_membership` 可读，`iam_gateway_membership` 已由 migration 0087 删除且 baseline 不再物化；
 2. 无团队用户 + 个人 key → 个人钱包预扣/结算，usage owner=(1, user_id)；
-3. 加入团队用户 + org=0 的旧 key → 自动切团队钱包，usage owner=(2, team_org)，user_id 仍为本人；
-4. 多团队用户按 primary 消歧；无 primary → Personal + 告警计数；
-5. key 绑 org 但用户已被移出 → 403 `billing_subject_membership_required`；
+3. TENANT 登录或 org=0 的旧 key → 固定租户级个人桶，不推导组织钱包；
+4. 组织登录 / key 绑 org 且有 active IAM 成员关系 → 组织计费；无 active 成员关系 → 403 `billing_subject_membership_required`；
+5. key 绑 org 但用户已被移出（或 `is_deleted=1`）→ 403 `billing_subject_membership_required`；
 6. 团队余额不足 → fail-closed 拒绝；
 7. 退出团队 → ≤60s 回个人计费；在途 hold 正常结算到团队；
 8. relay（/anthropic/v1/messages 等）与 pipeline 双链路重复 2–6；
 9. 路由授权不受影响：团队计费用户仍按其 key 的 api_scope 正常选路；
-10. 投影表删除后网关启动 → 降级恒个人 + 告警，不阻断流量。
+10. 权威 IAM 成员表缺失/不可读时，个人流量继续个人计费；组织流量 fail-closed（503），不绕过团队准入。

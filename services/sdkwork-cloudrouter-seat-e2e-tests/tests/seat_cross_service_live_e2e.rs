@@ -71,14 +71,16 @@ use sdkwork_cloudrouter_router_service::infrastructure::crypto::{
 };
 use sdkwork_cloudrouter_router_service::infrastructure::provider::RefreshableProviderSecretMapResolver;
 use sdkwork_cloudrouter_router_service::infrastructure::sql::catalog::RefreshableSqlPricingCatalog;
-use sdkwork_cloudrouter_router_service::infrastructure::sql::postgres::billing_subject_resolver::billing_subject_resolver_for_pool;
+use sdkwork_cloudrouter_router_service::infrastructure::sql::postgres::billing_subject_resolver::{
+    billing_subject_resolver_for_pool, PostgresBillingSubjectResolver,
+};
 use sdkwork_cloudrouter_router_service::infrastructure::sql::postgres::{
     PostgresAdminUpstreamStore, PostgresGatewayUsageRecorder, PostgresPricingCatalogLoader,
 };
 use sdkwork_cloudrouter_router_service::ports::{
     AdminUpstreamAccountGroupMemberInput, AdminUpstreamResourceInput, AdminUpstreamStore,
     AdminUpstreamSubject, AdminUpstreamSupplierAuthMethodInput,
-    AdminUpstreamSupplierEndpointInput, GatewayBillingStore,
+    AdminUpstreamSupplierEndpointInput, BillingSubjectResolver, GatewayBillingStore,
     GatewayUsageAttribution, GatewayUsageRecorder, LlmProtocolCode,
     SaveAdminUpstreamAccountCommand, SaveAdminUpstreamAccountGroupCommand,
     SaveAdminUpstreamSupplierCommand,
@@ -239,6 +241,7 @@ impl TestSchema {
         // here exactly like the runtime image does on one federated database.
         // Account goes first: the CloudRouter baseline contains statements that
         // reference acct_* tables (e.g. the settlement ledger link).
+        let schema_prefix = format!("{}.", quote_identifier(&schema));
         for (label, sql) in [
             ("account baseline", ACCOUNT_BASELINE),
             ("cloudrouter baseline", CLOUDROUTER_BASELINE),
@@ -249,7 +252,11 @@ impl TestSchema {
             ("payment baseline", PAYMENT_BASELINE),
             ("iam baseline", IAM_BASELINE),
         ] {
-            sqlx::raw_sql(sql)
+            // Some dumped baselines carry the production schema qualifier
+            // (`sdkwork_ai_prod.`); redirect every object into the disposable
+            // test schema so unqualified queries resolve to one schema.
+            let sql = sql.replace("sdkwork_ai_prod.", &schema_prefix);
+            sqlx::raw_sql(AssertSqlSafe(sql))
                 .execute(&pool)
                 .await
                 .unwrap_or_else(|error| panic!("apply {label}: {error}"));
@@ -574,66 +581,46 @@ async fn seed_iam(pool: &PgPool, now: &str) -> Result<(), String> {
     .await
     .map_err(compact_debug)?;
 
-    // CloudRouter's gateway IAM projection: the billing subject and the seat
-    // admission "member is active" predicate both read this table.
-    for (id, user_id, primary) in [(1_i64, OWNER, 1_i32), (2_i64, 43, 0_i32)] {
-        sqlx::query(
-            "INSERT INTO iam_gateway_membership
-                (id, uuid, tenant_id, organization_id, data_scope, status, user_id,
-                 organization_name_snapshot, is_primary, joined_at)
-             VALUES ($1, $2, $3, $4, 2, 1, $5, 'Seat E2E Organization', $6, NOW())",
-        )
-        .bind(id)
-        .bind(format!("gateway-membership-{id}"))
-        .bind(TENANT)
-        .bind(ORGANIZATION)
-        .bind(user_id)
-        .bind(primary)
-        .execute(pool)
-        .await
-        .map_err(compact_debug)?;
-    }
     Ok(())
 }
 
-/// A tenant-level (`organization_id = 0`) projection row is the tenant
+/// A tenant-level IAM membership row (`organization_id = '0'`) is the tenant
 /// sentinel, never a commercial organization. It must not turn an unbound
-/// personal API key into `team(0)`, which seat admission would then reject as
-/// `team_seat_required`.
+/// personal credential into `team(0)` or resolve a numeric organization scope.
 #[tokio::test]
-async fn zero_organization_membership_row_keeps_unbound_key_personal() {
+async fn zero_organization_iam_membership_row_keeps_unbound_key_personal() {
     let Some(ctx) = TestSchema::create("seat_orgzero_e2e").await else {
         eprintln!(
-            "skipping zero-organization projection e2e: SDKWORK_DATABASE_TEST_POSTGRES_URL is not set"
+            "skipping zero-organization IAM membership e2e: SDKWORK_DATABASE_TEST_POSTGRES_URL is not set"
         );
         return;
     };
-    let outcome = std::panic::AssertUnwindSafe(run_zero_organization_projection(&ctx))
+    let outcome = std::panic::AssertUnwindSafe(run_zero_organization_membership(&ctx))
         .catch_unwind()
         .await;
     ctx.cleanup().await;
     match outcome {
         Ok(Ok(())) => {}
-        Ok(Err(message)) => panic!("zero-organization projection e2e failed: {message}"),
+        Ok(Err(message)) => panic!("zero-organization IAM membership e2e failed: {message}"),
         Err(panic) => std::panic::resume_unwind(panic),
     }
 }
 
-async fn run_zero_organization_projection(ctx: &TestSchema) -> Result<(), String> {
+async fn run_zero_organization_membership(ctx: &TestSchema) -> Result<(), String> {
     sqlx::query(
-        "INSERT INTO iam_gateway_membership
-            (id, uuid, tenant_id, organization_id, data_scope, status, user_id,
-             organization_name_snapshot, is_primary, joined_at)
-         VALUES (9201, 'gateway-membership-tenant-sentinel', $1, 0, 2, 1, $2,
-                 'Tenant Sentinel', 1, NOW())",
+        "INSERT INTO iam_organization_membership
+            (id, tenant_id, organization_id, user_id, membership_kind, display_name,
+             is_primary, status, joined_at, created_at, updated_at)
+         VALUES ('m-tenant-sentinel', $1, '0', $2, 'member', 'Tenant Sentinel', 1,
+                 'active', NOW(), NOW(), NOW())",
     )
-    .bind(TENANT)
-    .bind(OWNER)
+    .bind(TENANT_STR)
+    .bind(OWNER_STR)
     .execute(&ctx.pool)
     .await
     .map_err(compact_debug)?;
 
-    let resolver = billing_subject_resolver_for_pool(ctx.pool.clone()).await;
+    let resolver = PostgresBillingSubjectResolver::new(ctx.pool.clone());
     let mut context = auth_context();
     context.organization_id = 0;
     let resolved = resolver
@@ -642,11 +629,19 @@ async fn run_zero_organization_projection(ctx: &TestSchema) -> Result<(), String
         .map_err(|error| format!("resolve unbound billing subject: {error:?}"))?;
     if resolved.kind != BillingOwnerKind::Personal || resolved.organization_id != 0 {
         return Err(format!(
-            "an organization_id = 0 projection row must not make an unbound key a team subject, got kind={:?} organization_id={}",
+            "an organization_id = 0 IAM membership row must not make an unbound key a team subject, got kind={:?} organization_id={}",
             resolved.kind, resolved.organization_id
         ));
     }
-    Ok(())
+    context.organization_id = 1;
+    match resolver.resolve(&context).await {
+        Err(sdkwork_cloudrouter_router_service::ports::BillingSubjectError::MembershipRequired {
+            organization_id,
+        }) if organization_id == 1 => Ok(()),
+        other => Err(format!(
+            "the tenant sentinel membership row must not resolve a numeric organization scope, got {other:?}"
+        )),
+    }
 }
 
 async fn seed_membership_catalog(pool: &PgPool) -> Result<(), String> {
@@ -924,7 +919,7 @@ async fn seed_routing_topology(
             api_key: Some("sk-seat-e2e-account-secret".to_owned()),
             requested_at: REQUESTED_AT.to_owned(),
 
-            memberships: Vec::new(),})
+            memberships: Some(Vec::new()),})
         .await
         .map_err(compact_debug)?;
 
@@ -2241,22 +2236,9 @@ async fn run_string_plane_seat_admission(ctx: &TestSchema) -> Result<(), String>
     .await
     .map_err(compact_debug)?;
 
-    // The gateway projection carries only the canonical numeric organization
-    // scope; the membership seat/subscription rows below carry the raw IAM id.
-    sqlx::query(
-        "INSERT INTO iam_gateway_membership
-            (id, uuid, tenant_id, organization_id, data_scope, status, user_id,
-             organization_name_snapshot, is_primary, joined_at)
-         VALUES (9101, 'gateway-membership-raw-org', $1, $2, 2, 1, $3,
-                 'Seat E2E Raw Org', 1, NOW())",
-    )
-    .bind(TENANT)
-    .bind(numeric_scope)
-    .bind(OWNER)
-    .execute(&ctx.pool)
-    .await
-    .map_err(compact_debug)?;
-
+    // The authoritative IAM membership row above is the only membership
+    // source; the membership seat/subscription rows below carry the raw IAM
+    // organization id.
     sqlx::query(
         "INSERT INTO membership_subscription
             (id, uuid, tenant_id, organization_id, subscription_no, subject_type,
@@ -2324,19 +2306,26 @@ async fn run_string_plane_seat_admission(ctx: &TestSchema) -> Result<(), String>
         ));
     }
 
-    // Give the same member an active projection in a different numeric
-    // organization scope. Admission must still not reuse the raw-organization
-    // seat for that scope; it must fail as "no active seat here".
+    // Give the same member an active IAM membership in another organization.
+    // Admission must still not reuse the raw-organization seat for that scope;
+    // it must fail as "no active seat here".
+    let other_organization = "iamorg-930003-seat-e2e-other";
+    let other_scope = sdkwork_utils_rust::organization_scope_id(Some(other_organization))
+        .and_then(|value| i64::try_from(value).ok())
+        .ok_or_else(|| "other raw organization scope projection failed".to_owned())?;
+    if other_scope == numeric_scope {
+        return Err("test organizations must map to distinct numeric scopes".to_owned());
+    }
     sqlx::query(
-        "INSERT INTO iam_gateway_membership
-            (id, uuid, tenant_id, organization_id, data_scope, status, user_id,
-             organization_name_snapshot, is_primary, joined_at)
-         VALUES (9102, 'gateway-membership-other-org', $1, $2, 2, 1, $3,
-                 'Seat E2E Other Org', 0, NOW())",
+        "INSERT INTO iam_organization_membership
+            (id, tenant_id, organization_id, user_id, membership_kind, display_name,
+             is_primary, status, joined_at, created_at, updated_at)
+         VALUES ('m-raw-other', $1, $2, $3, 'member', 'Raw Org Other Member', 0, 'active',
+                 NOW(), NOW(), NOW())",
     )
-    .bind(TENANT)
-    .bind(numeric_scope + 1)
-    .bind(OWNER)
+    .bind(TENANT_STR)
+    .bind(other_organization)
+    .bind(OWNER_STR)
     .execute(&ctx.pool)
     .await
     .map_err(compact_debug)?;
@@ -2344,7 +2333,7 @@ async fn run_string_plane_seat_admission(ctx: &TestSchema) -> Result<(), String>
     match resolver
         .admit(&TeamSeatAdmissionRequest {
             tenant_id: TENANT,
-            organization_id: numeric_scope + 1,
+            organization_id: other_scope,
             user_id: OWNER,
         })
         .await
@@ -2360,54 +2349,145 @@ async fn run_string_plane_seat_admission(ctx: &TestSchema) -> Result<(), String>
     Ok(())
 }
 
-/// The projection's `organization_name_snapshot` and `is_primary` are nullable.
-/// A NULL in either must not fail the read as a Transient error: for an unbound
-/// API key that would silently fall back to personal billing and skip the team
-/// seat/Credits gate. The member must still resolve as the organization.
+/// An active IAM organization membership must resolve team billing directly
+/// from `iam_organization_membership` (the production root cause was a retired
+/// empty projection that made every organization login fail with
+/// `billing_subject_membership_required`).
 #[tokio::test]
-async fn nullable_membership_projection_columns_do_not_downgrade_team_to_personal() {
-    let Some(ctx) = TestSchema::create("seat_nullproj_e2e").await else {
+async fn active_iam_membership_resolves_team_billing() {
+    let Some(ctx) = TestSchema::create("seat_iamdirect_e2e").await else {
         eprintln!(
-            "skipping nullable projection e2e: SDKWORK_DATABASE_TEST_POSTGRES_URL is not set"
+            "skipping authoritative IAM membership e2e: SDKWORK_DATABASE_TEST_POSTGRES_URL is not set"
         );
         return;
     };
-    let outcome = std::panic::AssertUnwindSafe(run_nullable_membership_projection(&ctx))
+    let outcome =
+        std::panic::AssertUnwindSafe(run_active_iam_membership(&ctx))
+            .catch_unwind()
+            .await;
+    ctx.cleanup().await;
+    match outcome {
+        Ok(Ok(())) => {}
+        Ok(Err(message)) => panic!("authoritative IAM membership e2e failed: {message}"),
+        Err(panic) => std::panic::resume_unwind(panic),
+    }
+}
+
+async fn run_active_iam_membership(ctx: &TestSchema) -> Result<(), String> {
+    let raw_organization = "iamorg-500e6f87-aca2-4731-b4e3-087f9ecb0249";
+    let numeric_scope = sdkwork_utils_rust::organization_scope_id(Some(raw_organization))
+        .and_then(|value| i64::try_from(value).ok())
+        .ok_or_else(|| "raw organization scope projection failed".to_owned())?;
+
+    sqlx::query(
+        "INSERT INTO iam_organization
+            (id, tenant_id, code, name, organization_kind, tenant_boundary_kind,
+             data_boundary_kind, verification_status, path, status, created_at, updated_at)
+         VALUES ($1, $2, 'seat-e2e-direct-org', 'SDKWORK Direct Org', 'enterprise',
+                 'single_tenant', 'organization', 'verified', '/', 'active', NOW(), NOW())",
+    )
+    .bind(raw_organization)
+    .bind(TENANT_STR)
+    .execute(&ctx.pool)
+    .await
+    .map_err(compact_debug)?;
+
+    sqlx::query(
+        "INSERT INTO iam_organization_membership
+            (id, tenant_id, organization_id, user_id, membership_kind, display_name,
+             is_primary, status, joined_at, created_at, updated_at)
+         VALUES ('m-direct-active', $1, $2, $3, 'owner', 'Direct Owner', 1, 'active',
+                 NOW(), NOW(), NOW())",
+    )
+    .bind(TENANT_STR)
+    .bind(raw_organization)
+    .bind(OWNER_STR)
+    .execute(&ctx.pool)
+    .await
+    .map_err(compact_debug)?;
+
+    let resolver = PostgresBillingSubjectResolver::new(ctx.pool.clone());
+    let mut context = auth_context();
+    context.organization_id = numeric_scope;
+    let resolved = resolver
+        .resolve(&context)
+        .await
+        .map_err(|error| format!("resolve active IAM membership: {error:?}"))?;
+    if resolved.kind != BillingOwnerKind::Organization
+        || resolved.organization_id != numeric_scope
+        || resolved.organization_name_snapshot.as_deref() != Some("SDKWORK Direct Org")
+    {
+        return Err(format!(
+            "active raw IAM membership must resolve the organization billing subject, got {resolved:?}"
+        ));
+    }
+    Ok(())
+}
+
+/// A removed IAM member must fail closed as `MembershipRequired`, including a
+/// soft-deleted row whose status text still says active.
+#[tokio::test]
+async fn inactive_iam_membership_fails_closed() {
+    let Some(ctx) = TestSchema::create("seat_iamremoved_e2e").await else {
+        eprintln!(
+            "skipping inactive IAM membership e2e: SDKWORK_DATABASE_TEST_POSTGRES_URL is not set"
+        );
+        return;
+    };
+    let outcome = std::panic::AssertUnwindSafe(run_inactive_iam_membership(&ctx))
         .catch_unwind()
         .await;
     ctx.cleanup().await;
     match outcome {
         Ok(Ok(())) => {}
-        Ok(Err(message)) => panic!("nullable membership projection e2e failed: {message}"),
+        Ok(Err(message)) => panic!("inactive IAM membership e2e failed: {message}"),
         Err(panic) => std::panic::resume_unwind(panic),
     }
 }
 
-async fn run_nullable_membership_projection(ctx: &TestSchema) -> Result<(), String> {
+async fn run_inactive_iam_membership(ctx: &TestSchema) -> Result<(), String> {
     sqlx::query(
-        "INSERT INTO iam_gateway_membership
-            (id, uuid, tenant_id, organization_id, data_scope, status, user_id,
-             organization_name_snapshot, is_primary, joined_at)
-         VALUES (9202, 'gateway-membership-null-facts', $1, $2, 2, 1, $3,
-                 NULL, NULL, NOW())",
+        "INSERT INTO iam_organization_membership
+            (id, tenant_id, organization_id, user_id, membership_kind, display_name,
+             is_primary, status, joined_at, left_at, created_at, updated_at)
+         VALUES ('m-removed', $1, $2, $3, 'member', 'Removed Member', 0, 'left',
+                 NOW(), NOW(), NOW(), NOW())",
     )
-    .bind(TENANT)
-    .bind(ORGANIZATION)
-    .bind(OWNER)
+    .bind(TENANT_STR)
+    .bind(ORGANIZATION_STR)
+    .bind(OWNER_STR)
     .execute(&ctx.pool)
     .await
     .map_err(compact_debug)?;
 
-    let resolver = billing_subject_resolver_for_pool(ctx.pool.clone()).await;
+    let resolver = PostgresBillingSubjectResolver::new(ctx.pool.clone());
     let mut context = auth_context();
-    context.organization_id = 0;
+    context.organization_id = ORGANIZATION;
     match resolver.resolve(&context).await {
-        Err(sdkwork_cloudrouter_router_service::ports::BillingSubjectError::TeamSeatRequired {
+        Err(sdkwork_cloudrouter_router_service::ports::BillingSubjectError::MembershipRequired {
             organization_id,
-            ..
+        }) if organization_id == ORGANIZATION => {}
+        other => {
+            return Err(format!(
+                "removed IAM membership must fail closed, got {other:?}"
+            ));
+        }
+    }
+
+    sqlx::query(
+        "UPDATE iam_organization_membership
+            SET status = 'active', is_deleted = 1, left_at = NULL
+          WHERE id = 'm-removed'",
+    )
+    .execute(&ctx.pool)
+    .await
+    .map_err(compact_debug)?;
+    match resolver.resolve(&context).await {
+        Err(sdkwork_cloudrouter_router_service::ports::BillingSubjectError::MembershipRequired {
+            organization_id,
         }) if organization_id == ORGANIZATION => Ok(()),
         other => Err(format!(
-            "nullable projection columns must keep the team billing subject (no personal downgrade), got {other:?}"
+            "soft-deleted active IAM membership must fail closed, got {other:?}"
         )),
     }
 }

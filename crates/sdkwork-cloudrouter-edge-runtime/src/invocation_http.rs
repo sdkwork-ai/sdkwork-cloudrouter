@@ -545,7 +545,7 @@ where
         return response_from_policy_violation(&violation);
     }
     let account_group_id = auth_context.group_id;
-    // 计费主体解析（团队计费）：key → 用户 → 成员关系投影 → 组织钱包。
+    // 计费主体解析（团队计费）：key → 用户 → IAM 组织成员关系 → 组织钱包。
     // MembershipRequired（key 绑定组织但非成员）显式 403；其余解析失败
     // 降级个人主体（fail-safe，保持既有行为）。
     let billing_resolution = match state.billing_subject_resolver.as_ref() {

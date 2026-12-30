@@ -9,7 +9,7 @@
 //!   same tenant and organization;
 //! * the subscription is in an effective lifecycle state and has not expired
 //!   past its grace deadline;
-//! * the member is active in the existing IAM member projection.
+//! * the member is active in the authoritative IAM `iam_organization_membership`.
 //!
 //! No seat ledger is written here; `sdkwork-membership` stays the sole writer
 //! and sole authority for commercial team seats.
@@ -17,24 +17,11 @@
 use sqlx::{PgPool, Row};
 use sdkwork_utils_rust::organization_scope_id;
 
+use super::organization_membership::active_organization_member_exists;
 use crate::infrastructure::sql::store_error::redacted_store_error;
 use crate::ports::{
     TeamSeatAdmission, TeamSeatAdmissionError, TeamSeatAdmissionRequest, TeamSeatAdmissionResolver,
 };
-
-/// The IAM membership projection already consumed by the billing-subject
-/// resolver. A commercial seat never overrides an inactive member.
-const MEMBER_ACTIVE_SQL: &str = r#"
-SELECT EXISTS (
-    SELECT 1
-    FROM iam_gateway_membership
-    WHERE tenant_id = $1
-      AND organization_id = $2
-      AND user_id = $3
-      AND status = 1
-      AND deleted_at IS NULL
-)
-"#;
 
 /// Active seat rows with the membership subscription facts needed to classify
 /// the denial. Subscription effectiveness mirrors membership's canonical
@@ -178,21 +165,22 @@ impl TeamSeatAdmissionResolver for PostgresTeamSeatAdmissionResolver {
             return Err(TeamSeatAdmissionError::SubscriptionScopeMismatch);
         }
 
-        let member_active = sqlx::query_scalar::<_, bool>(MEMBER_ACTIVE_SQL)
-            .bind(request.tenant_id)
-            .bind(request.organization_id)
-            .bind(request.user_id)
-            .fetch_one(&self.pool)
-            .await
-            .map_err(|error| {
-                TeamSeatAdmissionError::Infrastructure(
-                    redacted_store_error(
-                        "failed to verify active organization membership for team seat admission",
-                        error,
-                    )
-                    .to_string(),
+        let member_active = active_organization_member_exists(
+            &self.pool,
+            request.tenant_id,
+            request.user_id,
+            request.organization_id,
+        )
+        .await
+        .map_err(|error| {
+            TeamSeatAdmissionError::Infrastructure(
+                redacted_store_error(
+                    "failed to verify active organization membership for team seat admission",
+                    error,
                 )
-            })?;
+                .to_string(),
+            )
+        })?;
         if !member_active {
             return Err(TeamSeatAdmissionError::MemberInactive);
         }
@@ -216,7 +204,7 @@ impl TeamSeatAdmissionResolver for PostgresTeamSeatAdmissionResolver {
                 )
             })?;
 
-        decide_team_seat_admission(true, &rows)
+        decide_team_seat_admission(member_active, &rows)
     }
 }
 
@@ -270,8 +258,7 @@ fn decide_team_seat_admission(
 #[cfg(test)]
 mod tests {
     use super::{
-        decide_team_seat_admission, organization_scope_matches, ActiveSeatRow,
-        ACTIVE_SEAT_ROWS_SQL, MEMBER_ACTIVE_SQL,
+        decide_team_seat_admission, organization_scope_matches, ActiveSeatRow, ACTIVE_SEAT_ROWS_SQL,
     };
     use crate::ports::TeamSeatAdmissionError;
 
@@ -396,19 +383,6 @@ mod tests {
             assert!(
                 !ACTIVE_SEAT_ROWS_SQL.contains(forbidden),
                 "seat admission SQL must not equate raw membership ids with the numeric gateway scope: {forbidden}"
-            );
-        }
-        for expected in [
-            "FROM iam_gateway_membership",
-            "tenant_id = $1",
-            "organization_id = $2",
-            "user_id = $3",
-            "status = 1",
-            "deleted_at IS NULL",
-        ] {
-            assert!(
-                MEMBER_ACTIVE_SQL.contains(expected),
-                "member activity SQL must contain: {expected}"
             );
         }
     }

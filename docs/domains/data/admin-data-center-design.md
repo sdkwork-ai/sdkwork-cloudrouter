@@ -421,6 +421,12 @@ sdkwork-cloudrouter-datacenter-service      （领域服务：连接、同步编
 | --- | --- |
 | 空间 | `dc_workspace`、`dc_workspace_member`、`dc_quota`、`dc_usage_meter` |
 | 接入 | `dc_data_source`、`dc_data_source_credential`、`dc_data_source_test_log`、`dc_metadata_snapshot` |
+
+> 2026-12-30 技术债清理：本设计中的 `dc_workspace`、`dc_data_source_credential`、
+> `dc_data_source_test_log`、`dc_table_column`、`dc_dataset`、`dc_dataset_field`
+> 属于未实现阶段草案表，没有任何运行时读写，已由 migration `0088_retire_unused_data_center_tables`
+> 从数据库和 Schema Registry 删除。当前已实现的数据中心管理面只使用
+> `dc_data_source`、`dc_table`、`dc_export_job`、`dc_audit_log` 四张表。
 | 同步 | `dc_pipeline`、`dc_pipeline_mapping`、`dc_pipeline_run`、`dc_pipeline_reject`、`dc_import_job`、`dc_import_error_row` |
 | 资产 | `dc_table`、`dc_table_column`、`dc_table_index`、`dc_dataset`、`dc_dataset_field`、`dc_field_dictionary`、`dc_asset_lineage`、`dc_asset_tag` |
 | 开发 | `dc_task`、`dc_task_version`、`dc_schedule`、`dc_instance`、`dc_instance_log`、`dc_change_order` |

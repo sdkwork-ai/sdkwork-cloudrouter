@@ -36,6 +36,7 @@ mod loader;
 pub(crate) mod model_catalog_import;
 mod official_pricing_catalog_read_store;
 mod openai_invocation_telemetry_plugin;
+mod organization_membership;
 mod payment_intent_runtime_store;
 mod payment_provider_route_resolver;
 mod payment_reconciliation_runtime_store;

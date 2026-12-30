@@ -153,7 +153,7 @@ def datacenter_operations() -> list[dict[str, Any]]:
                 "List configured data sources with their last connectivity result. Credentials are "
                 "write-only and never returned."
             ),
-            read_sources=["dc_data_source", "dc_data_source_test_log"],
+            read_sources=["dc_data_source"],
             response_schema=_page(
                 "DataCenterSourcePage",
                 "DataCenterSource",

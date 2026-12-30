@@ -1,5 +1,9 @@
 # REVIEW-20261221: Seat admission / team billing regression and scope fix
 
+> 历史记录（2026-12-30 更新）：文中成员活跃检查已改为直接读取 IAM
+> `iam_organization_membership`；`iam_gateway_membership` 由 migration
+> `0087_retire_iam_gateway_membership` 删除，见 `REVIEW-20261230-iam-membership-billing-subject-authority.md`。
+
 - Status: implemented and verified; Cloud Router live cross-service e2e passed.
 - Scope: Cloud Router seat admission and LOGIN seat-trigger adapters, plus a
   read-only membership helper (see `sdkwork-membership` review

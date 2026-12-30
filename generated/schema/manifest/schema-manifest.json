@@ -24,6 +24,7 @@
     "ai_model_mapping_rule",
     "ai_model_mapping_rule_binding",
     "ai_model_mapping_rule_item",
+    "ai_model_provider_setting",
     "ai_quota_policy",
     "ai_resource_binding",
     "ai_routing_decision_log",
@@ -63,19 +64,12 @@
     "commerce_refund_item",
     "dc_audit_log",
     "dc_data_source",
-    "dc_data_source_credential",
-    "dc_data_source_test_log",
-    "dc_dataset",
-    "dc_dataset_field",
     "dc_export_job",
     "dc_table",
-    "dc_table_column",
-    "dc_workspace",
     "iam_gateway_access_policy",
     "iam_gateway_api_key",
     "iam_gateway_api_key_account_group",
     "iam_gateway_chain_policy",
-    "iam_gateway_membership",
     "iam_gateway_risk_rule",
     "iam_user_preference",
     "integration_webhook_endpoint",
@@ -242,17 +236,6 @@
         "dc_audit_log"
       ]
     },
-    "/admin/data/datasets": {
-      "api_surfaces": [
-        "backend"
-      ],
-      "required_api_surface": "backend",
-      "route_scope": "admin",
-      "tables": [
-        "dc_dataset",
-        "dc_dataset_field"
-      ]
-    },
     "/admin/data/exports": {
       "api_surfaces": [
         "backend"
@@ -263,16 +246,6 @@
         "dc_export_job"
       ]
     },
-    "/admin/data/overview": {
-      "api_surfaces": [
-        "backend"
-      ],
-      "required_api_surface": "backend",
-      "route_scope": "admin",
-      "tables": [
-        "dc_workspace"
-      ]
-    },
     "/admin/data/sources": {
       "api_surfaces": [
         "backend"
@@ -280,9 +253,7 @@
       "required_api_surface": "backend",
       "route_scope": "admin",
       "tables": [
-        "dc_data_source",
-        "dc_data_source_credential",
-        "dc_data_source_test_log"
+        "dc_data_source"
       ]
     },
     "/admin/data/tables": {
@@ -292,8 +263,7 @@
       "required_api_surface": "backend",
       "route_scope": "admin",
       "tables": [
-        "dc_table",
-        "dc_table_column"
+        "dc_table"
       ]
     },
     "/admin/group": {
@@ -464,6 +434,18 @@
         "ai_resource_group",
         "ai_resource_group_item",
         "ops_audit_log"
+      ]
+    },
+    "/admin/models": {
+      "api_surfaces": [
+        "app",
+        "backend",
+        "worker"
+      ],
+      "required_api_surface": "backend",
+      "route_scope": "admin",
+      "tables": [
+        "ai_model_provider_setting"
       ]
     },
     "/admin/monitor": {
@@ -1184,17 +1166,17 @@
   },
   "summary": {
     "api_surface_counts": {
-      "app": 108,
-      "backend": 130,
+      "app": 109,
+      "backend": 125,
       "open": 1,
       "openai_v1": 3,
       "worker": 116
     },
     "external_legacy_table_count": 0,
-    "frontend_route_count": 77,
-    "generated_table_count": 106,
+    "frontend_route_count": 76,
+    "generated_table_count": 100,
     "legacy_table_count": 0,
-    "table_count": 164
+    "table_count": 158
   },
   "tables": [
     {
@@ -5863,6 +5845,11 @@
           "type": "string(32)"
         },
         {
+          "name": "organization_member_id",
+          "source": "explicit",
+          "type": "string(64)"
+        },
+        {
           "name": "usage_attribution_schema_version",
           "source": "explicit",
           "type": "string(16)"
@@ -6275,6 +6262,16 @@
             "id"
           ],
           "name": "idx_ai_metering_request_trace_membership_seat",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "organization_member_id",
+            "started_at",
+            "id"
+          ],
+          "name": "idx_ai_metering_request_trace_organization_member",
           "unique": false
         },
         {
@@ -6709,6 +6706,11 @@
           "name": "membership_subscription_status",
           "source": "explicit",
           "type": "string(32)"
+        },
+        {
+          "name": "organization_member_id",
+          "source": "explicit",
+          "type": "string(64)"
         },
         {
           "name": "usage_attribution_schema_version",
@@ -7216,6 +7218,16 @@
             "id"
           ],
           "name": "idx_ai_metering_usage_membership_seat",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "organization_member_id",
+            "occurred_at",
+            "id"
+          ],
+          "name": "idx_ai_metering_usage_organization_member",
           "unique": false
         },
         {
@@ -12297,6 +12309,195 @@
       "column_types": {},
       "columns": [
         {
+          "group": "tenant_entity",
+          "name": "id",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "uuid",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "tenant_id",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "organization_id",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "data_scope",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "status",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "created_at",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "updated_at",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "version",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "deleted_at",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "deleted_by",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "metadata",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "name": "download_strategy",
+          "source": "explicit",
+          "type": "string(32)"
+        }
+      ],
+      "common_columns": [
+        {
+          "group": "tenant_entity",
+          "name": "id",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "uuid",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "tenant_id",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "organization_id",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "data_scope",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "status",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "created_at",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "updated_at",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "version",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "deleted_at",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "deleted_by",
+          "source": "common",
+          "type": "common"
+        },
+        {
+          "group": "tenant_entity",
+          "name": "metadata",
+          "source": "common",
+          "type": "common"
+        }
+      ],
+      "compliance_level": "L2",
+      "domain": "ai",
+      "foreign_keys": [],
+      "frontend_routes": [
+        "/admin/models"
+      ],
+      "generated_by_this_project": true,
+      "indexes": [],
+      "lifecycle": null,
+      "not_null_columns": [],
+      "physical_columns": null,
+      "profile": "tenant_entity",
+      "projection_policy": null,
+      "security": null,
+      "source_refs": [],
+      "source_tables": [],
+      "system_of_record": true,
+      "table": "ai_model_provider_setting",
+      "unique_constraints": [
+        {
+          "columns": [
+            "tenant_id",
+            "organization_id"
+          ],
+          "name": "uk_ai_model_provider_setting_scope"
+        }
+      ],
+      "write_owner": "ai-routing-service"
+    },
+    {
+      "api_surfaces": [
+        "app",
+        "backend",
+        "worker"
+      ],
+      "column_types": {},
+      "columns": [
+        {
           "group": "projection",
           "name": "id",
           "source": "common",
@@ -16296,6 +16497,11 @@
           "type": "bool"
         },
         {
+          "name": "billing_enabled",
+          "source": "explicit",
+          "type": "bool"
+        },
+        {
           "name": "last_balance_checked_at",
           "source": "explicit",
           "type": "instant"
@@ -16522,6 +16728,14 @@
             "organization_id"
           ],
           "name": "idx_ai_upstream_account_mock_enabled",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "organization_id"
+          ],
+          "name": "idx_ai_upstream_account_billing_disabled",
           "unique": false
         }
       ],
@@ -30266,6 +30480,7 @@
         {
           "columns": [
             "tenant_id",
+            "organization_id",
             "operation_no"
           ],
           "name": "idx_commerce_payment_operation_attempt_no",
@@ -30274,11 +30489,21 @@
         {
           "columns": [
             "tenant_id",
+            "organization_id",
             "sdkwork_resource_type",
             "sdkwork_resource_id"
           ],
           "name": "idx_commerce_payment_operation_attempt_resource",
           "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "organization_id",
+            "idempotency_key"
+          ],
+          "name": "ux_commerce_payment_operation_attempt_idempotency",
+          "unique": true
         }
       ],
       "lifecycle": null,
@@ -30447,6 +30672,7 @@
         {
           "columns": [
             "tenant_id",
+            "organization_id",
             "reconciliation_run_id",
             "resolution_status"
           ],
@@ -30456,10 +30682,21 @@
         {
           "columns": [
             "tenant_id",
+            "organization_id",
             "statement_id",
             "statement_item_id"
           ],
           "name": "idx_commerce_payment_reconciliation_item_statement",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "organization_id",
+            "resolution_status",
+            "created_at"
+          ],
+          "name": "idx_commerce_payment_reconciliation_item_unresolved",
           "unique": false
         }
       ],
@@ -30613,6 +30850,7 @@
         {
           "columns": [
             "tenant_id",
+            "organization_id",
             "idempotency_key"
           ],
           "name": "ux_commerce_payment_reconciliation_run_idempotency",
@@ -30621,6 +30859,17 @@
         {
           "columns": [
             "tenant_id",
+            "organization_id",
+            "status",
+            "created_at"
+          ],
+          "name": "idx_commerce_payment_reconciliation_run_claim",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "organization_id",
             "provider_code",
             "period_start",
             "period_end"
@@ -30749,6 +30998,7 @@
         {
           "columns": [
             "tenant_id",
+            "organization_id",
             "payment_intent_id"
           ],
           "name": "idx_commerce_payment_route_decision_intent",
@@ -30926,6 +31176,7 @@
         {
           "columns": [
             "tenant_id",
+            "organization_id",
             "idempotency_key"
           ],
           "name": "ux_commerce_payment_statement_idempotency",
@@ -30943,6 +31194,7 @@
         {
           "columns": [
             "tenant_id",
+            "organization_id",
             "supplier_code",
             "period_start",
             "period_end"
@@ -30953,6 +31205,7 @@
         {
           "columns": [
             "tenant_id",
+            "organization_id",
             "supplier_code",
             "period_start",
             "period_end"
@@ -31127,6 +31380,7 @@
         {
           "columns": [
             "tenant_id",
+            "organization_id",
             "statement_id",
             "row_no"
           ],
@@ -31136,6 +31390,7 @@
         {
           "columns": [
             "tenant_id",
+            "organization_id",
             "statement_id",
             "transaction_type"
           ],
@@ -31145,10 +31400,29 @@
         {
           "columns": [
             "tenant_id",
+            "organization_id",
             "native_trade_id",
             "native_refund_id"
           ],
           "name": "idx_commerce_payment_statement_item_trade",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "organization_id",
+            "sdkwork_out_trade_no"
+          ],
+          "name": "idx_commerce_payment_statement_item_trade_no",
+          "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "organization_id",
+            "sdkwork_out_refund_no"
+          ],
+          "name": "idx_commerce_payment_statement_item_refund_no",
           "unique": false
         }
       ],
@@ -31277,10 +31551,29 @@
         {
           "columns": [
             "tenant_id",
+            "organization_id",
             "refund_id"
           ],
           "name": "idx_commerce_refund_attempt_refund",
           "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "organization_id",
+            "refund_attempt_no"
+          ],
+          "name": "ux_commerce_refund_attempt_no",
+          "unique": true
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "organization_id",
+            "out_refund_no"
+          ],
+          "name": "ux_commerce_refund_attempt_out_refund_no",
+          "unique": true
         }
       ],
       "lifecycle": null,
@@ -31363,10 +31656,21 @@
         {
           "columns": [
             "tenant_id",
+            "organization_id",
             "refund_id"
           ],
           "name": "idx_commerce_refund_item_refund",
           "unique": false
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "organization_id",
+            "refund_id",
+            "order_item_id"
+          ],
+          "name": "ux_commerce_refund_item_refund_order_item",
+          "unique": true
         }
       ],
       "lifecycle": null,
@@ -32023,969 +32327,6 @@
           "type": "common"
         },
         {
-          "name": "data_source_id",
-          "source": "explicit",
-          "type": "int64"
-        },
-        {
-          "name": "secret_version",
-          "source": "explicit",
-          "type": "int32"
-        },
-        {
-          "name": "secret_ciphertext",
-          "source": "explicit",
-          "type": "text"
-        },
-        {
-          "name": "secret_digest",
-          "source": "explicit",
-          "type": "string(128)"
-        },
-        {
-          "name": "rotated_at",
-          "source": "explicit",
-          "type": "instant"
-        }
-      ],
-      "common_columns": [
-        {
-          "group": "tenant_entity",
-          "name": "id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "uuid",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "tenant_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "organization_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "data_scope",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "status",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "created_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "updated_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "version",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_by",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "metadata",
-          "source": "common",
-          "type": "common"
-        }
-      ],
-      "compliance_level": "L3",
-      "domain": "data",
-      "foreign_keys": [],
-      "frontend_routes": [
-        "/admin/data/sources"
-      ],
-      "generated_by_this_project": true,
-      "indexes": [
-        {
-          "columns": [
-            "tenant_id",
-            "organization_id",
-            "data_source_id",
-            "created_at"
-          ],
-          "name": "idx_dc_data_source_credential_source",
-          "unique": false
-        }
-      ],
-      "lifecycle": {
-        "storage_strategy": "live_state"
-      },
-      "not_null_columns": [],
-      "physical_columns": null,
-      "profile": "tenant_entity",
-      "projection_policy": null,
-      "security": null,
-      "source_refs": [],
-      "source_tables": [],
-      "system_of_record": true,
-      "table": "dc_data_source_credential",
-      "unique_constraints": [
-        {
-          "columns": [
-            "tenant_id",
-            "organization_id",
-            "data_source_id",
-            "secret_version"
-          ],
-          "name": "uk_dc_data_source_credential_version"
-        }
-      ],
-      "write_owner": "router-service"
-    },
-    {
-      "api_surfaces": [
-        "backend"
-      ],
-      "column_types": {},
-      "columns": [
-        {
-          "group": "event_log",
-          "name": "id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "event_log",
-          "name": "uuid",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "event_log",
-          "name": "tenant_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "event_log",
-          "name": "organization_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "event_log",
-          "name": "user_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "event_log",
-          "name": "request_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "event_log",
-          "name": "trace_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "event_log",
-          "name": "payload_hash",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "event_log",
-          "name": "status",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "event_log",
-          "name": "created_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "event_log",
-          "name": "retention_until",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "event_log",
-          "name": "legal_hold",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "event_log",
-          "name": "metadata",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "name": "data_source_id",
-          "source": "explicit",
-          "type": "int64"
-        },
-        {
-          "name": "stage",
-          "source": "explicit",
-          "type": "string(32)"
-        },
-        {
-          "name": "result",
-          "source": "explicit",
-          "type": "string(16)"
-        },
-        {
-          "name": "latency_ms",
-          "source": "explicit",
-          "type": "int64"
-        }
-      ],
-      "common_columns": [
-        {
-          "group": "event_log",
-          "name": "id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "event_log",
-          "name": "uuid",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "event_log",
-          "name": "tenant_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "event_log",
-          "name": "organization_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "event_log",
-          "name": "user_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "event_log",
-          "name": "request_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "event_log",
-          "name": "trace_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "event_log",
-          "name": "payload_hash",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "event_log",
-          "name": "status",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "event_log",
-          "name": "created_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "event_log",
-          "name": "retention_until",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "event_log",
-          "name": "legal_hold",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "event_log",
-          "name": "metadata",
-          "source": "common",
-          "type": "common"
-        }
-      ],
-      "compliance_level": "L2",
-      "domain": "data",
-      "foreign_keys": [],
-      "frontend_routes": [
-        "/admin/data/sources"
-      ],
-      "generated_by_this_project": true,
-      "indexes": [
-        {
-          "columns": [
-            "tenant_id",
-            "organization_id",
-            "data_source_id",
-            "created_at",
-            "id"
-          ],
-          "name": "idx_dc_data_source_test_log_source",
-          "unique": false
-        },
-        {
-          "columns": [
-            "retention_until",
-            "id"
-          ],
-          "name": "idx_dc_data_source_test_log_retention",
-          "unique": false
-        }
-      ],
-      "lifecycle": {
-        "cleanup": {
-          "archive_before_delete": true,
-          "authorization": {
-            "audit_required": true,
-            "mode": "service_identity",
-            "service": "router-service"
-          },
-          "batch_size": 1000,
-          "candidate_recheck": {
-            "key_columns": [
-              "tenant_id",
-              "organization_id",
-              "id"
-            ],
-            "operations": [
-              "archive",
-              "delete"
-            ],
-            "required": true
-          },
-          "dry_run": {
-            "default": true,
-            "supported": true
-          },
-          "monitoring": {
-            "alerts": [
-              "retention_lag",
-              "retry_exhausted"
-            ],
-            "metrics": [
-              "cleanup_candidates",
-              "cleanup_archived",
-              "cleanup_deleted",
-              "cleanup_skipped_legal_hold",
-              "cleanup_failures"
-            ]
-          },
-          "owner": "router-service",
-          "predicate": "retention_until IS NOT NULL AND retention_until <= :now AND legal_hold = false",
-          "retry": {
-            "backoff": {
-              "initial": "1s",
-              "maximum": "5m",
-              "strategy": "exponential"
-            },
-            "max_attempts": 5
-          },
-          "scope": "platform_cross_tenant"
-        },
-        "retention": {
-          "archive_retention": "5y",
-          "grace_period": "24h",
-          "online_retention": "12mo"
-        },
-        "storage_strategy": "indexed_append_only"
-      },
-      "not_null_columns": [],
-      "physical_columns": null,
-      "profile": "event_log",
-      "projection_policy": null,
-      "security": null,
-      "source_refs": [],
-      "source_tables": [],
-      "system_of_record": true,
-      "table": "dc_data_source_test_log",
-      "unique_constraints": [],
-      "write_owner": "router-service"
-    },
-    {
-      "api_surfaces": [
-        "backend"
-      ],
-      "column_types": {},
-      "columns": [
-        {
-          "group": "tenant_entity",
-          "name": "id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "uuid",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "tenant_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "organization_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "data_scope",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "status",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "created_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "updated_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "version",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_by",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "metadata",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "name": "dataset_key",
-          "source": "explicit",
-          "type": "string(128)"
-        },
-        {
-          "name": "display_name",
-          "source": "explicit",
-          "type": "string(128)"
-        },
-        {
-          "name": "table_id",
-          "source": "explicit",
-          "type": "int64"
-        },
-        {
-          "name": "row_filter",
-          "source": "explicit",
-          "type": "string(1024)"
-        },
-        {
-          "name": "lifecycle_state",
-          "source": "explicit",
-          "type": "string(16)"
-        },
-        {
-          "name": "owner_name",
-          "source": "explicit",
-          "type": "string(128)"
-        },
-        {
-          "name": "description",
-          "source": "explicit",
-          "type": "string(512)"
-        }
-      ],
-      "common_columns": [
-        {
-          "group": "tenant_entity",
-          "name": "id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "uuid",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "tenant_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "organization_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "data_scope",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "status",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "created_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "updated_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "version",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_by",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "metadata",
-          "source": "common",
-          "type": "common"
-        }
-      ],
-      "compliance_level": "L2",
-      "domain": "data",
-      "foreign_keys": [],
-      "frontend_routes": [
-        "/admin/data/datasets"
-      ],
-      "generated_by_this_project": true,
-      "indexes": [
-        {
-          "columns": [
-            "tenant_id",
-            "organization_id",
-            "lifecycle_state",
-            "updated_at",
-            "id"
-          ],
-          "name": "idx_dc_dataset_scope_state",
-          "unique": false
-        }
-      ],
-      "lifecycle": {
-        "storage_strategy": "live_state"
-      },
-      "not_null_columns": [],
-      "physical_columns": null,
-      "profile": "tenant_entity",
-      "projection_policy": null,
-      "security": null,
-      "source_refs": [],
-      "source_tables": [],
-      "system_of_record": true,
-      "table": "dc_dataset",
-      "unique_constraints": [
-        {
-          "columns": [
-            "tenant_id",
-            "organization_id",
-            "dataset_key"
-          ],
-          "name": "uk_dc_dataset_scope_key"
-        }
-      ],
-      "write_owner": "router-service"
-    },
-    {
-      "api_surfaces": [
-        "backend"
-      ],
-      "column_types": {},
-      "columns": [
-        {
-          "group": "tenant_entity",
-          "name": "id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "uuid",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "tenant_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "organization_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "data_scope",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "status",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "created_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "updated_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "version",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_by",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "metadata",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "name": "dataset_id",
-          "source": "explicit",
-          "type": "int64"
-        },
-        {
-          "name": "field_name",
-          "source": "explicit",
-          "type": "string(128)"
-        },
-        {
-          "name": "alias",
-          "source": "explicit",
-          "type": "string(128)"
-        },
-        {
-          "name": "semantic",
-          "source": "explicit",
-          "type": "string(64)"
-        },
-        {
-          "name": "ordinal",
-          "source": "explicit",
-          "type": "int32"
-        },
-        {
-          "name": "sensitive",
-          "source": "explicit",
-          "type": "bool"
-        }
-      ],
-      "common_columns": [
-        {
-          "group": "tenant_entity",
-          "name": "id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "uuid",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "tenant_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "organization_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "data_scope",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "status",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "created_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "updated_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "version",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_by",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "metadata",
-          "source": "common",
-          "type": "common"
-        }
-      ],
-      "compliance_level": "L2",
-      "domain": "data",
-      "foreign_keys": [],
-      "frontend_routes": [
-        "/admin/data/datasets"
-      ],
-      "generated_by_this_project": true,
-      "indexes": [
-        {
-          "columns": [
-            "tenant_id",
-            "organization_id",
-            "dataset_id",
-            "ordinal"
-          ],
-          "name": "idx_dc_dataset_field_dataset",
-          "unique": false
-        }
-      ],
-      "lifecycle": {
-        "storage_strategy": "live_state"
-      },
-      "not_null_columns": [],
-      "physical_columns": null,
-      "profile": "tenant_entity",
-      "projection_policy": null,
-      "security": null,
-      "source_refs": [],
-      "source_tables": [],
-      "system_of_record": true,
-      "table": "dc_dataset_field",
-      "unique_constraints": [
-        {
-          "columns": [
-            "tenant_id",
-            "organization_id",
-            "dataset_id",
-            "field_name"
-          ],
-          "name": "uk_dc_dataset_field_name"
-        }
-      ],
-      "write_owner": "router-service"
-    },
-    {
-      "api_surfaces": [
-        "backend"
-      ],
-      "column_types": {},
-      "columns": [
-        {
-          "group": "tenant_entity",
-          "name": "id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "uuid",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "tenant_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "organization_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "data_scope",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "status",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "created_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "updated_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "version",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_by",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "metadata",
-          "source": "common",
-          "type": "common"
-        },
-        {
           "name": "dataset_id",
           "source": "explicit",
           "type": "int64"
@@ -33403,469 +32744,6 @@
             "table_key"
           ],
           "name": "uk_dc_table_scope_key"
-        }
-      ],
-      "write_owner": "router-service"
-    },
-    {
-      "api_surfaces": [
-        "backend"
-      ],
-      "column_types": {},
-      "columns": [
-        {
-          "group": "tenant_entity",
-          "name": "id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "uuid",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "tenant_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "organization_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "data_scope",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "status",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "created_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "updated_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "version",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_by",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "metadata",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "name": "table_id",
-          "source": "explicit",
-          "type": "int64"
-        },
-        {
-          "name": "column_name",
-          "source": "explicit",
-          "type": "string(128)"
-        },
-        {
-          "name": "data_type",
-          "source": "explicit",
-          "type": "string(64)"
-        },
-        {
-          "name": "nullable",
-          "source": "explicit",
-          "type": "bool"
-        },
-        {
-          "name": "ordinal",
-          "source": "explicit",
-          "type": "int32"
-        },
-        {
-          "name": "is_primary_key",
-          "source": "explicit",
-          "type": "bool"
-        },
-        {
-          "name": "sensitivity",
-          "source": "explicit",
-          "type": "string(16)"
-        },
-        {
-          "name": "description",
-          "source": "explicit",
-          "type": "string(512)"
-        }
-      ],
-      "common_columns": [
-        {
-          "group": "tenant_entity",
-          "name": "id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "uuid",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "tenant_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "organization_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "data_scope",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "status",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "created_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "updated_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "version",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_by",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "metadata",
-          "source": "common",
-          "type": "common"
-        }
-      ],
-      "compliance_level": "L2",
-      "domain": "data",
-      "foreign_keys": [],
-      "frontend_routes": [
-        "/admin/data/tables"
-      ],
-      "generated_by_this_project": true,
-      "indexes": [
-        {
-          "columns": [
-            "tenant_id",
-            "organization_id",
-            "table_id",
-            "ordinal"
-          ],
-          "name": "idx_dc_table_column_table",
-          "unique": false
-        }
-      ],
-      "lifecycle": {
-        "storage_strategy": "live_state"
-      },
-      "not_null_columns": [],
-      "physical_columns": null,
-      "profile": "tenant_entity",
-      "projection_policy": null,
-      "security": null,
-      "source_refs": [],
-      "source_tables": [],
-      "system_of_record": true,
-      "table": "dc_table_column",
-      "unique_constraints": [
-        {
-          "columns": [
-            "tenant_id",
-            "organization_id",
-            "table_id",
-            "column_name"
-          ],
-          "name": "uk_dc_table_column_name"
-        }
-      ],
-      "write_owner": "router-service"
-    },
-    {
-      "api_surfaces": [
-        "backend"
-      ],
-      "column_types": {},
-      "columns": [
-        {
-          "group": "tenant_entity",
-          "name": "id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "uuid",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "tenant_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "organization_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "data_scope",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "status",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "created_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "updated_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "version",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_by",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "metadata",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "name": "name",
-          "source": "explicit",
-          "type": "string(128)"
-        },
-        {
-          "name": "description",
-          "source": "explicit",
-          "type": "string(512)"
-        },
-        {
-          "name": "storage_quota_bytes",
-          "source": "explicit",
-          "type": "int64"
-        },
-        {
-          "name": "instance_concurrency_quota",
-          "source": "explicit",
-          "type": "int32"
-        },
-        {
-          "name": "daily_export_row_quota",
-          "source": "explicit",
-          "type": "int64"
-        },
-        {
-          "name": "audit_retention_days",
-          "source": "explicit",
-          "type": "int32"
-        }
-      ],
-      "common_columns": [
-        {
-          "group": "tenant_entity",
-          "name": "id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "uuid",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "tenant_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "organization_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "data_scope",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "status",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "created_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "updated_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "version",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_by",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "metadata",
-          "source": "common",
-          "type": "common"
-        }
-      ],
-      "compliance_level": "L2",
-      "domain": "data",
-      "foreign_keys": [],
-      "frontend_routes": [
-        "/admin/data/overview"
-      ],
-      "generated_by_this_project": true,
-      "indexes": [
-        {
-          "columns": [
-            "tenant_id",
-            "organization_id",
-            "status",
-            "id"
-          ],
-          "name": "idx_dc_workspace_scope_status",
-          "unique": false
-        }
-      ],
-      "lifecycle": {
-        "storage_strategy": "live_state"
-      },
-      "not_null_columns": [],
-      "physical_columns": null,
-      "profile": "tenant_entity",
-      "projection_policy": null,
-      "security": null,
-      "source_refs": [],
-      "source_tables": [],
-      "system_of_record": true,
-      "table": "dc_workspace",
-      "unique_constraints": [
-        {
-          "columns": [
-            "tenant_id",
-            "organization_id",
-            "name"
-          ],
-          "name": "uk_dc_workspace_scope_name"
         }
       ],
       "write_owner": "router-service"
@@ -35051,215 +33929,6 @@
           "name": "uk_iam_gateway_chain_policy_scope"
         }
       ],
-      "write_owner": "gateway-iam-service"
-    },
-    {
-      "api_surfaces": [
-        "worker"
-      ],
-      "column_types": {},
-      "columns": [
-        {
-          "group": "tenant_entity",
-          "name": "id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "uuid",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "tenant_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "organization_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "data_scope",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "status",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "created_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "updated_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "version",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_by",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "metadata",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "name": "user_id",
-          "source": "explicit",
-          "type": "int64"
-        },
-        {
-          "name": "organization_name_snapshot",
-          "source": "explicit",
-          "type": "string(200)"
-        },
-        {
-          "name": "is_primary",
-          "source": "explicit",
-          "type": "int32"
-        },
-        {
-          "name": "member_no",
-          "source": "explicit",
-          "type": "string(64)"
-        },
-        {
-          "name": "joined_at",
-          "source": "explicit",
-          "type": "instant"
-        }
-      ],
-      "common_columns": [
-        {
-          "group": "tenant_entity",
-          "name": "id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "uuid",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "tenant_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "organization_id",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "data_scope",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "status",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "created_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "updated_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "version",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_at",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "deleted_by",
-          "source": "common",
-          "type": "common"
-        },
-        {
-          "group": "tenant_entity",
-          "name": "metadata",
-          "source": "common",
-          "type": "common"
-        }
-      ],
-      "compliance_level": "L2",
-      "domain": "iam_gateway",
-      "foreign_keys": [],
-      "frontend_routes": [],
-      "generated_by_this_project": true,
-      "indexes": [
-        {
-          "columns": [
-            "tenant_id",
-            "user_id",
-            "status",
-            "deleted_at",
-            "organization_id"
-          ],
-          "name": "idx_iam_gateway_membership_tenant_user_status",
-          "unique": false
-        }
-      ],
-      "lifecycle": null,
-      "not_null_columns": [],
-      "physical_columns": null,
-      "profile": "tenant_entity",
-      "projection_policy": null,
-      "security": null,
-      "source_refs": [],
-      "source_tables": [],
-      "system_of_record": true,
-      "table": "iam_gateway_membership",
-      "unique_constraints": [],
       "write_owner": "gateway-iam-service"
     },
     {
