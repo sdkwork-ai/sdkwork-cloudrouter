@@ -23,7 +23,9 @@ import { isSdkworkSdkSessionAuthError } from '@sdkwork/auth-runtime-pc-react/sdk
 import { readBootstrapAccessTokenFromProcessEnv } from '@sdkwork/iam-credential-entry';
 import {
   clearStoredAppSessionToken,
+  isStoredAppSessionIdentityCurrent,
   loadStoredAppSessionToken,
+  readStoredAppSessionIdentity,
   subscribeStoredAppSessionChange,
 } from './app-session-token.ts';
 import { buildPortalAuthLoginRedirect, isProtectedPortalPath } from './portal-auth.ts';
@@ -402,6 +404,9 @@ export function syncCloudRouterGlobalTokenManagerFromStoredSession(): void {
 
 function resolveCloudRouterSessionAuthHandlerOptions() {
   return {
+    captureRequestSession: () => readStoredAppSessionIdentity(),
+    isRequestSessionCurrent: (capturedSession: unknown) =>
+      isStoredAppSessionIdentityCurrent(capturedSession),
     clearSession: () => {
       clearStoredAppSessionToken();
     },
@@ -575,9 +580,23 @@ export function attachCloudRouterSdkSessionAuthRetryBoundary<
 
   const originalRequest = http.request.bind(http);
   http.request = async <TResponse>(path: string, options?: unknown): Promise<TResponse> => {
+    const capturedSession = readStoredAppSessionIdentity();
     try {
       return await originalRequest<TResponse>(path, options);
     } catch (error) {
+      if (isCredentialEntryRequest(options)) {
+        throw error;
+      }
+      const currentSession = readStoredAppSessionIdentity();
+      // Another tab/login replaced the stored session while this request was
+      // in flight. A 401 for the superseded pair says nothing about the new
+      // session: retry once with the current credentials instead of letting
+      // the outer boundary clear and redirect the session that just succeeded.
+      const sessionSuperseded = capturedSession !== currentSession
+        && currentSession !== undefined;
+      if (sessionSuperseded && isCloudRouterSdkSessionAuthError(error)) {
+        return originalRequest<TResponse>(path, options);
+      }
       if (!hasRetryableUserSession() || !isTransientSessionAuthRejection(error, options)) {
         throw error;
       }

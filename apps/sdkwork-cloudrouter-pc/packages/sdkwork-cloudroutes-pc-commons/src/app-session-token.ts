@@ -133,6 +133,64 @@ export function clearStoredAppSessionToken(): void {
   notifyStoredAppSessionChange();
 }
 
+function storedAppSessionIdentity(token: StoredAppSessionToken | null): string | undefined {
+  if (!token?.authToken && !token?.accessToken) {
+    return undefined;
+  }
+  return [
+    token.sessionId ?? "",
+    token.authToken ?? "",
+    token.accessToken ?? "",
+  ].join("\u0000");
+}
+
+/**
+ * Synchronizes the in-memory session with another tab's localStorage write.
+ *
+ * The browser `storage` event is dispatched asynchronously as a task, while an
+ * in-flight request's 401 can reject in a microtask before that task runs.
+ * Reading the raw storage entry here closes that gap so the stale-401 guard
+ * sees the newer session immediately (and notifies token-manager subscribers).
+ */
+function syncStoredAppSessionFromBrowser(): void {
+  const raw = readBrowserStorage();
+  if (!raw) {
+    return;
+  }
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!isStoredAppSessionToken(parsed)) {
+      return;
+    }
+    if (storedAppSessionIdentity(parsed) === storedAppSessionIdentity(memoryToken)) {
+      return;
+    }
+    memoryToken = parsed;
+    storageLoaded = true;
+    dispatchPortalSessionChange();
+    notifyStoredAppSessionChange();
+  } catch {
+    // Keep the in-memory session; malformed storage is cleared by load/validate.
+  }
+}
+
+/**
+ * Identity of the browser's currently stored user session.
+ *
+ * A request captures this identity before dispatch; a 401 is only allowed to
+ * clear the portal session while the stored identity still matches. Another
+ * tab signing in writes a new session (and revokes the previous one), so an
+ * in-flight 401 from the old token pair must not delete the new session.
+ */
+export function readStoredAppSessionIdentity(): string | undefined {
+  syncStoredAppSessionFromBrowser();
+  return storedAppSessionIdentity(memoryToken);
+}
+
+export function isStoredAppSessionIdentityCurrent(capturedSession: unknown): boolean {
+  return readStoredAppSessionIdentity() === capturedSession;
+}
+
 export function toPortalIamBridgeSession(
   token: StoredAppSessionToken | null,
 ): PortalIamBridgeSession | null {

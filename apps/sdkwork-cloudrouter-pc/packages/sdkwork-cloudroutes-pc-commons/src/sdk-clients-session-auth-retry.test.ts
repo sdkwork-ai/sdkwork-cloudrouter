@@ -162,3 +162,56 @@ test('a request without a stored user session is not retried', async () => {
   await assert.rejects(() => client.http.request());
   assert.equal(calls, 1);
 });
+
+test('a 401 from a superseded session retries once with the newly stored session', async () => {
+  seedUserSession();
+  let calls = 0;
+  const client = {
+    http: {
+      async request<TResponse>(): Promise<TResponse> {
+        calls += 1;
+        if (calls === 1) {
+          // Another tab signs in while this request is in flight and replaces
+          // the stored session with a new token pair; the old pair was revoked.
+          storeAppSessionFromResult({
+            accessToken: 'replacement-access-token',
+            authToken: 'replacement-auth-token',
+          });
+          throw { httpStatus: 401, problem: { code: 40103 } };
+        }
+        return { code: 0 } as TResponse;
+      },
+    },
+  };
+
+  attachCloudRouterSdkSessionAuthRetryBoundary(client);
+  const result = await client.http.request();
+  assert.deepEqual(result, { code: 0 });
+  assert.equal(calls, 2);
+});
+
+test('the entry SDK transport also retries a 401 from a superseded session', async () => {
+  const entry = await import('./entry-sdk-clients.ts');
+  seedUserSession();
+  let calls = 0;
+  const client = {
+    http: {
+      async request<TResponse>(): Promise<TResponse> {
+        calls += 1;
+        if (calls === 1) {
+          storeAppSessionFromResult({
+            accessToken: 'entry-replacement-access-token',
+            authToken: 'entry-replacement-auth-token',
+          });
+          throw { httpStatus: 401, problem: { code: 40103 } };
+        }
+        return { code: 0 } as TResponse;
+      },
+    },
+  };
+
+  entry.attachCloudRouterSdkSessionAuthRetryBoundary(client);
+  const result = await client.http.request();
+  assert.deepEqual(result, { code: 0 });
+  assert.equal(calls, 2);
+});

@@ -8,7 +8,9 @@ import {
 } from '@sdkwork/iam-runtime';
 import {
   clearStoredAppSessionToken,
+  isStoredAppSessionIdentityCurrent,
   loadStoredAppSessionToken,
+  readStoredAppSessionIdentity,
   storeAppSessionFromResult,
   toPortalIamBridgeSession,
 } from './app-session-token.ts';
@@ -96,6 +98,11 @@ export function createCloudRouterIamRuntimeComposition(): SdkworkAppbasePcAuthRu
       clearSession: clearCloudRouterIamRuntimeSession,
       commitSession: (session) => commitCloudRouterIamRuntimeSession(session),
       readSession: () => toPortalIamBridgeSession(loadStoredAppSessionToken()),
+    },
+    sessionAuth: {
+      captureRequestSession: () => readStoredAppSessionIdentity(),
+      isRequestSessionCurrent: (capturedSession) =>
+        isStoredAppSessionIdentityCurrent(capturedSession),
     },
     tokenManager,
   });

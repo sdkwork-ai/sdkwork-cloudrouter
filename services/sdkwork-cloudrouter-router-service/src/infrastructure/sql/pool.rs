@@ -271,6 +271,88 @@ fn expected_database_readiness() -> Result<&'static ExpectedDatabaseReadiness, &
     }
 }
 
+/// Catalog-only readiness query for the expected schema surface.
+///
+/// The probe runs every few seconds on the shared runtime pool, so it must not
+/// expand the `information_schema` or `pg_indexes` views: those views join
+/// privileges, types, and call `pg_get_indexdef` for every relation in the
+/// schema (hundreds of tables / thousands of columns and indexes) before the
+/// expected names are matched. A busy pool could push that scan past the
+/// readiness timeout and report the whole gateway not-ready while every
+/// business request succeeds. Look the expected names up directly through the
+/// `pg_catalog` indexes instead.
+const POSTGRES_RUNTIME_SCHEMA_READY_SQL: &str = r#"
+WITH expected_tables(table_name) AS (
+    SELECT unnest($1::text[])
+),
+expected_modules(module_id, contract_version) AS (
+    SELECT * FROM unnest($2::text[], $3::text[])
+),
+expected_columns(table_name, column_name) AS (
+    SELECT split_part(column_key, '.', 1), split_part(column_key, '.', 2)
+    FROM unnest($4::text[]) AS column_key
+),
+expected_indexes(index_name) AS (
+    SELECT unnest($5::text[])
+),
+schema_namespace AS (
+    SELECT oid FROM pg_catalog.pg_namespace
+    WHERE nspname = current_schema()
+    LIMIT 1
+)
+SELECT
+    NOT EXISTS (
+        SELECT 1
+        FROM expected_tables expected
+        WHERE NOT EXISTS (
+            SELECT 1
+            FROM schema_namespace ns
+            JOIN pg_catalog.pg_class actual
+              ON actual.relnamespace = ns.oid
+             AND actual.relname = expected.table_name
+             AND actual.relkind IN ('r', 'p')
+        )
+    )
+    AND NOT EXISTS (
+        SELECT 1
+        FROM expected_modules expected
+        LEFT JOIN ops_database_installation_state actual
+          ON actual.module_id = expected.module_id
+         AND actual.contract_version = expected.contract_version
+         AND actual.status IN ('schema_current', 'seeded')
+        WHERE actual.module_id IS NULL
+    )
+    AND NOT EXISTS (
+        SELECT 1
+        FROM expected_columns expected
+        WHERE NOT EXISTS (
+            SELECT 1
+            FROM schema_namespace ns
+            JOIN pg_catalog.pg_class relation
+              ON relation.relnamespace = ns.oid
+             AND relation.relname = expected.table_name
+             AND relation.relkind IN ('r', 'p', 'v', 'm', 'f')
+            JOIN pg_catalog.pg_attribute actual
+              ON actual.attrelid = relation.oid
+             AND actual.attname = expected.column_name
+             AND actual.attnum > 0
+             AND NOT actual.attisdropped
+        )
+    )
+    AND NOT EXISTS (
+        SELECT 1
+        FROM expected_indexes expected
+        WHERE NOT EXISTS (
+            SELECT 1
+            FROM schema_namespace ns
+            JOIN pg_catalog.pg_class actual
+              ON actual.relnamespace = ns.oid
+             AND actual.relname = expected.index_name
+             AND actual.relkind IN ('i', 'I')
+        )
+    )
+"#;
+
 pub async fn postgres_runtime_schema_ready(pool: &PgPool) -> Result<bool, sqlx::Error> {
     let expected = match expected_database_readiness() {
         Ok(expected) => expected,
@@ -280,64 +362,14 @@ pub async fn postgres_runtime_schema_ready(pool: &PgPool) -> Result<bool, sqlx::
         }
     };
 
-    sqlx::query_scalar::<_, bool>(
-        r#"
-        WITH expected_tables(table_name) AS (
-            SELECT unnest($1::text[])
-        ),
-        expected_modules(module_id, contract_version) AS (
-            SELECT * FROM unnest($2::text[], $3::text[])
-        ),
-        expected_columns(column_key) AS (
-            SELECT unnest($4::text[])
-        ),
-        expected_indexes(index_name) AS (
-            SELECT unnest($5::text[])
-        )
-        SELECT
-            NOT EXISTS (
-                SELECT 1
-                FROM expected_tables expected
-                LEFT JOIN information_schema.tables actual
-                  ON actual.table_schema = current_schema()
-                 AND actual.table_type = 'BASE TABLE'
-                 AND actual.table_name = expected.table_name
-                WHERE actual.table_name IS NULL
-            )
-            AND NOT EXISTS (
-                SELECT 1
-                FROM expected_modules expected
-                LEFT JOIN ops_database_installation_state actual
-                  ON actual.module_id = expected.module_id
-                 AND actual.contract_version = expected.contract_version
-                 AND actual.status IN ('schema_current', 'seeded')
-                WHERE actual.module_id IS NULL
-            )
-            AND NOT EXISTS (
-                SELECT 1
-                FROM expected_columns expected
-                LEFT JOIN information_schema.columns actual
-                  ON actual.table_schema = current_schema()
-                 AND actual.table_name || '.' || actual.column_name = expected.column_key
-                WHERE actual.column_name IS NULL
-            )
-            AND NOT EXISTS (
-                SELECT 1
-                FROM expected_indexes expected
-                LEFT JOIN pg_indexes actual
-                  ON actual.schemaname = current_schema()
-                 AND actual.indexname = expected.index_name
-                WHERE actual.indexname IS NULL
-            )
-        "#,
-    )
-    .bind(&expected.table_names)
-    .bind(&expected.module_ids)
-    .bind(&expected.contract_versions)
-    .bind(&expected.critical_columns)
-    .bind(&expected.critical_indexes)
-    .fetch_one(pool)
-    .await
+    sqlx::query_scalar::<_, bool>(POSTGRES_RUNTIME_SCHEMA_READY_SQL)
+        .bind(&expected.table_names)
+        .bind(&expected.module_ids)
+        .bind(&expected.contract_versions)
+        .bind(&expected.critical_columns)
+        .bind(&expected.critical_indexes)
+        .fetch_one(pool)
+        .await
 }
 
 pub fn postgres_runtime_schema_readiness_check(
@@ -612,6 +644,26 @@ mod tests {
     fn readiness_timeout_tolerates_busy_pool_while_remaining_bounded() {
         assert!(READINESS_CHECK_TIMEOUT >= Duration::from_secs(2));
         assert!(READINESS_CHECK_TIMEOUT <= Duration::from_secs(5));
+    }
+
+    #[test]
+    fn runtime_schema_readiness_uses_pg_catalog_not_heavy_views() {
+        assert!(
+            POSTGRES_RUNTIME_SCHEMA_READY_SQL.contains("pg_catalog.pg_class"),
+            "readiness must resolve relations through pg_catalog"
+        );
+        assert!(
+            POSTGRES_RUNTIME_SCHEMA_READY_SQL.contains("pg_catalog.pg_attribute"),
+            "readiness must resolve columns through pg_catalog"
+        );
+        assert!(
+            !POSTGRES_RUNTIME_SCHEMA_READY_SQL.contains("information_schema"),
+            "information_schema views scan every column with privilege joins and time out under load"
+        );
+        assert!(
+            !POSTGRES_RUNTIME_SCHEMA_READY_SQL.contains("pg_indexes"),
+            "pg_indexes computes pg_get_indexdef for every index and is too slow for a readiness probe"
+        );
     }
 
     #[tokio::test]

@@ -1,5 +1,12 @@
 import { readApiRecord } from './api-result.ts';
-import { clearStoredAppSessionToken, loadStoredAppSessionToken, shouldRefreshStoredAppSession, storeAppSessionFromResult } from './app-session-token.ts';
+import {
+  clearStoredAppSessionToken,
+  isStoredAppSessionIdentityCurrent,
+  loadStoredAppSessionToken,
+  readStoredAppSessionIdentity,
+  shouldRefreshStoredAppSession,
+  storeAppSessionFromResult,
+} from './app-session-token.ts';
 import { resetCloudRouterIamRuntime } from './iam-runtime-reset.ts';
 import {
   getSdkworkAppbaseAppSdkClient,
@@ -20,11 +27,17 @@ let currentSessionPromise: Promise<PortalSessionResponse | null> | null = null;
 
 export async function fetchCurrentPortalSession(): Promise<PortalSessionResponse | null> {
   if (!currentSessionPromise) {
+    const requestIdentity = readStoredAppSessionIdentity();
     currentSessionPromise = getSdkworkAppbaseAppSdkClient()
       .auth.sessions.current.retrieve()
-      .then(applyCurrentPortalSessionResult)
+      .then((result) => applyCurrentPortalSessionResult(result, requestIdentity))
       .catch((error) => {
         if (isPortalSessionAuthError(error)) {
+          if (!isStoredAppSessionIdentityCurrent(requestIdentity)) {
+            // Another tab/login replaced the session while this request was in
+            // flight; the 401 belongs to the superseded pair.
+            throw error;
+          }
           clearPortalSessionState();
           return null;
         }
@@ -49,11 +62,15 @@ export async function refreshPortalSessionIfNeeded(): Promise<PortalSessionRespo
   if (currentRefreshPromise) {
     return currentRefreshPromise;
   }
+  const requestIdentity = readStoredAppSessionIdentity();
   currentRefreshPromise = getSdkworkAppbaseAppSdkClient()
     .auth.sessions.current.retrieve()
-    .then(applyCurrentPortalSessionResult)
+    .then((result) => applyCurrentPortalSessionResult(result, requestIdentity))
     .catch((error) => {
       if (isPortalSessionAuthError(error)) {
+        if (!isStoredAppSessionIdentityCurrent(requestIdentity)) {
+          throw error;
+        }
         clearPortalSessionState();
         return null;
       }
@@ -77,16 +94,27 @@ function readStoredPortalSession(): PortalSessionResponse | null {
   };
 }
 
-function applyCurrentPortalSessionResult(result: unknown): PortalSessionResponse | null {
+function applyCurrentPortalSessionResult(
+  result: unknown,
+  requestIdentity: string | undefined,
+): PortalSessionResponse | null {
   const session = readCurrentPortalSession(result);
   if (session) {
+    if (!isStoredAppSessionIdentityCurrent(requestIdentity)) {
+      // A newer session is already stored (another tab logged in); never let
+      // this older response overwrite it.
+      return readStoredPortalSession();
+    }
     storeAppSessionFromResult(result);
     resetCloudRouterSdkClients();
     return session;
   }
 
-  clearPortalSessionState();
-  return null;
+  if (isStoredAppSessionIdentityCurrent(requestIdentity)) {
+    clearPortalSessionState();
+    return null;
+  }
+  return readStoredPortalSession();
 }
 
 export async function revokeCurrentPortalSession(): Promise<void> {
@@ -102,6 +130,7 @@ export async function revokeCurrentPortalSession(): Promise<void> {
 }
 
 export async function verifyCurrentPortalAdminAccess(): Promise<PortalAdminAccessState> {
+  const requestIdentity = readStoredAppSessionIdentity();
   try {
     await refreshPortalSessionIfNeeded();
 
@@ -113,6 +142,9 @@ export async function verifyCurrentPortalAdminAccess(): Promise<PortalAdminAcces
     return hasPortalAdminSurfaceAccess(readPortalPermissionScope()) ? 'allowed' : 'forbidden';
   } catch (error) {
     if (isPortalSessionAuthError(error)) {
+      if (!isStoredAppSessionIdentityCurrent(requestIdentity)) {
+        return 'error';
+      }
       clearPortalSessionState();
       return 'anonymous';
     }
