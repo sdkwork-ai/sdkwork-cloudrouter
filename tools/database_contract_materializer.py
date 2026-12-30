@@ -326,8 +326,6 @@ class DatabaseContractMaterializer:
         ``-- baseline-runtime-objects: true`` must contribute its body to the
         generated baseline or the fresh schema loses those objects.
         """
-        if self.module_spec == ROOT_MODULE:
-            return ""
         migrations_dir = self.module_root / "migrations" / DATABASE_ENGINE
         if not migrations_dir.is_dir():
             return ""
@@ -352,7 +350,13 @@ class DatabaseContractMaterializer:
     def materialize(self) -> list[Path]:
         if self.module_spec == ROOT_MODULE:
             self.composite_compiler.write_dialect(DATABASE_ENGINE)
-            self.composite_compiler.write_baseline(DATABASE_ENGINE, self._baseline_path())
+            baseline_path = self._baseline_path()
+            baseline_path.parent.mkdir(parents=True, exist_ok=True)
+            baseline_path.write_text(
+                self.composite_compiler._compile(DATABASE_ENGINE)
+                + self._runtime_baseline_extension(),
+                encoding="utf-8",
+            )
         else:
             baseline_path = self._baseline_path()
             baseline_path.parent.mkdir(parents=True, exist_ok=True)
@@ -395,11 +399,15 @@ class DatabaseContractMaterializer:
                     )
         if self.module_spec == ROOT_MODULE:
             messages.extend(self.composite_compiler.check_dialect(DATABASE_ENGINE).messages)
-            messages.extend(
-                self.composite_compiler.check_baseline(
-                    DATABASE_ENGINE, self._baseline_path()
-                ).messages
+            baseline_path = self._baseline_path()
+            expected_baseline = (
+                self.composite_compiler._compile(DATABASE_ENGINE)
+                + self._runtime_baseline_extension()
             )
+            if not baseline_path.exists():
+                messages.append(f"{DATABASE_ENGINE} baseline is missing: {baseline_path}")
+            elif baseline_path.read_text(encoding="utf-8") != expected_baseline:
+                messages.append(f"{DATABASE_ENGINE} baseline is stale: {baseline_path}")
         else:
             baseline_path = self._baseline_path()
             expected_baseline = (
