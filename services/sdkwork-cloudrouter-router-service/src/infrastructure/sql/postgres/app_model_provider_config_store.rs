@@ -18,8 +18,10 @@ use std::sync::Arc;
 
 use sqlx::{PgPool, Row};
 
-use crate::application::{ApiKeySecretHasher, ApiKeySecretStorageConfig, EntityUuidGenerator};
-use crate::domain::{AiModel, DomainError, DomainResult};
+use crate::application::{
+    model_modalities, ApiKeySecretHasher, ApiKeySecretStorageConfig, EntityUuidGenerator,
+};
+use crate::domain::{AiModel, DomainError, DomainResult, SessionAccountGroupModality};
 use crate::infrastructure::sql::postgres::provider_api_key_issuer::ProviderApiKeyIssuer;
 use crate::infrastructure::sql::runtime_id::next_cloud_runtime_id;
 use crate::infrastructure::OsApiKeySecretGenerator;
@@ -177,6 +179,36 @@ fn default_pool_display_name_i18n() -> BTreeMap<String, String> {
 
 fn normalize_provider_key(value: &str) -> String {
     value.trim().to_ascii_lowercase()
+}
+
+fn model_modality_key(vendor_code: &str, model_id: &str) -> String {
+    let model_id = model_id.trim();
+    if model_id.contains('/') {
+        model_id.to_ascii_lowercase()
+    } else {
+        format!(
+            "{}/{}",
+            vendor_code.trim().to_ascii_lowercase(),
+            model_id.to_ascii_lowercase()
+        )
+    }
+}
+
+/// Whether a model may be served on the requested modality surface.
+///
+/// Catalog models declare their capabilities; an explicit operator model entry
+/// the catalog does not describe keeps the operator's declaration because no
+/// modality fact exists to reject it.
+fn model_matches_modality(
+    vendor_code: &str,
+    model_id: &str,
+    modality: SessionAccountGroupModality,
+    catalog_modalities: &BTreeMap<String, Vec<SessionAccountGroupModality>>,
+) -> bool {
+    let key = model_modality_key(vendor_code, model_id);
+    catalog_modalities
+        .get(&key)
+        .is_none_or(|modalities| modalities.contains(&modality))
 }
 
 fn parse_protocol_codes(value: &str) -> Vec<String> {
@@ -711,6 +743,7 @@ impl PostgresAppModelProviderConfigStore {
                 tenant_id,
                 organization_id,
                 user_id: 0,
+                modality: None,
             })
             .await?;
         let groups = self
@@ -722,10 +755,34 @@ impl PostgresAppModelProviderConfigStore {
         })
     }
 
-    fn catalog_models_for_vendor(&self, vendor_code: &str) -> Vec<AppModelProviderModel> {
+    fn catalog_model_modalities(&self) -> BTreeMap<String, Vec<SessionAccountGroupModality>> {
+        let mut modalities = BTreeMap::new();
+        self.catalog.visit_models(None, &mut |model: &AiModel| {
+            let serving_modalities = model_modalities(model);
+            modalities.insert(
+                model_modality_key(&model.vendor_code, &model.model),
+                serving_modalities.clone(),
+            );
+            modalities.insert(
+                model_modality_key(&model.vendor_code, &model.catalog_key),
+                serving_modalities,
+            );
+            true
+        });
+        modalities
+    }
+
+    fn catalog_models_for_vendor(
+        &self,
+        vendor_code: &str,
+        modality: Option<SessionAccountGroupModality>,
+    ) -> Vec<AppModelProviderModel> {
         let mut models = BTreeMap::new();
         self.catalog
             .visit_models(Some(vendor_code), &mut |model: &AiModel| {
+                if modality.is_some_and(|requested| !model_modalities(model).contains(&requested)) {
+                    return true;
+                }
                 insert_model(
                     &mut models,
                     &model.vendor_code,
@@ -742,6 +799,8 @@ impl PostgresAppModelProviderConfigStore {
         supplier: &SupplierRow,
         group_models: Option<&Vec<ModelListEntry>>,
         supplier_access: Option<&SupplierAccess>,
+        catalog_modalities: &BTreeMap<String, Vec<SessionAccountGroupModality>>,
+        modality: Option<SessionAccountGroupModality>,
     ) -> Vec<AppModelProviderModel> {
         let vendor_codes: Vec<String> = {
             let mut codes = Vec::new();
@@ -785,7 +844,7 @@ impl PostgresAppModelProviderConfigStore {
                 continue;
             }
             if entry.covers_whole_vendor() {
-                for model in self.catalog_models_for_vendor(&entry.vendor_code) {
+                for model in self.catalog_models_for_vendor(&entry.vendor_code, modality) {
                     insert_model(
                         &mut models,
                         &model.vendor_code,
@@ -795,6 +854,16 @@ impl PostgresAppModelProviderConfigStore {
                 }
             } else {
                 for model_id in &entry.models {
+                    if modality.is_some_and(|requested| {
+                        !model_matches_modality(
+                            &entry.vendor_code,
+                            model_id,
+                            requested,
+                            catalog_modalities,
+                        )
+                    }) {
+                        continue;
+                    }
                     insert_model(&mut models, &entry.vendor_code, model_id, None);
                 }
             }
@@ -822,6 +891,7 @@ impl PostgresAppModelProviderConfigStore {
         let group_models = self.load_group_models(subject).await?;
         let supplier_access = self.load_supplier_access(subject).await?;
         let updated_at = self.load_updated_at(subject).await?;
+        let catalog_modalities = self.catalog_model_modalities();
         let mut providers = Vec::with_capacity(suppliers.len());
         for supplier in suppliers {
             let (protocol, api) =
@@ -830,6 +900,8 @@ impl PostgresAppModelProviderConfigStore {
                 &supplier,
                 group_models.get(&supplier.id),
                 supplier_access.get(&supplier.id),
+                &catalog_modalities,
+                subject.modality,
             );
             let provider_code = supplier.supplier_code.trim().to_owned();
             let provider = if provider_code.is_empty() {
@@ -884,6 +956,7 @@ impl AppModelProviderConfigStore for PostgresAppModelProviderConfigStore {
                         tenant_id: subject.tenant_id,
                         organization_id: 0,
                         user_id: subject.user_id,
+                        modality: subject.modality,
                     })
                     .await?;
                 let mut merged: BTreeMap<String, AppModelProvider> = tenant_providers
@@ -906,6 +979,7 @@ impl AppModelProviderConfigStore for PostgresAppModelProviderConfigStore {
                     updated_at = tenant_updated_at;
                 }
             }
+            providers.retain(|provider| !provider.models.is_empty());
             if subject.organization_id > 0 {
                 let strategy = self.load_download_strategy(subject).await?;
                 let group_names = self
@@ -1001,12 +1075,17 @@ impl AppModelProviderConfigStore for PostgresAppModelProviderConfigStore {
                     }
                 }
             }
-            let providers_json = serde_json::to_vec(&providers).map_err(|error| {
-                DomainError::new(format!(
-                    "model provider configuration could not be serialized: {error}"
-                ))
-            })?;
-            let version = sha256_hash(&providers_json);
+            let modality_key = subject
+                .modality
+                .map(SessionAccountGroupModality::wire_modality)
+                .unwrap_or("all");
+            let version_payload =
+                serde_json::to_vec(&(modality_key, &providers)).map_err(|error| {
+                    DomainError::new(format!(
+                        "model provider configuration could not be serialized: {error}"
+                    ))
+                })?;
+            let version = sha256_hash(&version_payload);
             Ok(AppModelProviderConfig {
                 schema_version: PROVIDER_CONFIG_SCHEMA_VERSION.to_owned(),
                 version,
@@ -1171,5 +1250,49 @@ impl AppModelProviderSettingStore for PostgresAppModelProviderConfigStore {
             self.read_setting(subject.tenant_id, subject.organization_id)
                 .await
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn modality_filter_keeps_only_models_that_serve_the_requested_surface() {
+        let catalog = BTreeMap::from([
+            (
+                "deepseek/deepseek-flash".to_owned(),
+                vec![SessionAccountGroupModality::Llm],
+            ),
+            (
+                "zhipu/glm-image".to_owned(),
+                vec![SessionAccountGroupModality::Image],
+            ),
+        ]);
+
+        assert!(model_matches_modality(
+            "deepseek",
+            "deepseek-flash",
+            SessionAccountGroupModality::Llm,
+            &catalog,
+        ));
+        assert!(!model_matches_modality(
+            "zhipu",
+            "glm-image",
+            SessionAccountGroupModality::Llm,
+            &catalog,
+        ));
+        assert!(model_matches_modality(
+            "zhipu",
+            "glm-image",
+            SessionAccountGroupModality::Image,
+            &catalog,
+        ));
+        assert!(model_matches_modality(
+            "vendor",
+            "new-model",
+            SessionAccountGroupModality::Llm,
+            &catalog,
+        ));
     }
 }

@@ -30,14 +30,21 @@ Each upstream account carries `organization_id` and an explicit
 requires both `organization_id = 0` and `billing_enabled = true`: only
 tenant-global default accounts deduct Token Bank balance and create customer
 charges. Organization-scoped accounts (`organization_id > 0`, including every
-account created through `sdkwork-enterprise-admin`) remain routable but serve
-organization-internal statistics only and record zero-charge usage facts
-(`account_billing_disabled` waiver). Organization traffic still requires a
-membership seat; the Credits gate is skipped when every planned account
-excludes billing. `billing_mode` (`prepay`/`postpay`) only selects the funding
-timing for effectively billing accounts. See
+account created through `sdkwork-enterprise-admin`) are routed only by `ok-`
+organization API keys and serve organization-internal statistics only with
+zero-charge usage facts (`account_billing_disabled` waiver). A seat-based
+auth-token `ORGANIZATION` login routes exclusively through the verified tenant's
+unified (`organization_id = 0`) account group, records usage/request traces on
+the verified organization plus its membership subscription/seat evidence, and
+debits that organization's Token Bank wallet and team seat-credit lots when the
+tenant-unified account is billing-enabled. Only `ok-` keys use the
+organization's own configured account groups/accounts. Organization traffic
+still requires a membership seat; the Credits gate is skipped when every
+planned account excludes billing. `billing_mode` (`prepay`/`postpay`) only
+selects the funding timing for effectively billing accounts. See
 `docs/architecture/decisions/ADR-20261130-usage-seat-attribution.md`
-("Per-account billing participation and organization scope").
+("Per-account billing participation and organization scope" and the
+2026-12-31 tenant-unified seat-routing addendum).
 
 ## Security
 

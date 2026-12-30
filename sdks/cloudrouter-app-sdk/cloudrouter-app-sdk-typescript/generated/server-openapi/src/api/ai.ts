@@ -295,6 +295,10 @@ export class AiPricingApi {
 
 }
 
+export interface AiModelProviderConfigRetrieveParams {
+  modality?: 'text' | 'image' | 'video' | 'audio' | 'music';
+}
+
 export class AiModelProviderConfigApi {
   private client: HttpClient;
 
@@ -304,8 +308,11 @@ export class AiModelProviderConfigApi {
 
 
 /** List model provider config */
-  async retrieve(requestOptions?: ApiRequestOptions): Promise<AppModelProviderConfig> {
-    return this.client.request<AppModelProviderConfig>(appApiPath(`/ai/model_provider_config`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'data' });
+  async retrieve(params?: AiModelProviderConfigRetrieveParams, requestOptions?: ApiRequestOptions): Promise<AppModelProviderConfig> {
+    const query = buildQueryString([
+      { name: 'modality', value: params?.modality, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<AppModelProviderConfig>(appendQueryString(appApiPath(`/ai/model_provider_config`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'data' });
   }
 }
 

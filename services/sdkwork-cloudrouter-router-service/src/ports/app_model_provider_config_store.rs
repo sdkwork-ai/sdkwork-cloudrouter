@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 use std::future::Future;
 use std::pin::Pin;
 
-use crate::domain::DomainResult;
+use crate::domain::{DomainResult, SessionAccountGroupModality};
 
 pub type AppModelProviderConfigFuture<'a, T> =
     Pin<Box<dyn Future<Output = DomainResult<T>> + Send + 'a>>;
@@ -28,6 +28,9 @@ pub struct AppModelProviderConfigSubject {
     pub tenant_id: i64,
     pub organization_id: i64,
     pub user_id: i64,
+    /// Optional modality filter (`llm`/`text`, `image`, `video`, `audio`,
+    /// `music`). `None` serves every modality.
+    pub modality: Option<SessionAccountGroupModality>,
 }
 
 /// One model offered by an upstream provider.

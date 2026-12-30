@@ -35464,7 +35464,23 @@
       "operation": "fetchModelProviderConfig",
       "operation_id": "modelProviderConfig.retrieve",
       "path_params": [],
-      "query_parameters": [],
+      "query_parameters": [
+        {
+          "in": "query",
+          "name": "modality",
+          "required": false,
+          "schema": {
+            "enum": [
+              "text",
+              "image",
+              "video",
+              "audio",
+              "music"
+            ],
+            "type": "string"
+          }
+        }
+      ],
       "query_parameters_declared": true,
       "read_sources": [
         "ai_upstream_supplier",

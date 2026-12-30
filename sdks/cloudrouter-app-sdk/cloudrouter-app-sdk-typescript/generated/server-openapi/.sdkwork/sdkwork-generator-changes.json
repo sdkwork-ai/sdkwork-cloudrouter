@@ -9,7 +9,7 @@
     "protocol": "http",
     "packageName": "@sdkwork/cloudrouter-app-sdk"
   },
-  "changeFingerprint": "71db1b7f1d8cae5bcb90260e04164c0ce43dc1adab80236fc78876055d613428",
+  "changeFingerprint": "ed7f87bd702126a61555afd0227bc0959dba614b21174091966f19f8a4a0f005",
   "changes": {
     "createdGeneratedFiles": [
       "bin/publish-core.mjs",

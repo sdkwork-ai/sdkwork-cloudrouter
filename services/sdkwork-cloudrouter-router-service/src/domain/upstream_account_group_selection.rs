@@ -323,23 +323,22 @@ pub fn is_auth_token_session_organization_login(
 ///
 /// `allow_tenant_unified` is only set for an open-api auth-token
 /// `ORGANIZATION` login (`is_auth_token_session_organization_login`): its
-/// routing may use the verified tenant's unified (`organization_id == 0`)
-/// account group while authorization, seat admission, billing, usage, and
-/// request logs stay bound to the organization. It never widens to another
-/// tenant, another organization, or a platform-global group.
+/// routing uses the verified tenant's unified (`organization_id == 0`) account
+/// group exclusively while authorization, seat admission, billing, usage, and
+/// request logs stay bound to the organization. Organization-owned account
+/// groups are reserved for `ok-` organization API keys and are never routing
+/// candidates for this profile. It never widens to another tenant, another
+/// organization, or a platform-global group.
 pub fn upstream_account_group_in_routing_scope(
     group: &UpstreamAccountGroup,
     tenant_id: i64,
     organization_id: i64,
     allow_tenant_unified: bool,
 ) -> bool {
-    if upstream_account_group_in_subject_scope(group, tenant_id, organization_id) {
-        return true;
+    if allow_tenant_unified && organization_id > 0 {
+        return group.organization_id == 0 && (group.tenant_id == 0 || group.tenant_id == tenant_id);
     }
-    allow_tenant_unified
-        && organization_id > 0
-        && group.organization_id == 0
-        && (group.tenant_id == 0 || group.tenant_id == tenant_id)
+    upstream_account_group_in_subject_scope(group, tenant_id, organization_id)
 }
 
 /// Resolves the upstream account group for a session of `(tenant_id,

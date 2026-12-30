@@ -2166,7 +2166,9 @@ frontend_operations:
             type: array
         required: [schemaVersion, version, updatedAt, providers]
         type: object
-    query_parameters: []
+    query_parameters:
+      - name: modality
+        schema: { enum: [text, image, video, audio, music], type: string }
     operation_scope: app_shell
   - route: /admin/upstream
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts

@@ -4,7 +4,7 @@ owner: cloud-router-platform
 schema_registry:
   name: sdkwork-cloudrouter
   version: 0.5.0
-  standard: ../../../../../../mnt/d/sdkwork-space/sdkwork-specs/DATABASE_SPEC.md
+  standard: ../../../../sdkwork-specs/DATABASE_SPEC.md
   common_column_groups:
     tenant_entity:
     - id

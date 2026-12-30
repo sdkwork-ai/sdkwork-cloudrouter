@@ -7594,7 +7594,24 @@
       "get": {
         "description": "List model provider config. Reads ai_upstream_supplier, ai_upstream_account, ai_upstream_account_group, ai_upstream_account_group_member, ai_model_access_policy, ai_model_provider_group_name. Writes none. File targets none.",
         "operationId": "modelProviderConfig.retrieve",
-        "parameters": [],
+        "parameters": [
+          {
+            "description": "Modality query parameter.",
+            "in": "query",
+            "name": "modality",
+            "required": false,
+            "schema": {
+              "enum": [
+                "text",
+                "image",
+                "video",
+                "audio",
+                "music"
+              ],
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- `modelProviderConfig.retrieve` (`GET /app/v3/api/ai/model_provider_config`) accepts
+  an optional `modality` query parameter (`text`/`llm`, `image`, `video`, `audio`,
+  `music`). The response's provider model lists are filtered to models whose catalog
+  capabilities serve the requested modality, and providers left without models are
+  omitted; omitting the parameter keeps the previous all-modality response. The
+  content-addressed `version` and `ETag` validator include the requested modality, so
+  clients never reuse a cached all-modality or other-modality document.
 - `usage.logs.list` (`GET /app/v3/api/ai/usage/logs`) items and their `attribution`
   now expose the verified IAM `organizationMemberId` (nullable, max 64) for
   organization-login traffic, and the query accepts `organization_member_id` to
