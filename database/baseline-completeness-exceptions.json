@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.database.baseline-completeness-exceptions",
+  "exceptions": [
+    {
+      "kind": "table",
+      "name": "ai_mcp_server",
+      "owner": "sdkwork-mcp",
+      "reason": "Cloudrouter migration 0041 created the MCP-owned table shape by accident; 0042 retired only Cloudrouter-owned MCP tables and left this table to its sibling owner."
+    },
+    {
+      "kind": "table",
+      "name": "ai_mcp_tool",
+      "owner": "sdkwork-mcp",
+      "reason": "Cloudrouter migration 0041 created the MCP-owned table shape by accident; 0042 retired only Cloudrouter-owned MCP tables and left this table to its sibling owner."
+    },
+    {
+      "kind": "index",
+      "name": "uk_ai_mcp_server_uuid",
+      "owner": "sdkwork-mcp",
+      "reason": "Index on the MCP-owned ai_mcp_server table; reconciled in sdkwork-mcp migration 0017 and its baseline."
+    },
+    {
+      "kind": "index",
+      "name": "uk_ai_mcp_server_scope_key",
+      "owner": "sdkwork-mcp",
+      "reason": "Index on the MCP-owned ai_mcp_server table; reconciled in sdkwork-mcp migration 0017 and its baseline."
+    },
+    {
+      "kind": "index",
+      "name": "idx_ai_mcp_server_scope_updated",
+      "owner": "sdkwork-mcp",
+      "reason": "Index on the MCP-owned ai_mcp_server table; reconciled in sdkwork-mcp migration 0017 and its baseline."
+    },
+    {
+      "kind": "index",
+      "name": "idx_ai_mcp_server_scope_category",
+      "owner": "sdkwork-mcp",
+      "reason": "Index on the MCP-owned ai_mcp_server table; reconciled in sdkwork-mcp migration 0017 and its baseline."
+    },
+    {
+      "kind": "index",
+      "name": "uk_ai_mcp_tool_uuid",
+      "owner": "sdkwork-mcp",
+      "reason": "Index on the MCP-owned ai_mcp_tool table; reconciled in sdkwork-mcp migration 0017 and its baseline."
+    },
+    {
+      "kind": "index",
+      "name": "uk_ai_mcp_tool_scope_key",
+      "owner": "sdkwork-mcp",
+      "reason": "Index on the MCP-owned ai_mcp_tool table; reconciled in sdkwork-mcp migration 0017 and its baseline."
+    },
+    {
+      "kind": "index",
+      "name": "idx_ai_mcp_tool_scope_sort",
+      "owner": "sdkwork-mcp",
+      "reason": "Index on the MCP-owned ai_mcp_tool table; reconciled in sdkwork-mcp migration 0017 and its baseline."
+    },
+    {
+      "kind": "index",
+      "name": "idx_acct_ledger_entry_finance_list",
+      "owner": "sdkwork-account",
+      "reason": "Index on the account-owned acct_ledger_entry table; originally created by cloudrouter migration 0070 and reconciled in sdkwork-account migration 0012 and its baseline."
+    }
+  ]
+}
