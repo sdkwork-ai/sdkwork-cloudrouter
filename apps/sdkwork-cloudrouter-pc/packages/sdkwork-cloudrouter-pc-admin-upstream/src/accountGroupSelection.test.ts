@@ -6,6 +6,8 @@ import {
   buildInitialAccountMemberships,
   normalizeAccountGroupIds,
   resolveInitialAccountGroupIds,
+  setVisibleAccountGroupsSelected,
+  summarizeAccountGroupSelection,
   toggleAccountGroupId,
 } from './accountGroupSelection';
 
@@ -69,5 +71,39 @@ describe('account group multi-select defaults', () => {
     expect(memberships).toHaveLength(MAX_INITIAL_ACCOUNT_GROUPS);
     expect(memberships[0]?.groupId).toBe('g0');
     expect(memberships.at(-1)?.groupId).toBe(`g${MAX_INITIAL_ACCOUNT_GROUPS - 1}`);
+  });
+});
+
+describe('account group manage selection', () => {
+  it('summarizes all, partial and empty visible selections', () => {
+    expect(summarizeAccountGroupSelection(new Set<string>(), ['g1', 'g2'])).toEqual({
+      allSelected: false,
+      partiallySelected: false,
+      selectedCount: 0,
+    });
+    expect(summarizeAccountGroupSelection(new Set(['g1']), ['g1', 'g2'])).toEqual({
+      allSelected: false,
+      partiallySelected: true,
+      selectedCount: 1,
+    });
+    expect(summarizeAccountGroupSelection(new Set(['g1', 'g2']), ['g1', 'g2'])).toEqual({
+      allSelected: true,
+      partiallySelected: false,
+      selectedCount: 2,
+    });
+    expect(summarizeAccountGroupSelection(new Set(['g1']), [])).toEqual({
+      allSelected: false,
+      partiallySelected: false,
+      selectedCount: 0,
+    });
+  });
+
+  it('selects and deselects only visible groups while keeping hidden selections', () => {
+    const initial = new Set(['hidden']);
+    const selected = setVisibleAccountGroupsSelected(initial, ['g1', 'g2'], true);
+    expect([...selected].sort()).toEqual(['g1', 'g2', 'hidden']);
+    const deselected = setVisibleAccountGroupsSelected(selected, ['g2'], false);
+    expect([...deselected].sort()).toEqual(['g1', 'hidden']);
+    expect([...initial]).toEqual(['hidden']);
   });
 });

@@ -288,8 +288,23 @@ where
     // 的“固定分组不派发范围外模型”保持同一口径。
     let support_scope = catalog.account_group_support_scope(account_group_id);
     let callable_refs = callable_accounts.iter().collect::<Vec<_>>();
+    let supplier_bound = supplier_id.is_some();
     let mut by_vendor: BTreeMap<String, (String, Vec<GatewayVendorModel>)> = BTreeMap::new();
     catalog.visit_models(None, &mut |model| {
+        if supplier_bound
+            && !catalog
+                .list_model_upstream_routes(&model.model)
+                .into_iter()
+                .chain(catalog.list_model_upstream_routes(&model.catalog_key))
+                .any(|route| {
+                    callable_refs.iter().any(|candidate| {
+                        candidate.account_id == route.account_id
+                            && candidate.supplier_code == route.supplier_code
+                    })
+                })
+        {
+            return true;
+        }
         if !crate::application::model_reachable_via_routes(catalog, model, account_group_id, &callable_refs) {
             return true;
         }

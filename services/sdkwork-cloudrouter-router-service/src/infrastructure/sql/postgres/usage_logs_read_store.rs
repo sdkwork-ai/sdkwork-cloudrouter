@@ -770,6 +770,25 @@ mod tests {
     }
 
     #[test]
+    fn usage_logs_queries_filter_and_project_organization_member_id() {
+        assert_eq!(
+            2,
+            LIST_USAGE_LOG_CANDIDATES
+                .matches("t.organization_member_id = $10")
+                .count(),
+            "both candidate organization-scope branches must filter by organization member"
+        );
+        assert!(
+            LOAD_USAGE_LOGS.contains("t.organization_member_id,"),
+            "usage log page projection must carry the persisted organization member id"
+        );
+        assert!(
+            LOAD_USAGE_LOGS.contains("AND ($15::text IS NULL OR t.organization_member_id = $15)"),
+            "usage log page query must filter by organization member"
+        );
+    }
+
+    #[test]
     fn usage_logs_query_projects_only_masked_client_identity_and_billing_fields() {
         for projection in [
             "api_key_name_snapshot",

@@ -1189,18 +1189,35 @@ async fn list_referral_stats(
     let rows = sqlx::query(
         r#"
         SELECT
-            id::text AS id,
-            COALESCE(NULLIF(inviter_name_snapshot, ''), NULLIF(inviter_email_snapshot, ''), inviter_user_id::text, '') AS inviter,
-            COALESCE(total_invited_count, 0) AS total_invited,
-            COALESCE(total_revenue_amount, 0)::text AS total_revenue,
-            COALESCE(reward_awarded_amount, 0)::text AS bonus_awarded,
-            COALESCE(invite_link, '') AS link,
+            CAST(r.inviter_user_id AS TEXT) AS id,
+            COALESCE(
+                NULLIF(u.display_name, ''),
+                NULLIF(u.username, ''),
+                NULLIF(u.email, ''),
+                CAST(r.inviter_user_id AS TEXT)
+            ) AS inviter,
+            COUNT(*) AS total_invited,
+            '0'::text AS total_revenue,
+            '0'::text AS bonus_awarded,
+            CASE
+                WHEN COALESCE(NULLIF(ic.invite_code, ''), '') = '' THEN ''
+                ELSE '/auth/register?inviteCode=' || ic.invite_code
+            END AS link,
             COUNT(*) OVER() AS total
-        FROM ops_referral_stat_snapshot
-        WHERE tenant_id = $1
-          AND organization_id = $2
-          AND status = 1
-        ORDER BY snapshot_at DESC, id DESC
+        FROM ops_referral_relation r
+        LEFT JOIN iam_user u
+          ON u.id = CAST(r.inviter_user_id AS TEXT)
+         AND CAST(u.tenant_id AS TEXT) = CAST(r.tenant_id AS TEXT)
+        LEFT JOIN ops_referral_invite_code ic
+          ON ic.tenant_id = r.tenant_id
+         AND ic.organization_id = r.organization_id
+         AND ic.user_id = r.inviter_user_id
+         AND ic.status = 1
+        WHERE r.tenant_id = $1
+          AND r.organization_id = $2
+          AND r.status = 1
+        GROUP BY r.inviter_user_id, u.display_name, u.username, u.email, ic.invite_code
+        ORDER BY total_invited DESC, r.inviter_user_id DESC
         LIMIT $3 OFFSET $4
         "#,
     )

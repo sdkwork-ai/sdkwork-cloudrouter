@@ -19,7 +19,6 @@ impl PricingCatalogSql {
             Self::load_access_policies(),
             Self::load_quota_policies(),
             Self::load_gateway_risk_rules(),
-            Self::load_upstream_account_group_metric_snapshots(),
             Self::load_prices(),
             Self::load_group_resource_prices(),
             Self::load_pricing_default_regions(),
@@ -1581,20 +1580,6 @@ WHERE deleted_at IS NULL
   AND (effective_from IS NULL OR effective_from <= CURRENT_TIMESTAMP)
   AND (effective_to IS NULL OR effective_to > CURRENT_TIMESTAMP)
 ORDER BY priority ASC, id ASC
-"#
-    }
-
-    pub fn load_upstream_account_group_metric_snapshots() -> &'static str {
-        r#"
-SELECT
-    COALESCE(account_group_id, 0) AS group_id,
-    capacity_used::text AS capacity_used,
-    capacity_limit::text AS capacity_limit,
-    usage_amount_total::text AS usage_amount_total,
-    snapshot_at::text AS snapshot_at
-FROM ai_upstream_account_group_metric_snapshot
-WHERE status = 1
-ORDER BY account_group_id ASC, snapshot_at DESC, id DESC
 "#
     }
 

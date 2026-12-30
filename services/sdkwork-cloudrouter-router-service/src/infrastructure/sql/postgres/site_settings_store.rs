@@ -7,8 +7,8 @@ use crate::infrastructure::sql::iam_scope_resolver::{
 use crate::infrastructure::sql::runtime_id::next_cloud_runtime_id;
 use crate::infrastructure::sql::sql_hash::digest_hex;
 use crate::infrastructure::sql::sql_site_settings::{
-    app_settings_snapshot_payload, settings_from_payload, settings_payload,
-    settings_snapshot_payload, APP_SETTINGS_SOURCE_TABLE, CONFIG_SCOPE_SITE,
+    app_settings_override_snapshot_payload, merge_settings_payloads, settings_from_payload,
+    settings_payload, settings_snapshot_payload, APP_SETTINGS_SOURCE_TABLE, CONFIG_SCOPE_SITE,
     CONFIG_TYPE_SITE_SETTINGS, SITE_SETTINGS_AUDIT_TARGET_TYPE, SITE_SETTINGS_SOURCE_TABLE,
 };
 use crate::infrastructure::sql::store_error::redacted_store_error;
@@ -48,11 +48,23 @@ impl SiteSettingsStore for PostgresSiteSettingsStore {
         command: UpdateSiteSettingsCommand,
     ) -> SiteSettingsFuture<'a, SiteSettings> {
         Box::pin(async move {
+            let site_payload = match command.app_id.as_deref() {
+                Some(_) => {
+                    load_settings_payload(
+                        &self.pool,
+                        &command.subject,
+                        SITE_SETTINGS_SOURCE_TABLE,
+                        None,
+                    )
+                    .await?
+                }
+                None => None,
+            };
             let mut tx =
                 self.pool.begin().await.map_err(|error| {
                     store_error("failed to begin site settings transaction", error)
                 })?;
-            insert_config_snapshot(&mut tx, &command).await?;
+            insert_config_snapshot(&mut tx, &command, site_payload.as_deref()).await?;
             insert_audit_log(&mut tx, &command).await?;
             tx.commit().await.map_err(|error| {
                 store_error("failed to commit site settings transaction", error)
@@ -91,8 +103,10 @@ async fn load_site_settings(
     pool: &PgPool,
     query: GetSiteSettingsQuery,
 ) -> DomainResult<SiteSettings> {
+    let site_payload =
+        load_settings_payload(pool, &query.subject, SITE_SETTINGS_SOURCE_TABLE, None).await?;
     if let Some(app_id) = query.app_id.as_deref() {
-        if let Some(payload) = load_settings_payload(
+        if let Some(app_payload) = load_settings_payload(
             pool,
             &query.subject,
             APP_SETTINGS_SOURCE_TABLE,
@@ -100,15 +114,15 @@ async fn load_site_settings(
         )
         .await?
         {
-            return settings_from_payload(&payload);
+            // Prefer the application document, then fall back field by field to
+            // the `/admin/site` document for anything the app did not override.
+            return merge_settings_payloads(site_payload.as_deref(), Some(app_payload.as_str()));
         }
         // A deployment that never saved per-application settings keeps its
-        // existing branding and defaults for every application until the first
+        // existing branding and settings for every application until the first
         // application-specific save.
     }
-    let payload =
-        load_settings_payload(pool, &query.subject, SITE_SETTINGS_SOURCE_TABLE, None).await?;
-    match payload {
+    match site_payload {
         Some(payload) => settings_from_payload(&payload),
         None => Ok(SiteSettings::default()),
     }
@@ -161,10 +175,11 @@ async fn resolve_site_settings_scope(
 async fn insert_config_snapshot(
     tx: &mut Transaction<'_, Postgres>,
     command: &UpdateSiteSettingsCommand,
+    site_payload: Option<&str>,
 ) -> DomainResult<()> {
     let (payload, snapshot_no, source_table, source_ids) = match command.app_id.as_deref() {
         Some(app_id) => (
-            app_settings_snapshot_payload(app_id, &command.settings)?,
+            app_settings_override_snapshot_payload(app_id, &command.settings, site_payload)?,
             format!("app-settings-update-{}", command.config_snapshot_uuid),
             APP_SETTINGS_SOURCE_TABLE,
             serde_json::json!(["app-settings", app_id]).to_string(),

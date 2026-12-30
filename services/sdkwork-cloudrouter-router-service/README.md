@@ -26,13 +26,17 @@ This component follows the deployment and runtime rules referenced by its `canon
 ## Billing Participation
 
 Each upstream account carries `organization_id` and an explicit
-`billing_enabled` flag (default true). `billing_enabled = false` keeps the
-account routable and serving traffic while waiving Token Bank holds, debits,
-and customer charges (`account_billing_disabled` waiver, zero-charge usage
-facts). Organization traffic still requires a membership seat; the Credits
-gate is skipped when every planned account excludes billing. `billing_mode`
-(`prepay`/`postpay`) only selects the funding timing for billing-enabled
-accounts. See `docs/architecture/decisions/ADR-20261130-usage-seat-attribution.md`
+`billing_enabled` flag (database default true). Effective Token Bank billing
+requires both `organization_id = 0` and `billing_enabled = true`: only
+tenant-global default accounts deduct Token Bank balance and create customer
+charges. Organization-scoped accounts (`organization_id > 0`, including every
+account created through `sdkwork-enterprise-admin`) remain routable but serve
+organization-internal statistics only and record zero-charge usage facts
+(`account_billing_disabled` waiver). Organization traffic still requires a
+membership seat; the Credits gate is skipped when every planned account
+excludes billing. `billing_mode` (`prepay`/`postpay`) only selects the funding
+timing for effectively billing accounts. See
+`docs/architecture/decisions/ADR-20261130-usage-seat-attribution.md`
 ("Per-account billing participation and organization scope").
 
 ## Security

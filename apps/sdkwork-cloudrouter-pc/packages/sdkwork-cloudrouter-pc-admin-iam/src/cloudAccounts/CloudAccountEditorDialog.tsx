@@ -644,7 +644,7 @@ export function CloudAccountEditorDialog({
                   ) : null}
 
                   {mode === 'create' && !writeCredential ? null : (
-                    <div className="grid items-start gap-3 sm:grid-cols-2">
+                    <div className="grid items-start gap-3" data-cloud-account-credential-fields>
                       {credentialFields.map((field) => (
                         <CredentialFieldInput
                           field={field}

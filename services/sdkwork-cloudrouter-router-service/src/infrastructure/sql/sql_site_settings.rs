@@ -294,6 +294,7 @@ pub(crate) fn settings_snapshot_payload(settings: &SiteSettings) -> DomainResult
     .map_err(|error| DomainError::new(error.to_string()))
 }
 
+#[allow(dead_code)]
 pub(crate) fn app_settings_snapshot_payload(
     app_id: &str,
     settings: &SiteSettings,
@@ -306,6 +307,35 @@ pub(crate) fn app_settings_snapshot_payload(
     .map_err(|error| DomainError::new(error.to_string()))
 }
 
+/// Builds the per-application snapshot as a sparse override document.
+///
+/// Only fields whose effective value differs from the current site document are
+/// persisted. Runtime reads merge these overrides over the live `/admin/site`
+/// document, so a later site-level change to a field the application did not
+/// customize (name, logo, filing, section switch, …) still reaches that app.
+pub(crate) fn app_settings_override_snapshot_payload(
+    app_id: &str,
+    settings: &SiteSettings,
+    site_payload: Option<&str>,
+) -> DomainResult<String> {
+    let base = match site_payload {
+        Some(payload) if !is_blank(Some(payload)) => settings_from_payload(payload)?,
+        _ => SiteSettings::default(),
+    };
+    let desired_map = settings_object(StoredSiteSettings::from(settings.clone()))?;
+    let base_map = settings_object(StoredSiteSettings::from(base))?;
+    let overrides: serde_json::Map<String, Value> = desired_map
+        .into_iter()
+        .filter(|(key, value)| base_map.get(key) != Some(value))
+        .collect();
+    serde_json::to_string(&json!({
+        "action": "update_app_settings",
+        "appId": app_id,
+        "settings": Value::Object(overrides),
+    }))
+    .map_err(|error| DomainError::new(error.to_string()))
+}
+
 use crate::infrastructure::sql::string_value::is_blank;
 
 pub(crate) fn settings_from_payload(payload: &str) -> DomainResult<SiteSettings> {
@@ -315,6 +345,138 @@ pub(crate) fn settings_from_payload(payload: &str) -> DomainResult<SiteSettings>
     let value = serde_json::from_str::<serde_json::Value>(payload)
         .map_err(|error| DomainError::new(error.to_string()))?;
     let settings = value.get("settings").cloned().unwrap_or(value);
+    settings_from_value(settings)
+}
+
+/// Merges an application snapshot over the site snapshot before decoding.
+///
+/// The application document has priority, and every field it does not mention
+/// (including the fields of a legacy partial snapshot) falls back to the
+/// `/admin/site` value instead of jumping straight to hardcoded defaults.
+pub(crate) fn merge_settings_payloads(
+    site_payload: Option<&str>,
+    app_payload: Option<&str>,
+) -> DomainResult<SiteSettings> {
+    let Some(app_payload) = app_payload.filter(|payload| !is_blank(Some(*payload))) else {
+        return match site_payload {
+            Some(site_payload) => settings_from_payload(site_payload),
+            None => Ok(SiteSettings::default()),
+        };
+    };
+    let mut merged = serde_json::Map::new();
+    if let Some(site_payload) = site_payload {
+        if let Some(site_settings) = settings_object_from_payload(site_payload)? {
+            merged = site_settings;
+        }
+    }
+    let default_settings = settings_object(StoredSiteSettings::default())?;
+    if let Some(app_settings) = settings_object_from_payload(app_payload)? {
+        // A legacy full snapshot carries every inherited default next to the
+        // overrides; a sparse snapshot (the current write format, or a partial
+        // PATCH) carries only fields the application authored. Only the legacy
+        // shape needs default-value filtering, so a sparse snapshot keeps an
+        // explicit value even when it happens to equal the built-in default.
+        let full_snapshot =
+            !default_settings.is_empty() && app_settings.len() * 2 >= default_settings.len();
+        for (key, value) in app_settings {
+            if value.is_null() {
+                continue;
+            }
+            if full_snapshot && !is_effective_override(&key, &value, default_settings.get(&key)) {
+                continue;
+            }
+            merged.insert(key, value);
+        }
+    }
+    settings_from_value(Value::Object(merged))
+}
+
+/// Whether one application snapshot field represents an authored override.
+///
+/// A full snapshot written before the sparse format still carries every
+/// inherited field, including empty media shells, blank strings and default
+/// copy. Those do not distinguish "customized" from "inherited", so they are
+/// skipped and the live `/admin/site` document (or the default) applies.
+fn is_effective_override(key: &str, value: &Value, default_value: Option<&Value>) -> bool {
+    if value.is_null() {
+        return false;
+    }
+    if let Some(text) = value.as_str() {
+        if text.trim().is_empty() {
+            return false;
+        }
+        if default_value.and_then(Value::as_str) == Some(text) {
+            return false;
+        }
+        return true;
+    }
+    if let Some(object) = value.as_object() {
+        if object.is_empty() {
+            return false;
+        }
+        if is_media_settings_key(key) && !media_resource_has_locator(object) {
+            return false;
+        }
+        return true;
+    }
+    if let Some(array) = value.as_array() {
+        return !array.is_empty();
+    }
+    true
+}
+
+fn is_media_settings_key(key: &str) -> bool {
+    matches!(
+        key,
+        "logo"
+            | "icon"
+            | "favicon"
+            | "officialAccountQrCode"
+            | "communityGroupQrCode"
+            | "videoChannelQrCode"
+            | "douyinQrCode"
+    )
+}
+
+fn media_resource_has_locator(object: &serde_json::Map<String, Value>) -> bool {
+    ["id", "publicUrl", "url", "uri", "objectKey", "objectBlobId"]
+        .iter()
+        .any(|key| {
+            object
+                .get(*key)
+                .and_then(Value::as_str)
+                .is_some_and(|value| !value.trim().is_empty())
+        })
+}
+
+fn settings_object_from_payload(
+    payload: &str,
+) -> DomainResult<Option<serde_json::Map<String, Value>>> {
+    if is_blank(Some(payload)) {
+        return Ok(None);
+    }
+    let value = serde_json::from_str::<serde_json::Value>(payload)
+        .map_err(|error| DomainError::new(error.to_string()))?;
+    let settings = value.get("settings").cloned().unwrap_or(value);
+    match settings {
+        Value::Object(object) => Ok(Some(object)),
+        Value::Null => Ok(None),
+        _ => Err(DomainError::new(
+            "site settings payload must be a JSON object",
+        )),
+    }
+}
+
+fn settings_object(stored: StoredSiteSettings) -> DomainResult<serde_json::Map<String, Value>> {
+    let value =
+        serde_json::to_value(stored).map_err(|error| DomainError::new(error.to_string()))?;
+    value
+        .as_object()
+        .cloned()
+        .ok_or_else(|| DomainError::new("site settings payload must serialize as a JSON object"))
+}
+
+fn settings_from_value(settings: Value) -> DomainResult<SiteSettings> {
     let missing_short_name = settings
         .as_object()
         .map(|object| !object.contains_key("shortName"))
@@ -339,7 +501,8 @@ pub(crate) fn settings_from_payload(payload: &str) -> DomainResult<SiteSettings>
 #[cfg(test)]
 mod tests {
     use super::{
-        app_settings_snapshot_payload, settings_from_payload, settings_payload,
+        app_settings_override_snapshot_payload, app_settings_snapshot_payload,
+        merge_settings_payloads, settings_from_payload, settings_payload,
         settings_snapshot_payload,
     };
     use crate::ports::SiteSettings;
@@ -785,5 +948,100 @@ mod tests {
         ] {
             assert!(map.is_empty(), "{label} must default to an empty map");
         }
+    }
+
+    #[test]
+    fn merge_settings_payloads_prefers_app_fields_and_falls_back_to_site_fields() {
+        let site_payload = r##"{"action":"update_site_settings","settings":{
+            "siteName":"Site Name",
+            "shortName":"Site",
+            "logo":{"kind":"image","source":"external_url","publicUrl":"https://cdn.example.test/site-logo.png"},
+            "icpRecordNumber":"Site-ICP",
+            "icpRecordUrl":"https://beian.example.test/site"
+        }}"##;
+        let app_payload = r##"{"action":"update_app_settings","appId":"sdkwork-cloudrouter","settings":{
+            "siteName":"App Name",
+            "logo":{"kind":"image","source":"external_url","publicUrl":"https://cdn.example.test/app-logo.png"}
+        }}"##;
+
+        let merged = merge_settings_payloads(Some(site_payload), Some(app_payload)).unwrap();
+
+        assert_eq!("App Name", merged.site_name);
+        assert_eq!(
+            "https://cdn.example.test/app-logo.png",
+            merged.logo["publicUrl"].as_str().unwrap_or_default()
+        );
+        assert_eq!("Site-ICP", merged.icp_record_number);
+        assert_eq!("https://beian.example.test/site", merged.icp_record_url);
+        assert_eq!("App Name", merged.seo_title);
+    }
+
+    #[test]
+    fn legacy_full_app_snapshot_falls_back_to_live_site_fields_for_inherited_defaults() {
+        let site_settings = SiteSettings {
+            site_name: "Site Name".to_owned(),
+            logo: serde_json::json!({
+                "kind": "image",
+                "source": "external_url",
+                "publicUrl": "https://cdn.example.test/site-logo.png"
+            }),
+            icp_record_number: "Site-ICP".to_owned(),
+            ..SiteSettings::default()
+        };
+        let site_payload = settings_snapshot_payload(&site_settings).unwrap();
+        let mut legacy_app = SiteSettings {
+            site_name: "App Name".to_owned(),
+            ..SiteSettings::default()
+        };
+        legacy_app.icp_record_number = SiteSettings::default().icp_record_number;
+        let app_payload =
+            app_settings_snapshot_payload("sdkwork-cloudrouter", &legacy_app).unwrap();
+
+        let merged =
+            merge_settings_payloads(Some(site_payload.as_str()), Some(app_payload.as_str()))
+                .unwrap();
+
+        assert_eq!("App Name", merged.site_name);
+        assert_eq!(
+            "https://cdn.example.test/site-logo.png",
+            merged.logo["publicUrl"].as_str().unwrap_or_default()
+        );
+        assert_eq!("Site-ICP", merged.icp_record_number);
+    }
+
+    #[test]
+    fn app_override_snapshot_payload_persists_only_changed_fields() {
+        let site_payload = settings_snapshot_payload(&SiteSettings {
+            site_name: "Site Name".to_owned(),
+            ..SiteSettings::default()
+        })
+        .unwrap();
+        let desired = SiteSettings {
+            site_name: "App Name".to_owned(),
+            ..settings_from_payload(&site_payload).unwrap()
+        };
+
+        let override_payload = app_settings_override_snapshot_payload(
+            "sdkwork-cloudrouter",
+            &desired,
+            Some(&site_payload),
+        )
+        .unwrap();
+        let raw = serde_json::from_str::<serde_json::Value>(&override_payload).unwrap();
+        assert_eq!(Some("sdkwork-cloudrouter"), raw["appId"].as_str());
+        assert_eq!(Some("App Name"), raw["settings"]["siteName"].as_str());
+        assert!(
+            raw["settings"].get("icpRecordNumber").is_none(),
+            "inherited filing fields must not be frozen into the app override"
+        );
+
+        let merged =
+            merge_settings_payloads(Some(site_payload.as_str()), Some(override_payload.as_str()))
+                .unwrap();
+        assert_eq!("App Name", merged.site_name);
+        assert_eq!(
+            SiteSettings::default().icp_record_number,
+            merged.icp_record_number
+        );
     }
 }

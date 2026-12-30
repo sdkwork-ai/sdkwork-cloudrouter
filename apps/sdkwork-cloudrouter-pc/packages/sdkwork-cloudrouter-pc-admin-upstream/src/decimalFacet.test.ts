@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { buildDecimalFacetOptions, matchesDecimalFacet, normalizeDecimalValue } from './decimalFacet';
+import {
+  buildDecimalFacetOptions,
+  EMPTY_MULTIPLIER_RANGE,
+  hasMultiplierFilter,
+  matchesDecimalFacet,
+  matchesMultiplierRange,
+  normalizeDecimalValue,
+} from './decimalFacet';
 
 /**
  * 通用十进制 facet 的行为契约。
@@ -48,5 +55,17 @@ describe('decimal facet options', () => {
 
   it('treats an empty selection as no restriction', () => {
     expect(matchesDecimalFacet('2', '')).toBe(true);
+  });
+
+  it('detects and applies sale multiplier ranges', () => {
+    expect(hasMultiplierFilter(EMPTY_MULTIPLIER_RANGE)).toBe(false);
+    expect(hasMultiplierFilter({ saleMin: '1', saleMax: '' })).toBe(true);
+    expect(hasMultiplierFilter({ saleMin: '', saleMax: '2' })).toBe(true);
+    expect(matchesMultiplierRange({ saleMultiplier: '1.5' }, { saleMin: '1', saleMax: '2' })).toBe(true);
+    expect(matchesMultiplierRange({ saleMultiplier: '0.5' }, { saleMin: '1', saleMax: '2' })).toBe(false);
+    expect(matchesMultiplierRange({ saleMultiplier: '2.5' }, { saleMin: '1', saleMax: '2' })).toBe(false);
+    expect(matchesMultiplierRange({ saleMultiplier: '2' }, { saleMin: '', saleMax: '1.5' })).toBe(false);
+    expect(matchesMultiplierRange({ saleMultiplier: '2' }, { saleMin: '1', saleMax: '' })).toBe(true);
+    expect(matchesMultiplierRange({ saleMultiplier: '2' }, EMPTY_MULTIPLIER_RANGE)).toBe(true);
   });
 });

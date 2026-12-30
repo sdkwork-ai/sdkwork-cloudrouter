@@ -1,5 +1,6 @@
 //! HTTP contract tests for the organization-scoped model-provider config read.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use axum::body::Body;
@@ -56,6 +57,7 @@ fn config() -> AppModelProviderConfig {
             provider: "sdkwork".to_owned(),
             provider_code: "sdkwork".to_owned(),
             display_name: "SDKWork".to_owned(),
+            display_name_i18n: BTreeMap::from([("zh-CN".to_owned(), "SDKWork 中文".to_owned())]),
             supplier_type: "relay".to_owned(),
             protocol: "openai_chat_completions".to_owned(),
             api: "openai-completions".to_owned(),
@@ -118,6 +120,11 @@ async fn returns_the_scoped_provider_document_with_validator_headers() {
     assert_eq!(payload["data"]["schemaVersion"], "1.0.0");
     assert_eq!(payload["data"]["version"], "abc123");
     assert_eq!(payload["data"]["providers"][0]["provider"], "sdkwork");
+    assert_eq!(payload["data"]["providers"][0]["displayName"], "SDKWork");
+    assert_eq!(
+        payload["data"]["providers"][0]["displayNameI18n"]["zh-CN"],
+        "SDKWork 中文"
+    );
     assert_eq!(payload["data"]["providers"][0]["api"], "openai-completions");
     assert_eq!(payload["data"]["providers"][0]["upstreamId"], "42");
     assert_eq!(

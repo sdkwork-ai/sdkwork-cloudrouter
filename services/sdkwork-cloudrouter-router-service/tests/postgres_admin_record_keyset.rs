@@ -360,7 +360,10 @@ async fn admin_record_store_scopes_cross_org_attribution_and_filters_seats() {
         200,
     )
     .await;
-    for (id, seat_id) in [(11, "seat-1"), (12, "seat-2")] {
+    for (id, seat_id, organization_member_id) in [
+        (11, "seat-1", "org-member-1"),
+        (12, "seat-2", "org-member-2"),
+    ] {
         sqlx::query(
             r#"
             UPDATE ai_metering_request_trace
@@ -369,6 +372,7 @@ async fn admin_record_store_scopes_cross_org_attribution_and_filters_seats() {
                    application_id = 'deploy-app-1',
                    enterprise_order_id = 'enterprise-order-1',
                    seat_id = $2,
+                   organization_member_id = $3,
                    seat_assigned_at_epoch_millis = 1000,
                    seat_allocation_method = 'manual',
                    attribution_resolved_at_epoch_millis = 2000,
@@ -381,6 +385,7 @@ async fn admin_record_store_scopes_cross_org_attribution_and_filters_seats() {
         )
         .bind(id)
         .bind(seat_id)
+        .bind(organization_member_id)
         .execute(&context.pool)
         .await
         .expect("seed attribution");
@@ -442,6 +447,24 @@ async fn admin_record_store_scopes_cross_org_attribution_and_filters_seats() {
     assert_eq!(
         Some("seat-2".to_owned()),
         seat_page.items[0].attribution.seat_id
+    );
+    assert_eq!(
+        Some("org-member-2".to_owned()),
+        seat_page.items[0].organization_member_id
+    );
+
+    let mut member_query = query(10, None);
+    member_query.subject.organization_id = 700;
+    member_query.organization_member_id = Some("org-member-1".to_owned());
+    let member_page = store
+        .list_logs(member_query)
+        .await
+        .expect("organization member filtered page");
+    assert_eq!(1, member_page.items.len());
+    assert_eq!("req-seat-1", member_page.items[0].gateway_request_id);
+    assert_eq!(
+        Some("org-member-1".to_owned()),
+        member_page.items[0].organization_member_id
     );
 
     // One unresolved request in the seat-2 window from the seat user, plus two

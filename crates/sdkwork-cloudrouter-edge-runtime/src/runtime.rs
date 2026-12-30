@@ -68,24 +68,24 @@ use sdkwork_cloudrouter_router_service::infrastructure::sql::installer::{
     CatalogRefreshOptions, DatabaseInstallError, DatabaseInstaller,
 };
 use sdkwork_cloudrouter_router_service::infrastructure::sql::postgres::{
-    PostgresAsyncUsageTaskStore, PostgresCatalogLoadError, PostgresGatewayUsageRecorder,
-    PostgresPaymentReconciliationRuntimeStore, PostgresPricingCatalogLoader,
-    PostgresRoutingDecisionLogRecorder, PostgresRuntimeInvocationReaperStore,
-    PostgresUpstreamCredentialRotationStore, PostgresUpstreamHealthRecorder,
-    PostgresUsageRetentionStore, PostgresUsageSettlementStore,
+    PostgresAdminUpstreamAccountVerifier, PostgresAsyncUsageTaskStore, PostgresCatalogLoadError,
+    PostgresGatewayUsageRecorder, PostgresPaymentReconciliationRuntimeStore,
+    PostgresPricingCatalogLoader, PostgresRoutingDecisionLogRecorder,
+    PostgresRuntimeInvocationReaperStore, PostgresUpstreamCredentialRotationStore,
+    PostgresUpstreamHealthRecorder, PostgresUsageRetentionStore, PostgresUsageSettlementStore,
 };
 use sdkwork_cloudrouter_router_service::infrastructure::{
     InMemoryGatewayAccountingRetryQueue, OsApiKeySecretGenerator, RedisGatewayAccountingRetryQueue,
 };
 use sdkwork_cloudrouter_router_service::ports::{
-    AsyncUsageTaskStore, ChatCompletionRelay, ChatCompletionStreamRelay, EmbeddingsRelay,
-    GatewayAccountingRecordContext, GatewayAccountingRetryQueue, GatewayBillingStore,
-    GatewayRequestTraceCommand, GatewayTraceAttribution, GatewayUsageRecordCommand,
-    GatewayUsageRecordFuture, GatewayUsageRecorder, ProviderSecretResolver, ResponsesRelay,
-    ResponsesStreamRelay, RoutingDecisionLogRecorder, StickyRouteStore,
-    UpstreamAccountRouteCatalog, UpstreamCredentialRotationStore, UpstreamHealthRecorder,
-    UsageRetentionStore,
-    UsageSettlementStore,
+    AdminUpstreamAccountVerifier, AdminUpstreamSubject, AsyncUsageTaskStore, ChatCompletionRelay,
+    ChatCompletionStreamRelay, EmbeddingsRelay, GatewayAccountingRecordContext,
+    GatewayAccountingRetryQueue, GatewayBillingStore, GatewayRequestTraceCommand,
+    GatewayTraceAttribution, GatewayUsageRecordCommand, GatewayUsageRecordFuture,
+    GatewayUsageRecorder, ProviderSecretResolver, ResponsesRelay, ResponsesStreamRelay,
+    RoutingDecisionLogRecorder, StickyRouteStore, UpstreamAccountRouteCatalog,
+    UpstreamCredentialRotationStore, UpstreamHealthRecorder, UsageRetentionStore,
+    UsageSettlementStore, VerifyAdminUpstreamAccountCommand,
 };
 use sdkwork_cloudrouter_router_service::ports::{
     RuntimeInvocationReaperStore, RuntimeRegionSettingsStore,
@@ -95,7 +95,7 @@ use sdkwork_cloudrouter_security::{
     InternalGatewayRequestVerifier,
 };
 use sdkwork_models_catalog_repository_sqlx::PostgresModelCatalogAdminStore;
-use sqlx::PgPool;
+use sqlx::{PgPool, Row};
 use tokio::sync::Notify;
 use tokio::time::{sleep, Duration};
 
@@ -1822,6 +1822,8 @@ async fn router_with_database_bootstrap(
             resolve_upstream_credential_rotation_config(runtime_toml),
         )
         .await?;
+        maybe_spawn_postgres_account_test_monitor_worker(&pool, credential_secret_codec.clone())
+            .await?;
         maybe_spawn_postgres_runtime_invocation_reaper(&pool).await?;
         maybe_spawn_postgres_hold_sweep_worker(&pool).await?;
         let primary_usage_recorder = wrap_usage_recorder_with_settlement_wakeup(
@@ -2742,6 +2744,9 @@ async fn all_in_one_runtime_context_from_env() -> anyhow::Result<AllInOneRuntime
         )
         .await
         .map_err(anyhow::Error::new)?;
+        maybe_spawn_postgres_account_test_monitor_worker(&pool, credential_secret_codec.clone())
+            .await
+            .map_err(anyhow::Error::new)?;
         maybe_spawn_postgres_hold_sweep_worker(&commerce_pool)
             .await
             .map_err(anyhow::Error::new)?;
@@ -3259,6 +3264,233 @@ async fn maybe_spawn_postgres_upstream_credential_rotation_worker(
         }
         tracing::info!("upstream credential rotation worker stopped");
     });
+    Ok(())
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct AccountTestMonitorConfig {
+    enabled: bool,
+    interval_seconds: u64,
+    batch_size: i64,
+    timeout_ms: u64,
+}
+
+fn resolve_account_test_monitor_config() -> AccountTestMonitorConfig {
+    let enabled = std::env::var("SDKWORK_CLOUDROUTER_ACCOUNT_TEST_MONITOR_ENABLED")
+        .ok()
+        .map(|value| {
+            matches!(
+                value.trim().to_ascii_lowercase().as_str(),
+                "1" | "true" | "yes" | "on"
+            )
+        })
+        .unwrap_or(true);
+    let interval_seconds = std::env::var("SDKWORK_CLOUDROUTER_ACCOUNT_TEST_MONITOR_INTERVAL_SECONDS")
+        .ok()
+        .and_then(|value| value.trim().parse::<u64>().ok())
+        .unwrap_or(900)
+        .clamp(30, 86_400);
+    let batch_size = std::env::var("SDKWORK_CLOUDROUTER_ACCOUNT_TEST_MONITOR_BATCH_SIZE")
+        .ok()
+        .and_then(|value| value.trim().parse::<i64>().ok())
+        .unwrap_or(20)
+        .clamp(1, 200);
+    let timeout_ms = std::env::var("SDKWORK_CLOUDROUTER_ACCOUNT_TEST_MONITOR_TIMEOUT_MS")
+        .ok()
+        .and_then(|value| value.trim().parse::<u64>().ok())
+        .unwrap_or(10_000)
+        .clamp(500, 60_000);
+    AccountTestMonitorConfig {
+        enabled,
+        interval_seconds,
+        batch_size,
+        timeout_ms,
+    }
+}
+
+async fn maybe_spawn_postgres_account_test_monitor_worker(
+    pool: &PgPool,
+    credential_secret_codec: Arc<dyn UpstreamCredentialSecretCodec + Send + Sync>,
+) -> Result<(), GatewayRouterError> {
+    let config = resolve_account_test_monitor_config();
+    if !config.enabled {
+        return Ok(());
+    }
+    let verifier: Arc<dyn AdminUpstreamAccountVerifier + Send + Sync> =
+        Arc::new(PostgresAdminUpstreamAccountVerifier::new(
+            pool.clone(),
+            credential_secret_codec,
+        ));
+    let monitor_pool = pool.clone();
+    let interval = Duration::from_secs(config.interval_seconds);
+    let mut shutdown_rx = sdkwork_cloudrouter_http::subscribe_shutdown_signal();
+    tokio::spawn(async move {
+        loop {
+            if let Err(error) =
+                run_account_test_monitor_batch(&monitor_pool, Arc::clone(&verifier), config).await
+            {
+                let message = redact_error_message(&error.to_string());
+                tracing::warn!(
+                    error = %message,
+                    "upstream account test monitor batch failed"
+                );
+            }
+            tokio::select! {
+                _ = shutdown_rx.recv() => break,
+                _ = sleep(interval) => {}
+            }
+        }
+        tracing::info!("upstream account test monitor worker stopped");
+    });
+    Ok(())
+}
+
+async fn run_account_test_monitor_batch(
+    pool: &PgPool,
+    verifier: Arc<dyn AdminUpstreamAccountVerifier + Send + Sync>,
+    config: AccountTestMonitorConfig,
+) -> Result<(), sqlx::Error> {
+    let rows = sqlx::query(
+        r#"
+        SELECT
+            account.tenant_id,
+            account.organization_id,
+            account.id AS account_id,
+            TO_CHAR(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS checked_at
+        FROM ai_upstream_account account
+        JOIN ai_upstream_supplier supplier
+          ON supplier.tenant_id = account.tenant_id
+         AND supplier.organization_id = account.organization_id
+         AND supplier.id = account.supplier_id
+         AND supplier.deleted_at IS NULL
+         AND supplier.status = 1
+        LEFT JOIN ai_upstream_account_health_state health
+          ON health.tenant_id = account.tenant_id
+         AND health.organization_id = account.organization_id
+         AND health.account_id = account.id
+        WHERE account.deleted_at IS NULL
+          AND account.status = 1
+          AND (
+              health.last_verified_at IS NULL
+              OR health.last_verified_at
+                  <= CURRENT_TIMESTAMP - ($1::bigint * INTERVAL '1 second')
+          )
+          AND EXISTS (
+              SELECT 1
+              FROM ai_upstream_account_credential credential
+              WHERE credential.tenant_id = account.tenant_id
+                AND credential.organization_id = account.organization_id
+                AND credential.account_id = account.id
+                AND credential.deleted_at IS NULL
+                AND credential.status = 1
+                AND credential.is_active
+                AND (credential.expires_at IS NULL OR credential.expires_at > CURRENT_TIMESTAMP)
+                AND NULLIF(credential.secret_ciphertext, '') IS NOT NULL
+          )
+          AND (
+              LOWER(REPLACE(COALESCE(supplier.protocol_code, ''), '-', '_')) IN (
+                  'openai', 'openai_v1', 'openai_compatible', 'openai_compat',
+                  'openai_chat_completions', 'openai_responses'
+              )
+              OR EXISTS (
+                  SELECT 1
+                  FROM ai_upstream_supplier_endpoint endpoint
+                  WHERE endpoint.tenant_id = supplier.tenant_id
+                    AND endpoint.organization_id = supplier.organization_id
+                    AND endpoint.supplier_id = supplier.id
+                    AND endpoint.deleted_at IS NULL
+                    AND endpoint.status = 1
+                    AND LOWER(REPLACE(COALESCE(endpoint.protocol_code, ''), '-', '_')) IN (
+                        'openai', 'openai_v1', 'openai_compatible', 'openai_compat',
+                        'openai_chat_completions', 'openai_responses'
+                    )
+              )
+          )
+        ORDER BY health.last_verified_at ASC NULLS FIRST, account.id ASC
+        LIMIT $2
+        "#,
+    )
+    .bind(i64::try_from(config.interval_seconds).unwrap_or(i64::MAX))
+    .bind(config.batch_size)
+    .fetch_all(pool)
+    .await?;
+    for row in rows {
+        let tenant_id: i64 = row.try_get("tenant_id")?;
+        let organization_id: i64 = row.try_get("organization_id")?;
+        let account_id: i64 = row.try_get("account_id")?;
+        let checked_at: String = row.try_get("checked_at")?;
+        let checked_at_for_failure = checked_at.clone();
+        let command = VerifyAdminUpstreamAccountCommand {
+            subject: AdminUpstreamSubject {
+                tenant_id,
+                organization_id,
+                operator_id: 0,
+                operator_type: 0,
+            },
+            account_id,
+            endpoint_id: None,
+            credential_id: None,
+            timeout_ms: config.timeout_ms,
+            requested_at: checked_at,
+        };
+        match verifier.verify_account(command).await {
+            Ok(item) if item.success => {
+                tracing::debug!(
+                    tenant_id,
+                    organization_id,
+                    account_id,
+                    latency_ms = item.latency_ms,
+                    "scheduled upstream account test passed"
+                );
+            }
+            Ok(item) => {
+                tracing::warn!(
+                    tenant_id,
+                    organization_id,
+                    account_id,
+                    status_code = item.status_code,
+                    latency_ms = item.latency_ms,
+                    message = %item.message,
+                    "scheduled upstream account test failed"
+                );
+            }
+            Err(error) => {
+                sqlx::query(
+                    r#"
+                    INSERT INTO ai_upstream_account_health_state (
+                        id, tenant_id, organization_id, created_at, updated_at,
+                        account_id, health_status, consecutive_error_count,
+                        last_verified_at, last_failure_at
+                    ) VALUES (
+                        $1, $2, $3, $4::timestamptz, $4::timestamptz,
+                        $1, 2, 1, $4::timestamptz, $4::timestamptz
+                    )
+                    ON CONFLICT (tenant_id, organization_id, account_id)
+                    DO UPDATE SET
+                        health_status = 2,
+                        consecutive_error_count =
+                            ai_upstream_account_health_state.consecutive_error_count + 1,
+                        last_verified_at = EXCLUDED.last_verified_at,
+                        last_failure_at = EXCLUDED.last_verified_at,
+                        updated_at = EXCLUDED.updated_at
+                    "#,
+                )
+                .bind(account_id)
+                .bind(tenant_id)
+                .bind(organization_id)
+                .bind(&checked_at_for_failure)
+                .execute(pool)
+                .await?;
+                tracing::warn!(
+                    tenant_id,
+                    organization_id,
+                    account_id,
+                    error = %error,
+                    "scheduled upstream account test could not run"
+                );
+            }
+        }
+    }
     Ok(())
 }
 

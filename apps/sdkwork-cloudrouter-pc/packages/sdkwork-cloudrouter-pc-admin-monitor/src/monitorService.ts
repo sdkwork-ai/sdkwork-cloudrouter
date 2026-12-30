@@ -18,10 +18,8 @@ export interface SysNode {
   name: string;
   region: string;
   status: 'online' | 'warning' | 'offline';
-  cpu: number;
-  memory: number;
-  uptime: string;
   ip: string;
+  updatedAt: string;
 }
 
 export interface Alert {
@@ -36,9 +34,9 @@ export interface Alert {
 
 export interface PerformanceDatum {
   time: string;
-  cpu: number;
-  memory: number;
-  network: number;
+  requestCount: number;
+  errorCount: number;
+  avgLatencyMs: number;
 }
 
 export type MonitorListFilters = {
@@ -149,10 +147,8 @@ function normalizeNode(value: unknown): SysNode {
     name: readRequiredString(item, 'name', 'System node name is required'),
     region: readString(item, 'region'),
     status: readNodeStatus(item),
-    cpu: readRequiredNonNegativeNumber(item, 'cpu', 'System node cpu is required'),
-    memory: readRequiredNonNegativeNumber(item, 'memory', 'System node memory is required'),
-    uptime: readRequiredString(item, 'uptime', 'System node uptime is required'),
     ip: readString(item, 'ip'),
+    updatedAt: readString(item, 'updatedAt'),
   };
 }
 
@@ -173,9 +169,9 @@ function normalizePerformanceDatum(value: unknown): PerformanceDatum {
   const item = readRequiredRecord(value, 'Performance record is required');
   return {
     time: readRequiredString(item, 'time', 'Performance time is required'),
-    cpu: readRequiredNonNegativeNumber(item, 'cpu', 'Performance cpu is required'),
-    memory: readRequiredNonNegativeNumber(item, 'memory', 'Performance memory is required'),
-    network: readRequiredNonNegativeNumber(item, 'network', 'Performance network is required'),
+    requestCount: readRequiredNonNegativeNumber(item, 'requestCount', 'Performance requestCount is required'),
+    errorCount: readRequiredNonNegativeNumber(item, 'errorCount', 'Performance errorCount is required'),
+    avgLatencyMs: readRequiredNonNegativeNumber(item, 'avgLatencyMs', 'Performance avgLatencyMs is required'),
   };
 }
 

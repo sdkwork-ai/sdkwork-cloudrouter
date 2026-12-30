@@ -11091,6 +11091,40 @@
         ],
         "type": "object"
       },
+      "ModelProviderGroupDisplayName": {
+        "additionalProperties": false,
+        "description": "Model provider group display name schema exposed by Cloud Router.",
+        "properties": {
+          "displayName": {
+            "description": "Display name field on model provider group display name.",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "displayNameI18n": {
+            "additionalProperties": {
+              "description": "Display name i18n field on model provider group display name.",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "description": "Display name i18n field on model provider group display name.",
+            "type": "object"
+          },
+          "providerKey": {
+            "description": "Provider key field on model provider group display name.",
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "providerKey",
+          "displayName",
+          "displayNameI18n"
+        ],
+        "type": "object"
+      },
       "ModelProviderSetting": {
         "additionalProperties": false,
         "description": "Model provider setting schema exposed by Cloud Router.",
@@ -11103,10 +11137,19 @@
             ],
             "maxLength": 32,
             "type": "string"
+          },
+          "groups": {
+            "description": "Groups field on model provider setting.",
+            "items": {
+              "$ref": "#/components/schemas/ModelProviderGroupDisplayName"
+            },
+            "maxItems": 64,
+            "type": "array"
           }
         },
         "required": [
-          "downloadStrategy"
+          "downloadStrategy",
+          "groups"
         ],
         "type": "object"
       },
@@ -16397,6 +16440,14 @@
             ],
             "maxLength": 32,
             "type": "string"
+          },
+          "groups": {
+            "description": "Groups field on update model provider setting request.",
+            "items": {
+              "$ref": "#/components/schemas/ModelProviderGroupDisplayName"
+            },
+            "maxItems": 64,
+            "type": "array"
           }
         },
         "required": [
@@ -17045,6 +17096,10 @@
             },
             "type": "array"
           },
+          "hasActiveCredential": {
+            "description": "Whether the account currently owns an active, unexpired credential with a non-empty secret; batched into the account read model.",
+            "type": "boolean"
+          },
           "healthStatus": {
             "description": "Health status field on upstream account.",
             "format": "int32",
@@ -17053,6 +17108,12 @@
           "id": {
             "description": "Id field on upstream account.",
             "maxLength": 32,
+            "type": "string"
+          },
+          "lastTestedAt": {
+            "description": "Most recent account connection test timestamp (RFC 3339 UTC), null when never tested.",
+            "format": "date-time",
+            "nullable": true,
             "type": "string"
           },
           "memberships": {
@@ -17124,6 +17185,10 @@
             "description": "Supplier id field on upstream account.",
             "maxLength": 32,
             "type": "string"
+          },
+          "testPassed": {
+            "description": "Whether the most recent account connection test passed (health_status = 1).",
+            "type": "boolean"
           },
           "timeoutMs": {
             "description": "Timeout ms field on upstream account.",
@@ -24032,7 +24097,7 @@
     },
     "/backend/v3/api/ai/model_provider_settings": {
       "get": {
-        "description": "List model provider settings. Reads ai_model_provider_setting. Writes none. File targets none.",
+        "description": "List model provider settings. Reads ai_model_provider_setting, ai_model_provider_group_name. Writes none. File targets none.",
         "operationId": "modelProviderSettings.retrieve",
         "parameters": [],
         "responses": {
@@ -24100,7 +24165,8 @@
         "x-contract-kind": "read",
         "x-file-targets": [],
         "x-read-sources": [
-          "ai_model_provider_setting"
+          "ai_model_provider_setting",
+          "ai_model_provider_group_name"
         ],
         "x-route-scope": "admin",
         "x-sdk-domain": "intelligence",
@@ -24118,7 +24184,7 @@
         "x-sdkwork-required-surface": "organizationMember"
       },
       "put": {
-        "description": "Update model provider settings. Reads ai_model_provider_setting. Writes ai_model_provider_setting. File targets none.",
+        "description": "Update model provider settings. Reads ai_model_provider_setting, ai_model_provider_group_name. Writes ai_model_provider_setting, ai_model_provider_group_name. File targets none.",
         "operationId": "modelProviderSettings.update",
         "parameters": [],
         "requestBody": {
@@ -24197,7 +24263,8 @@
         "x-contract-kind": "update",
         "x-file-targets": [],
         "x-read-sources": [
-          "ai_model_provider_setting"
+          "ai_model_provider_setting",
+          "ai_model_provider_group_name"
         ],
         "x-route-scope": "admin",
         "x-sdk-domain": "intelligence",
@@ -24209,7 +24276,8 @@
         "x-sdkwork-resource": "modelProviderSettings",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
         "x-write-tables": [
-          "ai_model_provider_setting"
+          "ai_model_provider_setting",
+          "ai_model_provider_group_name"
         ],
         "x-sdkwork-request-context": "WebRequestContext",
         "x-sdkwork-source-route-crate": "sdkwork-routes-cloudrouter-backend-api",
@@ -31525,7 +31593,7 @@
     },
     "/backend/v3/api/datacenter/data_sources": {
       "get": {
-        "description": "List configured data sources with their last connectivity result. Credentials are write-only and never returned. Reads dc_data_source. Writes none. File targets none.",
+        "description": "List configured data sources with their last connectivity result. Credentials are write-only and never returned. Reads dc_data_source, dc_data_source_test_log. Writes none. File targets none.",
         "operationId": "dataSources.list",
         "parameters": [
           {
@@ -31627,7 +31695,8 @@
         "x-contract-kind": "read",
         "x-file-targets": [],
         "x-read-sources": [
-          "dc_data_source"
+          "dc_data_source",
+          "dc_data_source_test_log"
         ],
         "x-route-scope": "admin",
         "x-sdk-domain": "datacenter",

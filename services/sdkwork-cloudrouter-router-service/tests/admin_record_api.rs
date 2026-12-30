@@ -250,7 +250,7 @@ async fn admin_record_summary_requires_seat_and_returns_complete_totals() {
     assert!(store.captured_summary.lock().unwrap().is_none());
 
     let payload = request_json(
-        router,
+        router.clone(),
         signed_request(
             "GET",
             "/backend/v3/api/system/records/summary?seat_id=seat-1&enterprise_order_id=enterprise-order-1&user=owner@example.com",

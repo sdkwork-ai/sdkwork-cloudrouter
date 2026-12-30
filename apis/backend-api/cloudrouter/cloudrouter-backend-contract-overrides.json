@@ -4304,6 +4304,22 @@
         "$ref": "#/components/schemas/UpstreamAccountGroupBillingSchedule",
         "description": "Optional peak/off-peak override for this price row. Omit to inherit the account group default schedule."
       }
+    },
+    "UpstreamAccount": {
+      "hasActiveCredential": {
+        "type": "boolean",
+        "description": "Whether the account currently owns an active, unexpired credential with a non-empty secret; batched into the account read model."
+      },
+      "testPassed": {
+        "type": "boolean",
+        "description": "Whether the most recent account connection test passed (health_status = 1)."
+      },
+      "lastTestedAt": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true,
+        "description": "Most recent account connection test timestamp (RFC 3339 UTC), null when never tested."
+      }
     }
   },
   "operations": {

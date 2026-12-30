@@ -294,9 +294,9 @@ pub use app_model_provider_config_store::{
     AppModelProviderConfigStore, AppModelProviderConfigSubject, AppModelProviderModel,
 };
 pub use app_model_provider_setting_store::{
-    AppModelProviderSetting, AppModelProviderSettingFuture, AppModelProviderSettingStore,
-    AppModelProviderSettingSubject, ModelProviderDownloadStrategy,
-    UnavailableAppModelProviderSettingStore,
+    AppModelProviderGroupName, AppModelProviderSetting, AppModelProviderSettingFuture,
+    AppModelProviderSettingStore, AppModelProviderSettingSubject, ModelProviderDownloadStrategy,
+    UnavailableAppModelProviderSettingStore, ORGANIZATION_POOL_PROVIDER_KEY,
 };
 pub use app_notification_store::{
     AcknowledgeAppNotificationCommand, AppNotificationCursor, AppNotificationFuture,

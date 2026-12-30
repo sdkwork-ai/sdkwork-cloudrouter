@@ -13,6 +13,7 @@ import {
 } from './homepage-menu.ts';
 import { readMediaResource, readMediaResourceUrl, type CloudRouterMediaResource } from './media-resource.ts';
 import { getCloudRouterAppSdkClient } from './entry-sdk-clients.ts';
+import { resolveCloudRouterApplicationId } from './deploy-application-id.ts';
 import { resolveSdkworkSdkLocale } from './sdk-locale.ts';
 import {
   SOCIAL_PLATFORMS,
@@ -234,7 +235,7 @@ export async function fetchSiteBranding(): Promise<SiteBranding> {
 
   const pending = Promise.resolve()
     .then(() => getCloudRouterAppSdkClient().system.app.runtime.retrieve({
-      appId: "sdkwork-cloudrouter",
+      appId: resolveCloudRouterApplicationId(),
     }))
     .then((result) => {
       ensureSdkworkApiSuccess(result, 'Unable to load site branding');
@@ -366,7 +367,9 @@ export function applySiteBrandingToDocument(siteBranding: SiteBranding): void {
   if (!documentRef) {
     return;
   }
-  const title = siteBranding.seoTitle || siteBranding.siteName;
+  // Every page tab carries the configured application/site name. `seoTitle`
+  // remains metadata for crawlers and never replaces the visible page title.
+  const title = siteBranding.siteName || siteBranding.seoTitle;
   if (title) {
     documentRef.title = title;
   }

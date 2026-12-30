@@ -8,6 +8,7 @@
 //! client authenticates to the Cloud Router gateway with that key, and each
 //! provider's model ids are the catalog keys the gateway routes.
 
+use std::collections::BTreeMap;
 use std::future::Future;
 use std::pin::Pin;
 
@@ -54,6 +55,8 @@ pub struct AppModelProvider {
     pub provider_code: String,
     /// Operator-facing provider label.
     pub display_name: String,
+    /// Locale code to localized provider/group label.
+    pub display_name_i18n: BTreeMap<String, String>,
     /// Supplier classification (`official` or `relay`).
     pub supplier_type: String,
     /// Supplier protocol code selected for the route.

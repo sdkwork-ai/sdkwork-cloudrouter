@@ -149,7 +149,7 @@ pub struct GatewayUsageAttribution {
     /// Verified IAM organization member id for organization-login / team
     /// traffic. Persisted as the first-class scalar `organization_member_id` on
     /// usage facts and request traces for per-member statistics.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub organization_member_id: Option<String>,
 }
 

@@ -68,20 +68,14 @@ async fn list_monitor_nodes(
                 i.id,
                 COALESCE(NULLIF(i.node_name, ''), NULLIF(i.host_name, ''), NULLIF(i.instance_code, ''), i.uuid) AS name,
                 COALESCE(i.region, '') AS region,
-                COALESCE(i.health_status, 0) AS health_status,
-                CAST(COALESCE(h.cpu_percent, 0) AS TEXT) AS cpu,
-                CAST(COALESCE(h.memory_percent, 0) AS TEXT) AS memory,
-                COALESCE(h.uptime_seconds, 0) AS uptime_seconds,
-                COALESCE(i.ip_address_masked, '') AS ip
+                CASE
+                    WHEN COALESCE(i.health_status, 0) = 1 THEN 1
+                    WHEN COALESCE(i.health_status, 0) = 2 THEN 2
+                    ELSE 0
+                END AS health_status,
+                COALESCE(i.ip_address_masked, '') AS ip,
+                CAST(COALESCE(i.updated_at, i.created_at) AS TEXT) AS updated_at
             FROM ops_gateway_instance i
-            LEFT JOIN LATERAL (
-                SELECT latest.id, latest.cpu_percent, latest.memory_percent, latest.uptime_seconds
-                FROM ops_gateway_heartbeat latest
-                WHERE latest.instance_id = i.id
-                  AND latest.status = 1
-                ORDER BY latest.heartbeat_at DESC NULLS LAST, latest.id DESC
-                LIMIT 1
-            ) h ON true
             WHERE i.tenant_id = $1
               AND i.organization_id = $2
               AND i.status = 1
@@ -141,23 +135,33 @@ async fn list_monitor_alerts(
         r#"
         WITH filtered_alerts AS (
             SELECT
-                COALESCE(alert_no, id::text) AS id,
-                severity,
-                COALESCE(title, '') AS title,
-                COALESCE(message, '') AS message,
-                COALESCE(last_seen_at, first_seen_at, created_at)::text AS alert_time,
-                alert_status,
-                resolved_at::text AS resolved_at,
-                COALESCE(source, '') AS source
-            FROM ops_alert_event
-            WHERE tenant_id = $1
-              AND organization_id = $2
-              AND status = 1
+                'node-' || CAST(i.id AS TEXT) AS id,
+                CASE WHEN COALESCE(i.health_status, 0) = 0 THEN 3 ELSE 2 END AS severity,
+                CASE
+                    WHEN COALESCE(i.health_status, 0) = 0 THEN 'Node offline'
+                    ELSE 'Node health warning'
+                END AS title,
+                COALESCE(NULLIF(i.node_name, ''), NULLIF(i.host_name, ''), NULLIF(i.instance_code, ''), i.uuid)
+                    || ' reported health status '
+                    || CASE WHEN COALESCE(i.health_status, 0) = 0 THEN 'offline' ELSE 'warning' END AS message,
+                CAST(COALESCE(i.last_heartbeat_at, i.updated_at, i.created_at) AS TEXT) AS alert_time,
+                1 AS alert_status,
+                NULL::text AS resolved_at,
+                COALESCE(NULLIF(i.instance_code, ''), i.uuid) AS source
+            FROM ops_gateway_instance i
+            WHERE i.tenant_id = $1
+              AND i.organization_id = $2
+              AND i.status = 1
+              AND i.deleted_at IS NULL
+              AND COALESCE(i.health_status, 0) IN (0, 2)
               AND (
                   $3::text IS NULL
-                  OR LOWER(COALESCE(title, '')) LIKE $4
-                  OR LOWER(COALESCE(message, '')) LIKE $5
-                  OR LOWER(COALESCE(source, '')) LIKE $6
+                  OR LOWER(COALESCE(NULLIF(i.node_name, ''), NULLIF(i.host_name, ''), NULLIF(i.instance_code, ''), i.uuid)) LIKE $4
+                  OR LOWER(COALESCE(NULLIF(i.instance_code, ''), i.uuid)) LIKE $5
+                  OR LOWER(CASE
+                      WHEN COALESCE(i.health_status, 0) = 0 THEN 'node offline critical'
+                      ELSE 'node health warning'
+                  END) LIKE $6
               )
         )
         SELECT f.*, t.total
@@ -204,20 +208,28 @@ async fn list_monitor_performance(
         r#"
         WITH filtered_performance AS (
             SELECT
-                period_start::text AS period_start,
-                MAX(CASE WHEN metric_name IN ('cpu', 'cpu_percent', 'system.cpu') THEN metric_value END)::text AS cpu,
-                MAX(CASE WHEN metric_name IN ('memory', 'memory_percent', 'system.memory') THEN metric_value END)::text AS memory,
-                MAX(CASE WHEN metric_name IN ('network', 'network_mbps', 'network_traffic', 'system.network') THEN metric_value END)::text AS network
-            FROM ops_metric_snapshot
+                date_trunc('hour', started_at AT TIME ZONE 'UTC') AS period_start,
+                COUNT(*) AS request_count,
+                COUNT(*) FILTER (
+                    WHERE (http_status IS NOT NULL AND http_status >= 400)
+                       OR NULLIF(provider_error_code, '') IS NOT NULL
+                       OR error_type IS NOT NULL
+                ) AS error_count,
+                COALESCE(AVG(latency_ms), 0)::text AS avg_latency_ms
+            FROM ai_metering_request_trace
             WHERE tenant_id = $1
               AND organization_id = $2
               AND status = 1
-              AND metric_name IN ('cpu', 'cpu_percent', 'system.cpu', 'memory', 'memory_percent', 'system.memory', 'network', 'network_mbps', 'network_traffic', 'system.network')
-              AND period_start >= now() - interval '90 days'
-              AND period_start IS NOT NULL
-            GROUP BY period_start
+              AND started_at IS NOT NULL
+              AND started_at >= CURRENT_TIMESTAMP - INTERVAL '24 hours'
+            GROUP BY date_trunc('hour', started_at AT TIME ZONE 'UTC')
         )
-        SELECT f.*, t.total
+        SELECT
+            CAST(period_start AS TEXT) AS period_start,
+            request_count,
+            error_count,
+            avg_latency_ms,
+            t.total
         FROM filtered_performance f
         CROSS JOIN (SELECT COUNT(*) AS total FROM filtered_performance) t
         ORDER BY period_start ASC
@@ -256,10 +268,8 @@ fn node_from_row(row: sqlx::postgres::PgRow) -> RepositoryResult<AdminMonitorNod
         name: row.try_get("name").map_err(row_error)?,
         region: row.try_get("region").map_err(row_error)?,
         status: node_status_label(required_integer_cell(&row, "health_status")?)?,
-        cpu: required_decimal_cell(&row, "cpu")?,
-        memory: required_decimal_cell(&row, "memory")?,
-        uptime: format_uptime(required_integer_cell(&row, "uptime_seconds")?),
         ip: row.try_get("ip").map_err(row_error)?,
+        updated_at: row.try_get("updated_at").map_err(row_error)?,
     })
 }
 
@@ -288,9 +298,9 @@ fn performance_from_row(
         .map_err(row_error)?;
     Ok(AdminMonitorPerformanceDatum {
         time: format_metric_time(&period_start),
-        cpu: required_decimal_cell(&row, "cpu")?,
-        memory: required_decimal_cell(&row, "memory")?,
-        network: required_decimal_cell(&row, "network")?,
+        request_count: required_integer_cell(&row, "request_count")?,
+        error_count: required_integer_cell(&row, "error_count")?,
+        avg_latency_ms: required_decimal_cell(&row, "avg_latency_ms")?,
     })
 }
 
@@ -325,20 +335,6 @@ fn alert_status_label(status: i64, resolved_at: Option<String>) -> String {
         "active"
     }
     .to_owned()
-}
-
-fn format_uptime(seconds: i64) -> String {
-    let seconds = seconds.max(0);
-    let days = seconds / 86_400;
-    let hours = (seconds % 86_400) / 3_600;
-    let minutes = (seconds % 3_600) / 60;
-    if days > 0 {
-        format!("{days}d {hours}h")
-    } else if hours > 0 {
-        format!("{hours}h {minutes}m")
-    } else {
-        format!("{minutes}m")
-    }
 }
 
 fn format_metric_time(value: &str) -> String {
@@ -391,9 +387,19 @@ mod tests {
                 "monitor operational reads must not widen scope with `{widening}`"
             );
         }
-        assert_eq!(1, source.matches("WHERE i.tenant_id = $1").count());
-        assert_eq!(1, source.matches("AND i.organization_id = $2").count());
-        assert_eq!(2, source.matches("WHERE tenant_id = $1").count());
-        assert_eq!(2, source.matches("AND organization_id = $2").count());
+        assert_eq!(2, source.matches("WHERE i.tenant_id = $1").count());
+        assert_eq!(2, source.matches("AND i.organization_id = $2").count());
+        assert_eq!(1, source.matches("WHERE tenant_id = $1").count());
+        assert_eq!(1, source.matches("AND organization_id = $2").count());
+        for retired in [
+            "ops_metric_snapshot",
+            "ops_gateway_heartbeat",
+            "ops_alert_event",
+        ] {
+            assert!(
+                !source.contains(retired),
+                "monitor reads must not depend on retired projection table `{retired}`"
+            );
+        }
     }
 }

@@ -39,6 +39,17 @@
   one batch request per visible page instead of one
   `system.records.summary.retrieve` request per seat row.
 - `GET /backend/v3/api/ai/upstream_accounts` (`upstreamAccounts.list`), retrieve,
+  create, and update responses now include `hasActiveCredential`, `testPassed`,
+  and `lastTestedAt`. `hasActiveCredential` is computed in the same batched query
+  as an `EXISTS` over active, unexpired credentials with a non-empty secret;
+  `testPassed` and `lastTestedAt` project the account health state's latest
+  verification result and timestamp so clients can tell truly usable accounts
+  without issuing per-account credential or verification requests.
+- The PostgreSQL runtime now runs a periodic upstream account test monitor
+  (`SDKWORK_CLOUDROUTER_ACCOUNT_TEST_MONITOR_*`, enabled by default, 15-minute
+  interval, bounded batch/timeout) that re-verifies stale active accounts and
+  records `testPassed`/`lastTestedAt` through the existing account health state.
+- `GET /backend/v3/api/ai/upstream_accounts` (`upstreamAccounts.list`), retrieve,
   create, and update responses now include the account's `memberships` array
   (`id`, `accountGroupId`, `priority`, `routingWeight`, `enabled`, `status`,
   `supportedModels`) alongside `groupIds`, loaded for the whole page in one

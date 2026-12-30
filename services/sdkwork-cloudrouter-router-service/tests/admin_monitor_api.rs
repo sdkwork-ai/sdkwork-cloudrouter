@@ -30,9 +30,11 @@ async fn admin_monitor_route_returns_nodes_alerts_and_performance() {
     assert_eq!("gw-shanghai-01", nodes_payload["data"]["items"][0]["name"]);
     assert_eq!("cn-shanghai", nodes_payload["data"]["items"][0]["region"]);
     assert_eq!("warning", nodes_payload["data"]["items"][0]["status"]);
-    assert_eq!(72.5, nodes_payload["data"]["items"][0]["cpu"]);
-    assert_eq!(63.0, nodes_payload["data"]["items"][0]["memory"]);
     assert_eq!("10.***.0.8", nodes_payload["data"]["items"][0]["ip"]);
+    assert_eq!(
+        "2026-04-29 09:00:00",
+        nodes_payload["data"]["items"][0]["updatedAt"]
+    );
 
     let alerts_response = router
         .clone()
@@ -58,9 +60,9 @@ async fn admin_monitor_route_returns_nodes_alerts_and_performance() {
     assert_eq!(StatusCode::OK, performance_response.status());
     let performance_payload = json_payload(performance_response).await;
     assert_eq!("09:00", performance_payload["data"]["items"][0]["time"]);
-    assert_eq!(41.0, performance_payload["data"]["items"][0]["cpu"]);
-    assert_eq!(58.0, performance_payload["data"]["items"][0]["memory"]);
-    assert_eq!(122.0, performance_payload["data"]["items"][0]["network"]);
+    assert_eq!(41, performance_payload["data"]["items"][0]["requestCount"]);
+    assert_eq!(2, performance_payload["data"]["items"][0]["errorCount"]);
+    assert_eq!(122.5, performance_payload["data"]["items"][0]["avgLatencyMs"]);
 }
 
 #[tokio::test]
@@ -111,10 +113,8 @@ impl AdminMonitorReadStore for TestAdminMonitorReadStore {
                     name: "gw-shanghai-01".to_owned(),
                     region: "cn-shanghai".to_owned(),
                     status: "warning".to_owned(),
-                    cpu: 72.5,
-                    memory: 63.0,
-                    uptime: "5d 4h".to_owned(),
                     ip: "10.***.0.8".to_owned(),
+                    updated_at: "2026-04-29 09:00:00".to_owned(),
                 }],
                 total: 1,
                 page_no: query.page_no,
@@ -153,9 +153,9 @@ impl AdminMonitorReadStore for TestAdminMonitorReadStore {
             Ok(AdminMonitorCollection {
                 items: vec![AdminMonitorPerformanceDatum {
                     time: "09:00".to_owned(),
-                    cpu: 41.0,
-                    memory: 58.0,
-                    network: 122.0,
+                    request_count: 41,
+                    error_count: 2,
+                    avg_latency_ms: 122.5,
                 }],
                 total: 1,
                 page_no: query.page_no,

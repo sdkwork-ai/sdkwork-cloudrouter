@@ -640,6 +640,7 @@ fn default_account_command(
     plan: &DefaultAccountPlan,
     requested_at: String,
 ) -> SaveAdminUpstreamAccountCommand {
+    let billing_enabled = subject.organization_id == 0;
     SaveAdminUpstreamAccountCommand {
         subject,
         account_id: None,
@@ -667,7 +668,7 @@ fn default_account_command(
         timeout_ms: None,
         status: 1,
         billing_mode: "prepay".to_owned(),
-        billing_enabled: Some(true),
+        billing_enabled: Some(billing_enabled),
         mock_enabled: Some(false),
         model_blacklist: Vec::new(),
         model_whitelist: Vec::new(),

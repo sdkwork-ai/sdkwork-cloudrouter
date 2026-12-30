@@ -8838,7 +8838,8 @@
       ],
       "query_parameters_declared": true,
       "read_sources": [
-        "dc_data_source"
+        "dc_data_source",
+        "dc_data_source_test_log"
       ],
       "request_body_required": null,
       "request_id_header": false,
@@ -26044,7 +26045,8 @@
       "query_parameters": [],
       "query_parameters_declared": true,
       "read_sources": [
-        "ai_model_provider_setting"
+        "ai_model_provider_setting",
+        "ai_model_provider_group_name"
       ],
       "request_body_required": null,
       "request_id_header": false,
@@ -26065,10 +26067,45 @@
                   ],
                   "maxLength": 32,
                   "type": "string"
+                },
+                "groups": {
+                  "items": {
+                    "additionalProperties": false,
+                    "name": "ModelProviderGroupDisplayName",
+                    "properties": {
+                      "displayName": {
+                        "maxLength": 128,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "displayNameI18n": {
+                        "additionalProperties": {
+                          "maxLength": 128,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "type": "object"
+                      },
+                      "providerKey": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "providerKey",
+                      "displayName",
+                      "displayNameI18n"
+                    ],
+                    "type": "object"
+                  },
+                  "maxItems": 64,
+                  "type": "array"
                 }
               },
               "required": [
-                "downloadStrategy"
+                "downloadStrategy",
+                "groups"
               ],
               "type": "object"
             }
@@ -29384,7 +29421,8 @@
       "query_parameters": [],
       "query_parameters_declared": false,
       "read_sources": [
-        "ai_model_provider_setting"
+        "ai_model_provider_setting",
+        "ai_model_provider_group_name"
       ],
       "request_body_required": true,
       "request_id_header": false,
@@ -29401,6 +29439,40 @@
               ],
               "maxLength": 32,
               "type": "string"
+            },
+            "groups": {
+              "items": {
+                "additionalProperties": false,
+                "name": "ModelProviderGroupDisplayName",
+                "properties": {
+                  "displayName": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "displayNameI18n": {
+                    "additionalProperties": {
+                      "maxLength": 128,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "type": "object"
+                  },
+                  "providerKey": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "providerKey",
+                  "displayName",
+                  "displayNameI18n"
+                ],
+                "type": "object"
+              },
+              "maxItems": 64,
+              "type": "array"
             }
           },
           "required": [
@@ -29426,10 +29498,45 @@
                   ],
                   "maxLength": 32,
                   "type": "string"
+                },
+                "groups": {
+                  "items": {
+                    "additionalProperties": false,
+                    "name": "ModelProviderGroupDisplayName",
+                    "properties": {
+                      "displayName": {
+                        "maxLength": 128,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "displayNameI18n": {
+                        "additionalProperties": {
+                          "maxLength": 128,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "type": "object"
+                      },
+                      "providerKey": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "providerKey",
+                      "displayName",
+                      "displayNameI18n"
+                    ],
+                    "type": "object"
+                  },
+                  "maxItems": 64,
+                  "type": "array"
                 }
               },
               "required": [
-                "downloadStrategy"
+                "downloadStrategy",
+                "groups"
               ],
               "type": "object"
             }
@@ -29449,7 +29556,8 @@
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/upstreamService.ts",
       "tag": "ai",
       "write_tables": [
-        "ai_model_provider_setting"
+        "ai_model_provider_setting",
+        "ai_model_provider_group_name"
       ]
     },
     {
@@ -35362,7 +35470,8 @@
         "ai_upstream_account",
         "ai_upstream_account_group",
         "ai_upstream_account_group_member",
-        "ai_model_access_policy"
+        "ai_model_access_policy",
+        "ai_model_provider_group_name"
       ],
       "request_body_required": null,
       "request_id_header": false,
@@ -35393,6 +35502,14 @@
                   "displayName": {
                     "maxLength": 200,
                     "type": "string"
+                  },
+                  "displayNameI18n": {
+                    "additionalProperties": {
+                      "maxLength": 128,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "type": "object"
                   },
                   "models": {
                     "items": {
@@ -35464,6 +35581,7 @@
                   "provider",
                   "providerCode",
                   "displayName",
+                  "displayNameI18n",
                   "supplierType",
                   "protocol",
                   "api",

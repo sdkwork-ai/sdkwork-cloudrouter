@@ -200,6 +200,12 @@ development lifecycle history stays readable.
   traffic can be attributed and aggregated by verified IAM organization member.
   Existing rows stay NULL; the baseline carries the same schema for clean installs.
 
+- `0086_model_provider_group_name.up.sql` creates
+  `ai_model_provider_group_name`, storing one customizable base display name and
+  localized locale-to-name map per organization and provider key (with the
+  reserved `organization_pool` key for the organization-level client group).
+  This decouples client model-group naming from upstream supplier and routing
+  account-group names; the baseline carries the same table and indexes.
 - `0087_retire_iam_gateway_membership.up.sql` retires and drops the legacy
   `iam_gateway_membership` projection table. It was never populated in
   production and has no runtime reader: Cloud Router billing-subject resolution

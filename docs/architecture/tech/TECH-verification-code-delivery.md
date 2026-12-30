@@ -66,6 +66,8 @@ Scene-specific routing is optional. When needed, add:
 - `verification:scene:reset_password`
 - `verification:scene:bind_email`
 - `verification:scene:bind_phone`
+- `verification:scene:oauth_phone_binding`
+- `verification:scene:oauth_email_binding`
 
 The generic `verification` capability may be used as a descriptive tag, but it is
 not sufficient by itself for channel matching. This prevents an unrelated channel,

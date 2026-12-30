@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import {
-  Activity, Server, AlertTriangle, Cpu, Globe,
+  Activity, Server, AlertTriangle, Globe,
   CheckCircle2, AlertCircle, Clock, Search
 } from 'lucide-react';
 import {
@@ -85,7 +85,6 @@ function NodesTab() {
     );
   }
 
-  const avgCpu = overviewNodes.length === 0 ? 0 : overviewNodes.reduce((sum, node) => sum + node.cpu, 0) / overviewNodes.length;
   const onlineNodes = overviewNodes.filter((node) => node.status === 'online').length;
   const healthRate = overviewNodes.length === 0 ? 0 : (onlineNodes / overviewNodes.length) * 100;
   const activeIncidents = overviewNodes.filter((node) => node.status !== 'online').length;
@@ -98,7 +97,7 @@ function NodesTab() {
         {[
           { title: t('admin.monitor.stats.totalNodes', 'Total Nodes'), value: String(totalNodes), desc: t('admin.monitor.stats.totalNodesDesc', 'Across {{regions}} regions', { regions }), icon: Server, color: 'text-lobster-500' },
           { title: t('admin.monitor.stats.systemHealth', 'System Health'), value: `${healthRate.toFixed(1)}%`, desc: t('admin.monitor.stats.systemHealthDesc', '{{online}}/{{total}} nodes online', { online: onlineNodes, total: overviewNodes.length }), icon: Activity, color: 'text-green-500' },
-          { title: t('admin.monitor.stats.avgCpu', 'Avg CPU Load'), value: `${avgCpu.toFixed(1)}%`, desc: t('admin.monitor.stats.avgCpuDesc', 'Backend reported average'), icon: Cpu, color: 'text-yellow-500' },
+          { title: t('admin.monitor.stats.regions', 'Regions'), value: String(regions), desc: t('admin.monitor.stats.regionsDesc', 'Distinct node regions'), icon: Globe, color: 'text-blue-500' },
           { title: t('admin.monitor.stats.activeIncidents', 'Active Incidents'), value: String(activeIncidents), desc: t('admin.monitor.stats.activeIncidentsDesc', 'Warning or offline nodes'), icon: AlertTriangle, color: 'text-red-500' },
         ].map((stat, i) => (
           <div key={i} className="bg-white dark:bg-[#1a1a1a] p-5 rounded-xl border border-slate-200 dark:border-white/10 shadow-sm flex items-center justify-between">
@@ -119,7 +118,7 @@ function NodesTab() {
       {/* Charts */}
       <div className="grid shrink-0 grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-white dark:bg-[#1a1a1a] p-5 rounded-xl border border-slate-200 dark:border-white/10 shadow-sm">
-          <h3 className="text-sm font-medium text-slate-900 dark:text-white mb-4">{t('admin.monitor.chart.clusterResource', 'Cluster Resource Usage (Avg)')}</h3>
+          <h3 className="text-sm font-medium text-slate-900 dark:text-white mb-4">{t('admin.monitor.chart.traffic', 'Request Traffic (Last 24h)')}</h3>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={perfData}>
@@ -131,14 +130,14 @@ function NodesTab() {
                   itemStyle={{ color: '#fff' }}
                 />
                 <Legend />
-                <Line type="monotone" dataKey="cpu" name={t('admin.monitor.chart.cpu', 'CPU (%)')} stroke="#3b82f6" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="memory" name={t('admin.monitor.chart.memory', 'Memory (%)')} stroke="#10b981" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="requestCount" name={t('admin.monitor.chart.requests', 'Requests')} stroke="#3b82f6" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="errorCount" name={t('admin.monitor.chart.errors', 'Errors')} stroke="#ef4444" strokeWidth={2} dot={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>
         </div>
         <div className="bg-white dark:bg-[#1a1a1a] p-5 rounded-xl border border-slate-200 dark:border-white/10 shadow-sm">
-          <h3 className="text-sm font-medium text-slate-900 dark:text-white mb-4">{t('admin.monitor.chart.network', 'Network Traffic (Mbps)')}</h3>
+          <h3 className="text-sm font-medium text-slate-900 dark:text-white mb-4">{t('admin.monitor.chart.latency', 'Average Latency (ms)')}</h3>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={perfData}>
@@ -155,7 +154,7 @@ function NodesTab() {
                   contentStyle={{ backgroundColor: '#1a1a1a', borderColor: '#333', borderRadius: '8px' }}
                   itemStyle={{ color: '#fff' }}
                 />
-                <Area type="monotone" dataKey="network" stroke="#8b5cf6" fillOpacity={1} fill="url(#colorNetwork)" />
+                <Area type="monotone" dataKey="avgLatencyMs" stroke="#8b5cf6" fillOpacity={1} fill="url(#colorNetwork)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -216,9 +215,7 @@ function NodesTab() {
                 <th className="px-6 py-3 font-medium">{t('admin.monitor.cols.nodeIp', 'Node / IP')}</th>
                 <th className="px-6 py-3 font-medium">{t('admin.monitor.cols.region', 'Region')}</th>
                 <th className="px-6 py-3 font-medium">{t('admin.monitor.cols.status', 'Status')}</th>
-                <th className="px-6 py-3 font-medium">{t('admin.monitor.cols.cpu', 'CPU')}</th>
-                <th className="px-6 py-3 font-medium">{t('admin.monitor.cols.memory', 'Memory')}</th>
-                <th className="px-6 py-3 font-medium">{t('admin.monitor.cols.uptime', 'Uptime')}</th>
+                <th className="px-6 py-3 font-medium">{t('admin.monitor.cols.updated', 'Updated')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-white/5">
@@ -256,29 +253,7 @@ function NodesTab() {
                       </span>
                     )}
                   </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-2">
-                       <div className="w-16 h-1.5 bg-slate-100 dark:bg-white/10 rounded-full overflow-hidden">
-                         <div
-                           className={`h-full ${node.cpu > 80 ? 'bg-red-500' : node.cpu > 60 ? 'bg-yellow-500' : 'bg-blue-500'}`}
-                           style={{ width: `${node.cpu}%` }}
-                         />
-                       </div>
-                       <span className="text-xs text-slate-500">{node.cpu}%</span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-2">
-                       <div className="w-16 h-1.5 bg-slate-100 dark:bg-white/10 rounded-full overflow-hidden">
-                         <div
-                           className={`h-full ${node.memory > 80 ? 'bg-red-500' : node.memory > 60 ? 'bg-yellow-500' : 'bg-emerald-500'}`}
-                           style={{ width: `${node.memory}%` }}
-                         />
-                       </div>
-                       <span className="text-xs text-slate-500">{node.memory}%</span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 text-slate-500">{node.uptime}</td>
+                  <td className="px-6 py-4 text-slate-500">{node.updatedAt || '-'}</td>
                 </tr>
               ))}
             </tbody>

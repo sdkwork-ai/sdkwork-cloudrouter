@@ -1,6 +1,6 @@
 -- Generated from docs/schema-registry/sdkwork-cloudrouter.tables.yaml.
 -- Registry version: 0.5.0.
--- Registry SHA-256: 166c1f4fd9be607dd6a9a2956dfeb696b80bd088f20ab46c749844bf684dbf57.
+-- Registry SHA-256: f39b96797d0c612dfaa5df7cbf559234ec9851113bf51353fa9b06675bf33f64.
 -- Dialect: postgres.
 -- Materialize: python -B -m tools.schema_compiler --dialect postgres --materialize.
 -- Do not edit by hand; update Schema Registry and regenerate.
@@ -999,6 +999,30 @@ CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_model_mapping_rule_item_uuid ON ai_model
 CREATE INDEX IF NOT EXISTS idx_ai_model_mapping_rule_item_rule_lookup ON ai_model_mapping_rule_item (tenant_id, organization_id, rule_id, status, enabled, sort_order, id);
 CREATE INDEX IF NOT EXISTS idx_ai_model_mapping_rule_item_source_lookup ON ai_model_mapping_rule_item (tenant_id, organization_id, source_model, status, enabled, id);
 CREATE INDEX IF NOT EXISTS idx_ai_model_mapping_rule_item_target_lookup ON ai_model_mapping_rule_item (tenant_id, organization_id, target_catalog_key, target_model, status, id);
+
+CREATE TABLE IF NOT EXISTS ai_model_provider_group_name (
+    id BIGINT NOT NULL PRIMARY KEY,
+    uuid VARCHAR(64) NOT NULL,
+    tenant_id BIGINT NOT NULL DEFAULT 0,
+    organization_id BIGINT NOT NULL DEFAULT 0,
+    data_scope INTEGER NOT NULL DEFAULT 0,
+    status INTEGER NOT NULL DEFAULT 1,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    version BIGINT NOT NULL DEFAULT 0,
+    deleted_at TIMESTAMPTZ,
+    deleted_by BIGINT,
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+    provider_key VARCHAR(64) NOT NULL,
+    display_name VARCHAR(128) NOT NULL,
+    display_name_i18n JSONB NOT NULL DEFAULT '{}'::jsonb,
+    CONSTRAINT ck_ai_model_provider_group_name_tenant_scope CHECK (tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0)),
+    CONSTRAINT ck_ai_model_provider_group_name_key CHECK (provider_key ~ '^[a-z0-9][a-z0-9_-]{0,63}$'),
+    CONSTRAINT ck_ai_model_provider_group_name_display CHECK (char_length(trim(display_name)) BETWEEN 1 AND 128)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_model_provider_group_name_scope ON ai_model_provider_group_name (tenant_id, organization_id, provider_key) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_ai_model_provider_group_name_scope ON ai_model_provider_group_name (tenant_id, organization_id, status, provider_key) WHERE deleted_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS ai_model_provider_setting (
     id BIGINT NOT NULL PRIMARY KEY,

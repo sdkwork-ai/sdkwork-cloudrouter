@@ -1,9 +1,13 @@
 //! Organization-scoped client model-provider download strategy port.
 
+use std::collections::BTreeMap;
 use std::future::Future;
 use std::pin::Pin;
 
 use crate::domain::{DomainError, DomainResult};
+
+/// Reserved provider key that names the organization-level model pool group.
+pub const ORGANIZATION_POOL_PROVIDER_KEY: &str = "organization_pool";
 
 pub type AppModelProviderSettingFuture<'a, T> =
     Pin<Box<dyn Future<Output = DomainResult<T>> + Send + 'a>>;
@@ -45,10 +49,22 @@ pub struct AppModelProviderSettingSubject {
     pub user_id: i64,
 }
 
+/// Customized client display name for one model provider group.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AppModelProviderGroupName {
+    /// Normalized provider code (`organization_pool` for the organization pool).
+    pub provider_key: String,
+    /// Base display name used when no locale-specific name matches.
+    pub display_name: String,
+    /// Locale code (e.g. `en-US`, `zh-CN`) to localized display name.
+    pub display_name_i18n: BTreeMap<String, String>,
+}
+
 /// Stored organization model-provider setting.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppModelProviderSetting {
     pub download_strategy: ModelProviderDownloadStrategy,
+    pub groups: Vec<AppModelProviderGroupName>,
 }
 
 pub trait AppModelProviderSettingStore: Send + Sync {
@@ -57,10 +73,14 @@ pub trait AppModelProviderSettingStore: Send + Sync {
         subject: AppModelProviderSettingSubject,
     ) -> AppModelProviderSettingFuture<'a, AppModelProviderSetting>;
 
+    /// Save the download strategy and, when `groups` is `Some`, replace the
+    /// organization's stored model-group display names. `None` keeps the
+    /// existing group names untouched.
     fn update_setting<'a>(
         &'a self,
         subject: AppModelProviderSettingSubject,
         strategy: ModelProviderDownloadStrategy,
+        groups: Option<Vec<AppModelProviderGroupName>>,
     ) -> AppModelProviderSettingFuture<'a, AppModelProviderSetting>;
 }
 
@@ -83,6 +103,7 @@ impl AppModelProviderSettingStore for UnavailableAppModelProviderSettingStore {
         &'a self,
         _subject: AppModelProviderSettingSubject,
         _strategy: ModelProviderDownloadStrategy,
+        _groups: Option<Vec<AppModelProviderGroupName>>,
     ) -> AppModelProviderSettingFuture<'a, AppModelProviderSetting> {
         Box::pin(async {
             Err(DomainError::new(

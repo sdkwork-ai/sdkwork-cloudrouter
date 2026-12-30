@@ -2209,7 +2209,8 @@ mod tests {
 
     #[test]
     fn usage_attribution_snapshot_matches_scalar_contract_fields() {
-        let attribution = GatewayUsageAttribution::unresolved(10, 20, "active_seat_ambiguous");
+        let mut attribution = GatewayUsageAttribution::unresolved(10, 20, "active_seat_ambiguous");
+        attribution.organization_member_id = Some("org-member-10".to_owned());
         let snapshot = usage_attribution_snapshot(&attribution).expect("snapshot must serialize");
         assert_eq!(snapshot["schemaVersion"], "1.0");
         assert_eq!(snapshot["status"], "unresolved");
@@ -2220,6 +2221,10 @@ mod tests {
         );
         assert_eq!(snapshot["attribution"]["authorization_organization_id"], 10);
         assert_eq!(snapshot["attribution"]["billing_organization_id"], 20);
+        assert_eq!(
+            snapshot["attribution"]["organization_member_id"],
+            "org-member-10"
+        );
     }
 
     /// Every accounting upsert must bind exactly the placeholders its SQL

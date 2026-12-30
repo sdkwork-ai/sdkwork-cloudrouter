@@ -8,6 +8,8 @@ export interface AppModelProvider {
   apiKey: string;
   /** Display name field on app model provider. */
   displayName: string;
+  /** Display name i18n field on app model provider. */
+  displayNameI18n: Record<string, string>;
   /** Models field on app model provider. */
   models: AppModelProviderModel[];
   /** Protocol field on app model provider. */

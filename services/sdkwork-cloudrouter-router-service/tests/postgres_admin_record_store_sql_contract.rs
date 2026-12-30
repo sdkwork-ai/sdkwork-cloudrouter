@@ -84,3 +84,18 @@ fn postgres_admin_record_store_pages_by_keyset_not_by_ranking_every_row() {
         "admin record list must bound the page with the keyset limit"
     );
 }
+
+#[test]
+fn postgres_admin_record_store_filters_by_organization_member_id() {
+    let record_sql = compact_sql(POSTGRES_ADMIN_RECORD_STORE);
+    for expected in [
+        "($12::text IS NULL OR t.organization_member_id = $12)",
+        "$12::text IS NULL OR t.organization_member_id = $12",
+        "($7::text IS NULL OR t.organization_member_id = $7)",
+    ] {
+        assert!(
+            record_sql.contains(expected),
+            "admin record SQL must filter request logs by organization member: {expected}"
+        );
+    }
+}

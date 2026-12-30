@@ -1521,7 +1521,7 @@ export function CloudRouterIamCloudAccountsWorkspace({
                 />
               </label>
             </div>
-            <div className="grid items-start gap-4 sm:grid-cols-2">
+            <div className="grid items-start gap-4" data-cloud-account-credential-fields>
               {rotateCredentialFields.map((field) => (
                 <CredentialFieldInput
                   field={field}

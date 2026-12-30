@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   DEFAULT_BRAND_LOGO_URL,
   DEFAULT_SITE_BRANDING,
+  applySiteBrandingToDocument,
   fetchSiteBranding,
   getCachedSiteBranding,
   resetSiteBrandingCache,
@@ -24,6 +25,7 @@ import { isHomepageMenuItemVisible } from './packages/sdkwork-cloudroutes-pc-com
 function installFakeDocument(): {
   appended: Array<Record<string, unknown>>;
   documentElement: { lang: string };
+  getTitle: () => string;
   restore: () => void;
 } {
   const appended: Array<Record<string, unknown>> = [];
@@ -53,6 +55,7 @@ function installFakeDocument(): {
   return {
     appended,
     documentElement,
+    getTitle: () => fakeDocument.title,
     restore: () => {
       host.document = original;
     },
@@ -262,6 +265,64 @@ test('site branding normalizes the homepage header menu published inside the hom
     host.__SDKWORK_CLOUDROUTER_ROUTER_APP_SDK_CLIENT__ = originalSdk;
     resetSiteBrandingCache();
     resetCloudRouterSdkClients();
+  }
+});
+
+test('site branding requests the current runtime application id', async () => {
+  resetCloudRouterSdkClients();
+  resetSiteBrandingCache();
+
+  const host = globalThis as typeof globalThis & {
+    __SDKWORK_CLOUDROUTER_ROUTER_APP_SDK_CLIENT__?: unknown;
+    window?: unknown;
+  };
+  const originalSdk = host.__SDKWORK_CLOUDROUTER_ROUTER_APP_SDK_CLIENT__;
+  const originalWindow = host.window;
+  let receivedParams: unknown;
+  host.window = {
+    location: { protocol: 'http:', hostname: 'localhost' },
+    __CLOUDROUTER_ENV__: { VITE_SDKWORK_APP_ID: 'sdkwork-birdcoder' },
+  };
+  host.__SDKWORK_CLOUDROUTER_ROUTER_APP_SDK_CLIENT__ = {
+    system: {
+      app: {
+        runtime: {
+          async retrieve(params?: { appId?: string }) {
+            receivedParams = params;
+            return { code: 0, data: { siteName: 'BirdCoder Router' } };
+          },
+        },
+      },
+    },
+  };
+
+  try {
+    const branding = await fetchSiteBranding();
+    assert.deepEqual(receivedParams, { appId: 'sdkwork-birdcoder' });
+    assert.equal(branding.siteName, 'BirdCoder Router');
+  } finally {
+    host.__SDKWORK_CLOUDROUTER_ROUTER_APP_SDK_CLIENT__ = originalSdk;
+    if (originalWindow === undefined) {
+      delete host.window;
+    } else {
+      host.window = originalWindow;
+    }
+    resetSiteBrandingCache();
+    resetCloudRouterSdkClients();
+  }
+});
+
+test('the document title always uses the configured application name', () => {
+  const fakeDocument = installFakeDocument();
+  try {
+    applySiteBrandingToDocument({
+      ...DEFAULT_SITE_BRANDING,
+      siteName: 'Acme Router',
+      seoTitle: 'Acme SEO Title',
+    });
+    assert.equal(fakeDocument.getTitle(), 'Acme Router');
+  } finally {
+    fakeDocument.restore();
   }
 });
 

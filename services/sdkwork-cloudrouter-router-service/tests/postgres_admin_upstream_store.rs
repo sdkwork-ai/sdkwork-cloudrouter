@@ -199,8 +199,8 @@ async fn postgres_upstream_store_enforces_scope_concurrency_and_secret_safety() 
     );
     assert_eq!(200001, account.organization_id);
     assert!(
-        account.billing_enabled,
-        "new accounts must default to participating in billing"
+        !account.billing_enabled,
+        "organization-scoped accounts must persist as non-billing"
     );
     let long_secret = format!("sk-test-{}", "x".repeat(1024));
     let credential_command = CreateAdminUpstreamAccountCredentialCommand {

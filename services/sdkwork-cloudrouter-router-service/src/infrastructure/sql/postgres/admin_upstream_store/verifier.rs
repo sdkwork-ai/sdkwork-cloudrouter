@@ -357,6 +357,9 @@ async fn verify_account(
     command: VerifyAdminUpstreamAccountCommand,
 ) -> Result<AdminUpstreamAccountVerificationItem, AdminUpstreamAccountVerificationError> {
     if let Some(item) = mock_verification_item(pool, &command).await? {
+        record_mock_verification_result(pool, &command)
+            .await
+            .map_err(|_| AdminUpstreamAccountVerificationError::Internal)?;
         return Ok(item);
     }
     let target = load_verification_target(pool, &command).await?;
@@ -455,6 +458,47 @@ async fn mock_verification_item(
         verified_at: command.requested_at.clone(),
         message: "mock vendor enabled: vendor verification skipped".to_owned(),
     }))
+}
+
+async fn record_mock_verification_result(
+    pool: &PgPool,
+    command: &VerifyAdminUpstreamAccountCommand,
+) -> DomainResult<()> {
+    sqlx::query(
+        r#"
+        INSERT INTO ai_upstream_account_health_state (
+            id, tenant_id, organization_id, created_at, updated_at,
+            account_id, health_status, last_latency_ms, consecutive_error_count,
+            last_verified_at, last_success_at
+        ) VALUES (
+            $6, $2, $3, $1::timestamptz, $1::timestamptz,
+            $6, 1, 0, 0, $1::timestamptz, $1::timestamptz
+        )
+        ON CONFLICT (tenant_id, organization_id, account_id)
+        DO UPDATE SET
+            health_status = 1,
+            last_latency_ms = 0,
+            consecutive_error_count = 0,
+            last_verified_at = EXCLUDED.last_verified_at,
+            last_success_at = EXCLUDED.last_success_at,
+            updated_at = EXCLUDED.updated_at
+        "#,
+    )
+    .bind(&command.requested_at)
+    .bind(command.subject.tenant_id)
+    .bind(command.subject.organization_id)
+    .bind(0_i64)
+    .bind(0_i64)
+    .bind(command.account_id)
+    .execute(pool)
+    .await
+    .map_err(|error| {
+        store_error(
+            "failed to record mock upstream account verification result",
+            error,
+        )
+    })?;
+    Ok(())
 }
 
 async fn load_verification_target(

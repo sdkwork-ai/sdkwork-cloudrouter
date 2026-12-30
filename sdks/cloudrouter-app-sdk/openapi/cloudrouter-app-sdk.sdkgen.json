@@ -559,6 +559,16 @@
             "maxLength": 200,
             "type": "string"
           },
+          "displayNameI18n": {
+            "additionalProperties": {
+              "description": "Display name i18n field on app model provider.",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "description": "Display name i18n field on app model provider.",
+            "type": "object"
+          },
           "models": {
             "description": "Models field on app model provider.",
             "items": {
@@ -610,6 +620,7 @@
           "provider",
           "providerCode",
           "displayName",
+          "displayNameI18n",
           "supplierType",
           "protocol",
           "api",
@@ -7581,7 +7592,7 @@
     },
     "/app/v3/api/ai/model_provider_config": {
       "get": {
-        "description": "List model provider config. Reads ai_upstream_supplier, ai_upstream_account, ai_upstream_account_group, ai_upstream_account_group_member, ai_model_access_policy. Writes none. File targets none.",
+        "description": "List model provider config. Reads ai_upstream_supplier, ai_upstream_account, ai_upstream_account_group, ai_upstream_account_group_member, ai_model_access_policy, ai_model_provider_group_name. Writes none. File targets none.",
         "operationId": "modelProviderConfig.retrieve",
         "parameters": [],
         "responses": {
@@ -7653,7 +7664,8 @@
           "ai_upstream_account",
           "ai_upstream_account_group",
           "ai_upstream_account_group_member",
-          "ai_model_access_policy"
+          "ai_model_access_policy",
+          "ai_model_provider_group_name"
         ],
         "x-route-scope": "console",
         "x-sdk-domain": "intelligence",

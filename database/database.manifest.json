@@ -50,7 +50,7 @@
     "provider": "default",
     "hooks": []
   },
-  "materializedTableCount": 59,
+  "materializedTableCount": 60,
   "materializedTables": [
     "ai_account_group_tag",
     "ai_chat_context_snapshot",
@@ -75,6 +75,7 @@
     "ai_model_mapping_rule",
     "ai_model_mapping_rule_binding",
     "ai_model_mapping_rule_item",
+    "ai_model_provider_group_name",
     "ai_model_provider_setting",
     "ai_quota_policy",
     "ai_resource_binding",

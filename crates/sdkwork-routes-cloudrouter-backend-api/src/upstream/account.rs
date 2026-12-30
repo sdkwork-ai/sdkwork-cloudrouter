@@ -73,7 +73,9 @@ struct AccountCreateRequest {
     status: Option<i32>,
     billing_mode: Option<String>,
     /// Whether invocations routed to this account participate in billing and
-    /// deduct Token Bank balance; omitted defaults to true.
+    /// deduct Token Bank balance. Only the tenant-global `organization_id = 0`
+    /// pool can bill; organization-scoped admin accounts are forced to `false`
+    /// and reject an explicit `true`.
     billing_enabled: Option<bool>,
     mock_enabled: Option<bool>,
     /// 账号级模型黑白名单（scope_type='account'；deny 行 → 黑名单，allow 行 → 白名单）。
@@ -124,8 +126,9 @@ struct AccountUpdateRequest {
     timeout_ms: Option<i32>,
     status: Option<i32>,
     billing_mode: Option<String>,
-    /// Whether the account participates in billing / Token Bank deductions;
-    /// omitted keeps the current value.
+    /// Whether the account participates in billing / Token Bank deductions.
+    /// Organization-scoped accounts are always non-billing and reject an
+    /// explicit `true`; tenant-global accounts may toggle the flag.
     billing_enabled: Option<bool>,
     mock_enabled: Option<bool>,
     /// 账号级模型黑白名单；缺省 = 保持当前；空数组 = 清除全部规则。
@@ -232,6 +235,9 @@ struct AccountResponse {
     billing_mode: String,
     billing_enabled: bool,
     mock_enabled: bool,
+    has_active_credential: bool,
+    test_passed: bool,
+    last_tested_at: Option<String>,
     model_blacklist: Vec<ModelListEntryResponse>,
     model_whitelist: Vec<ModelListEntryResponse>,
     group_ids: Vec<String>,
@@ -942,6 +948,28 @@ fn resolve_account_organization_id(
     Ok(subject_organization_id)
 }
 
+/// Resolves persisted billing participation for the account organization.
+/// Only tenant-global (`organization_id = 0`) accounts may deduct Token Bank;
+/// organization-scoped accounts never participate in Token Bank billing and
+/// reject an explicit `true`, while omitted/false normalize to `false`.
+fn resolve_account_billing_enabled(
+    organization_id: i64,
+    requested: Option<bool>,
+) -> RequestResult<Option<bool>> {
+    if organization_id != 0 {
+        if requested == Some(true) {
+            return Err(problem_keyed(
+                SdkWorkResultCode::InvalidParameter,
+                "validation.admin.upstream.account.billingEnabled.organizationScoped",
+                serde_json::json!({ "organizationId": organization_id }),
+                "organization-scoped accounts serve organization statistics only and cannot participate in Token Bank billing",
+            ));
+        }
+        return Ok(Some(false));
+    }
+    Ok(requested)
+}
+
 /// Validates that an update cannot move an account across organizations and
 /// that an explicit organizationId assertion matches the stored scope.
 fn validate_account_organization_scope(
@@ -976,7 +1004,13 @@ fn create_command(
     uuid: String,
     request: AccountCreateRequest,
 ) -> RequestResult<SaveAdminUpstreamAccountCommand> {
-    resolve_account_organization_id(subject.tenant_id, subject.organization_id, request.organization_id)?;
+    let organization_id = resolve_account_organization_id(
+        subject.tenant_id,
+        subject.organization_id,
+        request.organization_id,
+    )?;
+    let billing_enabled =
+        resolve_account_billing_enabled(organization_id, request.billing_enabled)?;
     Ok(SaveAdminUpstreamAccountCommand {
         subject,
         account_id: None,
@@ -1036,7 +1070,7 @@ fn create_command(
         timeout_ms: positive_i32(request.timeout_ms, "timeoutMs")?,
         status: status(request.status.unwrap_or(1))?,
         billing_mode: normalize_billing_mode(request.billing_mode.as_deref()),
-        billing_enabled: request.billing_enabled,
+        billing_enabled,
         mock_enabled: request.mock_enabled,
         model_blacklist: model_list("account", request.model_blacklist)?,
         model_whitelist: model_list("account", request.model_whitelist)?,
@@ -1141,6 +1175,8 @@ fn update_command(
         existing.organization_id,
         request.organization_id,
     )?;
+    let billing_enabled =
+        resolve_account_billing_enabled(existing.organization_id, request.billing_enabled)?;
     Ok(SaveAdminUpstreamAccountCommand {
         subject,
         account_id: Some(existing.id),
@@ -1227,7 +1263,7 @@ fn update_command(
                 .as_deref()
                 .unwrap_or(existing.billing_mode.as_str()),
         )),
-        billing_enabled: request.billing_enabled,
+        billing_enabled,
         mock_enabled: request.mock_enabled,
         model_blacklist: match request.model_blacklist {
             Some(values) => model_list("account", Some(values))?,
@@ -1373,8 +1409,11 @@ impl From<AdminUpstreamAccountItem> for AccountResponse {
             rpm_limit: item.rpm_limit.map(|value| value.to_string()),
             timeout_ms: item.timeout_ms,
             billing_mode: item.billing_mode,
-            billing_enabled: item.billing_enabled,
+            billing_enabled: item.billing_enabled && item.organization_id == 0,
             mock_enabled: item.mock_enabled,
+            has_active_credential: item.has_active_credential,
+            test_passed: item.test_passed,
+            last_tested_at: item.last_tested_at,
             model_blacklist: item
                 .model_blacklist
                 .into_iter()
@@ -1586,6 +1625,9 @@ mod tests {
             billing_mode: "prepay".to_owned(),
             billing_enabled: true,
             mock_enabled: false,
+            has_active_credential: true,
+            test_passed: true,
+            last_tested_at: Some("2026-12-28T11:59:00.000Z".to_owned()),
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
             group_ids: vec![41],
@@ -1610,7 +1652,10 @@ mod tests {
 
         assert_eq!(serde_json::json!(["41"]), payload["groupIds"]);
         assert_eq!("2", payload["organizationId"]);
-        assert_eq!(true, payload["billingEnabled"]);
+        assert_eq!(false, payload["billingEnabled"]);
+        assert_eq!(true, payload["hasActiveCredential"]);
+        assert_eq!(true, payload["testPassed"]);
+        assert_eq!("2026-12-28T11:59:00.000Z", payload["lastTestedAt"]);
         assert_eq!("prepay", payload["billingMode"]);
         assert_eq!("77", payload["memberships"][0]["id"]);
         assert_eq!("41", payload["memberships"][0]["accountGroupId"]);
@@ -1761,6 +1806,9 @@ mod tests {
             billing_mode: "prepay".to_owned(),
             billing_enabled: true,
             mock_enabled: false,
+            has_active_credential: true,
+            test_passed: true,
+            last_tested_at: Some("2026-12-28T11:59:00.000Z".to_owned()),
             model_blacklist: Vec::new(),
             model_whitelist: Vec::new(),
             group_ids: Vec::new(),
@@ -1921,27 +1969,43 @@ mod tests {
         tenant_wide.organization_id = 0;
         let error = create_command(tenant_wide, "account-uuid".to_owned(), base_request())
             .expect_err("tenant-wide admin subjects cannot create organization accounts");
-        assert_eq!(
-            StatusCode::BAD_REQUEST,
-            error.into_response().status()
-        );
+        assert_eq!(StatusCode::BAD_REQUEST, error.into_response().status());
 
         let mut mismatched = base_request();
         mismatched.organization_id = Some("3".to_owned());
         let error = create_command(subject.clone(), "account-uuid".to_owned(), mismatched)
             .expect_err("an explicit foreign organizationId must be rejected");
-        assert_eq!(
-            StatusCode::BAD_REQUEST,
-            error.into_response().status()
-        );
+        assert_eq!(StatusCode::BAD_REQUEST, error.into_response().status());
 
         let mut accepted_request = base_request();
         accepted_request.organization_id = Some("2".to_owned());
-        accepted_request.billing_enabled = Some(false);
-        let command = create_command(subject, "account-uuid".to_owned(), accepted_request)
-            .expect("matching organization and billingEnabled are accepted");
+        let command = create_command(subject.clone(), "account-uuid".to_owned(), accepted_request)
+            .expect("organization-scoped accounts are always non-billing");
         assert_eq!(2, command.subject.organization_id);
         assert_eq!(Some(false), command.billing_enabled);
+
+        let mut billing_request = base_request();
+        billing_request.billing_enabled = Some(true);
+        let error = create_command(subject, "account-uuid".to_owned(), billing_request)
+            .expect_err("organization-scoped accounts cannot enable Token Bank billing");
+        assert_eq!(StatusCode::BAD_REQUEST, error.into_response().status());
+        assert_eq!(
+            Some(true),
+            resolve_account_billing_enabled(0, Some(true)).unwrap()
+        );
+        assert_eq!(
+            Some(false),
+            resolve_account_billing_enabled(0, Some(false)).unwrap()
+        );
+        assert_eq!(
+            Some(false),
+            resolve_account_billing_enabled(4, Some(false)).unwrap()
+        );
+        assert_eq!(
+            Some(false),
+            resolve_account_billing_enabled(4, None).unwrap()
+        );
+        assert!(resolve_account_billing_enabled(4, Some(true)).is_err());
 
         assert!(resolve_account_organization_id(1, 2, None).is_ok());
         assert!(validate_account_organization_scope(2, 2, Some("2".to_owned())).is_ok());

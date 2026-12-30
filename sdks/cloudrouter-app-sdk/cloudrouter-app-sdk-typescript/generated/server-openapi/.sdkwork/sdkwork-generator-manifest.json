@@ -132,7 +132,7 @@
     },
     {
       "path": "src/types/app-model-provider.ts",
-      "sha256": "ab15a760dbdc11c11f2e03118e2fb2a5f2777b01e4e0fc097e8d24b713a2aaf7"
+      "sha256": "66c8722276cb8798269fcef9f22765006b77d8b9b4935741357d64313616b10e"
     },
     {
       "path": "src/types/app-routing-account-group-list-response.ts",

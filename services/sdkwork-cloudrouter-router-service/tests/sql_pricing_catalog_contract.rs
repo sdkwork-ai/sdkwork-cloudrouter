@@ -57,10 +57,10 @@ const RETIRED_UPSTREAM_TABLES: [&str; 16] = [
 #[test]
 fn snapshot_query_set_is_complete_and_uses_only_postgresql_upstream_authorities() {
     let queries = PricingCatalogSql::snapshot_load_queries();
-    // 20 snapshot queries: the membership supported-model loader joined the set
-    // with the per-membership supported model declaration; keep this in step so
-    // a new loader is never added without its completeness assertions.
-    assert_eq!(20, queries.len());
+    // 19 snapshot queries after retiring the unwritten account-group metric
+    // snapshot projection; keep this in step so a new loader is never added
+    // without its completeness assertions.
+    assert_eq!(19, queries.len());
 
     let sql = queries.join("\n");
     for table in CANONICAL_UPSTREAM_TABLES {
@@ -515,17 +515,28 @@ fn account_mock_flag_is_exposed_by_the_route_catalog() {
 }
 
 #[test]
-fn account_billing_enabled_defaults_true_and_exposes_disabled_accounts() {
+fn account_billing_enabled_requires_tenant_global_pool_and_enabled_flag() {
     let mut disabled_row = upstream_account_route_row(3001);
     disabled_row.billing_enabled = false;
+    let mut organization_row = upstream_account_route_row(3003);
+    organization_row.organization_id = 2001;
+    organization_row.billing_enabled = true;
     let snapshot = SqlPricingCatalogSnapshot::from_rows(PricingCatalogRows {
-        upstream_account_routes: vec![disabled_row, upstream_account_route_row(3002)],
+        upstream_account_routes: vec![
+            disabled_row,
+            upstream_account_route_row(3002),
+            organization_row,
+        ],
         ..PricingCatalogRows::default()
     })
     .expect("test catalog snapshot must be valid");
 
     assert!(!snapshot.account_billing_enabled(3001));
     assert!(snapshot.account_billing_enabled(3002));
+    assert!(
+        !snapshot.account_billing_enabled(3003),
+        "organization-scoped accounts serve internal statistics only and never deduct Token Bank"
+    );
     assert!(
         snapshot.account_billing_enabled(9999),
         "unknown catalog accounts default to billing participation"

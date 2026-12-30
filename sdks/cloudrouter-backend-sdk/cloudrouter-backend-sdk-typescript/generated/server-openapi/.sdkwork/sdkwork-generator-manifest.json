@@ -640,7 +640,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "1bbf79925e63238bcaea2ca960796fd4eadac742e9c22912511f7784d1c190b9"
+      "sha256": "ad4d3868f603cccf494272e75c61ae7314d6dab9df03e1f90b415af52d231f25"
     },
     {
       "path": "src/types/initialize-default-upstream-accounts-request.ts",
@@ -719,12 +719,16 @@
       "sha256": "b82d62bded0a52fa9716bdc1db44d4fdaedf835320040ea3dea3f15af0ec231c"
     },
     {
+      "path": "src/types/model-provider-group-display-name.ts",
+      "sha256": "a76e279607929a50ff0417e56bfef8235698a65d838114182325a83af65b34e3"
+    },
+    {
       "path": "src/types/model-provider-setting-response.ts",
       "sha256": "edb032bb49789915407cea3e6bdc0397fca1bd098b19c6ef99d7727fee1a54ab"
     },
     {
       "path": "src/types/model-provider-setting.ts",
-      "sha256": "43ac4d9ee1e4307d4526c17eafd658475ff03e473f0c7c51c7c6c4d416fb38f6"
+      "sha256": "56fbf57fee27817689fafb26df58b1cf69e6e8f3fbacdd6542eac36171cc669b"
     },
     {
       "path": "src/types/monitor-alert-page.ts",
@@ -956,7 +960,7 @@
     },
     {
       "path": "src/types/update-model-provider-setting-request.ts",
-      "sha256": "94d19a21ed29257e06ee23a80fe4ecdf91a3067153e2f06b4791cc410ab146f5"
+      "sha256": "75247065873227d1d7f946807bd12ca48da326ef98163a8edd0077e5a596c3e9"
     },
     {
       "path": "src/types/update-payment-provider-request.ts",
@@ -1140,7 +1144,7 @@
     },
     {
       "path": "src/types/upstream-account.ts",
-      "sha256": "ee429e35736494e0a7bdcf57e271905ba93bbd77f96ee599fbe19973b3a63e9f"
+      "sha256": "d4247270d887c825dab6fc4136abc16fdbee39cd508895f72ae727613f2090ff"
     },
     {
       "path": "src/types/upstream-recharge-balance.ts",

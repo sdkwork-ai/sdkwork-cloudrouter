@@ -210,7 +210,7 @@ pub enum AccountBillingMode { Prepay, Postpay }  // 默认 Prepay，仅决定参
 // Postpay：调用后按真实用量结算
 ```
 
-账号另由 `billing_enabled`（默认 true）控制是否参与计费：false 时账号仍正常路由和转发，但不冻结、不扣减 Token Bank、不产生客户费用，并记录零费用用量事实；该字段与 `billing_mode` 正交，可在管理端按账号自由编辑。
+账号另由 `organization_id` 与 `billing_enabled`（数据库默认 true）共同决定是否参与 Token Bank 计费：仅 `organization_id = 0` 的租户默认账号且 `billing_enabled = true` 时才冻结、扣减 Token Bank 并产生客户费用。组织账号（`organization_id > 0`，包括 `sdkwork-enterprise-admin` 录入的账号）始终为非计费账号，仍正常路由和转发并记录零费用用量事实，只用于组织内部统计；组织账号写入 `billing_enabled = true` 会被拒绝。`billing_enabled` 与 `billing_mode` 正交：`billing_mode` 只决定可计费账号的预付/后付时机。
 
 ---
 

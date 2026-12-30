@@ -20,8 +20,7 @@ use crate::api::response::{
 use crate::application::{validate_chain_policy, ApiKeySecretGenerator, ApiKeySecretHasher};
 use crate::domain::{
     select_default_account_group_for_subject, DecimalValue, DomainError, GatewayAccessPolicy,
-    GatewayApiKey, QuotaPolicy, UpstreamAccountGroup, UpstreamAccountGroupMetricSnapshot,
-    DEFAULT_ACCOUNT_GROUP_CODE,
+    GatewayApiKey, QuotaPolicy, UpstreamAccountGroup, DEFAULT_ACCOUNT_GROUP_CODE,
 };
 use crate::ports::{
     AccountGroupBindingInput, AdminChainPolicyStore, AdminChainPolicySubject,
@@ -276,11 +275,19 @@ async fn fetch_keys(
                     return api_key_store_error(error);
                 }
             };
+            let used_quotas = match state
+                .read_store
+                .load_api_key_used_quotas(tenant_id, organization_id, user_id)
+                .await
+            {
+                Ok(rows) => used_quota_lookup(rows),
+                Err(error) => return api_key_store_error(error),
+            };
             json_success_list_response(
                 None,
                 page.items
                     .into_iter()
-                    .map(|api_key| to_item_response(&snapshot, api_key))
+                    .map(|api_key| to_item_response(&snapshot, api_key, &used_quotas))
                     .collect(),
                 offset_page_info(page.page_no, page.page_size, page.total),
             )
@@ -434,6 +441,12 @@ async fn reveal_key_inner(
             subject.user_id,
         )
         .ok_or_else(|| AppApiKeyCreateError::NotFound("api key was not found".to_owned()))?;
+    let used_quotas = state
+        .read_store
+        .load_api_key_used_quotas(subject.tenant_id, subject.organization_id, subject.user_id)
+        .await
+        .map_err(system_error)?;
+    let used_quotas = used_quota_lookup(used_quotas);
     let command = RevealGatewayApiKeySecretCommand {
         audit_log_uuid: state
             .secret_generator
@@ -467,7 +480,7 @@ async fn reveal_key_inner(
         }
     };
     Ok(AppApiKeyRevealResponse {
-        item: to_item_response(&snapshot, api_key),
+        item: to_item_response(&snapshot, api_key, &used_quotas),
         raw_key,
     })
 }
@@ -752,6 +765,12 @@ async fn update_key_inner(
         updated.access_policy,
         updated.quota_policy,
     );
+    let used_quotas = state
+        .read_store
+        .load_api_key_used_quotas(subject.tenant_id, subject.organization_id, subject.user_id)
+        .await
+        .map_err(system_error)?;
+    let used_quotas = used_quota_lookup(used_quotas);
     let item = response_snapshot
         .find_api_key_for_subject(
             api_key_id,
@@ -759,7 +778,7 @@ async fn update_key_inner(
             subject.organization_id,
             subject.user_id,
         )
-        .map(|api_key| to_item_response(&response_snapshot, api_key))
+        .map(|api_key| to_item_response(&response_snapshot, api_key, &used_quotas))
         .ok_or_else(|| {
             AppApiKeyCreateError::System("updated api key could not be reloaded".to_owned())
         })?;
@@ -861,20 +880,27 @@ async fn delete_key_inner(
 fn to_item_response(
     snapshot: &GatewayApiKeyManagementSnapshot,
     api_key: GatewayApiKey,
+    used_quotas: &BTreeMap<i64, String>,
 ) -> AppApiKeyItemResponse {
-    to_item_response_with_used_quota(snapshot, api_key, None)
+    to_item_response_with_used_quota(snapshot, api_key, used_quotas, None)
 }
 
 fn to_created_item_response(
     snapshot: &GatewayApiKeyManagementSnapshot,
     api_key: GatewayApiKey,
 ) -> AppApiKeyItemResponse {
-    to_item_response_with_used_quota(snapshot, api_key, Some("0.000000".to_owned()))
+    to_item_response_with_used_quota(
+        snapshot,
+        api_key,
+        &BTreeMap::new(),
+        Some("0.000000".to_owned()),
+    )
 }
 
 fn to_item_response_with_used_quota(
     snapshot: &GatewayApiKeyManagementSnapshot,
     api_key: GatewayApiKey,
+    used_quotas: &BTreeMap<i64, String>,
     used_quota_override: Option<String>,
 ) -> AppApiKeyItemResponse {
     let group = snapshot.find_upstream_account_group(api_key.default_account_group_id);
@@ -884,8 +910,6 @@ fn to_item_response_with_used_quota(
     let quota_policy = api_key
         .quota_policy_id
         .and_then(|policy_id| snapshot.find_quota_policy(policy_id));
-    let metric_snapshot = snapshot
-        .find_latest_upstream_account_group_metric_snapshot(api_key.default_account_group_id);
     let masked_key = api_key.masked_key();
 
     AppApiKeyItemResponse {
@@ -907,8 +931,9 @@ fn to_item_response_with_used_quota(
             })
             .collect(),
         rate: group_rate(group.as_ref()),
-        quota: quota_limit(quota_policy.as_ref(), metric_snapshot.as_ref()),
-        used_quota: used_quota_override.unwrap_or_else(|| used_quota(metric_snapshot.as_ref())),
+        quota: quota_limit(quota_policy.as_ref()),
+        used_quota: used_quota_override
+            .unwrap_or_else(|| used_quota_for(api_key.id, used_quotas)),
         modalities: modalities(access_policy.as_ref()),
         ip_limit: ip_limit(access_policy.as_ref()),
         created: api_key.created_at.clone(),
@@ -1034,21 +1059,21 @@ fn normalized_binding_strategy(value: &str) -> String {
     }
 }
 
-fn quota_limit(
-    quota_policy: Option<&QuotaPolicy>,
-    metric_snapshot: Option<&UpstreamAccountGroupMetricSnapshot>,
-) -> String {
+fn quota_limit(quota_policy: Option<&QuotaPolicy>) -> String {
     quota_policy
         .and_then(|policy| policy.quota_limit)
-        .or_else(|| metric_snapshot.and_then(|snapshot| snapshot.capacity_limit))
         .map(|quota| quota.to_fixed_string(6))
         .unwrap_or_else(|| "unlimited".to_owned())
 }
 
-fn used_quota(metric_snapshot: Option<&UpstreamAccountGroupMetricSnapshot>) -> String {
-    metric_snapshot
-        .and_then(|snapshot| snapshot.usage_amount_total.or(snapshot.capacity_used))
-        .map(|quota| quota.to_fixed_string(6))
+fn used_quota_lookup(rows: Vec<(i64, String)>) -> BTreeMap<i64, String> {
+    rows.into_iter().collect()
+}
+
+fn used_quota_for(api_key_id: i64, used_quotas: &BTreeMap<i64, String>) -> String {
+    used_quotas
+        .get(&api_key_id)
+        .cloned()
         .unwrap_or_else(|| "0.000000".to_owned())
 }
 

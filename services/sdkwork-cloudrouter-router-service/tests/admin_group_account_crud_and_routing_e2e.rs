@@ -401,14 +401,6 @@ impl PricingCatalog for SharedPricingCatalog {
     ) -> Vec<sdkwork_cloudrouter_router_service::domain::GatewayRiskRule> {
         self.read().list_gateway_risk_rules()
     }
-    fn find_latest_upstream_account_group_metric_snapshot(
-        &self,
-        account_group_id: i64,
-    ) -> Option<sdkwork_cloudrouter_router_service::domain::UpstreamAccountGroupMetricSnapshot>
-    {
-        self.read()
-            .find_latest_upstream_account_group_metric_snapshot(account_group_id)
-    }
     fn find_pricing_plan(&self, plan_code: &str) -> Option<PricingPlan> {
         self.read().find_pricing_plan(plan_code)
     }

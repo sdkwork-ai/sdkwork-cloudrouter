@@ -2122,6 +2122,7 @@ frontend_operations:
       - ai_upstream_account_group
       - ai_upstream_account_group_member
       - ai_model_access_policy
+      - ai_model_provider_group_name
     response_schema:
       name: AppModelProviderConfig
       schema:
@@ -2139,6 +2140,9 @@ frontend_operations:
                 provider: { maxLength: 160, type: string }
                 providerCode: { maxLength: 128, type: string }
                 displayName: { maxLength: 200, type: string }
+                displayNameI18n:
+                  additionalProperties: { maxLength: 128, minLength: 1, type: string }
+                  type: object
                 supplierType: { enum: [official, relay], maxLength: 32, type: string }
                 protocol: { enum: [openai_chat_completions, openai_responses, anthropic_messages], maxLength: 64, type: string }
                 api: { enum: [openai-completions, openai-responses, anthropic-messages], maxLength: 64, type: string }
@@ -2157,7 +2161,7 @@ frontend_operations:
                     required: [id, name, vendorCode, modelId]
                     type: object
                   type: array
-              required: [provider, providerCode, displayName, supplierType, protocol, api, sortOrder, upstreamId, apiKey, models]
+              required: [provider, providerCode, displayName, displayNameI18n, supplierType, protocol, api, sortOrder, upstreamId, apiKey, models]
               type: object
             type: array
         required: [schemaVersion, version, updatedAt, providers]
@@ -2175,6 +2179,7 @@ frontend_operations:
     sdk_domain: ai
     read_sources:
       - ai_model_provider_setting
+      - ai_model_provider_group_name
     response_schema:
       name: ModelProviderSettingResponse
       schema:
@@ -2186,7 +2191,21 @@ frontend_operations:
             name: ModelProviderSetting
             properties:
               downloadStrategy: { enum: [organization_pool, per_upstream], maxLength: 32, type: string }
-            required: [downloadStrategy]
+              groups:
+                items:
+                  additionalProperties: false
+                  name: ModelProviderGroupDisplayName
+                  properties:
+                    providerKey: { maxLength: 64, minLength: 1, type: string }
+                    displayName: { maxLength: 128, minLength: 1, type: string }
+                    displayNameI18n:
+                      additionalProperties: { maxLength: 128, minLength: 1, type: string }
+                      type: object
+                  required: [providerKey, displayName, displayNameI18n]
+                  type: object
+                maxItems: 64
+                type: array
+            required: [downloadStrategy, groups]
             type: object
         required: [item]
         type: object
@@ -2202,6 +2221,7 @@ frontend_operations:
     sdk_domain: ai
     read_sources:
       - ai_model_provider_setting
+      - ai_model_provider_group_name
     request_schema:
       name: UpdateModelProviderSettingRequest
       schema:
@@ -2209,6 +2229,20 @@ frontend_operations:
         name: UpdateModelProviderSettingRequest
         properties:
           downloadStrategy: { enum: [organization_pool, per_upstream], maxLength: 32, type: string }
+          groups:
+            items:
+              additionalProperties: false
+              name: ModelProviderGroupDisplayName
+              properties:
+                providerKey: { maxLength: 64, minLength: 1, type: string }
+                displayName: { maxLength: 128, minLength: 1, type: string }
+                displayNameI18n:
+                  additionalProperties: { maxLength: 128, minLength: 1, type: string }
+                  type: object
+              required: [providerKey, displayName, displayNameI18n]
+              type: object
+            maxItems: 64
+            type: array
         required: [downloadStrategy]
         type: object
     response_schema:
@@ -2222,13 +2256,28 @@ frontend_operations:
             name: ModelProviderSetting
             properties:
               downloadStrategy: { enum: [organization_pool, per_upstream], maxLength: 32, type: string }
-            required: [downloadStrategy]
+              groups:
+                items:
+                  additionalProperties: false
+                  name: ModelProviderGroupDisplayName
+                  properties:
+                    providerKey: { maxLength: 64, minLength: 1, type: string }
+                    displayName: { maxLength: 128, minLength: 1, type: string }
+                    displayNameI18n:
+                      additionalProperties: { maxLength: 128, minLength: 1, type: string }
+                      type: object
+                  required: [providerKey, displayName, displayNameI18n]
+                  type: object
+                maxItems: 64
+                type: array
+            required: [downloadStrategy, groups]
             type: object
         required: [item]
         type: object
     request_body_required: true
     write_tables:
       - ai_model_provider_setting
+      - ai_model_provider_group_name
   - route: /console/routing/default-groups
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-console-gateway/src/modelGroupService.ts
     operation: fetchModelGroupCatalog

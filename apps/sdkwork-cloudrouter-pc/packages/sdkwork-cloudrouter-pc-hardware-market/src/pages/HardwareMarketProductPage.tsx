@@ -151,16 +151,6 @@ export function HardwareMarketProductPage() {
     product.salesStatus === 'active' &&
     (selectedSku ? isSellableSku(selectedSku) : false);
 
-  useEffect(() => {
-    const previousTitle = document.title;
-    document.title = product
-      ? `${productDisplayName(product)} · ${t('hardwareMarket.meta.title', 'Smart Hardware Market')}`
-      : t('hardwareMarket.meta.title', 'Smart Hardware Market');
-    return () => {
-      document.title = previousTitle;
-    };
-  }, [product, t]);
-
   const retry = () => {
     setReloadVersion((current) => current + 1);
   };

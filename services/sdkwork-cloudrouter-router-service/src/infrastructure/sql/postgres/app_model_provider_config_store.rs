@@ -25,9 +25,10 @@ use crate::infrastructure::sql::runtime_id::next_cloud_runtime_id;
 use crate::infrastructure::OsApiKeySecretGenerator;
 use crate::ports::{
     AppModelProvider, AppModelProviderConfig, AppModelProviderConfigFuture,
-    AppModelProviderConfigStore, AppModelProviderConfigSubject, AppModelProviderModel,
-    AppModelProviderSetting, AppModelProviderSettingFuture, AppModelProviderSettingStore,
-    AppModelProviderSettingSubject, ModelProviderDownloadStrategy, UpstreamAccountRouteCatalog,
+    AppModelProviderConfigStore, AppModelProviderConfigSubject, AppModelProviderGroupName,
+    AppModelProviderModel, AppModelProviderSetting, AppModelProviderSettingFuture,
+    AppModelProviderSettingStore, AppModelProviderSettingSubject, ModelProviderDownloadStrategy,
+    UpstreamAccountRouteCatalog, ORGANIZATION_POOL_PROVIDER_KEY,
 };
 use sdkwork_utils_rust::datetime::current_timestamp_string;
 use sdkwork_utils_rust::sha256_hash;
@@ -35,6 +36,8 @@ use sdkwork_utils_rust::sha256_hash;
 const PROVIDER_CONFIG_SCHEMA_VERSION: &str = "1.0.0";
 const MAX_PROVIDERS: usize = 64;
 const MAX_PROVIDER_MODELS: usize = 1_000;
+const DEFAULT_POOL_DISPLAY_NAME: &str = "Organization model pool";
+const DEFAULT_POOL_DISPLAY_NAME_ZH_CN: &str = "组织模型池";
 
 pub struct PostgresAppModelProviderConfigStore {
     catalog: Arc<dyn UpstreamAccountRouteCatalog + Send + Sync>,
@@ -69,6 +72,7 @@ struct SupplierRow {
     id: i64,
     supplier_code: String,
     display_name: String,
+    display_name_i18n: BTreeMap<String, String>,
     supplier_type: String,
     default_vendor_code: Option<String>,
     supported_vendor_codes: Vec<String>,
@@ -140,6 +144,39 @@ fn push_access_model(entry: &mut ModelListEntry, model: Option<&str>) {
 
 fn parse_string_array(value: &str) -> Vec<String> {
     serde_json::from_str::<Vec<String>>(value).unwrap_or_default()
+}
+
+fn parse_i18n_map(value: &str) -> BTreeMap<String, String> {
+    let Ok(serde_json::Value::Object(object)) =
+        serde_json::from_str::<serde_json::Value>(value)
+    else {
+        return BTreeMap::new();
+    };
+    object
+        .into_iter()
+        .filter_map(|(locale, text)| {
+            let locale = locale.trim();
+            let text = text.as_str()?.trim();
+            if locale.is_empty() || text.is_empty() {
+                return None;
+            }
+            Some((locale.to_owned(), text.to_owned()))
+        })
+        .collect()
+}
+
+fn default_pool_display_name_i18n() -> BTreeMap<String, String> {
+    let mut map = BTreeMap::new();
+    map.insert("en-US".to_owned(), DEFAULT_POOL_DISPLAY_NAME.to_owned());
+    map.insert(
+        "zh-CN".to_owned(),
+        DEFAULT_POOL_DISPLAY_NAME_ZH_CN.to_owned(),
+    );
+    map
+}
+
+fn normalize_provider_key(value: &str) -> String {
+    value.trim().to_ascii_lowercase()
 }
 
 fn parse_protocol_codes(value: &str) -> Vec<String> {
@@ -291,6 +328,7 @@ impl PostgresAppModelProviderConfigStore {
                 supplier.id,
                 supplier.supplier_code,
                 COALESCE(NULLIF(supplier.display_name, ''), supplier.supplier_name) AS display_name,
+                supplier.display_name_i18n::text AS display_name_i18n,
                 supplier.supplier_type,
                 supplier.default_vendor_code,
                 supplier.supported_vendor_codes::text AS supported_vendor_codes_json,
@@ -310,6 +348,44 @@ impl PostgresAppModelProviderConfigStore {
                     AND account.supplier_id = supplier.id
                     AND account.status = 1
                     AND account.deleted_at IS NULL
+                    AND EXISTS (
+                        SELECT 1
+                        FROM ai_upstream_account_credential credential
+                        WHERE credential.tenant_id = account.tenant_id
+                          AND credential.organization_id = account.organization_id
+                          AND credential.account_id = account.id
+                          AND credential.deleted_at IS NULL
+                          AND credential.status = 1
+                          AND credential.is_active
+                          AND (credential.expires_at IS NULL OR credential.expires_at > CURRENT_TIMESTAMP)
+                          AND NULLIF(credential.secret_ciphertext, '') IS NOT NULL
+                    )
+                    AND EXISTS (
+                        SELECT 1
+                        FROM ai_upstream_account_health_state health
+                        WHERE health.tenant_id = account.tenant_id
+                          AND health.organization_id = account.organization_id
+                          AND health.account_id = account.id
+                          AND health.health_status = 1
+                    )
+                    AND EXISTS (
+                        SELECT 1
+                        FROM ai_upstream_account_group_member member
+                        JOIN ai_upstream_account_group member_group
+                          ON member_group.tenant_id = member.tenant_id
+                         AND member_group.organization_id = member.organization_id
+                         AND member_group.id = member.account_group_id
+                         AND member_group.status = 1
+                         AND member_group.deleted_at IS NULL
+                        WHERE member.tenant_id = account.tenant_id
+                          AND member.organization_id = account.organization_id
+                          AND member.account_id = account.id
+                          AND member.status = 1
+                          AND member.enabled
+                          AND member.deleted_at IS NULL
+                          AND (member.effective_from IS NULL OR member.effective_from <= CURRENT_TIMESTAMP)
+                          AND (member.effective_to IS NULL OR member.effective_to > CURRENT_TIMESTAMP)
+                    )
               )
             ORDER BY supplier.sort_order ASC, supplier.id ASC
             LIMIT $3
@@ -331,6 +407,10 @@ impl PostgresAppModelProviderConfigStore {
                     id: row.try_get("id").map_err(map_row_error)?,
                     supplier_code: row.try_get("supplier_code").map_err(map_row_error)?,
                     display_name: row.try_get("display_name").map_err(map_row_error)?,
+                    display_name_i18n: row
+                        .try_get::<String, _>("display_name_i18n")
+                        .map(|value| parse_i18n_map(&value))
+                        .unwrap_or_default(),
                     supplier_type: row.try_get("supplier_type").map_err(map_row_error)?,
                     default_vendor_code: row
                         .try_get("default_vendor_code")
@@ -373,10 +453,32 @@ impl PostgresAppModelProviderConfigStore {
              AND account.id = member.account_id
              AND account.status = 1
              AND account.deleted_at IS NULL
+             AND EXISTS (
+                 SELECT 1
+                 FROM ai_upstream_account_credential credential
+                 WHERE credential.tenant_id = account.tenant_id
+                   AND credential.organization_id = account.organization_id
+                   AND credential.account_id = account.id
+                   AND credential.deleted_at IS NULL
+                   AND credential.status = 1
+                   AND credential.is_active
+                   AND (credential.expires_at IS NULL OR credential.expires_at > CURRENT_TIMESTAMP)
+                   AND NULLIF(credential.secret_ciphertext, '') IS NOT NULL
+             )
+             AND EXISTS (
+                 SELECT 1
+                 FROM ai_upstream_account_health_state health
+                 WHERE health.tenant_id = account.tenant_id
+                   AND health.organization_id = account.organization_id
+                   AND health.account_id = account.id
+                   AND health.health_status = 1
+             )
             WHERE group_row.tenant_id = $1
               AND group_row.organization_id = $2
               AND group_row.status = 1
               AND group_row.deleted_at IS NULL
+              AND (member.effective_from IS NULL OR member.effective_from <= CURRENT_TIMESTAMP)
+              AND (member.effective_to IS NULL OR member.effective_to > CURRENT_TIMESTAMP)
             "#,
         )
         .bind(subject.tenant_id)
@@ -502,6 +604,9 @@ impl PostgresAppModelProviderConfigStore {
                 UNION ALL
                 SELECT updated_at FROM ai_model_provider_setting
                  WHERE tenant_id = $1 AND organization_id = $2 AND deleted_at IS NULL
+                UNION ALL
+                SELECT updated_at FROM ai_model_provider_group_name
+                 WHERE tenant_id = $1 AND organization_id = $2 AND deleted_at IS NULL
             ) source
             "#,
         )
@@ -551,39 +656,70 @@ impl PostgresAppModelProviderConfigStore {
             .unwrap_or(ModelProviderDownloadStrategy::OrganizationPool))
     }
 
-    async fn default_pool_display_name(
+    async fn load_provider_group_names(
         &self,
-        subject: AppModelProviderConfigSubject,
-    ) -> DomainResult<String> {
-        let name: Option<String> = sqlx::query_scalar(
+        tenant_id: i64,
+        organization_id: i64,
+    ) -> DomainResult<Vec<AppModelProviderGroupName>> {
+        if organization_id <= 0 {
+            return Ok(Vec::new());
+        }
+        let rows = sqlx::query(
             r#"
-            SELECT group_name
-            FROM ai_upstream_account_group
+            SELECT
+                provider_key,
+                display_name,
+                display_name_i18n::text AS display_name_i18n
+            FROM ai_model_provider_group_name
             WHERE tenant_id = $1
               AND organization_id = $2
               AND status = 1
               AND deleted_at IS NULL
-            ORDER BY is_default DESC,
-                     (group_code = 'default-group') DESC,
-                     (group_code = 'default') DESC,
-                     priority ASC,
-                     id ASC
-            LIMIT 1
+            ORDER BY provider_key ASC
             "#,
         )
-        .bind(subject.tenant_id)
-        .bind(subject.organization_id)
-        .fetch_optional(&self.pool)
+        .bind(tenant_id)
+        .bind(organization_id)
+        .fetch_all(&self.pool)
         .await
         .map_err(|error| {
             DomainError::new(format!(
-                "organization default account pool could not be read: {error}"
+                "model provider group names could not be read: {error}"
             ))
         })?;
-        Ok(name
-            .map(|value| value.trim().to_owned())
-            .filter(|value| !value.is_empty())
-            .unwrap_or_else(|| "Organization pool".to_owned()))
+        rows.into_iter()
+            .map(|row| {
+                Ok(AppModelProviderGroupName {
+                    provider_key: row.try_get("provider_key").map_err(map_row_error)?,
+                    display_name: row.try_get("display_name").map_err(map_row_error)?,
+                    display_name_i18n: row
+                        .try_get::<String, _>("display_name_i18n")
+                        .map(|value| parse_i18n_map(&value))
+                        .unwrap_or_default(),
+                })
+            })
+            .collect()
+    }
+
+    async fn read_setting(
+        &self,
+        tenant_id: i64,
+        organization_id: i64,
+    ) -> DomainResult<AppModelProviderSetting> {
+        let strategy = self
+            .load_download_strategy(AppModelProviderConfigSubject {
+                tenant_id,
+                organization_id,
+                user_id: 0,
+            })
+            .await?;
+        let groups = self
+            .load_provider_group_names(tenant_id, organization_id)
+            .await?;
+        Ok(AppModelProviderSetting {
+            download_strategy: strategy,
+            groups,
+        })
     }
 
     fn catalog_models_for_vendor(&self, vendor_code: &str) -> Vec<AppModelProviderModel> {
@@ -705,6 +841,7 @@ impl PostgresAppModelProviderConfigStore {
                 provider,
                 provider_code,
                 display_name: supplier.display_name,
+                display_name_i18n: supplier.display_name_i18n,
                 supplier_type: supplier.supplier_type,
                 protocol,
                 api,
@@ -771,6 +908,18 @@ impl AppModelProviderConfigStore for PostgresAppModelProviderConfigStore {
             }
             if subject.organization_id > 0 {
                 let strategy = self.load_download_strategy(subject).await?;
+                let group_names = self
+                    .load_provider_group_names(subject.tenant_id, subject.organization_id)
+                    .await?;
+                let group_overrides: BTreeMap<String, AppModelProviderGroupName> = group_names
+                    .into_iter()
+                    .map(|group| {
+                        (
+                            normalize_provider_key(&group.provider_key),
+                            group,
+                        )
+                    })
+                    .collect();
                 match strategy {
                     ModelProviderDownloadStrategy::OrganizationPool => {
                         if !providers.is_empty() {
@@ -792,12 +941,26 @@ impl AppModelProviderConfigStore for PostgresAppModelProviderConfigStore {
                                     0,
                                 )
                                 .await?;
-                            let display_name = self.default_pool_display_name(subject).await?;
+                            let (display_name, display_name_i18n) = group_overrides
+                                .get(ORGANIZATION_POOL_PROVIDER_KEY)
+                                .map(|group| {
+                                    (
+                                        group.display_name.clone(),
+                                        group.display_name_i18n.clone(),
+                                    )
+                                })
+                                .unwrap_or_else(|| {
+                                    (
+                                        DEFAULT_POOL_DISPLAY_NAME.to_owned(),
+                                        default_pool_display_name_i18n(),
+                                    )
+                                });
                             let organization_key = subject.organization_id.to_string();
                             providers = vec![AppModelProvider {
                                 provider: organization_key.clone(),
                                 provider_code: organization_key,
                                 display_name,
+                                display_name_i18n,
                                 supplier_type: "relay".to_owned(),
                                 protocol: "openai_chat_completions".to_owned(),
                                 api: "openai-completions".to_owned(),
@@ -810,6 +973,12 @@ impl AppModelProviderConfigStore for PostgresAppModelProviderConfigStore {
                     }
                     ModelProviderDownloadStrategy::PerUpstream => {
                         for provider in &mut providers {
+                            if let Some(group) =
+                                group_overrides.get(&normalize_provider_key(&provider.provider_code))
+                            {
+                                provider.display_name = group.display_name.clone();
+                                provider.display_name_i18n = group.display_name_i18n.clone();
+                            }
                             let upstream_id = provider
                                 .upstream_id
                                 .trim()
@@ -859,16 +1028,8 @@ impl AppModelProviderSettingStore for PostgresAppModelProviderConfigStore {
                     "model provider setting requires an organization scope",
                 ));
             }
-            let strategy = self
-                .load_download_strategy(AppModelProviderConfigSubject {
-                    tenant_id: subject.tenant_id,
-                    organization_id: subject.organization_id,
-                    user_id: 0,
-                })
-                .await?;
-            Ok(AppModelProviderSetting {
-                download_strategy: strategy,
-            })
+            self.read_setting(subject.tenant_id, subject.organization_id)
+                .await
         })
     }
 
@@ -876,6 +1037,7 @@ impl AppModelProviderSettingStore for PostgresAppModelProviderConfigStore {
         &'a self,
         subject: AppModelProviderSettingSubject,
         strategy: ModelProviderDownloadStrategy,
+        groups: Option<Vec<AppModelProviderGroupName>>,
     ) -> AppModelProviderSettingFuture<'a, AppModelProviderSetting> {
         Box::pin(async move {
             if subject.tenant_id <= 0 || subject.organization_id <= 0 {
@@ -884,6 +1046,11 @@ impl AppModelProviderSettingStore for PostgresAppModelProviderConfigStore {
                 ));
             }
             let uuid_generator = OsApiKeySecretGenerator;
+            let mut transaction = self.pool.begin().await.map_err(|error| {
+                DomainError::new(format!(
+                    "model provider setting transaction could not start: {error}"
+                ))
+            })?;
             let id = next_cloud_runtime_id("model provider setting update")?;
             let uuid = uuid_generator.generate_entity_uuid()?;
             sqlx::query(
@@ -904,16 +1071,105 @@ impl AppModelProviderSettingStore for PostgresAppModelProviderConfigStore {
             .bind(subject.tenant_id)
             .bind(subject.organization_id)
             .bind(strategy.as_str())
-            .execute(&self.pool)
+            .execute(&mut *transaction)
             .await
             .map_err(|error| {
                 DomainError::new(format!(
                     "model provider setting could not be saved: {error}"
                 ))
             })?;
-            Ok(AppModelProviderSetting {
-                download_strategy: strategy,
-            })
+            if let Some(groups) = groups {
+                let normalized_groups: Vec<AppModelProviderGroupName> = groups
+                    .into_iter()
+                    .map(|group| AppModelProviderGroupName {
+                        provider_key: normalize_provider_key(&group.provider_key),
+                        display_name: group.display_name.trim().to_owned(),
+                        display_name_i18n: group.display_name_i18n,
+                    })
+                    .collect();
+                let keys: Vec<String> = normalized_groups
+                    .iter()
+                    .map(|group| group.provider_key.clone())
+                    .collect();
+                sqlx::query(
+                    r#"
+                    UPDATE ai_model_provider_group_name
+                    SET status = 0,
+                        deleted_at = CURRENT_TIMESTAMP,
+                        deleted_by = $3,
+                        updated_at = CURRENT_TIMESTAMP,
+                        version = version + 1
+                    WHERE tenant_id = $1
+                      AND organization_id = $2
+                      AND deleted_at IS NULL
+                      AND NOT (provider_key = ANY($4::text[]))
+                    "#,
+                )
+                .bind(subject.tenant_id)
+                .bind(subject.organization_id)
+                .bind(subject.user_id)
+                .bind(&keys)
+                .execute(&mut *transaction)
+                .await
+                .map_err(|error| {
+                    DomainError::new(format!(
+                        "model provider group names could not be removed: {error}"
+                    ))
+                })?;
+                for group in normalized_groups {
+                    if group.provider_key.is_empty() || group.display_name.is_empty() {
+                        return Err(DomainError::new(
+                            "model provider group name requires a provider key and display name",
+                        ));
+                    }
+                    let group_id = next_cloud_runtime_id("model provider group name update")?;
+                    let group_uuid = uuid_generator.generate_entity_uuid()?;
+                    let display_name_i18n =
+                        serde_json::to_string(&group.display_name_i18n).map_err(|error| {
+                            DomainError::new(format!(
+                                "model provider group localized names could not be serialized: {error}"
+                            ))
+                        })?;
+                    sqlx::query(
+                        r#"
+                        INSERT INTO ai_model_provider_group_name
+                            (id, uuid, tenant_id, organization_id, data_scope, status,
+                             provider_key, display_name, display_name_i18n)
+                        VALUES
+                            ($1, $2, $3, $4, 0, 1, $5, $6, $7::jsonb)
+                        ON CONFLICT (tenant_id, organization_id, provider_key)
+                            WHERE deleted_at IS NULL
+                        DO UPDATE SET
+                            display_name = EXCLUDED.display_name,
+                            display_name_i18n = EXCLUDED.display_name_i18n,
+                            status = 1,
+                            updated_at = CURRENT_TIMESTAMP,
+                            version = ai_model_provider_group_name.version + 1
+                        "#,
+                    )
+                    .bind(group_id)
+                    .bind(format!("mpg-{group_uuid}"))
+                    .bind(subject.tenant_id)
+                    .bind(subject.organization_id)
+                    .bind(&group.provider_key)
+                    .bind(&group.display_name)
+                    .bind(display_name_i18n)
+                    .execute(&mut *transaction)
+                    .await
+                    .map_err(|error| {
+                        DomainError::new(format!(
+                            "model provider group name could not be saved: {error}"
+                        ))
+                    })?;
+                }
+            }
+            transaction.commit().await.map_err(|error| {
+                DomainError::new(format!(
+                    "model provider setting transaction could not commit: {error}"
+                ))
+            })?;
+            self.read_setting(subject.tenant_id, subject.organization_id)
+                .await
         })
     }
 }

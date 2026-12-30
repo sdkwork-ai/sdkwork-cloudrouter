@@ -123,14 +123,6 @@ export function HardwareMarketPage() {
   const showingTo = Math.min(totalItems, page * pageSize);
   const hasFilters = searchQuery.length > 0 || categoryId !== null;
 
-  useEffect(() => {
-    const previousTitle = document.title;
-    document.title = t('hardwareMarket.meta.title', 'Smart Hardware Market');
-    return () => {
-      document.title = previousTitle;
-    };
-  }, [t]);
-
   const changeCategory = (nextCategoryId: string | null) => {
     setCategoryId(nextCategoryId);
     setPage(1);

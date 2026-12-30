@@ -39,6 +39,18 @@ const ACCOUNT_COLUMNS: &str = r#"
     account.billing_mode,
     account.billing_enabled,
     account.mock_enabled,
+    EXISTS (
+        SELECT 1
+        FROM ai_upstream_account_credential credential
+        WHERE credential.account_id = account.id
+          AND credential.tenant_id = account.tenant_id
+          AND credential.organization_id = account.organization_id
+          AND credential.deleted_at IS NULL
+          AND credential.status = 1
+          AND credential.is_active
+          AND (credential.expires_at IS NULL OR credential.expires_at > CURRENT_TIMESTAMP)
+          AND NULLIF(credential.secret_ciphertext, '') IS NOT NULL
+    ) AS has_active_credential,
     account.quota_limit::text AS quota_limit,
     account.quota_used::text AS quota_used,
     account.upstream_balance_amount::text AS upstream_balance_amount,
@@ -46,6 +58,10 @@ const ACCOUNT_COLUMNS: &str = r#"
     account.contract_cost_multiplier::text AS contract_cost_multiplier,
     account.rpm_limit, account.timeout_ms,
     COALESCE(account_health.health_status, 0) AS health_status,
+    COALESCE(account_health.health_status, 0) = 1 AS test_passed,
+    CASE WHEN account_health.last_verified_at IS NULL THEN NULL ELSE
+        TO_CHAR(account_health.last_verified_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+    END AS last_tested_at,
     account.status, account.version,
     TO_CHAR(account.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at
 "#;
@@ -1129,7 +1145,7 @@ async fn insert(
     .bind(command.rpm_limit)
     .bind(command.timeout_ms)
     .bind(normalize_billing_mode(&command.billing_mode))
-    .bind(command.billing_enabled.unwrap_or(true))
+    .bind(command.subject.organization_id == 0 && command.billing_enabled.unwrap_or(true))
     .bind(command.mock_enabled.unwrap_or(false))
     .execute(&mut **tx)
     .await
@@ -1299,7 +1315,11 @@ async fn update(
     .bind(account_id)
     .bind(expected_version)
     .bind(command.mock_enabled)
-    .bind(command.billing_enabled)
+    .bind(
+        command
+            .billing_enabled
+            .map(|enabled| enabled && command.subject.organization_id == 0),
+    )
     .execute(&mut **tx)
     .await
     .map_err(|error| store_error("failed to update upstream account", error))?;
@@ -1741,6 +1761,21 @@ fn map_account_row(row: PgRow) -> DomainResult<AdminUpstreamAccountItem> {
             &row,
             "mock_enabled",
             "failed to map upstream account mock flag",
+        )?,
+        has_active_credential: column(
+            &row,
+            "has_active_credential",
+            "failed to map upstream account active credential flag",
+        )?,
+        test_passed: column(
+            &row,
+            "test_passed",
+            "failed to map upstream account test passed flag",
+        )?,
+        last_tested_at: column(
+            &row,
+            "last_tested_at",
+            "failed to map upstream account last tested time",
         )?,
         // Model access rules live in the unified ai_model_access_policy table
         // (scope_type='account'); they are aggregated into these lists by the

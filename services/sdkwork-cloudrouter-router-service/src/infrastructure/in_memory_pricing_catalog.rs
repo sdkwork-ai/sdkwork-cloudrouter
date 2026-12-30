@@ -2,7 +2,7 @@ use crate::domain::{
     AiModel, BillingMeter, GatewayAccessPolicy, GatewayApiKey, GatewayRiskRule,
     ModelMappingBindingType, ModelMappingRule, ModelPrice, ModelUpstreamRoute,
     ModelVendorDefinition, PriceSide, PricingPlan, QuotaPolicy, ResolveModelMappingContext,
-    UpstreamAccountGroup, UpstreamAccountGroupMetricSnapshot, UpstreamAccountRoute,
+    UpstreamAccountGroup, UpstreamAccountRoute,
 };
 use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
@@ -34,7 +34,6 @@ pub struct InMemoryPricingCatalog {
     /// Per-resource prices defined on account groups. Kept as a flat list:
     /// the layer is small and the resolver asks for one group at a time.
     group_resource_prices: Vec<crate::domain::GroupResourcePrice>,
-    upstream_account_group_metric_snapshots: Vec<UpstreamAccountGroupMetricSnapshot>,
     prices: Vec<ModelPrice>,
     account_group_model_access: HashMap<i64, AccountGroupModelAccess>,
     /// Support scopes declared per account group, mirroring the snapshot's
@@ -169,13 +168,6 @@ impl InMemoryPricingCatalog {
 
     pub fn add_gateway_risk_rule(&mut self, rule: GatewayRiskRule) {
         self.gateway_risk_rules.push(rule);
-    }
-
-    pub fn add_upstream_account_group_metric_snapshot(
-        &mut self,
-        snapshot: UpstreamAccountGroupMetricSnapshot,
-    ) {
-        self.upstream_account_group_metric_snapshots.push(snapshot);
     }
 
     pub fn add_price(&mut self, price: ModelPrice) {
@@ -469,16 +461,6 @@ impl PricingCatalog for InMemoryPricingCatalog {
 
     fn list_gateway_risk_rules(&self) -> Vec<GatewayRiskRule> {
         self.gateway_risk_rules.clone()
-    }
-
-    fn find_latest_upstream_account_group_metric_snapshot(
-        &self,
-        group_id: i64,
-    ) -> Option<UpstreamAccountGroupMetricSnapshot> {
-        self.upstream_account_group_metric_snapshots
-            .iter()
-            .find(|snapshot| snapshot.account_group_id == group_id)
-            .cloned()
     }
 
     fn find_pricing_plan(&self, plan_code: &str) -> Option<PricingPlan> {

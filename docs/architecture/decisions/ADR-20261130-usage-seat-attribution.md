@@ -237,38 +237,46 @@ OpenAI relay gate.
 Upstream accounts now carry an explicit, editable billing-participation flag
 `ai_upstream_account.billing_enabled BOOLEAN NOT NULL DEFAULT TRUE` (migration
 `0083_upstream_account_billing_enabled`, exported as `billingEnabled` on the
-backend account DTO and editable in `sdkwork-enterprise-admin`). It controls
-whether invocations routed through the account participate in billing at all:
-when true (the default for every existing and newly created account) the
-account uses the existing prepay/postpay funding flow and may deduct the
-billing subject's Token Bank balance; when false the account remains fully
-routable and serves the upstream request, but the gateway creates no
-precharge/hold, no Token Bank debit, no customer charge, and no charge line,
-and records the usage facts with zero customer charge and zero debit points.
+backend account DTO and editable in `sdkwork-enterprise-admin`). Effective
+Token Bank billing requires both conditions: `organization_id = 0` and
+`billing_enabled = true`. Only the tenant-global default pool
+(`organization_id = 0`) debits Token Bank; organization-scoped accounts
+(`organization_id > 0`) remain fully routable and their usage facts feed
+organization-internal statistics only, with zero customer charge and zero
+debit points. When a billing-enabled tenant-global account serves a request it
+uses the existing prepay/postpay funding flow and may deduct the billing
+subject's Token Bank balance; when billing is disabled or the account is
+organization-scoped, the gateway creates no precharge/hold, no Token Bank
+debit, no customer charge, and no charge line.
 
 `billing_enabled` is separate from and orthogonal to `billing_mode`:
 `billing_mode = prepay|postpay` decides when a participating account is
 charged (hold before dispatch or settle after completion), while
-`billing_enabled` decides whether the account is billed at all. Setting an
-account to postpay does not exempt it from Token Bank deductions, and disabling
-billing does not change its prepay/postpay funding mode.
+`billing_enabled` decides whether a tenant-global account is billed at all.
+Setting an account to postpay does not exempt it from Token Bank deductions,
+and disabling billing does not change its prepay/postpay funding mode.
 
 Every upstream account created through the admin API is organization-scoped:
 the verified admin subject organization must be positive, an explicit
 `organizationId` body field is accepted only as a matching assertion (never as
 a cross-organization selector), the persisted `organization_id` is the
 verified organization, and the account read model exposes `organizationId`
-and immutable update validation. A `TENANT`-scope admin subject without an
-organization cannot create an account through the backend API; default
-tenant-global bootstrap accounts retain `organization_id = 0` through the
-dedicated initialization path.
+and immutable update validation. Organization-scoped accounts always resolve
+to `billingEnabled = false`; an explicit `billingEnabled = true` write is
+rejected so organization accounts cannot accidentally deduct Token Bank. A
+`TENANT`-scope admin subject without an organization cannot create an account
+through the backend API; default tenant-global bootstrap accounts retain
+`organization_id = 0` and the database default `billing_enabled = true`
+through the dedicated initialization path.
 
 Runtime propagation and billing behavior:
 
-- The routing catalog snapshot loads `billing_enabled` with the route rows and
-  exposes `UpstreamAccountRouteCatalog::account_billing_enabled(account_id)`
-  (defaults to true for in-memory/legacy catalogs). Every planned candidate
-  carries the account's flag; account resolution and dispatch failover
+- The routing catalog snapshot loads `organization_id` and `billing_enabled`
+  with the route rows and exposes
+  `UpstreamAccountRouteCatalog::account_billing_enabled(account_id)`, which is
+  true only for `organization_id = 0` accounts whose flag is true (defaults to
+  true for in-memory/legacy catalogs without the flag). Every planned candidate
+  carries that effective flag; account resolution and dispatch failover
   reconcile the `account_billing_disabled` waiver with the candidate that
   actually serves the request, so a failover from a billing account to a
   non-billing account releases any hold, and a failover to a billing account

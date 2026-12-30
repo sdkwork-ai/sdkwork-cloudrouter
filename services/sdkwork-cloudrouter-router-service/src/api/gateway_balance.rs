@@ -341,7 +341,7 @@ mod tests {
         AiModel, BillingMeter, GatewayAccessPolicy, GatewayApiKey, GatewayRiskRule,
         ModelMappingRule, ModelPrice, ModelUpstreamRoute, ModelVendorDefinition, PriceSide,
         PricingPlan, QuotaPolicy, ResolveModelMappingContext, UpstreamAccountGroup,
-        UpstreamAccountGroupMetricSnapshot, UpstreamAccountRoute,
+        UpstreamAccountRoute,
     };
 
     /// Minimal catalog: no keys, no models. Only `find_api_key_by_hash` is
@@ -401,12 +401,6 @@ mod tests {
         }
         fn list_gateway_risk_rules(&self) -> Vec<GatewayRiskRule> {
             Vec::new()
-        }
-        fn find_latest_upstream_account_group_metric_snapshot(
-            &self,
-            _account_group_id: i64,
-        ) -> Option<UpstreamAccountGroupMetricSnapshot> {
-            None
         }
         fn find_pricing_plan(&self, _plan_code: &str) -> Option<PricingPlan> {
             None

@@ -60,10 +60,13 @@ import { buildDecimalFacetOptions, matchesDecimalFacet } from './decimalFacet';
 import { AccountRowActions } from './accountRowActions';
 import { syncAccountGroupMembership } from './accountGroupMembership';
 import { AccountGroupMultiSelect } from './accountGroupMultiSelect';
+import { filterAccountGroups } from './accountGroupFilter';
 import {
   buildInitialAccountMemberships,
   normalizeAccountGroupIds,
   resolveInitialAccountGroupIds,
+  setVisibleAccountGroupsSelected,
+  summarizeAccountGroupSelection,
 } from './accountGroupSelection';
 
 type TranslationFunction = ReturnType<typeof useTranslation>['t'];
@@ -1142,8 +1145,35 @@ function AccountGroupsModal({
   const initialMemberIds = normalizeAccountGroupIds(groups, account.groupIds);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set(initialMemberIds));
   const [initialIds] = useState<Set<string>>(() => new Set(initialMemberIds));
+  const [query, setQuery] = useState('');
+  const [multiplierValue, setMultiplierValue] = useState('');
+  const [multiplierRange, setMultiplierRange] = useState<MultiplierRangeValue>(EMPTY_MULTIPLIER_RANGE);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const resolveDisplayName = useCallback(
+    (group: UpstreamAccountGroup) => resolveGroupDisplayName(group, i18n.language),
+    [i18n.language],
+  );
+  const multiplierOptions = useMemo(
+    () => buildDecimalFacetOptions(groups, (group) => group.saleMultiplier),
+    [groups],
+  );
+  const visibleGroups = useMemo(
+    () => filterAccountGroups(groups, {
+      query,
+      displayName: resolveDisplayName,
+      multiplierValue,
+      multiplierRange,
+    }),
+    [groups, query, resolveDisplayName, multiplierValue, multiplierRange],
+  );
+  const visibleIds = useMemo(() => visibleGroups.map((group) => group.id), [visibleGroups]);
+  const selectionSummary = useMemo(
+    () => summarizeAccountGroupSelection(selectedIds, visibleIds),
+    [selectedIds, visibleIds],
+  );
+  const filtersActive = query.trim() !== '' || multiplierValue !== '' || hasMultiplierFilter(multiplierRange);
 
   const toggle = (groupId: string) => {
     setSelectedIds((current) => {
@@ -1152,6 +1182,31 @@ function AccountGroupsModal({
       else next.add(groupId);
       return next;
     });
+  };
+
+  const toggleAllVisible = () => {
+    setSelectedIds((current) => setVisibleAccountGroupsSelected(
+      current,
+      visibleIds,
+      !summarizeAccountGroupSelection(current, visibleIds).allSelected,
+    ));
+  };
+
+  // 精确倍率与区间过滤互斥：选择倍率时清空区间，输入区间时清空精确倍率，避免叠加导致空结果。
+  const changeMultiplierValue = (next: string) => {
+    setMultiplierValue(next);
+    if (next !== '') setMultiplierRange(EMPTY_MULTIPLIER_RANGE);
+  };
+
+  const changeMultiplierRange = (next: MultiplierRangeValue) => {
+    setMultiplierRange(next);
+    if (hasMultiplierFilter(next)) setMultiplierValue('');
+  };
+
+  const clearFilters = () => {
+    setQuery('');
+    setMultiplierValue('');
+    setMultiplierRange(EMPTY_MULTIPLIER_RANGE);
   };
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
@@ -1189,31 +1244,110 @@ function AccountGroupsModal({
         {groups.length === 0 ? (
           <p className="py-8 text-center text-sm text-slate-500">{t('admin.upstream.account.groups.manageEmpty')}</p>
         ) : (
-          <div className="grid max-h-80 gap-2 overflow-y-auto pr-1">
-            {groups.map((group) => {
-              const checked = selectedIds.has(group.id);
-              return (
-                <label
-                  key={group.id}
-                  className={`flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2 transition-colors ${checked ? 'border-lobster-200 bg-lobster-50/60 dark:border-lobster-500/30 dark:bg-lobster-500/10' : 'border-slate-200 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5'}`}
-                >
-                  <input
-                    type="checkbox"
-                    className="mt-0.5 h-4 w-4 shrink-0 accent-lobster-600"
-                    checked={checked}
-                    onChange={() => toggle(group.id)}
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-medium text-slate-900 dark:text-white">{resolveGroupDisplayName(group, i18n.language)}</span>
-                      <span className="shrink-0 font-mono text-xs text-slate-500">×{formatDecimalDisplay(group.saleMultiplier)}</span>
-                    </span>
-                    <span className="block truncate font-mono text-xs text-slate-400">{group.groupCode}</span>
-                  </span>
-                </label>
-              );
-            })}
-          </div>
+          <>
+            <div className="grid gap-2.5 rounded-md border border-slate-200 bg-slate-50/60 p-3 dark:border-white/10 dark:bg-white/[0.03]">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  value={query}
+                  onChange={(event) => setQuery(event.currentTarget.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') event.preventDefault();
+                  }}
+                  placeholder={t('admin.upstream.account.groups.manageSearchPlaceholder')}
+                  aria-label={t('admin.upstream.account.groups.manageSearchPlaceholder')}
+                  className="h-9 w-full rounded-md border border-slate-300 bg-white pl-8 pr-8 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-lobster-500 focus:ring-2 focus:ring-lobster-500/15 dark:border-white/10 dark:bg-white/5 dark:text-white"
+                />
+                {query.trim() !== '' ? (
+                  <button
+                    type="button"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 transition-colors hover:text-slate-600 dark:hover:text-slate-200"
+                    onClick={() => setQuery('')}
+                    title={t('common.actions.clear')}
+                    aria-label={t('common.actions.clear')}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                ) : null}
+              </div>
+              <MultiplierValueFilter
+                options={multiplierOptions}
+                value={multiplierValue}
+                onChange={changeMultiplierValue}
+              />
+              <MultiplierRangeFilter value={multiplierRange} onChange={changeMultiplierRange} />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200">
+                <input
+                  ref={(node) => {
+                    if (node) node.indeterminate = selectionSummary.partiallySelected;
+                  }}
+                  type="checkbox"
+                  className="h-4 w-4 shrink-0 accent-lobster-600"
+                  checked={selectionSummary.allSelected}
+                  disabled={visibleGroups.length === 0}
+                  onChange={toggleAllVisible}
+                />
+                <span>{t('admin.upstream.account.groups.manageSelectAll')}</span>
+                <span className="text-xs font-normal text-slate-400">
+                  {t('admin.upstream.account.groups.manageVisibleCount', {
+                    shown: visibleGroups.length,
+                    total: groups.length,
+                  })}
+                </span>
+              </label>
+              <div className="flex items-center gap-3">
+                {filtersActive ? (
+                  <button
+                    type="button"
+                    className="text-xs font-medium text-lobster-600 hover:underline dark:text-lobster-400"
+                    onClick={clearFilters}
+                  >
+                    {t('admin.upstream.account.groups.manageClearFilters')}
+                  </button>
+                ) : null}
+                {selectedIds.size > 0 ? (
+                  <button
+                    type="button"
+                    className="text-xs font-medium text-lobster-600 hover:underline dark:text-lobster-400"
+                    onClick={() => setSelectedIds(new Set())}
+                  >
+                    {t('admin.upstream.account.groups.manageClearSelection')}
+                  </button>
+                ) : null}
+              </div>
+            </div>
+            {visibleGroups.length === 0 ? (
+              <p className="py-8 text-center text-sm text-slate-500">{t('admin.upstream.accountGroup.filter.empty')}</p>
+            ) : (
+              <div className="grid max-h-80 gap-2 overflow-y-auto pr-1">
+                {visibleGroups.map((group) => {
+                  const checked = selectedIds.has(group.id);
+                  return (
+                    <label
+                      key={group.id}
+                      className={`flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2 transition-colors ${checked ? 'border-lobster-200 bg-lobster-50/60 dark:border-lobster-500/30 dark:bg-lobster-500/10' : 'border-slate-200 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5'}`}
+                    >
+                      <input
+                        type="checkbox"
+                        className="mt-0.5 h-4 w-4 shrink-0 accent-lobster-600"
+                        checked={checked}
+                        onChange={() => toggle(group.id)}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="truncate text-sm font-medium text-slate-900 dark:text-white">{resolveDisplayName(group)}</span>
+                          <span className="shrink-0 font-mono text-xs text-slate-500">×{formatDecimalDisplay(group.saleMultiplier)}</span>
+                        </span>
+                        <span className="block truncate font-mono text-xs text-slate-400">{group.groupCode}</span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+          </>
         )}
         {groupsTruncated ? (
           <p className="text-xs text-amber-600 dark:text-amber-400">{t('admin.upstream.account.groups.manageTruncated')}</p>

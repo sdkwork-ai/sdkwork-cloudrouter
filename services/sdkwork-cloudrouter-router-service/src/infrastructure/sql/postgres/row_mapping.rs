@@ -11,7 +11,7 @@ use crate::domain::{
 use crate::infrastructure::sql::rows::{
     AccountRateCardRow, AiModelRow, GatewayAccessPolicyRow, GatewayApiKeyRow, GatewayRiskRuleRow,
     ModelMappingRuleRow, ModelPriceRow, ModelVendorRow, PricingDefaultRegionRow, PricingPlanRow,
-    PricingRuleRow, QuotaPolicyRow, UpstreamAccountGroupMetricSnapshotRow, UpstreamAccountGroupRow,
+    PricingRuleRow, QuotaPolicyRow, UpstreamAccountGroupRow,
     UpstreamAccountGroupMemberSupportScopeRow,
     UpstreamAccountModelAccessRow, UpstreamAccountRouteRow, UpstreamSupplierModelAccessRow,
     UserAccountGroupRouteRow,
@@ -515,23 +515,6 @@ pub async fn load_gateway_risk_rules(
             requests_per_day: row.try_get("requests_per_day")?,
             burst_limit: row.try_get("burst_limit")?,
             block_duration_seconds: row.try_get("block_duration_seconds")?,
-        })
-    })
-    .fetch(executor)
-    .await
-}
-
-pub async fn load_upstream_account_group_metric_snapshots(
-    executor: impl sqlx::Executor<'_, Database = sqlx::Postgres>,
-    sql: &'static str,
-) -> Result<Vec<UpstreamAccountGroupMetricSnapshotRow>, sqlx::Error> {
-    map_query(sql, |row| {
-        Ok(UpstreamAccountGroupMetricSnapshotRow {
-            group_id: row.try_get("group_id")?,
-            capacity_used: row.try_get("capacity_used")?,
-            capacity_limit: row.try_get("capacity_limit")?,
-            usage_amount_total: row.try_get("usage_amount_total")?,
-            snapshot_at: row.try_get("snapshot_at")?,
         })
     })
     .fetch(executor)

@@ -5,8 +5,8 @@ use crate::domain::{
     GatewayApiKeyAccountGroupBinding, GatewayRiskRule, GroupResourcePrice, ModelMappingBindingType,
     ModelMappingRule, ModelPrice, ModelUpstreamRoute, ModelVendor, ModelVendorDefinition, Money,
     PriceSide, PricingPlan, PricingRateMetadata, PricingRule, ProviderRetryPolicy, QuotaPolicy,
-    UpstreamAccountGroup, UpstreamAccountGroupBinding, UpstreamAccountGroupMetricSnapshot,
-    UpstreamAccountRoute, UpstreamResourceEntitlement,
+    UpstreamAccountGroup, UpstreamAccountGroupBinding, UpstreamAccountRoute,
+    UpstreamResourceEntitlement,
 };
 
 #[derive(Clone)]
@@ -869,26 +869,6 @@ impl GatewayRiskRuleRow {
             requests_per_day: self.requests_per_day,
             burst_limit: parse_optional_decimal(self.burst_limit)?,
             block_duration_seconds: self.block_duration_seconds,
-        })
-    }
-}
-
-pub struct UpstreamAccountGroupMetricSnapshotRow {
-    pub group_id: i64,
-    pub capacity_used: Option<String>,
-    pub capacity_limit: Option<String>,
-    pub usage_amount_total: Option<String>,
-    pub snapshot_at: Option<String>,
-}
-
-impl UpstreamAccountGroupMetricSnapshotRow {
-    pub fn try_into_domain(self) -> DomainResult<UpstreamAccountGroupMetricSnapshot> {
-        Ok(UpstreamAccountGroupMetricSnapshot {
-            account_group_id: self.group_id,
-            capacity_used: parse_optional_decimal(self.capacity_used)?,
-            capacity_limit: parse_optional_decimal(self.capacity_limit)?,
-            usage_amount_total: parse_optional_decimal(self.usage_amount_total)?,
-            snapshot_at: self.snapshot_at,
         })
     }
 }

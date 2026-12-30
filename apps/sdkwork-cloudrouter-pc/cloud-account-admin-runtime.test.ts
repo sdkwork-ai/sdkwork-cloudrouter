@@ -477,6 +477,32 @@ test('two-column field grids keep controls on one line', () => {
   );
 });
 
+test('credential secret fields stack one per row so long keys are readable', () => {
+  const dialog = readFileSync(
+    new URL(
+      './packages/sdkwork-cloudrouter-pc-admin-iam/src/cloudAccounts/CloudAccountEditorDialog.tsx',
+      import.meta.url,
+    ),
+    'utf8',
+  );
+  assert.ok(
+    dialog.includes('<div className="grid items-start gap-3" data-cloud-account-credential-fields>'),
+    'the edit credential fields use a single-column stack',
+  );
+
+  const workspace = readFileSync(
+    new URL(
+      './packages/sdkwork-cloudrouter-pc-admin-iam/src/cloudAccounts/CloudAccountsWorkspace.tsx',
+      import.meta.url,
+    ),
+    'utf8',
+  );
+  assert.ok(
+    workspace.includes('<div className="grid items-start gap-4" data-cloud-account-credential-fields>'),
+    'the credential rotation fields use a single-column stack',
+  );
+});
+
 test('cloud account detail dialog takes 70% of the viewport without a nested scrollbar', () => {
   const workspaceSource = readFileSync(
     new URL(

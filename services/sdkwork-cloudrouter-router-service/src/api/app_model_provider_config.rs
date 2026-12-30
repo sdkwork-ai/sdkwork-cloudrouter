@@ -9,6 +9,7 @@
 //! upstream account credentials and account ids are never exposed, and the
 //! validator is isolated per member.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use axum::extract::State;
@@ -78,6 +79,7 @@ struct AppModelProviderResponse {
     provider: String,
     provider_code: String,
     display_name: String,
+    display_name_i18n: BTreeMap<String, String>,
     supplier_type: String,
     protocol: String,
     api: String,
@@ -109,6 +111,7 @@ impl From<AppModelProviderConfig> for AppModelProviderConfigResponse {
                     provider: provider.provider,
                     provider_code: provider.provider_code,
                     display_name: provider.display_name,
+                    display_name_i18n: provider.display_name_i18n,
                     supplier_type: provider.supplier_type,
                     protocol: provider.protocol,
                     api: provider.api,

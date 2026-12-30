@@ -45,3 +45,30 @@ export function matchesDecimalFacet(value: string, selectedValue: string): boole
   if (expected === '') return true;
   return normalizeDecimalValue(value) === expected;
 }
+
+/** 倍率范围过滤值：空字符串表示该边界不限制 */
+export interface MultiplierRangeValue {
+  saleMin: string;
+  saleMax: string;
+}
+
+export const EMPTY_MULTIPLIER_RANGE: MultiplierRangeValue = { saleMin: '', saleMax: '' };
+
+export function hasMultiplierFilter(range: MultiplierRangeValue): boolean {
+  return [range.saleMin, range.saleMax].some((value) => value.trim() !== '');
+}
+
+export function matchesMultiplierRange(group: { saleMultiplier: string }, range: MultiplierRangeValue): boolean {
+  const within = (value: number, min: string, max: string): boolean => {
+    if (min.trim() !== '') {
+      const minValue = parseFloat(min);
+      if (!Number.isNaN(minValue) && value < minValue) return false;
+    }
+    if (max.trim() !== '') {
+      const maxValue = parseFloat(max);
+      if (!Number.isNaN(maxValue) && value > maxValue) return false;
+    }
+    return true;
+  };
+  return within(parseFloat(group.saleMultiplier), range.saleMin, range.saleMax);
+}

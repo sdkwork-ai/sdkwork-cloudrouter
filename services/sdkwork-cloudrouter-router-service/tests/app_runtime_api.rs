@@ -5132,14 +5132,6 @@ impl sdkwork_cloudrouter_router_service::ports::PricingCatalog for TestRuntimeCa
         Vec::new()
     }
 
-    fn find_latest_upstream_account_group_metric_snapshot(
-        &self,
-        _group_id: i64,
-    ) -> Option<sdkwork_cloudrouter_router_service::domain::UpstreamAccountGroupMetricSnapshot>
-    {
-        None
-    }
-
     fn find_pricing_plan(
         &self,
         plan_code: &str,

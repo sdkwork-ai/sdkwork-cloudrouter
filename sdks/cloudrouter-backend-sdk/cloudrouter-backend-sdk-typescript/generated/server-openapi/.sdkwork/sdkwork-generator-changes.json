@@ -9,7 +9,7 @@
     "protocol": "http",
     "packageName": "@sdkwork/cloudrouter-backend-sdk"
   },
-  "changeFingerprint": "07904a66e70b3f0dc25c7bc7bbd77853de8caad664d4dd808c3c6a78c2496e71",
+  "changeFingerprint": "fde95d92585a1bbe5b672c2c0afd7bdec9ce1d5110bc732f4b10f2edc5e246b9",
   "changes": {
     "createdGeneratedFiles": [
       "bin/publish-core.mjs",
@@ -189,6 +189,7 @@
       "src/types/media-source.ts",
       "src/types/model-limit-rule-item.ts",
       "src/types/model-limit-rule-page.ts",
+      "src/types/model-provider-group-display-name.ts",
       "src/types/model-provider-setting-response.ts",
       "src/types/model-provider-setting.ts",
       "src/types/monitor-alert-page.ts",
@@ -536,6 +537,7 @@
           "src/types/media-source.ts",
           "src/types/model-limit-rule-item.ts",
           "src/types/model-limit-rule-page.ts",
+          "src/types/model-provider-group-display-name.ts",
           "src/types/model-provider-setting-response.ts",
           "src/types/model-provider-setting.ts",
           "src/types/monitor-alert-page.ts",

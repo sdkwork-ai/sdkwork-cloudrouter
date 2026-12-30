@@ -3,7 +3,16 @@ import { AlertCircle, Loader2, Plus, Search, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { resolveProblemMessage } from '@sdkwork/cloudroutes-pc-commons';
 import type { UpstreamAccountGroup, UpstreamAccountGroupModelListEntry } from '@sdkwork/cloudrouter-pc-admin-core/sdk';
-import type { DecimalFacetOption } from './decimalFacet';
+import {
+  EMPTY_MULTIPLIER_RANGE,
+  hasMultiplierFilter,
+  matchesMultiplierRange,
+  type DecimalFacetOption,
+  type MultiplierRangeValue,
+} from './decimalFacet';
+
+export { EMPTY_MULTIPLIER_RANGE, hasMultiplierFilter, matchesMultiplierRange };
+export type { DecimalFacetOption, MultiplierRangeValue };
 
 export const inputClass = 'h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-lobster-500 focus:ring-2 focus:ring-lobster-500/15 dark:border-white/10 dark:bg-white/5 dark:text-white';
 export const selectClass = inputClass;
@@ -338,33 +347,6 @@ export function GroupTypeFilter({ value, onChange, className }: { value: GroupTy
       ))}
     </div>
   );
-}
-
-/** 倍率范围过滤值：空字符串表示该边界不限制 */
-export interface MultiplierRangeValue {
-  saleMin: string;
-  saleMax: string;
-}
-
-export const EMPTY_MULTIPLIER_RANGE: MultiplierRangeValue = { saleMin: '', saleMax: '' };
-
-export function hasMultiplierFilter(range: MultiplierRangeValue): boolean {
-  return [range.saleMin, range.saleMax].some((value) => value.trim() !== '');
-}
-
-export function matchesMultiplierRange(group: { saleMultiplier: string }, range: MultiplierRangeValue): boolean {
-  const within = (value: number, min: string, max: string): boolean => {
-    if (min.trim() !== '') {
-      const minValue = parseFloat(min);
-      if (!Number.isNaN(minValue) && value < minValue) return false;
-    }
-    if (max.trim() !== '') {
-      const maxValue = parseFloat(max);
-      if (!Number.isNaN(maxValue) && value > maxValue) return false;
-    }
-    return true;
-  };
-  return within(parseFloat(group.saleMultiplier), range.saleMin, range.saleMax);
 }
 
 const rangeInputClass = 'h-7 w-20 min-w-0 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-900 outline-none transition focus:border-lobster-500 focus:ring-2 focus:ring-lobster-500/15 dark:border-white/10 dark:bg-white/5 dark:text-white';

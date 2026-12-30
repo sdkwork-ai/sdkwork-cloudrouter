@@ -159,6 +159,7 @@ export type { MediaResource } from './media-resource';
 export type { MediaSource } from './media-source';
 export type { ModelLimitRuleItem } from './model-limit-rule-item';
 export type { ModelLimitRulePage } from './model-limit-rule-page';
+export type { ModelProviderGroupDisplayName } from './model-provider-group-display-name';
 export type { ModelProviderSetting } from './model-provider-setting';
 export type { ModelProviderSettingResponse } from './model-provider-setting-response';
 

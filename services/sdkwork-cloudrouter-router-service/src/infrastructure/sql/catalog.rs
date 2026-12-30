@@ -8,16 +8,15 @@ use crate::domain::{
     BillingMeter, DecimalValue, DomainError, DomainResult, GatewayAccessPolicy, GatewayApiKey,
     GatewayRiskRule, ModelAliasProbe, ModelMappingRule, ModelPrice, ModelUpstreamRoute,
     ModelVendorDefinition, Money, PriceSide, PricingPlan, PricingRule, QuotaPolicy,
-    ResolveModelMappingContext, UpstreamAccountGroup, UpstreamAccountGroupMetricSnapshot,
-    UpstreamAccountRoute,
+    ResolveModelMappingContext, UpstreamAccountGroup, UpstreamAccountRoute,
 };
 use crate::infrastructure::in_memory_pricing_catalog::resolve_model_mapping_from_rules;
 use crate::infrastructure::sql::rows::{
     AccountRateCardRow, AiModelRow, GatewayAccessPolicyRow, GatewayApiKeyRow, GatewayRiskRuleRow,
     GroupResourcePriceRow, ModelApiEndpointRow, ModelMappingRuleRow, ModelPriceRow,
     ModelUpstreamRouteRow, ModelVendorRow, ModelVideoProfileRow, PricingDefaultRegionRow,
-    PricingPlanRow, PricingRuleRow, QuotaPolicyRow, UpstreamAccountGroupMetricSnapshotRow,
-    UpstreamAccountGroupMemberSupportScopeRow, UpstreamAccountGroupRow,
+    PricingPlanRow, PricingRuleRow, QuotaPolicyRow, UpstreamAccountGroupMemberSupportScopeRow,
+    UpstreamAccountGroupRow,
     UpstreamAccountModelAccessRow, UpstreamAccountRouteRow, UpstreamSupplierModelAccessRow,
 };
 use crate::ports::{
@@ -53,7 +52,6 @@ pub struct PricingCatalogRows {
     pub access_policies: Vec<GatewayAccessPolicyRow>,
     pub quota_policies: Vec<QuotaPolicyRow>,
     pub gateway_risk_rules: Vec<GatewayRiskRuleRow>,
-    pub upstream_account_group_metric_snapshots: Vec<UpstreamAccountGroupMetricSnapshotRow>,
     pub prices: Vec<ModelPriceRow>,
     /// Per-resource prices an account group defines
     /// (`cloudrouter_group_resource_price`). This is the layer between the plan
@@ -184,7 +182,6 @@ pub struct SqlPricingCatalogSnapshot {
     access_policies: Vec<GatewayAccessPolicy>,
     quota_policies: Vec<QuotaPolicy>,
     gateway_risk_rules: Vec<GatewayRiskRule>,
-    upstream_account_group_metric_snapshots: Vec<UpstreamAccountGroupMetricSnapshot>,
     prices: Vec<ScopedModelPrice>,
     /// Per-resource group prices plus their owning `(tenant_id, organization_id)`
     /// scope; the scope is kept so lookup cannot cross scopes even when a group
@@ -212,8 +209,11 @@ pub struct SqlPricingCatalogSnapshot {
     /// Accounts that opted into the vendor-aligned mock profile. Populated only
     /// with the positive ids so the hot-path check is a set lookup.
     account_mock_enabled: HashSet<i64>,
-    /// Accounts whose `billing_enabled = false`; absent accounts participate
-    /// in billing. Stored as a set for the same reason as the mock opt-ins.
+    /// Accounts that cannot deduct Token Bank balance: either
+    /// `billing_enabled = false` or `organization_id <> 0`. Only the
+    /// tenant-global `organization_id = 0` pool participates in Token Bank
+    /// billing; organization-scoped accounts serve organization statistics
+    /// only. Absent ids are billable (in-memory/legacy catalogs).
     account_billing_disabled: HashSet<i64>,
     /// Per-account circuit-breaker failure thresholds parsed from
     /// `ai_upstream_account.circuit_breaker_policy`. Accounts without a
@@ -798,7 +798,7 @@ impl SqlPricingCatalogSnapshot {
         let account_billing_disabled = rows
             .upstream_account_routes
             .iter()
-            .filter(|row| !row.billing_enabled)
+            .filter(|row| !row.billing_enabled || row.organization_id != 0)
             .map(|row| row.account_id)
             .collect::<HashSet<_>>();
         // Per-account circuit thresholds; invalid JSON is skipped with a
@@ -972,10 +972,6 @@ impl SqlPricingCatalogSnapshot {
             gateway_risk_rules: map_rows(
                 rows.gateway_risk_rules,
                 GatewayRiskRuleRow::try_into_domain,
-            )?,
-            upstream_account_group_metric_snapshots: map_rows(
-                rows.upstream_account_group_metric_snapshots,
-                UpstreamAccountGroupMetricSnapshotRow::try_into_domain,
             )?,
             prices,
             group_resource_prices,
@@ -1528,14 +1524,6 @@ impl PricingCatalog for RefreshableSqlPricingCatalog {
         self.current_snapshot().list_gateway_risk_rules()
     }
 
-    fn find_latest_upstream_account_group_metric_snapshot(
-        &self,
-        group_id: i64,
-    ) -> Option<UpstreamAccountGroupMetricSnapshot> {
-        self.current_snapshot()
-            .find_latest_upstream_account_group_metric_snapshot(group_id)
-    }
-
     fn find_pricing_plan(&self, plan_code: &str) -> Option<PricingPlan> {
         self.current_snapshot().find_pricing_plan(plan_code)
     }
@@ -1783,16 +1771,6 @@ impl PricingCatalog for SqlPricingCatalogSnapshot {
 
     fn list_gateway_risk_rules(&self) -> Vec<GatewayRiskRule> {
         self.gateway_risk_rules.clone()
-    }
-
-    fn find_latest_upstream_account_group_metric_snapshot(
-        &self,
-        group_id: i64,
-    ) -> Option<UpstreamAccountGroupMetricSnapshot> {
-        self.upstream_account_group_metric_snapshots
-            .iter()
-            .find(|snapshot| snapshot.account_group_id == group_id)
-            .cloned()
     }
 
     fn find_pricing_plan(&self, plan_code: &str) -> Option<PricingPlan> {

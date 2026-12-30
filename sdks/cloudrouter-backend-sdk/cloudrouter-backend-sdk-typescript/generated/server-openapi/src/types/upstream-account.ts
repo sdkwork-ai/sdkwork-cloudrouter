@@ -25,10 +25,14 @@ export interface UpstreamAccount {
   externalAccountId: string | null;
   /** Account group ids the account currently belongs to (many-to-many); sorted by group id. */
   groupIds: string[];
+  /** Whether the account currently owns an active, unexpired credential with a non-empty secret; batched into the account read model. */
+  hasActiveCredential?: boolean;
   /** Health status field on upstream account. */
   healthStatus: number;
   /** Id field on upstream account. */
   id: string;
+  /** Most recent account connection test timestamp (RFC 3339 UTC), null when never tested. */
+  lastTestedAt?: string | null;
   /** Active account-group memberships with per-membership routing settings and supported-model overrides, sorted by account group id and bounded to the account's group limit. Read models return them with the account list/detail so clients assemble account rows without one members request per group. */
   memberships: UpstreamAccountMembership[];
   /** Mock enabled field on upstream account. */
@@ -53,6 +57,8 @@ export interface UpstreamAccount {
   supplierCode: string;
   /** Supplier id field on upstream account. */
   supplierId: string;
+  /** Whether the most recent account connection test passed (health_status = 1). */
+  testPassed?: boolean;
   /** Timeout ms field on upstream account. */
   timeoutMs: number | null;
   /** Updated at field on upstream account. */

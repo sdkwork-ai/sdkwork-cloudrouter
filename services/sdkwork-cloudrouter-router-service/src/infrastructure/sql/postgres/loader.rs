@@ -1,10 +1,10 @@
 use std::collections::BTreeMap;
 
-use sqlx::PgPool;
+use sqlx::{PgPool, Row};
 
 use crate::application::{UpstreamCredentialSecretCodec, UpstreamCredentialSecretContext};
 use crate::domain::{
-    DomainError, DomainResult, DEFAULT_PROVIDER_CIRCUIT_BREAKER_RECOVERY_WINDOW_SECONDS,
+    DecimalValue, DomainError, DomainResult, DEFAULT_PROVIDER_CIRCUIT_BREAKER_RECOVERY_WINDOW_SECONDS,
 };
 use crate::infrastructure::sql::catalog::{PricingCatalogRows, SqlPricingCatalogSnapshot};
 use crate::infrastructure::sql::model_catalog_import::{
@@ -25,6 +25,63 @@ use crate::ports::{
 /// Catalog scope of the pricing generation counter (migration
 /// `0007_pricing_catalog_generation`).
 const PRICING_CATALOG_SCOPE: &str = "pricing_catalog";
+
+/// Live billable usage per API key for the current subject. Canonical
+/// charge lines win; legacy `ai_metering_usage` facts are included only when
+/// no canonical rating decision exists for the same invocation.
+const LOAD_API_KEY_USED_QUOTAS: &str = r#"
+WITH billable_usage AS (
+    SELECT
+        m.api_key_id,
+        c.amount
+    FROM cloudrouter_charge_line c
+    JOIN cloudrouter_rating_decision d
+      ON d.tenant_id = c.tenant_id
+     AND d.organization_id = c.organization_id
+     AND d.id = c.rating_decision_id
+    JOIN cloudrouter_usage_measurement m
+      ON m.tenant_id = d.tenant_id
+     AND m.organization_id = d.organization_id
+     AND m.id = d.measurement_id
+    WHERE c.status = 1
+      AND c.charge_status IN ('rated', 'settled')
+      AND c.amount > 0
+      AND c.tenant_id = $1
+      AND c.organization_id = $2
+      AND c.user_id = $3
+      AND m.api_key_id IS NOT NULL
+      AND m.api_key_id > 0
+      AND d.status = 1
+      AND d.decision_status = 'rated'
+      AND d.billability = 'chargeable'
+    UNION ALL
+    SELECT
+        legacy.api_key_id,
+        legacy.customer_charge_amount AS amount
+    FROM ai_metering_usage legacy
+    WHERE legacy.status = 1
+      AND COALESCE(legacy.customer_charge_amount, 0) > 0
+      AND legacy.tenant_id = $1
+      AND legacy.organization_id = $2
+      AND legacy.user_id = $3
+      AND legacy.api_key_id IS NOT NULL
+      AND legacy.api_key_id > 0
+      AND NOT EXISTS (
+          SELECT 1
+          FROM cloudrouter_rating_decision current_decision
+          WHERE current_decision.tenant_id = legacy.tenant_id
+            AND current_decision.organization_id = legacy.organization_id
+            AND current_decision.invocation_id = legacy.request_id
+            AND current_decision.status = 1
+      )
+)
+SELECT
+    api_key_id,
+    CAST(COALESCE(SUM(amount), 0) AS TEXT) AS used_amount
+FROM billable_usage
+GROUP BY api_key_id
+ORDER BY api_key_id ASC
+"#;
 
 pub struct PostgresPricingCatalogLoader {
     pool: PgPool,
@@ -178,12 +235,6 @@ impl PostgresPricingCatalogLoader {
                 PricingCatalogSql::load_gateway_risk_rules(),
             )
             .await?,
-            upstream_account_group_metric_snapshots:
-                row_mapping::load_upstream_account_group_metric_snapshots(
-                    &mut *tx,
-                    PricingCatalogSql::load_upstream_account_group_metric_snapshots(),
-                )
-                .await?,
             group_resource_prices: row_mapping::load_group_resource_prices(
                 &mut *tx,
                 PricingCatalogSql::load_group_resource_prices(),
@@ -682,6 +733,35 @@ impl GatewayApiKeyManagementReadStore for PostgresPricingCatalogLoader {
                 page_no: query.page_no,
                 page_size: query.page_size,
             })
+        })
+    }
+
+    fn load_api_key_used_quotas<'a>(
+        &'a self,
+        tenant_id: i64,
+        organization_id: i64,
+        user_id: i64,
+    ) -> ApiKeyManagementReadFuture<'a, Vec<(i64, String)>> {
+        Box::pin(async move {
+            let rows = sqlx::query(LOAD_API_KEY_USED_QUOTAS)
+                .bind(tenant_id)
+                .bind(organization_id)
+                .bind(user_id)
+                .fetch_all(&self.pool)
+                .await
+                .map_err(sqlx_load_error)?;
+            rows.into_iter()
+                .map(|row| {
+                    let api_key_id = row
+                        .try_get::<i64, _>("api_key_id")
+                        .map_err(sqlx_load_error)?;
+                    let raw_amount = row
+                        .try_get::<String, _>("used_amount")
+                        .map_err(sqlx_load_error)?;
+                    let amount = DecimalValue::parse(&raw_amount)?;
+                    Ok((api_key_id, amount.to_fixed_string(6)))
+                })
+                .collect()
         })
     }
 }

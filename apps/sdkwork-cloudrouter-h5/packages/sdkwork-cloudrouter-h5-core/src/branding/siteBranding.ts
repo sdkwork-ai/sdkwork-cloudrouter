@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { AppRuntimeSettingsResponse } from '@sdkwork/cloudrouter-app-sdk';
 
 import { getCloudRouterH5AppSdkClient } from '../sdk/sdkClients.js';
+import { resolveRuntimeEnv } from '../sdk/runtimeEnv.js';
 
 /**
  * The brand identity the H5 renderer paints in its navbar and home.
@@ -42,6 +43,27 @@ export const DEFAULT_H5_SITE_BRANDING: H5SiteBranding = {
 };
 
 const BRANDING_TIMEOUT_MILLIS = 6000;
+const DEFAULT_H5_APPLICATION_ID = 'sdkwork-cloudrouter-h5';
+
+/**
+ * Resolve the H5 surface's own application key for the per-application runtime
+ * configuration document. A deployed runtime env document may override it
+ * through `VITE_SDKWORK_APP_ID`; the manifest key stays the fallback.
+ */
+function resolveH5ApplicationId(): string {
+  const fromRuntime = resolveRuntimeEnv().appId?.trim();
+  if (fromRuntime) {
+    return fromRuntime;
+  }
+  const runtime = (globalThis as { SDKWORK_RUNTIME_ENV?: Record<string, unknown> })
+    .SDKWORK_RUNTIME_ENV;
+  const fromGlobal = runtime && typeof runtime.VITE_SDKWORK_APP_ID === 'string'
+    ? runtime.VITE_SDKWORK_APP_ID.trim()
+    : runtime && typeof runtime.appId === 'string'
+      ? runtime.appId.trim()
+      : '';
+  return fromGlobal || DEFAULT_H5_APPLICATION_ID;
+}
 
 let cachedBranding: H5SiteBranding | null = null;
 let pendingBranding: Promise<H5SiteBranding> | null = null;
@@ -99,7 +121,7 @@ export function fetchH5SiteBranding(): Promise<H5SiteBranding> {
   }
   pendingBranding = Promise.resolve()
     .then(() => getCloudRouterH5AppSdkClient().system.app.runtime.retrieve(
-      { appId: "sdkwork-cloudrouter" },
+      { appId: resolveH5ApplicationId() },
       { timeout: BRANDING_TIMEOUT_MILLIS },
     ))
     .then((settings) => {
@@ -154,7 +176,9 @@ export function applyH5SiteBrandingToDocument(branding: H5SiteBranding): void {
   if (typeof document === 'undefined') {
     return;
   }
-  document.title = branding.seoTitle || branding.siteName;
+  // Every page tab carries the configured application/site name; SEO title is
+  // crawler metadata and never replaces the visible page title.
+  document.title = branding.siteName || branding.seoTitle;
   if (branding.brandColor) {
     document.documentElement.style.setProperty('--cloud-router-brand-color', branding.brandColor);
   }

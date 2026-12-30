@@ -384,6 +384,14 @@ pub struct AdminUpstreamAccountItem {
     pub billing_enabled: bool,
     /// 账号是否使用厂商对齐的 Mock 调用（默认 false）。
     pub mock_enabled: bool,
+    /// Whether the account currently owns an active, unexpired credential with
+    /// a non-empty secret. Batched into the account read model so clients can
+    /// tell routable accounts without issuing per-account credential requests.
+    pub has_active_credential: bool,
+    /// Whether the most recent account test passed (`health_status = 1`).
+    pub test_passed: bool,
+    /// Most recent account test timestamp (RFC 3339 UTC), if ever tested.
+    pub last_tested_at: Option<String>,
     /// 账号级模型黑白名单（`ai_model_access_policy` scope_type='account' 聚合）。
     pub model_blacklist: Vec<AdminUpstreamModelListEntry>,
     pub model_whitelist: Vec<AdminUpstreamModelListEntry>,

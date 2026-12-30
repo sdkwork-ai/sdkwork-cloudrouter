@@ -32,17 +32,15 @@ pub struct AdminMonitorCollection<T> {
     pub page_size: i64,
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct AdminMonitorNode {
     pub id: String,
     pub name: String,
     pub region: String,
     pub status: String,
-    pub cpu: f64,
-    pub memory: f64,
-    pub uptime: String,
     pub ip: String,
+    pub updated_at: String,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -61,9 +59,9 @@ pub struct AdminMonitorAlert {
 #[serde(rename_all = "camelCase")]
 pub struct AdminMonitorPerformanceDatum {
     pub time: String,
-    pub cpu: f64,
-    pub memory: f64,
-    pub network: f64,
+    pub request_count: i64,
+    pub error_count: i64,
+    pub avg_latency_ms: f64,
 }
 
 pub trait AdminMonitorReadStore {

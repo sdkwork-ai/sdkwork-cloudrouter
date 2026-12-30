@@ -1029,7 +1029,10 @@ mod tests {
 
     use axum::http::StatusCode;
 
-    use super::resolve_billing_subject_or_personal;
+    use super::{
+        apply_team_service_credit_for_route, resolve_billing_subject_or_personal,
+        resolve_billing_subject_without_credit_gate,
+    };
     use crate::application::AuthenticatedApiKeyContext;
     use crate::domain::{BillingOwnerKind, DomainError};
     use crate::ports::{

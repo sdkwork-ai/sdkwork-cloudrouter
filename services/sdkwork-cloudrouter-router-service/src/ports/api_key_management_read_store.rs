@@ -3,7 +3,6 @@ use std::pin::Pin;
 
 use crate::domain::{
     DomainResult, GatewayAccessPolicy, GatewayApiKey, QuotaPolicy, UpstreamAccountGroup,
-    UpstreamAccountGroupMetricSnapshot,
 };
 use crate::ports::PricingCatalog;
 
@@ -35,7 +34,6 @@ pub struct GatewayApiKeyManagementSnapshot {
     pub upstream_account_groups: Vec<UpstreamAccountGroup>,
     pub access_policies: Vec<GatewayAccessPolicy>,
     pub quota_policies: Vec<QuotaPolicy>,
-    pub upstream_account_group_metric_snapshots: Vec<UpstreamAccountGroupMetricSnapshot>,
 }
 
 impl GatewayApiKeyManagementSnapshot {
@@ -47,15 +45,12 @@ impl GatewayApiKeyManagementSnapshot {
         let upstream_account_groups = catalog.list_upstream_account_groups();
         let access_policies = collect_access_policies(catalog, &api_keys);
         let quota_policies = collect_quota_policies(catalog, &api_keys);
-        let upstream_account_group_metric_snapshots =
-            collect_upstream_account_group_metric_snapshots(catalog, &upstream_account_groups);
 
         Self {
             api_keys,
             upstream_account_groups,
             access_policies,
             quota_policies,
-            upstream_account_group_metric_snapshots,
         }
     }
 
@@ -133,16 +128,6 @@ impl GatewayApiKeyManagementSnapshot {
             .cloned()
     }
 
-    pub fn find_latest_upstream_account_group_metric_snapshot(
-        &self,
-        group_id: i64,
-    ) -> Option<UpstreamAccountGroupMetricSnapshot> {
-        self.upstream_account_group_metric_snapshots
-            .iter()
-            .find(|snapshot| snapshot.account_group_id == group_id)
-            .cloned()
-    }
-
     pub fn for_subject(&self, tenant_id: i64, organization_id: i64, user_id: i64) -> Self {
         let api_keys: Vec<GatewayApiKey> = self
             .api_keys
@@ -163,23 +148,12 @@ impl GatewayApiKeyManagementSnapshot {
             .filter(|group| group_matches_subject(group, tenant_id, organization_id))
             .cloned()
             .collect();
-        let upstream_account_group_metric_snapshots = self
-            .upstream_account_group_metric_snapshots
-            .iter()
-            .filter(|snapshot| {
-                upstream_account_groups
-                    .iter()
-                    .any(|group| group.id == snapshot.account_group_id)
-            })
-            .cloned()
-            .collect();
 
         Self {
             api_keys,
             upstream_account_groups,
             access_policies,
             quota_policies,
-            upstream_account_group_metric_snapshots,
         }
     }
 
@@ -248,6 +222,17 @@ pub trait GatewayApiKeyManagementReadStore {
         &'a self,
         query: ListGatewayApiKeysQuery,
     ) -> ApiKeyManagementReadFuture<'a, GatewayApiKeyListPage>;
+
+    /// Returns the live billable usage total per API key for the subject.
+    /// Test and in-memory stores default to no recorded usage.
+    fn load_api_key_used_quotas<'a>(
+        &'a self,
+        _tenant_id: i64,
+        _organization_id: i64,
+        _user_id: i64,
+    ) -> ApiKeyManagementReadFuture<'a, Vec<(i64, String)>> {
+        Box::pin(async move { Ok(Vec::new()) })
+    }
 }
 
 fn collect_access_policies<C>(catalog: &C, api_keys: &[GatewayApiKey]) -> Vec<GatewayAccessPolicy>
@@ -289,23 +274,6 @@ where
         }
     }
     policies
-}
-
-fn collect_upstream_account_group_metric_snapshots<C>(
-    catalog: &C,
-    groups: &[UpstreamAccountGroup],
-) -> Vec<UpstreamAccountGroupMetricSnapshot>
-where
-    C: PricingCatalog + ?Sized,
-{
-    let mut snapshots = Vec::new();
-    for group in groups {
-        if let Some(snapshot) = catalog.find_latest_upstream_account_group_metric_snapshot(group.id)
-        {
-            snapshots.push(snapshot);
-        }
-    }
-    snapshots
 }
 
 fn collect_snapshot_access_policies(

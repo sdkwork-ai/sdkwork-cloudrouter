@@ -7,6 +7,7 @@ export interface CloudRouterH5RuntimeEnv {
   readonly deploymentProfile: string;
   readonly profileId: string;
   readonly browserOriginMode: CloudRouterH5BrowserOriginMode;
+  readonly appId: string | null;
   readonly appApiBaseUrl: string | null;
   readonly backendApiBaseUrl: string | null;
   readonly openApiBaseUrl: string | null;
@@ -17,6 +18,7 @@ const DEFAULT_RUNTIME_ENV: CloudRouterH5RuntimeEnv = {
   deploymentProfile: 'standalone',
   profileId: 'standalone.development',
   browserOriginMode: 'same-origin',
+  appId: null,
   appApiBaseUrl: null,
   backendApiBaseUrl: null,
   openApiBaseUrl: null,
@@ -76,6 +78,7 @@ export function normalizeRuntimeEnv(source: Record<string, unknown> = {}): Cloud
     // DEVELOPMENT document is `same-origin` (dev ingress), while a deployed
     // cloud document is `cross-origin` (BROWSER_RUNTIME_ENV_SPEC §2).
     browserOriginMode: normalizeBrowserOriginMode(source, deploymentProfile),
+    appId: readString(source, 'appId') ?? readString(source, 'VITE_SDKWORK_APP_ID'),
     appApiBaseUrl: readString(source, 'appApiBaseUrl'),
     backendApiBaseUrl: readString(source, 'backendApiBaseUrl'),
     openApiBaseUrl: readString(source, 'openApiBaseUrl'),
@@ -98,6 +101,9 @@ export function publishRuntimeEnvGlobal(
     deploymentProfile: document.deploymentProfile,
     profileId: document.profileId,
     browserOriginMode: document.browserOriginMode,
+    ...(document.appId
+      ? { appId: document.appId, VITE_SDKWORK_APP_ID: document.appId }
+      : {}),
     appApiBaseUrl: document.appApiBaseUrl ?? undefined,
     backendApiBaseUrl: document.backendApiBaseUrl ?? undefined,
     openApiBaseUrl: document.openApiBaseUrl ?? undefined,

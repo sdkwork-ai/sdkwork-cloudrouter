@@ -70,6 +70,48 @@ export function toggleAccountGroupId(
   return normalizeAccountGroupIds(groups, next);
 }
 
+export interface AccountGroupSelectionSummary {
+  /** Whether every visible group is selected (false when nothing is visible). */
+  allSelected: boolean;
+  /** Whether some but not all visible groups are selected (drives indeterminate). */
+  partiallySelected: boolean;
+  /** Number of visible groups currently selected. */
+  selectedCount: number;
+}
+
+/** Summarizes the selection state of the currently visible (filtered) groups. */
+export function summarizeAccountGroupSelection(
+  selectedIds: ReadonlySet<string>,
+  visibleIds: readonly string[],
+): AccountGroupSelectionSummary {
+  const selectedCount = visibleIds.reduce(
+    (count, id) => (selectedIds.has(id) ? count + 1 : count),
+    0,
+  );
+  return {
+    allSelected: visibleIds.length > 0 && selectedCount === visibleIds.length,
+    partiallySelected: selectedCount > 0 && selectedCount < visibleIds.length,
+    selectedCount,
+  };
+}
+
+/**
+ * Applies select-all / deselect-all to the currently visible groups only,
+ * preserving selections hidden by the active filters.
+ */
+export function setVisibleAccountGroupsSelected(
+  selectedIds: ReadonlySet<string>,
+  visibleIds: readonly string[],
+  selected: boolean,
+): Set<string> {
+  const next = new Set(selectedIds);
+  for (const id of visibleIds) {
+    if (selected) next.add(id);
+    else next.delete(id);
+  }
+  return next;
+}
+
 /**
  * Converts selected group ids into the create command's initial memberships.
  * Each membership starts enabled at priority/weight 100; existing member
