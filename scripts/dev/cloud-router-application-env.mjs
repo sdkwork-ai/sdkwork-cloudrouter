@@ -543,6 +543,18 @@ export function ensureCloudRouterBrowserDevelopmentEnv({
         : undefined,
     },
   );
+  // The deploy anchor belongs to the selected installation. Replacing a stale
+  // value from the merge is required when switching OEM bindings, otherwise the
+  // renderer would present one OEM's anchor next to another OEM's token.
+  const developmentDeployApplicationId = resolveCloudRouterBrowserDeployApplicationId({
+    env,
+    workspaceRoot,
+    deploymentProfile,
+    environment: 'development',
+  });
+  if (developmentDeployApplicationId) {
+    alignedMergedEnv[CLOUD_ROUTER_BROWSER_DEPLOY_APPLICATION_ID_KEY] = developmentDeployApplicationId;
+  }
   const anchoredPublicToken = buildDeployAnchoredPublicApplicationToken({
     env,
     workspaceRoot,
@@ -673,6 +685,14 @@ export function ensureCloudRouterReleaseEnv({
     deploymentProfile,
     runtimeTarget,
   });
+  const releaseDeployApplicationId = resolveReleaseDeployApplicationId({
+    env,
+    workspaceRoot,
+    deploymentProfile,
+  });
+  if (releaseDeployApplicationId) {
+    generatedEnv[CLOUD_ROUTER_DEPLOY_APPLICATION_ID_ENV] = releaseDeployApplicationId;
+  }
   const result = ensureApplicationEnv({
     workspaceRoot,
     runtimeTarget: 'server',
@@ -687,6 +707,9 @@ export function ensureCloudRouterReleaseEnv({
     sanitizeReleaseHostEnvRecord(completeReleaseEnvKeyOrder(result.mergedEnv, generatedEnv)),
     generatedEnv,
   );
+  if (releaseDeployApplicationId) {
+    sanitizedMergedEnv[CLOUD_ROUTER_DEPLOY_APPLICATION_ID_ENV] = releaseDeployApplicationId;
+  }
   const formattedContent = formatEnvFileContent(sanitizedMergedEnv, {
     headerLines: [...RELEASE_ENV_HEADER],
     keyOrder: CLOUD_ROUTER_RELEASE_ENV_KEY_ORDER,

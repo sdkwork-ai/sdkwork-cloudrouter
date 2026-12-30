@@ -2,9 +2,12 @@
 # Server-only deployment wrapper for the canonical public application access
 # token generator. It resolves deployment defaults (tenant, application anchor,
 # deployment profile) from the bundle's env/oem files and generates a TENANT
-# (organization_id=0) or ORGANIZATION (organization_id>0) token. Works for both
-# standalone and cloud deployment profiles; `--app-id`, `--tenant-id` and
-# `--organization-id` always override the bundle defaults.
+# (organization_id=0, the default) or ORGANIZATION (organization_id>0) token.
+# Works for both standalone and cloud deployment profiles; the deployment
+# profile defaults to cloud when neither the flag nor the bundle env declares
+# one. `--app-id`, `--tenant-id` and `--organization-id` always override the
+# bundle defaults. A configured bundle organization id is never applied unless
+# organization-level generation is explicitly requested.
 set -euo pipefail
 
 BUNDLE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -93,7 +96,7 @@ if [[ -z "$DEPLOYMENT_PROFILE" ]]; then
     DEPLOYMENT_PROFILE="${PROFILE_ID%%.*}"
   fi
 fi
-DEPLOYMENT_PROFILE="${DEPLOYMENT_PROFILE:-standalone}"
+DEPLOYMENT_PROFILE="${DEPLOYMENT_PROFILE:-cloud}"
 
 COMMAND="${FORWARD_ARGS[0]:-}"
 if [[ -z "$COMMAND" ]]; then
@@ -116,20 +119,45 @@ esac
 HAS_TENANT=false
 HAS_APP=false
 HAS_PROFILE=false
+HAS_ENVIRONMENT=false
 HAS_ORGANIZATION=false
-for arg in "${FORWARD_ARGS[@]}"; do
+SCOPE_VALUE=""
+OWNERSHIP_SCOPE_VALUE=""
+for ((index = 0; index < ${#FORWARD_ARGS[@]}; index += 1)); do
+  arg="${FORWARD_ARGS[$index]}"
   case "$arg" in
     --tenant-id|--tenant-id=*) HAS_TENANT=true ;;
     --app-id|--app-id=*) HAS_APP=true ;;
     --deployment-profile|--deployment-profile=*) HAS_PROFILE=true ;;
+    --environment|--environment=*) HAS_ENVIRONMENT=true ;;
     --organization-id|--organization-id=*) HAS_ORGANIZATION=true ;;
+    --scope) SCOPE_VALUE="${FORWARD_ARGS[$((index + 1))]:-}" ;;
+    --scope=*) SCOPE_VALUE="${arg#*=}" ;;
+    --ownership-scope) OWNERSHIP_SCOPE_VALUE="${FORWARD_ARGS[$((index + 1))]:-}" ;;
+    --ownership-scope=*) OWNERSHIP_SCOPE_VALUE="${arg#*=}" ;;
   esac
 done
+SCOPE_VALUE="$(printf '%s' "$SCOPE_VALUE" | tr '[:upper:]' '[:lower:]')"
+OWNERSHIP_SCOPE_VALUE="$(printf '%s' "$OWNERSHIP_SCOPE_VALUE" | tr '[:upper:]' '[:lower:]')"
+ORGANIZATION_REQUESTED=false
+if [[ "$SCOPE_VALUE" == "organization" || "$OWNERSHIP_SCOPE_VALUE" == "organization" ]]; then
+  ORGANIZATION_REQUESTED=true
+fi
 
 EXTRA_ARGS=()
 [[ "$HAS_TENANT" == true ]] || EXTRA_ARGS+=("--tenant-id" "$TENANT_ID")
 [[ "$HAS_PROFILE" == true ]] || EXTRA_ARGS+=("--deployment-profile" "$DEPLOYMENT_PROFILE")
-[[ "$HAS_ORGANIZATION" == true || -z "$ORGANIZATION_ID" ]] || EXTRA_ARGS+=("--organization-id" "$ORGANIZATION_ID")
+[[ "$HAS_ENVIRONMENT" == true ]] || EXTRA_ARGS+=("--environment" "$ENVIRONMENT")
+if [[ "$HAS_ORGANIZATION" != true && "$ORGANIZATION_REQUESTED" == true ]]; then
+  if [[ -n "$ORGANIZATION_ID" && "$ORGANIZATION_ID" != "0" ]]; then
+    EXTRA_ARGS+=("--organization-id" "$ORGANIZATION_ID")
+  else
+    die "organization-level token requested but no non-zero organization id is configured; pass --organization-id"
+  fi
+fi
+# Default TENANT: omit --organization-id so the canonical generator emits
+# organization_id=0, login_scope=TENANT, and ownership_scope=TENANT even when
+# the bundle records an organization id.
 if [[ "$HAS_APP" != true ]]; then
   [[ -n "$APP_ID" ]] || die "application anchor is not configured; pass --app-id or deploy an OEM bundle"
   EXTRA_ARGS+=("--app-id" "$APP_ID")

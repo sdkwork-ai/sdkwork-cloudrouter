@@ -1125,3 +1125,94 @@ test('ensureCloudRouterReleaseEnv records the repository anchor for the server p
     rmSync(tempRoot, { recursive: true, force: true });
   }
 });
+
+test('ensureCloudRouterBrowserDevelopmentEnv replaces a stale deploy id after an OEM switch', () => {
+  const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'cloud-router-development-oem-switch-'));
+  const applicationRoot = path.join(tempRoot, 'apps', 'sdkwork-cloudrouter-pc');
+  const homeDir = path.join(tempRoot, 'home');
+  const profileFilePath = path.join(applicationRoot, '.env.standalone.development');
+  try {
+    writeFileSync(
+      path.join(tempRoot, 'agent.app.config.json'),
+      JSON.stringify({
+        app: { key: 'sdkwork-cloudrouter' },
+        backend: { appId: 'sdkwork-cloudrouter', tenantId: '100001', organizationId: '0' },
+      }),
+      'utf8',
+    );
+    const overridesDir = path.join(tempRoot, 'etc', 'topology', 'overrides');
+    mkdirSync(overridesDir, { recursive: true });
+    writeFileSync(
+      path.join(overridesDir, 'standalone.development.env'),
+      [
+        'SDKWORK_DEPLOY_APPLICATION_ID=910000000000000001',
+        'SDKWORK_DEPLOY_APPLICATION_ID_SDKWORK_CLOUDROUTER_PC=920000000000000002',
+        '',
+      ].join('\n'),
+      'utf8',
+    );
+    mkdirSync(applicationRoot, { recursive: true });
+    writeFileSync(
+      profileFilePath,
+      [
+        'SDKWORK_ACCESS_TOKEN=' + PUBLIC_APPLICATION_ACCESS_TOKEN,
+        'VITE_SDKWORK_DEPLOY_APPLICATION_ID=111111111111111111',
+        '',
+      ].join('\n'),
+      'utf8',
+    );
+    const result = ensureCloudRouterBrowserDevelopmentEnv({
+      workspaceRoot: tempRoot,
+      applicationRoot,
+      homeDir,
+      env: {},
+      dryRun: true,
+    });
+    assert.equal(result.mergedEnv.VITE_SDKWORK_DEPLOY_APPLICATION_ID, '920000000000000002');
+    const { payload } = decodeApplicationAccessToken(result.mergedEnv.SDKWORK_ACCESS_TOKEN);
+    assert.equal(payload.app_id, '920000000000000002');
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test('ensureCloudRouterReleaseEnv replaces a stale repository anchor after an OEM switch', () => {
+  const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'cloud-router-release-oem-switch-'));
+  try {
+    const overridesDir = path.join(tempRoot, 'etc', 'topology', 'overrides');
+    mkdirSync(overridesDir, { recursive: true });
+    writeFileSync(
+      path.join(overridesDir, 'standalone.production.env'),
+      [
+        'SDKWORK_DEPLOY_APPLICATION_ID=930000000000000003',
+        'SDKWORK_DEPLOY_APPLICATION_ID_SDKWORK_CLOUDROUTER_PC=940000000000000004',
+        '',
+      ].join('\n'),
+      'utf8',
+    );
+    writeFileSync(
+      path.join(tempRoot, '.env.standalone.production'),
+      [
+        'SDKWORK_CLOUDROUTER_ROUTER_CONFIG_PROFILE=prod',
+        'SDKWORK_CLOUDROUTER_ROUTER_ENVIRONMENT=production',
+        'SDKWORK_CLOUDROUTER_ROUTER_DEPLOYMENT_PROFILE=standalone',
+        'SDKWORK_CLOUDROUTER_ROUTER_RUNTIME_TARGET=server',
+        'SDKWORK_DEPLOY_APPLICATION_ID=111111111111111111',
+        '',
+      ].join('\n'),
+      'utf8',
+    );
+    const result = ensureCloudRouterReleaseEnv({
+      workspaceRoot: tempRoot,
+      env: {},
+      dryRun: false,
+    });
+    assert.equal(result.mergedEnv.SDKWORK_DEPLOY_APPLICATION_ID, '930000000000000003');
+    assert.match(
+      readFileSync(path.join(tempRoot, '.env.standalone.production'), 'utf8'),
+      /^SDKWORK_DEPLOY_APPLICATION_ID=930000000000000003$/mu,
+    );
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
