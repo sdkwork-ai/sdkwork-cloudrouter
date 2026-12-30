@@ -316,12 +316,50 @@ class DatabaseContractMaterializer:
             manifest_json=json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
         )
 
+    def _runtime_baseline_extension(self) -> str:
+        """Runtime function/view/trigger DDL omitted by the table registry compiler.
+
+        The schema compiler materializes tables, indexes, and constraints from
+        the registry; PostgreSQL functions, views, and triggers live only in
+        migrations. A fresh baseline-plus-migrations install records every
+        migration as covered by the baseline, so a migration marked
+        ``-- baseline-runtime-objects: true`` must contribute its body to the
+        generated baseline or the fresh schema loses those objects.
+        """
+        if self.module_spec == ROOT_MODULE:
+            return ""
+        migrations_dir = self.module_root / "migrations" / DATABASE_ENGINE
+        if not migrations_dir.is_dir():
+            return ""
+        sections: list[str] = []
+        for migration_path in sorted(migrations_dir.glob("*.up.sql")):
+            sql = migration_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+            if "-- baseline-runtime-objects: true" not in sql.splitlines():
+                continue
+            begin = sql.find("BEGIN;")
+            commit = sql.rfind("COMMIT;")
+            if begin >= 0 and commit > begin:
+                body = sql[begin + len("BEGIN;") : commit].strip()
+            else:
+                body = sql.strip()
+            sections.append(
+                f"-- runtime objects from migrations/{DATABASE_ENGINE}/{migration_path.name}\n{body}"
+            )
+        if not sections:
+            return ""
+        return "\n\n" + "\n\n".join(sections) + "\n"
+
     def materialize(self) -> list[Path]:
         if self.module_spec == ROOT_MODULE:
             self.composite_compiler.write_dialect(DATABASE_ENGINE)
             self.composite_compiler.write_baseline(DATABASE_ENGINE, self._baseline_path())
         else:
-            self.compiler.write_baseline(DATABASE_ENGINE, self._baseline_path())
+            baseline_path = self._baseline_path()
+            baseline_path.parent.mkdir(parents=True, exist_ok=True)
+            baseline_path.write_text(
+                self.compiler._compile(DATABASE_ENGINE) + self._runtime_baseline_extension(),
+                encoding="utf-8",
+            )
         rendered = self.render()
         outputs = self._outputs()
         payloads = (
@@ -363,9 +401,14 @@ class DatabaseContractMaterializer:
                 ).messages
             )
         else:
-            messages.extend(
-                self.compiler.check_baseline(DATABASE_ENGINE, self._baseline_path()).messages
+            baseline_path = self._baseline_path()
+            expected_baseline = (
+                self.compiler._compile(DATABASE_ENGINE) + self._runtime_baseline_extension()
             )
+            if not baseline_path.exists():
+                messages.append(f"{DATABASE_ENGINE} baseline is missing: {baseline_path}")
+            elif baseline_path.read_text(encoding="utf-8") != expected_baseline:
+                messages.append(f"{DATABASE_ENGINE} baseline is stale: {baseline_path}")
         rendered = self.render()
         payloads = (
             rendered.schema_yaml,
