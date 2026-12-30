@@ -20,9 +20,9 @@ rules:
 
   # Columns excluded from drift comparison (table.column notation).
   ignoreColumns: []
-    # NOTE: historical entries referenced `_default` partition columns of
-    # pre-rename tables (`ai_request_trace`, `ai_usage`) and partition
-    # strategies that were never implemented. Growth on the hot tables is
+    # NOTE: historical entries referenced `_default` partition columns of the
+    # metering tables (`ai_metering_request_trace`, `ai_metering_usage`) and
+    # partition strategies that were never implemented. Growth on the hot tables is
     # governed by the retention purge jobs (`usage_retention_store`) instead
     # of declarative partitioning; re-add ignoreColumns only when a real
     # partition strategy lands.

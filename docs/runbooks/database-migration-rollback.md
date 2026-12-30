@@ -115,7 +115,7 @@ recovery_target_time = '2026-06-27 02:00:00 UTC'
 ```bash
 kubectl exec -it deploy/claw-router-gateway -n clawrouter -- \
   psql -h postgres -U clawrouter -c \
-  "SELECT COUNT(*) FROM ai_usage_fact;
+  "SELECT COUNT(*) FROM ai_metering_usage;
    SELECT COUNT(*) FROM ops_audit_log;
    SELECT COUNT(*) FROM ai_routing;"
 ```
@@ -124,7 +124,7 @@ kubectl exec -it deploy/claw-router-gateway -n clawrouter -- \
 
 | Check | Command / probe | Pass criteria |
 |-------|-----------------|---------------|
-| Table structure | `\d ai_usage_fact` against schema registry | Matches `docs/schema-registry/*.yaml` |
+| Table structure | `\d ai_metering_usage` against schema registry | Matches `docs/schema-registry/*.yaml` |
 | Indexes present | `\di` for critical tables | No missing indexes vs baseline |
 | Row counts | `SELECT COUNT(*)` per critical table | Within tolerance of pre-migration snapshot |
 | Flyway history clean | `flyway_schema_history` query | No `success = false` rows |

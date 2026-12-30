@@ -299,14 +299,6 @@
       "system_of_record": true
     },
     {
-      "table_name": "ai_upstream_account_group_metric_snapshot",
-      "owner": "ai-routing-service",
-      "compliance_level": "L2",
-      "lifecycle_status": "active",
-      "profile": "projection",
-      "system_of_record": false
-    },
-    {
       "table_name": "ai_upstream_account_health_state",
       "owner": "ai-routing-service",
       "compliance_level": "L2",

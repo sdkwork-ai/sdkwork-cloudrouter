@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-29T11:48:58.591Z",
+  "generatedAt": "2026-12-30T18:02:19.036Z",
   "facts": {
-    "generatedAt": "2026-12-29T11:48:58.591Z",
+    "generatedAt": "2026-12-30T18:02:19.036Z",
     "identity": {
       "appKey": "sdkwork-cloudrouter",
       "version": "0.4.20",
@@ -158,7 +158,17 @@
         "0080_organization_default_account_group_backfill.up.sql",
         "0081_cloudrouter_fresh_baseline_contract.up.sql",
         "0082_model_provider_setting.down.sql",
-        "0082_model_provider_setting.up.sql"
+        "0082_model_provider_setting.up.sql",
+        "0083_upstream_account_billing_enabled.down.sql",
+        "0083_upstream_account_billing_enabled.up.sql",
+        "0084_organization_member_attribution_fields.down.sql",
+        "0084_organization_member_attribution_fields.up.sql",
+        "0085_cloudrouter_baseline_reconcile.up.sql",
+        "0086_model_provider_group_name.down.sql",
+        "0086_model_provider_group_name.up.sql",
+        "0087_retire_iam_gateway_membership.up.sql",
+        "0088_retire_unused_data_center_tables.up.sql",
+        "0089_retire_unwritten_ops_and_snapshot_tables.up.sql"
       ],
       "postgresBaselineExists": true,
       "postgresPairs": {
@@ -175,7 +185,11 @@
           "0060_ai_metering_usage_ledger_link",
           "0074_model_access_policy_active_unique",
           "0080_organization_default_account_group_backfill",
-          "0081_cloudrouter_fresh_baseline_contract"
+          "0081_cloudrouter_fresh_baseline_contract",
+          "0085_cloudrouter_baseline_reconcile",
+          "0087_retire_iam_gateway_membership",
+          "0088_retire_unused_data_center_tables",
+          "0089_retire_unwritten_ops_and_snapshot_tables"
         ],
         "missingUp": []
       },
@@ -318,7 +332,7 @@
     },
     "techArch": {
       "exists": true,
-      "lineCount": 831,
+      "lineCount": 830,
       "emptySections": [
         "## 4. Directory And Package Layout",
         "## 5. API, SDK, And Data Ownership",
@@ -335,9 +349,9 @@
     },
     "tableConsistency": {
       "counts": {
-        "ddl": 65,
-        "registry": 65,
-        "schemaYaml": 65
+        "ddl": 59,
+        "registry": 59,
+        "schemaYaml": 59
       },
       "consistent": true,
       "note": "cloud-router-owned tables consistent across DDL, table-registry.json, and schema.yaml"
@@ -346,7 +360,7 @@
       "exists": true,
       "tables": [
         {
-          "name": "ai_request_trace",
+          "name": "ai_metering_request_trace",
           "hasPartitionBy": false,
           "hasDefaultPartition": false,
           "partitioned": false
@@ -358,7 +372,7 @@
           "partitioned": false
         },
         {
-          "name": "ai_usage",
+          "name": "ai_metering_usage",
           "hasPartitionBy": false,
           "hasDefaultPartition": false,
           "partitioned": false
@@ -506,7 +520,7 @@
           "## 6. Security, Privacy, And Observability",
           "## 7. Deployment And Runtime Topology"
         ],
-        "lineCount": 831
+        "lineCount": 830
       }
     },
     {
@@ -515,9 +529,9 @@
       "status": "done",
       "evidence": {
         "counts": {
-          "ddl": 65,
-          "registry": 65,
-          "schemaYaml": 65
+          "ddl": 59,
+          "registry": 59,
+          "schemaYaml": 59
         },
         "consistent": true,
         "note": "cloud-router-owned tables consistent across DDL, table-registry.json, and schema.yaml"
@@ -525,13 +539,13 @@
     },
     {
       "id": "p0-high-traffic-table-partition",
-      "title": "High-traffic table partitioning (ai_request_trace / ai_routing_decision_log / ai_usage)",
+      "title": "High-traffic table partitioning (ai_metering_request_trace / ai_routing_decision_log / ai_metering_usage)",
       "status": "pending",
       "evidence": {
         "exists": true,
         "tables": [
           {
-            "name": "ai_request_trace",
+            "name": "ai_metering_request_trace",
             "hasPartitionBy": false,
             "hasDefaultPartition": false,
             "partitioned": false
@@ -543,7 +557,7 @@
             "partitioned": false
           },
           {
-            "name": "ai_usage",
+            "name": "ai_metering_usage",
             "hasPartitionBy": false,
             "hasDefaultPartition": false,
             "partitioned": false

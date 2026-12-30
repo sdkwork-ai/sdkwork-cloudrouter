@@ -351,7 +351,7 @@ class CloudRouterOpenApiGeneratorTest(unittest.TestCase):
                             "path_params": [],
                             "source": "apps/portal/playgroundService.ts",
                             "read_sources": ["ai_model"],
-                            "write_tables": ["ai_usage"],
+                            "write_tables": ["ai_metering_usage"],
                         },
                     ],
                 },
@@ -397,7 +397,7 @@ class CloudRouterOpenApiGeneratorTest(unittest.TestCase):
                           nullable: true
                     AiUsageFactRecord:
                       type: object
-                      x-table: ai_usage
+                      x-table: ai_metering_usage
                       properties:
                         request_id:
                           type: string

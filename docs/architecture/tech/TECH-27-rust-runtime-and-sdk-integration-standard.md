@@ -90,7 +90,7 @@ Catalog loading uses a read-only repeatable-read PostgreSQL transaction so a
 published snapshot represents one database view. Transactional commands use
 PostgreSQL uniqueness, locking, idempotency, and tenant/organization scope.
 
-Successful provider invocations record `ai_request_trace` and `ai_usage`
+Successful provider invocations record `ai_metering_request_trace` and `ai_metering_usage`
 through `PostgresGatewayUsageRecorder` in one transaction. Required provider
 usage is not replaced with synthetic zero values. Streaming usage is finalized
 from the terminal provider event and failure to record required usage fails the

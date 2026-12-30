@@ -1,40 +1,9 @@
 -- Generated from docs/schema-registry/sdkwork-cloudrouter.tables.yaml.
 -- Registry version: 0.5.0.
--- Registry SHA-256: f39b96797d0c612dfaa5df7cbf559234ec9851113bf51353fa9b06675bf33f64.
+-- Registry SHA-256: 2a94da169ea807aae94405b0a2ae4e32b899521d475fa850fb471adff8d97654.
 -- Dialect: postgres.
 -- Materialize: python -B -m tools.schema_compiler --dialect postgres --materialize.
 -- Do not edit by hand; update Schema Registry and regenerate.
-
-CREATE TABLE IF NOT EXISTS ops_alert_event (
-    id BIGINT NOT NULL PRIMARY KEY,
-    uuid VARCHAR(64) NOT NULL,
-    tenant_id BIGINT NOT NULL DEFAULT 0,
-    organization_id BIGINT NOT NULL DEFAULT 0,
-    user_id BIGINT,
-    request_id VARCHAR(128),
-    trace_id VARCHAR(128),
-    payload_hash VARCHAR(128),
-    status INTEGER NOT NULL DEFAULT 1,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    retention_until TIMESTAMPTZ,
-    legal_hold BOOLEAN NOT NULL DEFAULT FALSE,
-    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
-    alert_no VARCHAR(128),
-    severity INTEGER,
-    source VARCHAR(128),
-    title VARCHAR(200),
-    message VARCHAR(1024),
-    alert_status INTEGER,
-    first_seen_at TIMESTAMPTZ,
-    last_seen_at TIMESTAMPTZ,
-    resolved_at TIMESTAMPTZ,
-    resolved_by BIGINT,
-    CONSTRAINT ck_ops_alert_event_tenant_scope CHECK (tenant_id > 0 AND organization_id >= 0)
-);
-
-CREATE UNIQUE INDEX IF NOT EXISTS uk_ops_alert_event_no ON ops_alert_event (alert_no);
-CREATE INDEX IF NOT EXISTS idx_ops_alert_event_tenant_status_latest ON ops_alert_event (tenant_id, organization_id, status, last_seen_at, id);
-CREATE INDEX IF NOT EXISTS idx_ops_alert_event_retention ON ops_alert_event (retention_until, id);
 
 CREATE TABLE IF NOT EXISTS ops_audit_log (
     id BIGINT NOT NULL PRIMARY KEY,
@@ -100,38 +69,6 @@ CREATE TABLE IF NOT EXISTS ops_config_snapshot (
 CREATE UNIQUE INDEX IF NOT EXISTS uk_ops_config_snapshot_no ON ops_config_snapshot (snapshot_no);
 CREATE INDEX IF NOT EXISTS idx_ops_config_snapshot_tenant_scope ON ops_config_snapshot (tenant_id, organization_id, config_scope, config_type, created_at, id);
 CREATE INDEX IF NOT EXISTS idx_ops_config_snapshot_retention ON ops_config_snapshot (retention_until, id);
-
-CREATE TABLE IF NOT EXISTS ops_gateway_heartbeat (
-    id BIGINT NOT NULL PRIMARY KEY,
-    uuid VARCHAR(64) NOT NULL,
-    tenant_id BIGINT NOT NULL DEFAULT 0,
-    organization_id BIGINT NOT NULL DEFAULT 0,
-    user_id BIGINT,
-    request_id VARCHAR(128),
-    trace_id VARCHAR(128),
-    payload_hash VARCHAR(128),
-    status INTEGER NOT NULL DEFAULT 1,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    retention_until TIMESTAMPTZ,
-    legal_hold BOOLEAN NOT NULL DEFAULT FALSE,
-    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
-    instance_id BIGINT,
-    heartbeat_at TIMESTAMPTZ,
-    cpu_percent NUMERIC(38, 12),
-    memory_percent NUMERIC(38, 12),
-    disk_percent NUMERIC(38, 12),
-    network_in_bytes BIGINT,
-    network_out_bytes BIGINT,
-    active_connections BIGINT,
-    uptime_seconds BIGINT,
-    open_file_count BIGINT,
-    thread_count BIGINT,
-    payload JSONB,
-    CONSTRAINT ck_ops_gateway_heartbeat_tenant_scope CHECK (tenant_id >= 0 AND organization_id >= 0 AND (tenant_id > 0 OR organization_id = 0))
-);
-
-CREATE INDEX IF NOT EXISTS idx_ops_gateway_heartbeat_instance_status_time ON ops_gateway_heartbeat (instance_id, status, heartbeat_at, id);
-CREATE INDEX IF NOT EXISTS idx_ops_gateway_heartbeat_retention ON ops_gateway_heartbeat (retention_until, id);
 
 CREATE TABLE IF NOT EXISTS ops_gateway_instance (
     id BIGINT NOT NULL PRIMARY KEY,
@@ -203,37 +140,6 @@ CREATE INDEX IF NOT EXISTS idx_ops_job_execution_name_started ON ops_job_executi
 CREATE INDEX IF NOT EXISTS idx_ops_job_execution_status_started ON ops_job_execution (execution_status, started_at, id);
 CREATE INDEX IF NOT EXISTS idx_ops_job_execution_model_ranking_scope_started ON ops_job_execution (tenant_id, organization_id, status, job_type, job_name, started_at, id);
 CREATE INDEX IF NOT EXISTS idx_ops_job_execution_retention ON ops_job_execution (retention_until, id);
-
-CREATE TABLE IF NOT EXISTS ops_metric_snapshot (
-    id BIGINT NOT NULL PRIMARY KEY,
-    uuid VARCHAR(64) NOT NULL,
-    tenant_id BIGINT NOT NULL DEFAULT 0,
-    organization_id BIGINT NOT NULL DEFAULT 0,
-    source_type VARCHAR(128),
-    source_id BIGINT,
-    source_version BIGINT NOT NULL,
-    status INTEGER NOT NULL DEFAULT 1,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    rebuild_version BIGINT NOT NULL DEFAULT 0,
-    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
-    metric_scope INTEGER NOT NULL,
-    metric_name VARCHAR(128) NOT NULL,
-    metric_period INTEGER NOT NULL,
-    period_start TIMESTAMPTZ NOT NULL,
-    period_end TIMESTAMPTZ,
-    dimension_key VARCHAR(128) NOT NULL,
-    dimension_value VARCHAR(256) NOT NULL,
-    metric_value NUMERIC(38, 12) NOT NULL,
-    metric_unit VARCHAR(64),
-    payload JSONB,
-    CONSTRAINT ck_ops_metric_snapshot_tenant_scope CHECK (tenant_id > 0 AND organization_id >= 0),
-    CONSTRAINT ck_ops_metric_snapshot_period_interval CHECK (period_end IS NULL OR period_end > period_start)
-);
-
-CREATE UNIQUE INDEX IF NOT EXISTS uk_ops_metric_snapshot ON ops_metric_snapshot (tenant_id, organization_id, metric_scope, metric_name, metric_period, period_start, dimension_key, dimension_value);
-CREATE INDEX IF NOT EXISTS idx_ops_metric_snapshot_name_period ON ops_metric_snapshot (tenant_id, organization_id, metric_name, period_start, id);
-CREATE INDEX IF NOT EXISTS idx_ops_metric_snapshot_scope_period ON ops_metric_snapshot (tenant_id, organization_id, metric_scope, metric_period, period_start, id);
 
 CREATE TABLE IF NOT EXISTS ops_notification_message (
     id BIGINT NOT NULL PRIMARY KEY,
@@ -367,27 +273,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS uk_ops_referral_relation_tenant_invitee ON ops
 CREATE INDEX IF NOT EXISTS idx_ops_referral_relation_inviter ON ops_referral_relation (tenant_id, organization_id, inviter_user_id, created_at, id);
 CREATE INDEX IF NOT EXISTS idx_ops_referral_relation_code ON ops_referral_relation (tenant_id, organization_id, invite_code);
 CREATE INDEX IF NOT EXISTS idx_ops_referral_relation_list ON ops_referral_relation (tenant_id, organization_id, status, created_at, id);
-
-CREATE TABLE IF NOT EXISTS ops_referral_stat_snapshot (
-    id BIGINT NOT NULL PRIMARY KEY,
-    tenant_id BIGINT NOT NULL DEFAULT 0,
-    organization_id BIGINT NOT NULL DEFAULT 0,
-    inviter_user_id BIGINT NOT NULL,
-    inviter_name_snapshot VARCHAR(256),
-    inviter_email_snapshot VARCHAR(256),
-    total_invited_count BIGINT NOT NULL DEFAULT 0,
-    total_revenue_amount NUMERIC(18, 2) NOT NULL DEFAULT 0,
-    reward_awarded_amount NUMERIC(18, 2) NOT NULL DEFAULT 0,
-    invite_link VARCHAR(512),
-    status INTEGER NOT NULL DEFAULT 1,
-    snapshot_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT ck_ops_referral_stat_snapshot_tenant_scope CHECK (tenant_id > 0 AND organization_id >= 0)
-);
-
-CREATE UNIQUE INDEX IF NOT EXISTS uk_ops_referral_stat_snapshot ON ops_referral_stat_snapshot (tenant_id, organization_id, inviter_user_id, snapshot_at);
-CREATE UNIQUE INDEX IF NOT EXISTS uk_ops_referral_stat_snapshot ON ops_referral_stat_snapshot (tenant_id, organization_id, inviter_user_id, snapshot_at);
 
 CREATE TABLE IF NOT EXISTS ops_referral_strategy (
     id BIGINT NOT NULL PRIMARY KEY,

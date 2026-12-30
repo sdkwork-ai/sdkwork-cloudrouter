@@ -52,7 +52,7 @@ and unique scoped indexes. Context snapshot ordinals use an atomic update with
 overflow protection. Invocation event ordinals are allocated inside a
 transaction that locks the parent invocation row and are guarded by a scoped
 unique `(tenant_id, organization_id, user_id, invocation_id, event_no)`
-index. `ai_runtime_usage_link` is traceability data; `ai_usage`
+index. `ai_runtime_usage_link` is traceability data; `ai_metering_usage`
 remains the billing source of truth.
 
 There is no server-side SQLite implementation or PostgreSQL schema mirror.

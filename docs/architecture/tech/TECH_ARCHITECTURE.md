@@ -297,7 +297,6 @@ Operational state is separated from configuration:
 | --- | --- |
 | `ai_upstream_account_health_state` | Current account health and error/latency state |
 | `ai_upstream_supplier_endpoint_health_state` | Current endpoint health and error/latency state |
-| `ai_upstream_account_group_metric_snapshot` | Rebuildable group-level operational metrics |
 
 `ai_resource` and `ai_resource_group` remain catalog authorities. A supplier
 declares what it can serve; a group declares what it may route; an account

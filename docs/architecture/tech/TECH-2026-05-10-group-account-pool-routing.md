@@ -215,7 +215,7 @@ settlement) is managed entirely by Cloud Router.
 - `admin_route_explain` (manual plan explanation) and
   `log_unavailable_model_route_diagnostics` (tracing diagnostics for rejected
   routes) remain for interactive investigation.
-- `ai_request_trace` + `ai_runtime_invocation` record per-request traces and
+- `ai_metering_request_trace` + `ai_runtime_invocation` record per-request traces and
   provider invocations; usage recorder meters tokens/cost/sale for settlement.
 
 ## 9. Key code locations

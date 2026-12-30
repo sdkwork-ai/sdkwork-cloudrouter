@@ -287,7 +287,6 @@
         "commerce_recharge_package",
         "iam_user",
         "ops_audit_log",
-        "ops_referral_stat_snapshot",
         "promotion_code",
         "promotion_coupon_stock",
         "promotion_offer",
@@ -359,7 +358,6 @@
         "ai_metering_request_trace",
         "ai_metering_usage",
         "ops_gateway_instance",
-        "ops_metric_snapshot",
         "ops_notification_message",
         "ops_notification_recipient"
       ],

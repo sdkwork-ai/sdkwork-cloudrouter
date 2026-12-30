@@ -157,7 +157,7 @@ The admin analytics overview is a PostgreSQL-backed read model exposed by
 `system.analytics.admin.overview.retrieve(...)` in
 `@sdkwork/cloudrouter-backend-sdk`. It reports summary totals, UTC trends, user
 and model rankings, model/modality distributions, and deterministic insights
-from tenant-scoped `ai_usage` and `ai_request_trace` facts.
+from tenant-scoped `ai_metering_usage` and `ai_metering_request_trace` facts.
 
 - `time_range` accepts only `hourly`, `daily`, `weekly`, `monthly`, or `yearly`.
   The default is `daily`; every request has a bounded UTC start and end time.

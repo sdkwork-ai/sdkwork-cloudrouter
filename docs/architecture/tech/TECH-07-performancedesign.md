@@ -115,9 +115,9 @@ streaming 是 `/v1/**` 的核心能力：
 
 高频写入包括：
 
-- `ai_request_trace`
+- `ai_metering_request_trace`
 - `ai_routing_decision_log`
-- `ai_usage`
+- `ai_metering_usage`
 - provider attempt
 - rate limit event
 - audit evidence

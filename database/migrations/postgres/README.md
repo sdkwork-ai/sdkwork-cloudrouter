@@ -220,6 +220,17 @@ development lifecycle history stays readable.
   surface keeps using `dc_data_source`, `dc_table`, `dc_export_job`, and
   `dc_audit_log`; the baseline no longer materializes the retired tables.
 
+- `0089_retire_unwritten_ops_and_snapshot_tables.up.sql` drops the never-written
+  legacy projection/telemetry tables whose readers now query authoritative
+  facts: `ai_upstream_account_group_metric_snapshot` (API-key used quota is
+  computed live from charge lines and legacy usage fallback),
+  `ops_referral_stat_snapshot` (referral stats aggregate live from referral
+  relations, IAM users, and invite codes), and `ops_metric_snapshot`,
+  `ops_gateway_heartbeat`, `ops_alert_event` (admin monitor reads live request
+  traces and `ops_gateway_instance` health). All five tables had zero
+  production rows and no producer in the workspace; the baseline no longer
+  materializes them.
+
 ## Historical migrations
 
 Folded into the baseline (`0001_cloudrouter_baseline.sql`) during pre-release

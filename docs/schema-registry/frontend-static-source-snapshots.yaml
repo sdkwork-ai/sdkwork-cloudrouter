@@ -55,4 +55,4 @@ snapshots:
   observed_at: '2026-05-03'
   schema_tables:
   - ai_model_rank_snapshot
-  - ai_usage
+  - ai_metering_usage

@@ -8,9 +8,9 @@ Updated: 2026-07-12
 
 This decision governs the three fastest-growing Cloud Router tables:
 
-- `ai_request_trace`
+- `ai_metering_request_trace`
 - `ai_routing_decision_log`
-- `ai_usage`
+- `ai_metering_usage`
 
 > Retired prototype: `ai_usage_service_provider_edge` was the pre-release
 > settlement prototype. Migrations `0003`/`0005` retire it (guarded on
@@ -28,9 +28,9 @@ include a time partition key:
 
 | Table | Required global invariant |
 | --- | --- |
-| `ai_request_trace` | `(tenant_id, organization_id, request_id, attempt_no)` |
+| `ai_metering_request_trace` | `(tenant_id, organization_id, request_id, attempt_no)` |
 | `ai_routing_decision_log` | `(tenant_id, organization_id, request_id)` |
-| `ai_usage` | idempotency key and `(tenant_id, organization_id, request_id, usage_type)` |
+| `ai_metering_usage` | idempotency key and `(tenant_id, organization_id, request_id, usage_type)` |
 
 The runtime recorders rely on these constraints for idempotent retry and
 settlement protection.

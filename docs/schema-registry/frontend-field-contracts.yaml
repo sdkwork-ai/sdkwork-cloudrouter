@@ -572,8 +572,8 @@ frontend_operations:
     api_path: /app/v3/api/ai/dashboard/overview
     sdk_domain: ai
     read_sources:
-      - ai_usage
-      - ai_request_trace
+      - ai_metering_usage
+      - ai_metering_request_trace
       - ai_model_rank_snapshot
       - ops_notification_message
       - ops_gateway_instance
@@ -1279,7 +1279,7 @@ frontend_operations:
     api_path: /app/v3/api/ai/gateway/traces
     sdk_domain: ai
     read_sources:
-      - ai_request_trace
+      - ai_metering_request_trace
     response_schema:
       name: GatewayTracesPage
       schema:
@@ -2592,7 +2592,7 @@ frontend_operations:
       - iam_gateway_api_key
       - iam_gateway_api_key_account_group
       - ai_upstream_account_group
-      - ai_usage
+      - ai_metering_usage
     response_schema:
       name: AppRoutingApiKeyListResponse
       schema:
@@ -2646,7 +2646,7 @@ frontend_operations:
     api_path: /app/v3/api/ai/routing/request_traces
     sdk_domain: ai
     read_sources:
-      - ai_request_trace
+      - ai_metering_request_trace
       - ai_routing_decision_log
       - ai_upstream_account
       - ai_upstream_account_group
@@ -2733,8 +2733,8 @@ frontend_operations:
     api_path: /app/v3/api/ai/routing/usage
     sdk_domain: ai
     read_sources:
-      - ai_request_trace
-      - ai_usage
+      - ai_metering_request_trace
+      - ai_metering_usage
       - ai_routing_decision_log
     response_schema:
       name: AppRoutingUsageSnapshot
@@ -2790,8 +2790,8 @@ frontend_operations:
     api_path: /app/v3/api/ai/usage/logs
     sdk_domain: ai
     read_sources:
-      - ai_request_trace
-      - ai_usage
+      - ai_metering_request_trace
+      - ai_metering_usage
       - ai_routing_decision_log
     response_schema:
       name: UsageLogsResponse
@@ -3210,7 +3210,6 @@ frontend_operations:
     read_sources:
       - iam_gateway_api_key
       - ai_upstream_account_group
-      - ai_upstream_account_group_metric_snapshot
       - iam_gateway_access_policy
       - ai_quota_policy
       - ai_model_pricing
@@ -4763,7 +4762,7 @@ frontend_operations:
         type: object
     request_body_required: false
     write_tables:
-      - ai_usage
+      - ai_metering_usage
     operation_scope: app_shell
     openapi_exposed: false
   - route: /playground
@@ -4786,7 +4785,7 @@ frontend_operations:
         type: object
     request_body_required: false
     write_tables:
-      - ai_usage
+      - ai_metering_usage
     operation_scope: app_shell
     openapi_exposed: false
   - route: /playground
@@ -5586,7 +5585,7 @@ frontend_operations:
     idempotency_required: true
     rate_limit_tier: bulk
     read_sources:
-      - ai_usage
+      - ai_metering_usage
       - ai_model
     request_schema:
       name: ModelRankingRefreshTriggerRequest
@@ -10410,14 +10409,14 @@ frontend_operations:
   - route: /admin/monitor
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-monitor/src/monitorService.ts
     operation: fetchAlerts
-    operation_id: router.monitor.alerts.get
+    operation_id: monitor.alerts.list
     kind: read
     api_surface: backend
     api_method: GET
-    api_path: /backend/v3/api/router/monitor/alerts
-    sdk_domain: ai
+    api_path: /backend/v3/api/system/monitor/alerts
+    sdk_domain: system
     read_sources:
-      - ops_alert_event
+      - ops_gateway_instance
     response_schema:
       name: MonitorAlertPage
       schema:
@@ -10442,15 +10441,14 @@ frontend_operations:
   - route: /admin/monitor
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-monitor/src/monitorService.ts
     operation: fetchNodes
-    operation_id: router.monitor.nodes.get
+    operation_id: monitor.nodes.list
     kind: read
     api_surface: backend
     api_method: GET
-    api_path: /backend/v3/api/router/monitor/nodes
-    sdk_domain: ai
+    api_path: /backend/v3/api/system/monitor/nodes
+    sdk_domain: system
     read_sources:
       - ops_gateway_instance
-      - ops_gateway_heartbeat
     response_schema:
       name: MonitorNodePage
       schema:
@@ -10475,14 +10473,14 @@ frontend_operations:
   - route: /admin/monitor
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-monitor/src/monitorService.ts
     operation: fetchPerformanceData
-    operation_id: router.monitor.performance.get
+    operation_id: monitor.performance.list
     kind: read
     api_surface: backend
     api_method: GET
-    api_path: /backend/v3/api/router/monitor/performance
-    sdk_domain: ai
+    api_path: /backend/v3/api/system/monitor/performance
+    sdk_domain: system
     read_sources:
-      - ops_metric_snapshot
+      - ai_metering_request_trace
     response_schema:
       name: MonitorPerformancePage
       schema:
@@ -11029,8 +11027,8 @@ frontend_operations:
     api_path: /backend/v3/api/system/analytics/admin/overview
     sdk_domain: system
     read_sources:
-      - ai_usage
-      - ai_request_trace
+      - ai_metering_usage
+      - ai_metering_request_trace
     response_schema:
       name: AdminAnalyticsOverview
       schema:
@@ -11983,11 +11981,15 @@ frontend_operations:
     api_path: /backend/v3/api/system/dashboard/admin/overview
     sdk_domain: system
     read_sources:
-      - ai_usage
-      - ai_request_trace
-      - ops_metric_snapshot
-      - iam_user
-      - iam_organization_membership
+      - ai_metering_request_trace
+      - ai_metering_usage
+      - ai_model
+      - cloudrouter_charge_line
+      - cloudrouter_rating_decision
+      - cloudrouter_usage_measurement
+      - ops_gateway_instance
+      - ops_notification_message
+      - ops_notification_recipient
     response_schema:
       name: AdminDashboardOverview
       schema:
@@ -12515,8 +12517,8 @@ frontend_operations:
     description: List gateway request attempts newest first with an opaque keyset cursor. Each retry attempt is an independent row, so a page never ranks or counts the whole tenant.
     sdk_domain: system
     read_sources:
-      - ai_request_trace
-      - ai_usage
+      - ai_metering_request_trace
+      - ai_metering_usage
       - ai_routing_decision_log
     response_schema:
       name: AdminRecordPage
@@ -12642,8 +12644,8 @@ frontend_operations:
     description: Summarize one attributed seat's request and consumption totals.
     sdk_domain: system
     read_sources:
-      - ai_request_trace
-      - ai_usage
+      - ai_metering_request_trace
+      - ai_metering_usage
       - ai_routing_decision_log
     response_schema:
       name: AdminRecordSummary
@@ -12734,8 +12736,8 @@ frontend_operations:
     description: Summarize a bounded set of attributed membership team seat assignments in one batched read.
     sdk_domain: system
     read_sources:
-      - ai_request_trace
-      - ai_usage
+      - ai_metering_request_trace
+      - ai_metering_usage
       - ai_routing_decision_log
     response_schema:
       name: AdminRecordSummaryListResponse
@@ -16291,8 +16293,8 @@ routes:
     dependency_owned: true
     dependency_sdk_family: sdkwork-cloudrouter-backend-sdk
     required_tables:
-      - ai_request_trace
-      - ai_usage
+      - ai_metering_request_trace
+      - ai_metering_usage
   - route: /admin/cache
     dependency_owned: true
     dependency_sdk_family: sdkwork-cloudrouter-backend-sdk
@@ -16307,14 +16309,16 @@ routes:
     dependency_owned: true
     dependency_sdk_family: sdkwork-cloudrouter-backend-sdk
     required_tables:
+      - ai_metering_request_trace
+      - ai_metering_usage
       - ai_model
-      - ai_request_trace
       - ai_upstream_supplier
-      - ai_usage
-      - iam_organization_membership
-      - iam_user
+      - cloudrouter_charge_line
+      - cloudrouter_rating_decision
+      - cloudrouter_usage_measurement
       - ops_gateway_instance
-      - ops_metric_snapshot
+      - ops_notification_message
+      - ops_notification_recipient
   - route: /admin/marketing/:sectionId?
     dependency_owned: true
     dependency_sdk_family: sdkwork-cloudrouter-backend-sdk
@@ -16391,7 +16395,7 @@ routes:
       - ai_model_rank_snapshot
       - ai_model_vendor
       - ai_model_catalog_sync_run
-      - ai_usage
+      - ai_metering_usage
       - ops_audit_log
       - ops_job_execution
   - route: /admin/model/mappings
@@ -16418,10 +16422,8 @@ routes:
     dependency_owned: true
     dependency_sdk_family: sdkwork-cloudrouter-backend-sdk
     required_tables:
-      - ops_alert_event
-      - ops_gateway_heartbeat
+      - ai_metering_request_trace
       - ops_gateway_instance
-      - ops_metric_snapshot
   - route: /admin/partner/:sectionId?
     dependency_owned: true
     dependency_sdk_family: sdkwork-partner-backend-sdk
@@ -16546,9 +16548,9 @@ routes:
     dependency_owned: true
     dependency_sdk_family: sdkwork-cloudrouter-backend-sdk
     required_tables:
-      - ai_request_trace
+      - ai_metering_request_trace
       - ai_routing_decision_log
-      - ai_usage
+      - ai_metering_usage
   - route: /admin/request-log
     required_tables:
       - ops_audit_log
@@ -16706,10 +16708,9 @@ routes:
       - ai_upstream_account
       - ai_upstream_account_group
       - ai_upstream_account_group_member
-      - ai_upstream_account_group_metric_snapshot
       - ai_resource_binding
       - ai_upstream_supplier
-      - ai_usage
+      - ai_metering_usage
       - iam_gateway_access_policy
       - iam_gateway_api_key
       - iam_gateway_api_key_account_group
@@ -16722,17 +16723,21 @@ routes:
     dependency_owned: true
     dependency_sdk_family: sdkwork-cloudrouter-app-sdk
     required_tables:
+      - ai_metering_request_trace
+      - ai_metering_usage
+      - ai_model
       - ai_model_rank_snapshot
-      - ai_request_trace
-      - ai_usage
+      - cloudrouter_charge_line
+      - cloudrouter_rating_decision
+      - cloudrouter_usage_measurement
       - ops_gateway_instance
-      - ops_metric_snapshot
       - ops_notification_message
+      - ops_notification_recipient
   - route: /console/gateway
     dependency_owned: true
     dependency_sdk_family: sdkwork-cloudrouter-app-sdk
     required_tables:
-      - ai_request_trace
+      - ai_metering_request_trace
       - ai_routing_decision_log
       - ai_upstream_account
       - ai_upstream_account_group
@@ -16768,9 +16773,9 @@ routes:
     dependency_owned: true
     dependency_sdk_family: sdkwork-cloudrouter-app-sdk
     required_tables:
-      - ai_request_trace
+      - ai_metering_request_trace
       - ai_routing_decision_log
-      - ai_usage
+      - ai_metering_usage
   - route: /console/user
     dependency_owned: true
     dependency_sdk_family: sdkwork-cloudrouter-app-sdk
@@ -16812,7 +16817,7 @@ routes:
       - ai_runtime_artifact
       - ai_runtime_invocation
       - ai_runtime_invocation_event
-      - ai_usage
+      - ai_metering_usage
   - route: /pricing
     required_tables:
       - pricing_price_book
@@ -17067,8 +17072,8 @@ frontend_models:
       - modality
       - requests
     data_sources:
-      - ai_usage
-      - ai_request_trace
+      - ai_metering_usage
+      - ai_metering_request_trace
   - route: /admin/ratelimit
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-ratelimit/src/ratelimitService.ts
     interface: ChainIpAccessPolicy
@@ -17668,8 +17673,8 @@ frontend_models:
       - severity
       - detail
     data_sources:
-      - ai_usage
-      - ai_request_trace
+      - ai_metering_usage
+      - ai_metering_request_trace
   - route: /admin/analytics
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-analytics/src/analyticsService.ts
     interface: AdminAnalyticsModelRankItem
@@ -17687,8 +17692,8 @@ frontend_models:
       - averageTokensPerRequest
       - errorRate
     data_sources:
-      - ai_usage
-      - ai_request_trace
+      - ai_metering_usage
+      - ai_metering_request_trace
   - route: /admin/analytics
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-analytics/src/analyticsService.ts
     interface: AdminAnalyticsOverview
@@ -17733,8 +17738,8 @@ frontend_models:
       - insights.severity
       - insights.detail
     data_sources:
-      - ai_usage
-      - ai_request_trace
+      - ai_metering_usage
+      - ai_metering_request_trace
   - route: /admin/analytics
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-analytics/src/analyticsService.ts
     interface: AdminAnalyticsQuery
@@ -17744,8 +17749,8 @@ frontend_models:
       - endTime
       - rankingSize
     data_sources:
-      - ai_usage
-      - ai_request_trace
+      - ai_metering_usage
+      - ai_metering_request_trace
   - route: /admin/analytics
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-analytics/src/analyticsService.ts
     interface: AdminAnalyticsSummary
@@ -17763,8 +17768,8 @@ frontend_models:
       - averagePointsPerRequest
       - errorRate
     data_sources:
-      - ai_usage
-      - ai_request_trace
+      - ai_metering_usage
+      - ai_metering_request_trace
   - route: /admin/analytics
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-analytics/src/analyticsService.ts
     interface: AdminAnalyticsTrendPoint
@@ -17775,8 +17780,8 @@ frontend_models:
       - points
       - users
     data_sources:
-      - ai_usage
-      - ai_request_trace
+      - ai_metering_usage
+      - ai_metering_request_trace
   - route: /admin/analytics
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-analytics/src/analyticsService.ts
     interface: AdminAnalyticsUserRankItem
@@ -17793,7 +17798,7 @@ frontend_models:
       - modelDistribution.value
       - modelDistribution.color
     data_sources:
-      - ai_usage
+      - ai_metering_usage
   - route: /admin/analytics
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-analytics/src/analyticsService.ts
     interface: PieChartData
@@ -17802,7 +17807,7 @@ frontend_models:
       - value
       - color
     data_sources:
-      - ai_usage
+      - ai_metering_usage
   - route: /admin/cache
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-cache/src/cacheService.ts
     interface: CacheInstance
@@ -17986,8 +17991,8 @@ frontend_models:
     fields:
       - timeRange
     data_sources:
-      - ai_usage
-      - ai_request_trace
+      - ai_metering_usage
+      - ai_metering_request_trace
   - route: /admin/dashboard
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-dashboard/src/dashboardService.ts
     interface: DashboardDataSnapshot
@@ -18034,8 +18039,8 @@ frontend_models:
       - recentUsage.status
       - recentUsage.cost
     data_sources:
-      - ai_usage
-      - ai_request_trace
+      - ai_metering_usage
+      - ai_metering_request_trace
   - route: /admin/dashboard
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-dashboard/src/dashboardService.ts
     interface: DashboardSummaryCard
@@ -18044,8 +18049,8 @@ frontend_models:
       - value
       - detail
     data_sources:
-      - ai_usage
-      - ai_request_trace
+      - ai_metering_usage
+      - ai_metering_request_trace
   - route: /admin/dashboard
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-dashboard/src/dashboardService.ts
     interface: PieChartData
@@ -18055,7 +18060,7 @@ frontend_models:
       - chartValue
       - color
     data_sources:
-      - ai_usage
+      - ai_metering_usage
   - route: /admin/dashboard
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-dashboard/src/dashboardService.ts
     interface: RecentUsageTrace
@@ -18073,8 +18078,8 @@ frontend_models:
       - status
       - cost
     data_sources:
-      - ai_request_trace
-      - ai_usage
+      - ai_metering_request_trace
+      - ai_metering_usage
   - route: /admin/dashboard
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-dashboard/src/dashboardService.ts
     interface: TrafficData
@@ -18087,8 +18092,8 @@ frontend_models:
       - chartRequests
       - chartPoints
     data_sources:
-      - ai_request_trace
-      - ai_usage
+      - ai_metering_request_trace
+      - ai_metering_usage
   - route: /admin/dashboard
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-dashboard/src/dashboardService.ts
     interface: InstallationStatusResponse
@@ -18118,17 +18123,17 @@ frontend_models:
       - status
       - source
     data_sources:
-      - ops_alert_event
+      - ops_gateway_instance
   - route: /admin/monitor
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-monitor/src/monitorService.ts
     interface: PerformanceDatum
     fields:
       - time
-      - cpu
-      - memory
-      - network
+      - requestCount
+      - errorCount
+      - avgLatencyMs
     data_sources:
-      - ops_metric_snapshot
+      - ai_metering_request_trace
   - route: /admin/monitor
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-monitor/src/monitorService.ts
     interface: SysNode
@@ -18137,13 +18142,10 @@ frontend_models:
       - name
       - region
       - status
-      - cpu
-      - memory
-      - uptime
       - ip
+      - updatedAt
     data_sources:
       - ops_gateway_instance
-      - ops_gateway_heartbeat
   - route: /admin/monitor
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-monitor/src/monitorService.ts
     interface: MonitorListFilters
@@ -18153,8 +18155,7 @@ frontend_models:
       - q
       - searchQuery
     data_sources:
-      - ops_alert_event
-      - ops_metric_snapshot
+      - ai_metering_request_trace
       - ops_gateway_instance
   - route: /admin/ratelimit
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-ratelimit/src/ratelimitService.ts
@@ -18307,8 +18308,8 @@ frontend_models:
       - ip
       - userAgent
     data_sources:
-      - ai_request_trace
-      - ai_usage
+      - ai_metering_request_trace
+      - ai_metering_usage
       - ai_routing_decision_log
   - route: /admin/service-nodes
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-service-nodes/src/serviceNodeService.ts
@@ -18378,7 +18379,6 @@ frontend_models:
     data_sources:
       - iam_gateway_api_key
       - ai_upstream_account_group
-      - ai_upstream_account_group_metric_snapshot
       - iam_gateway_access_policy
       - ai_quota_policy
       - ai_model_pricing
@@ -18489,7 +18489,7 @@ frontend_models:
       - audio (Whisper) cost
       - music (Suno) cost
     data_sources:
-      - ai_usage
+      - ai_metering_usage
   - route: /console/dashboard
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-console-dashboard/src/dashboardService.ts
     interface: ModelUsage
@@ -18504,7 +18504,7 @@ frontend_models:
       - isUp
     data_sources:
       - ai_model_rank_snapshot
-      - ai_usage
+      - ai_metering_usage
   - route: /console/settings
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-console-settings/src/settingsService.ts
     interface: SettingsData
@@ -18531,8 +18531,8 @@ frontend_models:
       - pageInfo.nextCursor
       - pageInfo.hasMore
     data_sources:
-      - ai_request_trace
-      - ai_usage
+      - ai_metering_request_trace
+      - ai_metering_usage
       - ai_routing_decision_log
       - ai_upstream_account_group
   - route: /console/user
@@ -18857,7 +18857,7 @@ frontend_models:
       - onDelta
       - onArtifact
     data_sources:
-      - ai_usage
+      - ai_metering_usage
       - ai_model
       - ai_model_capability
   - route: /playground
@@ -18882,7 +18882,7 @@ frontend_models:
       - createdAt
       - updatedAt
     data_sources:
-      - ai_usage
+      - ai_metering_usage
   - route: /playground
     source: apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-playground/src/playgroundTypes.ts
     interface: PlaygroundReferenceAssetInput

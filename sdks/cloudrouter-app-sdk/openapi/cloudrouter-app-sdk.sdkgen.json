@@ -7343,7 +7343,7 @@
   "paths": {
     "/app/v3/api/ai/dashboard/overview": {
       "get": {
-        "description": "List dashboard overview. Reads ai_usage, ai_request_trace, ai_model_rank_snapshot, ops_notification_message, ops_gateway_instance. Writes none. File targets none.",
+        "description": "List dashboard overview. Reads ai_metering_usage, ai_metering_request_trace, ai_model_rank_snapshot, ops_notification_message, ops_gateway_instance. Writes none. File targets none.",
         "operationId": "dashboard.overview.retrieve",
         "parameters": [
           {
@@ -7447,8 +7447,8 @@
         "x-contract-kind": "read",
         "x-file-targets": [],
         "x-read-sources": [
-          "ai_usage",
-          "ai_request_trace",
+          "ai_metering_usage",
+          "ai_metering_request_trace",
           "ai_model_rank_snapshot",
           "ops_notification_message",
           "ops_gateway_instance"
@@ -7471,7 +7471,7 @@
     },
     "/app/v3/api/ai/gateway/traces": {
       "get": {
-        "description": "List traces. Reads ai_request_trace. Writes none. File targets none.",
+        "description": "List traces. Reads ai_metering_request_trace. Writes none. File targets none.",
         "operationId": "gateway.traces.list",
         "parameters": [
           {
@@ -7572,7 +7572,7 @@
         "x-contract-kind": "read",
         "x-file-targets": [],
         "x-read-sources": [
-          "ai_request_trace"
+          "ai_metering_request_trace"
         ],
         "x-route-scope": "console",
         "x-sdk-domain": "intelligence",
@@ -8000,7 +8000,7 @@
     },
     "/app/v3/api/ai/routing/api_keys": {
       "get": {
-        "description": "List routing API keys. Reads iam_gateway_api_key, iam_gateway_api_key_account_group, ai_upstream_account_group, ai_usage. Writes none. File targets none.",
+        "description": "List routing API keys. Reads iam_gateway_api_key, iam_gateway_api_key_account_group, ai_upstream_account_group, ai_metering_usage. Writes none. File targets none.",
         "operationId": "routing.apiKeys.list",
         "parameters": [
           {
@@ -8107,7 +8107,7 @@
           "iam_gateway_api_key",
           "iam_gateway_api_key_account_group",
           "ai_upstream_account_group",
-          "ai_usage"
+          "ai_metering_usage"
         ],
         "x-route-scope": "console",
         "x-sdk-domain": "intelligence",
@@ -8542,7 +8542,7 @@
     },
     "/app/v3/api/ai/routing/request_traces": {
       "get": {
-        "description": "List routing request traces. Reads ai_request_trace, ai_routing_decision_log, ai_upstream_account, ai_upstream_account_group. Writes none. File targets none.",
+        "description": "List routing request traces. Reads ai_metering_request_trace, ai_routing_decision_log, ai_upstream_account, ai_upstream_account_group. Writes none. File targets none.",
         "operationId": "routing.requestTraces.list",
         "parameters": [
           {
@@ -8644,7 +8644,7 @@
         "x-contract-kind": "read",
         "x-file-targets": [],
         "x-read-sources": [
-          "ai_request_trace",
+          "ai_metering_request_trace",
           "ai_routing_decision_log",
           "ai_upstream_account",
           "ai_upstream_account_group"
@@ -8667,7 +8667,7 @@
     },
     "/app/v3/api/ai/routing/usage": {
       "get": {
-        "description": "List routing usage. Reads ai_request_trace, ai_usage, ai_routing_decision_log. Writes none. File targets none.",
+        "description": "List routing usage. Reads ai_metering_request_trace, ai_metering_usage, ai_routing_decision_log. Writes none. File targets none.",
         "operationId": "routing.usage.retrieve",
         "parameters": [],
         "responses": {
@@ -8735,8 +8735,8 @@
         "x-contract-kind": "read",
         "x-file-targets": [],
         "x-read-sources": [
-          "ai_request_trace",
-          "ai_usage",
+          "ai_metering_request_trace",
+          "ai_metering_usage",
           "ai_routing_decision_log"
         ],
         "x-route-scope": "console",
@@ -8861,7 +8861,7 @@
     },
     "/app/v3/api/ai/usage/logs": {
       "get": {
-        "description": "List logs. Reads ai_request_trace, ai_usage, ai_routing_decision_log. Writes none. File targets none.",
+        "description": "List logs. Reads ai_metering_request_trace, ai_metering_usage, ai_routing_decision_log. Writes none. File targets none.",
         "operationId": "usage.logs.list",
         "parameters": [
           {
@@ -9018,8 +9018,8 @@
         "x-contract-kind": "read",
         "x-file-targets": [],
         "x-read-sources": [
-          "ai_request_trace",
-          "ai_usage",
+          "ai_metering_request_trace",
+          "ai_metering_usage",
           "ai_routing_decision_log"
         ],
         "x-route-scope": "console",
@@ -9040,7 +9040,7 @@
     },
     "/app/v3/api/iam/api_keys": {
       "get": {
-        "description": "List keys. Reads iam_gateway_api_key, ai_upstream_account_group, ai_upstream_account_group_metric_snapshot, iam_gateway_access_policy, ai_quota_policy, ai_model_pricing, cloudrouter_pricing_plan. Writes none. File targets none.",
+        "description": "List keys. Reads iam_gateway_api_key, ai_upstream_account_group, iam_gateway_access_policy, ai_quota_policy, ai_model_pricing, cloudrouter_pricing_plan. Writes none. File targets none.",
         "operationId": "apiKeys.list",
         "parameters": [
           {
@@ -9146,7 +9146,6 @@
         "x-read-sources": [
           "iam_gateway_api_key",
           "ai_upstream_account_group",
-          "ai_upstream_account_group_metric_snapshot",
           "iam_gateway_access_policy",
           "ai_quota_policy",
           "ai_model_pricing",

@@ -44,21 +44,17 @@
     "provider": "default",
     "hooks": []
   },
-  "materializedTableCount": 15,
+  "materializedTableCount": 11,
   "materializedTables": [
-    "ops_alert_event",
     "ops_audit_log",
     "ops_config_snapshot",
-    "ops_gateway_heartbeat",
     "ops_gateway_instance",
     "ops_job_execution",
-    "ops_metric_snapshot",
     "ops_notification_delivery",
     "ops_notification_message",
     "ops_notification_recipient",
     "ops_referral_invite_code",
     "ops_referral_relation",
-    "ops_referral_stat_snapshot",
     "ops_referral_strategy",
     "sdkwork_node_registry"
   ],

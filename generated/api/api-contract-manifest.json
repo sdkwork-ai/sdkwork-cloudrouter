@@ -2133,7 +2133,7 @@
       "query_parameters_declared": false,
       "rate_limit_tier": "bulk",
       "read_sources": [
-        "ai_usage",
+        "ai_metering_usage",
         "ai_model"
       ],
       "request_body_required": true,
@@ -4026,8 +4026,8 @@
       ],
       "query_parameters_declared": true,
       "read_sources": [
-        "ai_usage",
-        "ai_request_trace"
+        "ai_metering_usage",
+        "ai_metering_request_trace"
       ],
       "request_body_required": null,
       "request_id_header": false,
@@ -8116,11 +8116,15 @@
       "query_parameters": [],
       "query_parameters_declared": true,
       "read_sources": [
-        "ai_usage",
-        "ai_request_trace",
-        "ops_metric_snapshot",
-        "iam_user",
-        "iam_organization_membership"
+        "ai_metering_request_trace",
+        "ai_metering_usage",
+        "ai_model",
+        "cloudrouter_charge_line",
+        "cloudrouter_rating_decision",
+        "cloudrouter_usage_measurement",
+        "ops_gateway_instance",
+        "ops_notification_message",
+        "ops_notification_recipient"
       ],
       "request_body_required": null,
       "request_id_header": false,
@@ -8838,8 +8842,7 @@
       ],
       "query_parameters_declared": true,
       "read_sources": [
-        "dc_data_source",
-        "dc_data_source_test_log"
+        "dc_data_source"
       ],
       "request_body_required": null,
       "request_id_header": false,
@@ -10242,7 +10245,7 @@
       ],
       "query_parameters_declared": true,
       "read_sources": [
-        "ops_alert_event"
+        "ops_gateway_instance"
       ],
       "request_body_required": null,
       "request_id_header": false,
@@ -10275,7 +10278,7 @@
       "route_scope": "admin",
       "sdk_api_prefix": "/backend/v3/api",
       "sdk_client": "SdkworkBackendClient",
-      "sdk_domain": "intelligence",
+      "sdk_domain": "system",
       "sdk_family": "cloudrouter-backend-sdk",
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-monitor/src/monitorService.ts",
       "tag": "system",
@@ -10331,8 +10334,7 @@
       ],
       "query_parameters_declared": true,
       "read_sources": [
-        "ops_gateway_instance",
-        "ops_gateway_heartbeat"
+        "ops_gateway_instance"
       ],
       "request_body_required": null,
       "request_id_header": false,
@@ -10365,7 +10367,7 @@
       "route_scope": "admin",
       "sdk_api_prefix": "/backend/v3/api",
       "sdk_client": "SdkworkBackendClient",
-      "sdk_domain": "intelligence",
+      "sdk_domain": "system",
       "sdk_family": "cloudrouter-backend-sdk",
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-monitor/src/monitorService.ts",
       "tag": "system",
@@ -10421,7 +10423,7 @@
       ],
       "query_parameters_declared": true,
       "read_sources": [
-        "ops_metric_snapshot"
+        "ai_metering_request_trace"
       ],
       "request_body_required": null,
       "request_id_header": false,
@@ -10454,7 +10456,7 @@
       "route_scope": "admin",
       "sdk_api_prefix": "/backend/v3/api",
       "sdk_client": "SdkworkBackendClient",
-      "sdk_domain": "intelligence",
+      "sdk_domain": "system",
       "sdk_family": "cloudrouter-backend-sdk",
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-monitor/src/monitorService.ts",
       "tag": "system",
@@ -18550,8 +18552,8 @@
       ],
       "query_parameters_declared": true,
       "read_sources": [
-        "ai_request_trace",
-        "ai_usage",
+        "ai_metering_request_trace",
+        "ai_metering_usage",
         "ai_routing_decision_log"
       ],
       "request_body_required": null,
@@ -18887,8 +18889,8 @@
       ],
       "query_parameters_declared": true,
       "read_sources": [
-        "ai_request_trace",
-        "ai_usage",
+        "ai_metering_request_trace",
+        "ai_metering_usage",
         "ai_routing_decision_log"
       ],
       "request_body_required": null,
@@ -18996,8 +18998,8 @@
       ],
       "query_parameters_declared": true,
       "read_sources": [
-        "ai_request_trace",
-        "ai_usage",
+        "ai_metering_request_trace",
+        "ai_metering_usage",
         "ai_routing_decision_log"
       ],
       "request_body_required": null,
@@ -32068,7 +32070,6 @@
       "read_sources": [
         "iam_gateway_api_key",
         "ai_upstream_account_group",
-        "ai_upstream_account_group_metric_snapshot",
         "iam_gateway_access_policy",
         "ai_quota_policy",
         "ai_model_pricing",
@@ -32786,8 +32787,8 @@
       ],
       "query_parameters_declared": true,
       "read_sources": [
-        "ai_usage",
-        "ai_request_trace",
+        "ai_metering_usage",
+        "ai_metering_request_trace",
         "ai_model_rank_snapshot",
         "ops_notification_message",
         "ops_gateway_instance"
@@ -33240,7 +33241,7 @@
       ],
       "query_parameters_declared": true,
       "read_sources": [
-        "ai_request_trace"
+        "ai_metering_request_trace"
       ],
       "request_body_required": null,
       "request_id_header": false,
@@ -34478,8 +34479,8 @@
       ],
       "query_parameters_declared": true,
       "read_sources": [
-        "ai_request_trace",
-        "ai_usage",
+        "ai_metering_request_trace",
+        "ai_metering_usage",
         "ai_routing_decision_log"
       ],
       "request_body_required": null,
@@ -37681,7 +37682,7 @@
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-playground/src/playgroundGenerationService.ts",
       "tag": "runtime",
       "write_tables": [
-        "ai_usage"
+        "ai_metering_usage"
       ]
     },
     {
@@ -37763,7 +37764,7 @@
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-playground/src/playgroundService.ts",
       "tag": "runtime",
       "write_tables": [
-        "ai_usage"
+        "ai_metering_usage"
       ]
     },
     {
@@ -39778,7 +39779,7 @@
         "iam_gateway_api_key",
         "iam_gateway_api_key_account_group",
         "ai_upstream_account_group",
-        "ai_usage"
+        "ai_metering_usage"
       ],
       "request_body_required": null,
       "request_id_header": false,
@@ -39927,7 +39928,7 @@
       ],
       "query_parameters_declared": true,
       "read_sources": [
-        "ai_request_trace",
+        "ai_metering_request_trace",
         "ai_routing_decision_log",
         "ai_upstream_account",
         "ai_upstream_account_group"
@@ -40131,8 +40132,8 @@
       "query_parameters": [],
       "query_parameters_declared": true,
       "read_sources": [
-        "ai_request_trace",
-        "ai_usage",
+        "ai_metering_request_trace",
+        "ai_metering_usage",
         "ai_routing_decision_log"
       ],
       "request_body_required": null,

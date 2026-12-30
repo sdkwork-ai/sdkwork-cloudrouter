@@ -174,7 +174,7 @@ After restore, validate integrity:
 ```bash
 kubectl exec -it deploy/cloud-router-gateway -n cloudrouter -- \
   psql -h postgres -U cloudrouter -c \
-  "SELECT COUNT(*) FROM ai_usage;
+  "SELECT COUNT(*) FROM ai_metering_usage;
    SELECT COUNT(*) FROM ops_audit_log;
    SELECT COUNT(*) FROM ai_routing;"
 ```

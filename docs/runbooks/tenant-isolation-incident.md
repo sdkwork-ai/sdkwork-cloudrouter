@@ -50,7 +50,7 @@ An isolation failure means one of these enforcement layers was bypassed.
 - Logs showing principal/row tenant mismatch:
 
   ```
-  ERROR tenant_isolation_violation principal_tenant=tenantA row_tenant=tenantB table=ai_usage_fact
+  ERROR tenant_isolation_violation principal_tenant=tenantA row_tenant=tenantB table=ai_metering_usage
   WARN  sql_scoped_subject bypass detected actor=<user-id> scope=missing
   ```
 
@@ -106,7 +106,7 @@ through a `SqlScopedSubject` that injects the `tenant_id` predicate.
 
 ```bash
 # Find queries on tenant-scoped tables that bypass the scoped subject
-rg --type rust "FROM ai_usage_fact|FROM ai_routing|FROM ops_audit_log" \
+rg --type rust "FROM ai_metering_usage|FROM ai_routing|FROM ops_audit_log" \
    --glob '!**/sql_scoped*' crates/
 ```
 

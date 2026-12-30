@@ -149,7 +149,7 @@ class RustBackendArchitectureGuardianTest(unittest.TestCase):
         product_postgres.mkdir(parents=True, exist_ok=True)
         product_postgres.joinpath("mod.rs").write_text("mod error;\nmod gateway_usage_recorder;\nmod loader;\nmod row_mapping;\nmod usage_settlement_store;\n", encoding="utf-8")
         product_postgres.joinpath("error.rs").write_text("// postgres load errors\n", encoding="utf-8")
-        product_postgres.joinpath("gateway_usage_recorder.rs").write_text("// PostgresGatewayUsageRecorder ai_request_trace ai_usage\n", encoding="utf-8")
+        product_postgres.joinpath("gateway_usage_recorder.rs").write_text("// PostgresGatewayUsageRecorder ai_metering_request_trace ai_metering_usage\n", encoding="utf-8")
         product_postgres.joinpath("loader.rs").write_text("// postgres catalog loader\n", encoding="utf-8")
         product_postgres.joinpath("row_mapping.rs").write_text("// postgres row mapping\n", encoding="utf-8")
         product_postgres.joinpath("usage_settlement_store.rs").write_text("// PostgresUsageSettlementStore commerce_usage_settlement plus_account_history settlement_status INSUFFICIENT_POINTS\n", encoding="utf-8")

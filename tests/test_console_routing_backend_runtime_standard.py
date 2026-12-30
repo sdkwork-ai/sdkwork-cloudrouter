@@ -13,6 +13,8 @@ APP_SDK_ROOT = (
     / "sdks"
     / "cloudrouter-app-sdk"
     / "cloudrouter-app-sdk-typescript"
+    / "generated"
+    / "server-openapi"
     / "src"
 )
 ROUTING_OPERATIONS_SOURCE = (
@@ -193,9 +195,9 @@ class ConsoleRoutingBackendRuntimeStandardTest(unittest.TestCase):
             "ai_upstream_supplier",
             "iam_gateway_api_key",
             "iam_gateway_api_key_account_group",
-            "ai_request_trace",
+            "ai_metering_request_trace",
             "ai_routing_decision_log",
-            "ai_usage",
+            "ai_metering_usage",
         ]:
             self.assertIn(table, postgres)
         for scope in ["tenant_id", "organization_id", "user_id"]:

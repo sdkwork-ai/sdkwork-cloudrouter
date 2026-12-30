@@ -3,14 +3,6 @@
   "kind": "sdkwork.database.table-registry",
   "tables": [
     {
-      "table_name": "ops_alert_event",
-      "owner": "cloudrouter-ops-runtime",
-      "compliance_level": "L2",
-      "lifecycle_status": "active",
-      "profile": "audit_event",
-      "system_of_record": true
-    },
-    {
       "table_name": "ops_audit_log",
       "owner": "cloudrouter-ops-runtime",
       "compliance_level": "L3",
@@ -24,14 +16,6 @@
       "compliance_level": "L2",
       "lifecycle_status": "active",
       "profile": "audit_event",
-      "system_of_record": true
-    },
-    {
-      "table_name": "ops_gateway_heartbeat",
-      "owner": "cloudrouter-ops-runtime",
-      "compliance_level": "L2",
-      "lifecycle_status": "active",
-      "profile": "operational_state",
       "system_of_record": true
     },
     {
@@ -49,14 +33,6 @@
       "lifecycle_status": "active",
       "profile": "operational_state",
       "system_of_record": true
-    },
-    {
-      "table_name": "ops_metric_snapshot",
-      "owner": "cloudrouter-ops-runtime",
-      "compliance_level": "L2",
-      "lifecycle_status": "active",
-      "profile": "read_model",
-      "system_of_record": false
     },
     {
       "table_name": "ops_notification_delivery",
@@ -97,14 +73,6 @@
       "lifecycle_status": "active",
       "profile": "operational_state",
       "system_of_record": true
-    },
-    {
-      "table_name": "ops_referral_stat_snapshot",
-      "owner": "cloudrouter-ops-runtime",
-      "compliance_level": "L2",
-      "lifecycle_status": "active",
-      "profile": "read_model",
-      "system_of_record": false
     },
     {
       "table_name": "ops_referral_strategy",

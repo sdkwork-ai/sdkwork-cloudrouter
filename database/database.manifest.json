@@ -50,7 +50,7 @@
     "provider": "default",
     "hooks": []
   },
-  "materializedTableCount": 60,
+  "materializedTableCount": 59,
   "materializedTables": [
     "ai_account_group_tag",
     "ai_chat_context_snapshot",
@@ -89,7 +89,6 @@
     "ai_upstream_account_credential",
     "ai_upstream_account_group",
     "ai_upstream_account_group_member",
-    "ai_upstream_account_group_metric_snapshot",
     "ai_upstream_account_health_state",
     "ai_upstream_object_route",
     "ai_upstream_supplier",

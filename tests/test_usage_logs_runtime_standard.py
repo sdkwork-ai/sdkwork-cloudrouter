@@ -20,8 +20,8 @@ class UsageLogsRuntimeStandardTest(unittest.TestCase):
         self.assertIn("operation: fetchLogs", contract)
         self.assertIn("api_path: /app/v3/api/ai/usage/logs", contract)
         for read_source in [
-            "- ai_request_trace",
-            "- ai_usage",
+            "- ai_metering_request_trace",
+            "- ai_metering_usage",
             "- ai_routing_decision_log",
         ]:
             self.assertIn(read_source, contract)

@@ -358,8 +358,8 @@ LIMIT 5
 "#;
 
 /// Latency trend for the throughput metric card. Computed live from the
-/// request trace (the previous ops_metric_snapshot source had no writer), one
-/// hourly average per UTC hour bucket over the past 24 hours.
+/// canonical request trace, one hourly average per UTC hour bucket over the
+/// past 24 hours.
 const LOAD_PERFORMANCE_SPARKLINE: &str = r#"
 SELECT CAST(COALESCE(AVG(latency_ms), 0) AS TEXT) AS metric_value
 FROM (

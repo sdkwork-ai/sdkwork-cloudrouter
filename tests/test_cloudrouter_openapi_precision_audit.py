@@ -79,7 +79,7 @@ class CloudRouterOpenApiPrecisionAuditTest(unittest.TestCase):
                             "kind": "read",
                             "path_params": [],
                             "source": "apps/portal/dashboardService.ts",
-                            "read_sources": ["ai_model_vendor", "ai_request_trace"],
+                            "read_sources": ["ai_model_vendor", "ai_metering_request_trace"],
                             "write_tables": [],
                         },
                         {
@@ -144,7 +144,7 @@ class CloudRouterOpenApiPrecisionAuditTest(unittest.TestCase):
                           type: string
                     AiRequestTraceRecord:
                       type: object
-                      x-table: ai_request_trace
+                      x-table: ai_metering_request_trace
                       properties:
                         trace_id:
                           type: string

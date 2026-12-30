@@ -57,7 +57,6 @@ and code term because grouping accounts is its lifecycle and invariant.
 | --- | --- |
 | `ai_upstream_account_health_state` | Current account health, latency, and consecutive error state |
 | `ai_upstream_supplier_endpoint_health_state` | Current endpoint health, latency, and consecutive error state |
-| `ai_upstream_account_group_metric_snapshot` | Rebuildable group-level operational metrics |
 
 `ai_resource` and `ai_resource_group` remain catalog authorities.
 `ai_provider_object_route` remains valid because "provider" there describes an

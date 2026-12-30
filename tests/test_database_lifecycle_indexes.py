@@ -16,10 +16,8 @@ REGISTRY_PATH = ROOT / "docs" / "schema-registry" / "sdkwork-cloudrouter.tables.
 RETENTION_INDEXES = {
     "ai_config_change_event": "idx_ai_config_change_event_retention",
     "ai_metering_usage": "idx_ai_metering_usage_retention",
-    "ops_alert_event": "idx_ops_alert_event_retention",
     "ops_audit_log": "idx_ops_audit_log_retention",
     "ops_config_snapshot": "idx_ops_config_snapshot_retention",
-    "ops_gateway_heartbeat": "idx_ops_gateway_heartbeat_retention",
     "ops_job_execution": "idx_ops_job_execution_retention",
     "pricing_import_run": "idx_pricing_import_run_retention",
 }
@@ -27,10 +25,8 @@ RETENTION_INDEXES = {
 CLEANUP_OWNERS = {
     "ai_config_change_event": "ai-routing-service",
     "ai_metering_usage": "router-service",
-    "ops_alert_event": "cloudrouter-ops-runtime",
     "ops_audit_log": "cloudrouter-ops-runtime",
     "ops_config_snapshot": "cloudrouter-ops-runtime",
-    "ops_gateway_heartbeat": "cloudrouter-ops-runtime",
     "ops_job_execution": "cloudrouter-ops-runtime",
     "pricing_import_run": "pricing-service",
 }
@@ -44,14 +40,6 @@ RETENTION_WINDOWS = {
 DEFAULT_RETENTION_WINDOW = ("12mo", "5y", "24h")
 
 OPS_QUERY_INDEXES = {
-    "ops_alert_event": (
-        "idx_ops_alert_event_tenant_status_latest",
-        ["tenant_id", "organization_id", "status", "last_seen_at", "id"],
-    ),
-    "ops_gateway_heartbeat": (
-        "idx_ops_gateway_heartbeat_instance_status_time",
-        ["instance_id", "status", "heartbeat_at", "id"],
-    ),
     "ops_gateway_instance": (
         "idx_ops_gateway_instance_tenant_status_heartbeat",
         [
@@ -329,7 +317,7 @@ class DatabaseLifecycleIndexesTest(unittest.TestCase):
         for label, mutate, expected_error in cases:
             with self.subTest(case=label), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
-                table = copy.deepcopy(self.tables["ops_alert_event"])
+                table = copy.deepcopy(self.tables["ops_audit_log"])
                 mutate(table)
                 registry = root / "docs" / "schema-registry" / "registry.yaml"
                 registry.parent.mkdir(parents=True)

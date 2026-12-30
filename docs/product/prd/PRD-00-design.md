@@ -43,7 +43,7 @@
 7. 用户、VIP、account、优惠券、积分充值、订单、支付、退款、发票等交易账户域必须复用 `legacy-java-plus-entity` 中既有 `plus_*` 表结构，不在 claw-router 中创建替代表。
 8. 新建 claw-router 专属表必须遵守 `DATABASE_SPEC.md`，采用业务前缀：`ai_`、`integration_`、`iam_`、`commerce_`、`studio_`、`content_`、`ops_` 等，禁止使用 `claw_`、`router_`、`sdkwork_` 作为新业务表第一段前缀。
 9. 本地桌面、Server、Docker、K8S 必须是同一套核心能力的不同装配，不允许出现四套不同业务逻辑；API 自由切换只能通过 base URL resolver 完成。
-10. 数据库实现必须先过数据契约评审：`ai_usage_fact` 是用量事实，`commerce_usage_settlement` 是结算桥接，`plus_account_history` 才是最终账户流水事实。
+10. 数据库实现必须先过数据契约评审：`ai_metering_usage` 是用量事实，`commerce_usage_settlement` 是结算桥接，`plus_account_history` 才是最终账户流水事实。
 11. 前端模块不能反向污染数据库命名；public、console、admin 只是使用者，不能产生 `console_`、`admin_`、产品名或部署名前缀表。
 
 ## 3. 三种架构路线对比

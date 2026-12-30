@@ -77,8 +77,12 @@ class ConsoleGatewayBackendRuntimeStandardTest(unittest.TestCase):
             / "app_gateway_traces_read_store.rs"
         ).read_text(encoding="utf-8")
 
-        self.assertIn("FROM ai_request_trace", store)
-        for scope in ["t.tenant_id = $1", "t.organization_id = $2", "t.user_id = $3"]:
+        self.assertIn("FROM ai_metering_request_trace", store)
+        for scope in [
+            "t.tenant_id = $1",
+            "COALESCE(t.authorization_organization_id, t.organization_id) = $2",
+            "t.user_id = $3",
+        ]:
             self.assertIn(scope, store)
         self.assertIn("ORDER BY t.started_at DESC, t.id DESC", store)
         self.assertIn("t.started_at <", store)

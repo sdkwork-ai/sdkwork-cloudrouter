@@ -150,7 +150,7 @@ class ApiContractManifestGeneratorTest(unittest.TestCase):
                     api_method: POST
                     api_path: /v1/chat/completions
                     read_sources: [ai_model]
-                    write_tables: [ai_request_trace, ai_usage]
+                    write_tables: [ai_metering_request_trace, ai_metering_usage]
                 """,
             )
 
@@ -1719,8 +1719,8 @@ class ApiContractManifestGeneratorTest(unittest.TestCase):
                     api_surface: openai_v1
                     api_method: POST
                     api_path: /app/v3/api/router/traces
-                    read_sources: [ai_request_trace]
-                    write_tables: [ai_request_trace]
+                    read_sources: [ai_metering_request_trace]
+                    write_tables: [ai_metering_request_trace]
                 """,
             )
 
@@ -1750,8 +1750,8 @@ class ApiContractManifestGeneratorTest(unittest.TestCase):
                     api_surface: openai_v1
                     api_method: POST
                     api_path: /tenant-a/ai/traces
-                    read_sources: [ai_request_trace]
-                    write_tables: [ai_request_trace]
+                    read_sources: [ai_metering_request_trace]
+                    write_tables: [ai_metering_request_trace]
                 """,
             )
 
@@ -1872,7 +1872,7 @@ class ApiContractManifestGeneratorTest(unittest.TestCase):
                     api_surface: app
                     api_method: GET
                     api_path: /app/v3/api/ai/usage/logs
-                    read_sources: [ai_request_trace]
+                    read_sources: [ai_metering_request_trace]
                     query_parameters:
                       - name: pageSize
                         schema: { type: integer, minimum: 1, maximum: 200 }
@@ -1913,7 +1913,7 @@ class ApiContractManifestGeneratorTest(unittest.TestCase):
                     api_surface: app
                     api_method: GET
                     api_path: /app/v3/api/ai/usage/logs
-                    read_sources: [ai_request_trace]
+                    read_sources: [ai_metering_request_trace]
                     query_parameters:
                       - name: q
                         schema: { type: string, maxLength: 128 }
@@ -1980,7 +1980,7 @@ class ApiContractManifestGeneratorTest(unittest.TestCase):
                     api_surface: app
                     api_method: POST
                     api_path: /app/v3/api/ai/usage/logs
-                    read_sources: [ai_request_trace]
+                    read_sources: [ai_metering_request_trace]
                     request_schema:
                       name: UsageLogQueryRequest
                       type: object
@@ -2087,7 +2087,7 @@ class ApiContractManifestGeneratorTest(unittest.TestCase):
                     sdk_domain: ai
                     idempotency_required: true
                     rate_limit_tier: Bulk
-                    read_sources: [ai_usage]
+                    read_sources: [ai_metering_usage]
                     write_tables: [ai_model_rank_snapshot, ops_job_execution]
                     request_schema:
                       name: ModelRankingRefreshTriggerRequest
@@ -2129,7 +2129,7 @@ class ApiContractManifestGeneratorTest(unittest.TestCase):
                     api_path: /backend/v3/api/ai/model_rankings/refresh
                     idempotency_required: required
                     rate_limit_tier: unlimited
-                    read_sources: [ai_usage]
+                    read_sources: [ai_metering_usage]
                     write_tables: [ops_job_execution]
                     request_schema:
                       name: ModelRankingRefreshTriggerRequest

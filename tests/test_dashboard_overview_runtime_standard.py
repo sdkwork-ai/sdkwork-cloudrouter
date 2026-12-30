@@ -319,13 +319,13 @@ class DashboardOverviewRuntimeStandardTest(unittest.TestCase):
             ROOT / "docs" / "schema-registry" / "frontend-field-contracts.yaml"
         ).read_text(encoding="utf-8")
         dashboard_operation_marker = (
-            "- route: /console/dashboard\n"
-            "  source: apps/sdkwork-cloudrouter-pc/packages/"
+            "  - route: /console/dashboard\n"
+            "    source: apps/sdkwork-cloudrouter-pc/packages/"
             "sdkwork-cloudrouter-pc-console-dashboard/src/dashboardService.ts\n"
-            "  operation: fetchDashboardOverview"
+            "    operation: fetchDashboardOverview"
         )
         dashboard_operation_start = contract.index(dashboard_operation_marker)
-        next_operation_start = contract.index("\n- route:", dashboard_operation_start + 1)
+        next_operation_start = contract.index("\n  - route:", dashboard_operation_start + 1)
         dashboard_operation_contract = contract[dashboard_operation_start:next_operation_start]
 
         self.assertIn("DashboardService.fetchDashboardOverview(timeRange)", view)
@@ -441,20 +441,20 @@ class DashboardOverviewRuntimeStandardTest(unittest.TestCase):
         self.assertIn("$5::timestamptz", postgres_store)
         self.assertNotIn("AT TIME ZONE 'UTC'", postgres_store)
         dashboard_operation_marker = (
-            "- route: /console/dashboard\n"
-            "  source: apps/sdkwork-cloudrouter-pc/packages/"
+            "  - route: /console/dashboard\n"
+            "    source: apps/sdkwork-cloudrouter-pc/packages/"
             "sdkwork-cloudrouter-pc-console-dashboard/src/dashboardService.ts\n"
-            "  operation: fetchDashboardOverview"
+            "    operation: fetchDashboardOverview"
         )
         dashboard_operation_start = contract.index(dashboard_operation_marker)
-        next_operation_start = contract.index("\n- route:", dashboard_operation_start + 1)
+        next_operation_start = contract.index("\n  - route:", dashboard_operation_start + 1)
         dashboard_section = contract[dashboard_operation_start:next_operation_start]
         for table in [
-            "ai_usage",
-            "ai_request_trace",
+            "ai_metering_usage",
+            "ai_metering_request_trace",
             "ai_model_rank_snapshot",
             "ops_notification_message",
-            "ops_metric_snapshot",
+            "cloudrouter_charge_line",
             "ops_gateway_instance",
         ]:
             self.assertIn(table, dashboard_section)
@@ -511,7 +511,7 @@ class DashboardOverviewRuntimeStandardTest(unittest.TestCase):
             / "dashboard_overview_read_store.rs"
         ).read_text(encoding="utf-8")
         self.assertIn("LOAD_ERROR_COUNT", postgres_store)
-        self.assertIn("FROM ai_request_trace", postgres_store)
+        self.assertIn("FROM ai_metering_request_trace", postgres_store)
         self.assertIn("COUNT(DISTINCT", postgres_store)
         self.assertIn("COALESCE(NULLIF(request_id, ''), CAST(id AS TEXT))", postgres_store)
         self.assertIn("http_status >= 400", postgres_store)

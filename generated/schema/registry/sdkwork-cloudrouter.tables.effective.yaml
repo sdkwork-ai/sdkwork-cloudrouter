@@ -4,7 +4,7 @@ owner: cloud-router-platform
 schema_registry:
   name: sdkwork-cloudrouter
   version: 0.5.0
-  standard: ../../../../sdkwork-specs/DATABASE_SPEC.md
+  standard: ../../../../../../mnt/d/sdkwork-space/sdkwork-specs/DATABASE_SPEC.md
   common_column_groups:
     tenant_entity:
     - id
@@ -264,7 +264,7 @@ modules:
     description: AI routing, upstream supplier, upstream account, account-group, policy,
       quota, and runtime coordination tables.
     compliance_level: L2
-    tables_count: 21
+    tables_count: 23
     tables:
     - ai_user_account_group_route
     - ai_upstream_account
@@ -272,7 +272,6 @@ modules:
     - ai_upstream_account_credential
     - ai_upstream_account_group
     - ai_upstream_account_group_member
-    - ai_upstream_account_group_metric_snapshot
     - ai_config_version
     - ai_config_change_event
     - ai_model_mapping_rule
@@ -287,6 +286,9 @@ modules:
     - ai_upstream_supplier_auth_method
     - ai_model_access_policy
     - ai_resource_binding
+    - ai_account_group_tag
+    - ai_model_provider_setting
+    - ai_model_provider_group_name
     ddl_location: database/ddl/baseline/{engine}/0001_cloudrouter_baseline.sql
   ai-collection:
     owner: cloud-router-platform
@@ -330,21 +332,21 @@ modules:
   ops-runtime:
     owner: cloud-router-platform
     description: Cloud Router-owned operational runtime tables for audit logs, job
-      execution history, gateway health, monitoring snapshots, alerts, and notification
-      projections.
+      execution history, gateway instances, and notification projections.
     compliance_level: L2
-    tables_count: 10
+    tables_count: 11
     tables:
-    - ops_alert_event
     - ops_audit_log
     - ops_config_snapshot
-    - ops_gateway_heartbeat
     - ops_gateway_instance
     - ops_job_execution
-    - ops_metric_snapshot
     - ops_notification_message
     - ops_notification_recipient
     - ops_notification_delivery
+    - ops_referral_invite_code
+    - ops_referral_relation
+    - ops_referral_strategy
+    - sdkwork_node_registry
     ddl_location: database/ddl/baseline/{engine}/0001_cloudrouter_baseline.sql
   ai-chat-runtime:
     owner: cloud-router-platform
@@ -431,7 +433,7 @@ data_flow:
     steps:
     - router-service记录运行监控和作业审计
     - ops-runtime本地表提供可分页的监控、通知和审计读模型
-    - ops_metric_snapshot、ops_job_execution、ops_audit_log写入（cloud-router本地）
+    - ops_job_execution、ops_audit_log写入（cloud-router本地）
 statistics:
   cloud_router_local_tables: 48
   composed_dependency_tables: 19
@@ -5701,90 +5703,6 @@ tables:
     - account_group_id
     where: deleted_at IS NULL
   imported: false
-- table: ai_upstream_account_group_metric_snapshot
-  domain: ai
-  profile: projection
-  compliance_level: L2
-  system_of_record: false
-  write_owner: ai-routing-service
-  common_columns: projection
-  api_surfaces:
-  - app
-  - backend
-  - worker
-  frontend_routes:
-  - /console/api-keys
-  columns:
-    account_group_id: int64
-    group_code: string(64)
-    account_available_count: int64
-    account_total_count: int64
-    capacity_used: decimal
-    capacity_limit: decimal
-    request_count_today: int64
-    request_count_total: int64
-    usage_amount_today: decimal
-    usage_amount_total: decimal
-    health_status: int32
-    snapshot_at: instant
-  required_columns:
-  - account_group_id
-  - snapshot_at
-  - source_version
-  source_tables:
-  - ai_upstream_account_group
-  - ai_upstream_account_group_member
-  - ai_upstream_account
-  - ai_metering_usage
-  unique_constraints:
-  - name: uk_ai_upstream_account_group_metric_snapshot_uuid
-    columns:
-    - uuid
-  - name: uk_ai_upstream_account_group_metric_snapshot
-    columns:
-    - tenant_id
-    - organization_id
-    - account_group_id
-    - snapshot_at
-  check_constraints:
-  - name: ck_ai_upstream_account_group_metric_counts
-    expression: (account_available_count IS NULL OR account_available_count >= 0)
-      AND (account_total_count IS NULL OR account_total_count >= 0) AND (request_count_today
-      IS NULL OR request_count_today >= 0) AND (request_count_total IS NULL OR request_count_total
-      >= 0)
-  - name: ck_ai_upstream_account_group_metric_amounts
-    expression: (capacity_used IS NULL OR capacity_used >= 0) AND (capacity_limit
-      IS NULL OR capacity_limit >= 0) AND (usage_amount_today IS NULL OR usage_amount_today
-      >= 0) AND (usage_amount_total IS NULL OR usage_amount_total >= 0)
-  indexes:
-  - name: idx_ai_upstream_account_group_metric_tenant_status
-    columns:
-    - tenant_id
-    - organization_id
-    - status
-    - snapshot_at
-    - id
-  semantic_contracts:
-    projection_lineage:
-      watermark:
-        field: snapshot_at
-        strategy: high_watermark
-      source_version:
-        field: source_version
-        strategy: max_source_version
-      algorithm_version: upstream-account-group-metric-v1
-      freshness:
-        target_seconds: 300
-        max_staleness_seconds: 900
-      rebuild:
-        strategy: full_recompute
-        owner: ai-routing-service
-      aggregation_grain:
-      - tenant_id
-      - organization_id
-      - account_group_id
-      - snapshot_at
-  imported: false
 - table: ai_upstream_account_health_state
   domain: ai
   profile: operational_state
@@ -9701,92 +9619,6 @@ tables:
     - endpoint_code
     - id
   imported: false
-- table: ops_alert_event
-  domain: ops
-  profile: audit_event
-  compliance_level: L2
-  system_of_record: true
-  write_owner: cloudrouter-ops-runtime
-  common_columns: event_log
-  api_surfaces:
-  - app
-  - backend
-  - worker
-  frontend_routes:
-  - /admin/monitor
-  columns:
-    alert_no: string(128)
-    severity: enum_int32
-    source: string(128)
-    title: string(200)
-    message: string(1024)
-    alert_status: enum_int32
-    first_seen_at: instant
-    last_seen_at: instant
-    resolved_at: instant
-    resolved_by: int64
-  unique_constraints:
-  - name: uk_ops_alert_event_no
-    columns:
-    - alert_no
-  indexes:
-  - name: idx_ops_alert_event_tenant_status_latest
-    columns:
-    - tenant_id
-    - organization_id
-    - status
-    - last_seen_at
-    - id
-  - name: idx_ops_alert_event_retention
-    columns:
-    - retention_until
-    - id
-  lifecycle:
-    storage_strategy: indexed_append_only
-    retention:
-      online_retention: 12mo
-      archive_retention: 5y
-      grace_period: 24h
-    cleanup:
-      owner: cloudrouter-ops-runtime
-      scope: platform_cross_tenant
-      authorization:
-        mode: service_identity
-        service: cloudrouter-ops-runtime
-        audit_required: true
-      candidate_recheck:
-        required: true
-        operations:
-        - archive
-        - delete
-        key_columns:
-        - tenant_id
-        - organization_id
-        - id
-      batch_size: 1000
-      predicate: retention_until IS NOT NULL AND retention_until <= :now AND legal_hold
-        = false
-      archive_before_delete: true
-      retry:
-        max_attempts: 5
-        backoff:
-          strategy: exponential
-          initial: 1s
-          maximum: 5m
-      monitoring:
-        metrics:
-        - cleanup_candidates
-        - cleanup_archived
-        - cleanup_deleted
-        - cleanup_skipped_legal_hold
-        - cleanup_failures
-        alerts:
-        - retention_lag
-        - retry_exhausted
-      dry_run:
-        supported: true
-        default: true
-  imported: false
 - table: ops_audit_log
   domain: ops
   profile: audit_event
@@ -10054,89 +9886,6 @@ tables:
         supported: true
         default: true
   imported: false
-- table: ops_gateway_heartbeat
-  domain: ops
-  profile: operational_state
-  compliance_level: L2
-  system_of_record: true
-  write_owner: cloudrouter-ops-runtime
-  common_columns: event_log
-  api_surfaces:
-  - app
-  - backend
-  - worker
-  frontend_routes:
-  - /admin/monitor
-  columns:
-    instance_id: int64
-    heartbeat_at: instant
-    cpu_percent: decimal
-    memory_percent: decimal
-    disk_percent: decimal
-    network_in_bytes: int64
-    network_out_bytes: int64
-    active_connections: int64
-    uptime_seconds: int64
-    open_file_count: int64
-    thread_count: int64
-    payload: json
-  indexes:
-  - name: idx_ops_gateway_heartbeat_instance_status_time
-    columns:
-    - instance_id
-    - status
-    - heartbeat_at
-    - id
-  - name: idx_ops_gateway_heartbeat_retention
-    columns:
-    - retention_until
-    - id
-  lifecycle:
-    storage_strategy: indexed_append_only
-    retention:
-      online_retention: 12mo
-      archive_retention: 5y
-      grace_period: 24h
-    cleanup:
-      owner: cloudrouter-ops-runtime
-      scope: platform_cross_tenant
-      authorization:
-        mode: service_identity
-        service: cloudrouter-ops-runtime
-        audit_required: true
-      candidate_recheck:
-        required: true
-        operations:
-        - archive
-        - delete
-        key_columns:
-        - tenant_id
-        - organization_id
-        - id
-      batch_size: 1000
-      predicate: retention_until IS NOT NULL AND retention_until <= :now AND legal_hold
-        = false
-      archive_before_delete: true
-      retry:
-        max_attempts: 5
-        backoff:
-          strategy: exponential
-          initial: 1s
-          maximum: 5m
-      monitoring:
-        metrics:
-        - cleanup_candidates
-        - cleanup_archived
-        - cleanup_deleted
-        - cleanup_skipped_legal_hold
-        - cleanup_failures
-        alerts:
-        - retention_lag
-        - retry_exhausted
-      dry_run:
-        supported: true
-        default: true
-  imported: false
 - table: ops_gateway_instance
   domain: ops
   profile: operational_state
@@ -10341,101 +10090,6 @@ tables:
       dry_run:
         supported: true
         default: true
-  imported: false
-- table: ops_metric_snapshot
-  domain: ops
-  profile: read_model
-  compliance_level: L2
-  system_of_record: false
-  write_owner: cloudrouter-ops-runtime
-  common_columns: projection
-  api_surfaces:
-  - app
-  - backend
-  - worker
-  frontend_routes:
-  - /admin/dashboard
-  - /admin/monitor
-  - /console/dashboard
-  columns:
-    metric_scope: enum_int32
-    metric_name: string(128)
-    metric_period: enum_int32
-    period_start: instant
-    period_end: instant
-    dimension_key: string(128)
-    dimension_value: string(256)
-    metric_value: decimal
-    metric_unit: string(64)
-    payload: json
-  required_columns:
-  - metric_scope
-  - metric_name
-  - metric_period
-  - period_start
-  - dimension_key
-  - dimension_value
-  - metric_value
-  - source_version
-  source_tables:
-  - ai_metering_usage
-  - ai_metering_request_trace
-  - ops_gateway_instance
-  - ops_gateway_heartbeat
-  unique_constraints:
-  - name: uk_ops_metric_snapshot
-    columns:
-    - tenant_id
-    - organization_id
-    - metric_scope
-    - metric_name
-    - metric_period
-    - period_start
-    - dimension_key
-    - dimension_value
-  indexes:
-  - name: idx_ops_metric_snapshot_name_period
-    columns:
-    - tenant_id
-    - organization_id
-    - metric_name
-    - period_start
-    - id
-  - name: idx_ops_metric_snapshot_scope_period
-    columns:
-    - tenant_id
-    - organization_id
-    - metric_scope
-    - metric_period
-    - period_start
-    - id
-  check_constraints:
-  - name: ck_ops_metric_snapshot_period_interval
-    expression: period_end IS NULL OR period_end > period_start
-  semantic_contracts:
-    projection_lineage:
-      watermark:
-        field: period_start
-        strategy: high_watermark
-      source_version:
-        field: source_version
-        strategy: max_source_version
-      algorithm_version: ops-metric-snapshot-v1
-      freshness:
-        target_seconds: 60
-        max_staleness_seconds: 300
-      rebuild:
-        strategy: full_recompute
-        owner: cloudrouter-ops-runtime
-      aggregation_grain:
-      - tenant_id
-      - organization_id
-      - metric_scope
-      - metric_name
-      - metric_period
-      - period_start
-      - dimension_key
-      - dimension_value
   imported: false
 - table: ops_notification_delivery
   domain: ops
@@ -10807,93 +10461,6 @@ tables:
     - status
     - created_at
     - id
-  imported: false
-- table: ops_referral_stat_snapshot
-  domain: ops
-  profile: read_model
-  compliance_level: L2
-  system_of_record: false
-  write_owner: cloudrouter-ops-runtime
-  api_surfaces:
-  - backend
-  columns:
-    id:
-      type: int64
-      constraints: NOT NULL PRIMARY KEY
-    tenant_id:
-      type: int64
-      constraints: NOT NULL DEFAULT 0
-    organization_id:
-      type: int64
-      constraints: NOT NULL DEFAULT 0
-    inviter_user_id:
-      type: int64
-      constraints: NOT NULL
-    inviter_name_snapshot:
-      type: string(256)
-    inviter_email_snapshot:
-      type: string(256)
-    total_invited_count:
-      type: int64
-      constraints: NOT NULL DEFAULT 0
-    total_revenue_amount:
-      type: decimal(18,2)
-      constraints: NOT NULL DEFAULT 0
-    reward_awarded_amount:
-      type: decimal(18,2)
-      constraints: NOT NULL DEFAULT 0
-    invite_link:
-      type: string(512)
-    status:
-      type: int32
-      constraints: NOT NULL DEFAULT 1
-    snapshot_at:
-      type: instant
-      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
-    created_at:
-      type: instant
-      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
-    updated_at:
-      type: instant
-      constraints: NOT NULL DEFAULT CURRENT_TIMESTAMP
-  source_tables:
-  - ops_referral_relation
-  - ops_referral_strategy
-  semantic_contracts:
-    projection_lineage:
-      watermark:
-        field: snapshot_at
-        strategy: high_watermark
-      source_version:
-        field: snapshot_at
-        strategy: max_source_version
-      algorithm_version: ops-referral-stat-snapshot-v1
-      freshness:
-        target_seconds: 300
-        max_staleness_seconds: 900
-      rebuild:
-        strategy: full_recompute
-        owner: cloudrouter-ops-runtime
-      aggregation_grain:
-      - tenant_id
-      - organization_id
-      - inviter_user_id
-      - snapshot_at
-  unique_constraints:
-  - name: uk_ops_referral_stat_snapshot
-    columns:
-    - tenant_id
-    - organization_id
-    - inviter_user_id
-    - snapshot_at
-  indexes:
-  - name: uk_ops_referral_stat_snapshot
-    columns:
-    - tenant_id
-    - organization_id
-    - inviter_user_id
-    - snapshot_at
-    unique: true
   imported: false
 - table: ops_referral_strategy
   domain: ops

@@ -683,8 +683,8 @@
     },
     {
       "data_sources": [
-        "ai_usage",
-        "ai_request_trace"
+        "ai_metering_usage",
+        "ai_metering_request_trace"
       ],
       "fields": [
         "key",
@@ -700,8 +700,8 @@
     },
     {
       "data_sources": [
-        "ai_usage",
-        "ai_request_trace"
+        "ai_metering_usage",
+        "ai_metering_request_trace"
       ],
       "fields": [
         "rank",
@@ -724,8 +724,8 @@
     },
     {
       "data_sources": [
-        "ai_usage",
-        "ai_request_trace"
+        "ai_metering_usage",
+        "ai_metering_request_trace"
       ],
       "fields": [
         "timeRange",
@@ -775,8 +775,8 @@
     },
     {
       "data_sources": [
-        "ai_usage",
-        "ai_request_trace"
+        "ai_metering_usage",
+        "ai_metering_request_trace"
       ],
       "fields": [
         "timeRange",
@@ -791,8 +791,8 @@
     },
     {
       "data_sources": [
-        "ai_usage",
-        "ai_request_trace"
+        "ai_metering_usage",
+        "ai_metering_request_trace"
       ],
       "fields": [
         "totalUsers",
@@ -815,8 +815,8 @@
     },
     {
       "data_sources": [
-        "ai_usage",
-        "ai_request_trace"
+        "ai_metering_usage",
+        "ai_metering_request_trace"
       ],
       "fields": [
         "time",
@@ -832,7 +832,7 @@
     },
     {
       "data_sources": [
-        "ai_usage"
+        "ai_metering_usage"
       ],
       "fields": [
         "rank",
@@ -854,7 +854,7 @@
     },
     {
       "data_sources": [
-        "ai_usage"
+        "ai_metering_usage"
       ],
       "fields": [
         "name",
@@ -1797,8 +1797,8 @@
     },
     {
       "data_sources": [
-        "ai_usage",
-        "ai_request_trace"
+        "ai_metering_usage",
+        "ai_metering_request_trace"
       ],
       "fields": [
         "timeRange"
@@ -1810,8 +1810,8 @@
     },
     {
       "data_sources": [
-        "ai_usage",
-        "ai_request_trace"
+        "ai_metering_usage",
+        "ai_metering_request_trace"
       ],
       "fields": [
         "activeUsers",
@@ -1863,8 +1863,8 @@
     },
     {
       "data_sources": [
-        "ai_usage",
-        "ai_request_trace"
+        "ai_metering_usage",
+        "ai_metering_request_trace"
       ],
       "fields": [
         "label",
@@ -1900,7 +1900,7 @@
     },
     {
       "data_sources": [
-        "ai_usage"
+        "ai_metering_usage"
       ],
       "fields": [
         "name",
@@ -1915,8 +1915,8 @@
     },
     {
       "data_sources": [
-        "ai_request_trace",
-        "ai_usage"
+        "ai_metering_request_trace",
+        "ai_metering_usage"
       ],
       "fields": [
         "id",
@@ -1939,8 +1939,8 @@
     },
     {
       "data_sources": [
-        "ai_request_trace",
-        "ai_usage"
+        "ai_metering_request_trace",
+        "ai_metering_usage"
       ],
       "fields": [
         "time",
@@ -2196,11 +2196,9 @@
       ],
       "fields": [
         "id",
-        "category",
         "code",
         "name",
         "description",
-        "autoProvisioned",
         "planId",
         "billingCycle",
         "durationDays",
@@ -2218,7 +2216,6 @@
         "memberships"
       ],
       "fields": [
-        "category",
         "code",
         "name",
         "description",
@@ -2239,7 +2236,6 @@
       "fields": [
         "page",
         "pageSize",
-        "category",
         "status"
       ],
       "file_targets": [],
@@ -2253,7 +2249,6 @@
       ],
       "fields": [
         "id",
-        "category",
         "packageNo",
         "groupId",
         "planId",
@@ -2276,7 +2271,6 @@
         "memberships"
       ],
       "fields": [
-        "category",
         "code",
         "packageGroupId",
         "planId",
@@ -2299,7 +2293,6 @@
       "fields": [
         "page",
         "pageSize",
-        "category",
         "packageGroupId",
         "planId",
         "status"
@@ -2338,12 +2331,6 @@
         "type",
         "description",
         "icon",
-        "icon.kind",
-        "icon.source",
-        "icon.id",
-        "icon.fileName",
-        "icon.mimeType",
-        "icon.sizeBytes",
         "usageLimit",
         "usedCount",
         "claimed"
@@ -2358,7 +2345,6 @@
         "memberships"
       ],
       "fields": [
-        "category",
         "code",
         "name",
         "rank",
@@ -2370,12 +2356,6 @@
         "benefits.type",
         "benefits.description",
         "benefits.icon",
-        "benefits.icon.kind",
-        "benefits.icon.source",
-        "benefits.icon.id",
-        "benefits.icon.fileName",
-        "benefits.icon.mimeType",
-        "benefits.icon.sizeBytes",
         "benefits.usageLimit",
         "benefits.usedCount",
         "benefits.claimed"
@@ -2391,7 +2371,6 @@
       ],
       "fields": [
         "id",
-        "category",
         "planNo",
         "levelCode",
         "name",
@@ -2405,17 +2384,10 @@
         "benefits.type",
         "benefits.description",
         "benefits.icon",
-        "benefits.icon.kind",
-        "benefits.icon.source",
-        "benefits.icon.id",
-        "benefits.icon.fileName",
-        "benefits.icon.mimeType",
-        "benefits.icon.sizeBytes",
         "benefits.usageLimit",
         "benefits.usedCount",
         "benefits.claimed",
-        "updatedAt",
-        "autoProvisioned"
+        "updatedAt"
       ],
       "file_targets": [],
       "interface": "MembershipsAdminPlanItem",
@@ -2427,7 +2399,6 @@
         "memberships"
       ],
       "fields": [
-        "category",
         "code",
         "name",
         "rank",
@@ -2439,12 +2410,6 @@
         "benefits.type",
         "benefits.description",
         "benefits.icon",
-        "benefits.icon.kind",
-        "benefits.icon.source",
-        "benefits.icon.id",
-        "benefits.icon.fileName",
-        "benefits.icon.mimeType",
-        "benefits.icon.sizeBytes",
         "benefits.usageLimit",
         "benefits.usedCount",
         "benefits.claimed"
@@ -2461,7 +2426,6 @@
       "fields": [
         "page",
         "pageSize",
-        "category",
         "status"
       ],
       "file_targets": [],
@@ -2575,7 +2539,7 @@
     },
     {
       "data_sources": [
-        "ops_alert_event"
+        "ops_gateway_instance"
       ],
       "fields": [
         "id",
@@ -2593,8 +2557,7 @@
     },
     {
       "data_sources": [
-        "ops_alert_event",
-        "ops_metric_snapshot",
+        "ai_metering_request_trace",
         "ops_gateway_instance"
       ],
       "fields": [
@@ -2610,13 +2573,13 @@
     },
     {
       "data_sources": [
-        "ops_metric_snapshot"
+        "ai_metering_request_trace"
       ],
       "fields": [
         "time",
-        "cpu",
-        "memory",
-        "network"
+        "requestCount",
+        "errorCount",
+        "avgLatencyMs"
       ],
       "file_targets": [],
       "interface": "PerformanceDatum",
@@ -2625,18 +2588,15 @@
     },
     {
       "data_sources": [
-        "ops_gateway_instance",
-        "ops_gateway_heartbeat"
+        "ops_gateway_instance"
       ],
       "fields": [
         "id",
         "name",
         "region",
         "status",
-        "cpu",
-        "memory",
-        "uptime",
-        "ip"
+        "ip",
+        "updatedAt"
       ],
       "file_targets": [],
       "interface": "SysNode",
@@ -2778,11 +2738,11 @@
         "fallbackPolicy",
         "roundingMode",
         "minimumChargeAmount",
+        "chargeMode",
+        "settlementMode",
         "effectiveFrom",
         "effectiveTo",
         "status",
-        "chargeMode",
-        "settlementMode",
         "createdAt",
         "updatedAt",
         "version"
@@ -2804,11 +2764,11 @@
         "currencyCode",
         "roundingMode",
         "minimumChargeAmount",
+        "chargeMode",
+        "settlementMode",
         "effectiveFrom",
         "effectiveTo",
-        "status",
-        "chargeMode",
-        "settlementMode"
+        "status"
       ],
       "file_targets": [],
       "interface": "AdminPricingPlanMutationInput",
@@ -2848,8 +2808,10 @@
         "schedule.weeklyWindows.startTime",
         "schedule.weeklyWindows.endTime",
         "schedule.weeklyWindows.endDayOffset",
+        "schedule.weeklyWindows.holidayOnly",
         "schedule.includeDates",
         "schedule.excludeDates",
+        "schedule.holidayDates",
         "priority",
         "effectiveFrom",
         "effectiveTo",
@@ -2893,8 +2855,10 @@
         "schedule.weeklyWindows.startTime",
         "schedule.weeklyWindows.endTime",
         "schedule.weeklyWindows.endDayOffset",
+        "schedule.weeklyWindows.holidayOnly",
         "schedule.includeDates",
         "schedule.excludeDates",
+        "schedule.holidayDates",
         "priority",
         "effectiveFrom",
         "effectiveTo",
@@ -2917,8 +2881,10 @@
         "weeklyWindows.startTime",
         "weeklyWindows.endTime",
         "weeklyWindows.endDayOffset",
+        "weeklyWindows.holidayOnly",
         "includeDates",
-        "excludeDates"
+        "excludeDates",
+        "holidayDates"
       ],
       "file_targets": [],
       "interface": "AdminPricingSchedule",
@@ -2934,7 +2900,8 @@
         "daysOfWeek",
         "startTime",
         "endTime",
-        "endDayOffset"
+        "endDayOffset",
+        "holidayOnly"
       ],
       "file_targets": [],
       "interface": "AdminPricingScheduleWindow",
@@ -3176,8 +3143,8 @@
     },
     {
       "data_sources": [
-        "ai_request_trace",
-        "ai_usage",
+        "ai_metering_request_trace",
+        "ai_metering_usage",
         "ai_routing_decision_log"
       ],
       "fields": [
@@ -3325,7 +3292,6 @@
       "data_sources": [
         "iam_gateway_api_key",
         "ai_upstream_account_group",
-        "ai_upstream_account_group_metric_snapshot",
         "iam_gateway_access_policy",
         "ai_quota_policy",
         "ai_model_pricing",
@@ -3428,12 +3394,6 @@
         "key.rawKey",
         "key.accountGroup",
         "key.accountGroupName",
-        "key.accountGroups",
-        "key.groupBindings",
-        "key.groupBindings.accountGroup",
-        "key.groupBindings.routingStrategy",
-        "key.groupBindings.weight",
-        "key.groupBindings.priority",
         "key.rate",
         "key.quota",
         "key.usedQuota",
@@ -3443,6 +3403,12 @@
         "key.expires",
         "key.status",
         "key.defaultForRuntime",
+        "key.accountGroups",
+        "key.groupBindings",
+        "key.groupBindings.accountGroup",
+        "key.groupBindings.routingStrategy",
+        "key.groupBindings.weight",
+        "key.groupBindings.priority",
         "rawKey"
       ],
       "file_targets": [],
@@ -3486,7 +3452,7 @@
     },
     {
       "data_sources": [
-        "ai_usage"
+        "ai_metering_usage"
       ],
       "fields": [
         "time",
@@ -3508,8 +3474,8 @@
     },
     {
       "data_sources": [
-        "ai_usage",
-        "ai_request_trace"
+        "ai_metering_usage",
+        "ai_metering_request_trace"
       ],
       "fields": [
         "modality",
@@ -3523,7 +3489,7 @@
     {
       "data_sources": [
         "ai_model_rank_snapshot",
-        "ai_usage"
+        "ai_metering_usage"
       ],
       "fields": [
         "rank",
@@ -3546,7 +3512,10 @@
       ],
       "fields": [
         "snapshot",
+        "queriedYear",
         "snapshot.summary",
+        "snapshot.bills",
+        "snapshot.chart",
         "snapshot.summary.totalBills",
         "snapshot.summary.totalSpend",
         "snapshot.summary.totalTokens",
@@ -3556,7 +3525,6 @@
         "snapshot.summary.paidSpend",
         "snapshot.summary.pendingSpend",
         "snapshot.summary.closedSpend",
-        "snapshot.bills",
         "snapshot.bills.id",
         "snapshot.bills.period",
         "snapshot.bills.startDate",
@@ -3564,10 +3532,8 @@
         "snapshot.bills.totalTokens",
         "snapshot.bills.totalCost",
         "snapshot.bills.status",
-        "snapshot.chart",
         "snapshot.chart.period",
-        "snapshot.chart.cost",
-        "queriedYear"
+        "snapshot.chart.cost"
       ],
       "file_targets": [],
       "interface": "FetchSettlementsResult",
@@ -3631,6 +3597,8 @@
       ],
       "fields": [
         "summary",
+        "bills",
+        "chart",
         "summary.totalBills",
         "summary.totalSpend",
         "summary.totalTokens",
@@ -3640,7 +3608,6 @@
         "summary.paidSpend",
         "summary.pendingSpend",
         "summary.closedSpend",
-        "bills",
         "bills.id",
         "bills.period",
         "bills.startDate",
@@ -3648,7 +3615,6 @@
         "bills.totalTokens",
         "bills.totalCost",
         "bills.status",
-        "chart",
         "chart.period",
         "chart.cost"
       ],
@@ -3679,8 +3645,8 @@
     },
     {
       "data_sources": [
-        "ai_request_trace",
-        "ai_usage",
+        "ai_metering_request_trace",
+        "ai_metering_usage",
         "ai_routing_decision_log",
         "ai_upstream_account_group"
       ],
@@ -3766,6 +3732,20 @@
         "pricing.referencePrices.billingMeter",
         "pricing.referencePrices.unitPrice",
         "pricing.referencePrices.currency",
+        "pricing.referencePrices.rateHash",
+        "pricing.referencePrices.rateVariant",
+        "pricing.referencePrices.schedule",
+        "pricing.referencePrices.schedule.timeZone",
+        "pricing.referencePrices.schedule.weeklyWindows",
+        "pricing.referencePrices.schedule.weeklyWindows.windowCode",
+        "pricing.referencePrices.schedule.weeklyWindows.daysOfWeek",
+        "pricing.referencePrices.schedule.weeklyWindows.startTime",
+        "pricing.referencePrices.schedule.weeklyWindows.endTime",
+        "pricing.referencePrices.schedule.weeklyWindows.endDayOffset",
+        "pricing.referencePrices.schedule.weeklyWindows.holidayOnly",
+        "pricing.referencePrices.schedule.includeDates",
+        "pricing.referencePrices.schedule.excludeDates",
+        "pricing.referencePrices.schedule.holidayDates",
         "pricing.unit",
         "pricing.currency",
         "pricing.status",
@@ -3803,6 +3783,20 @@
         "referencePrices.billingMeter",
         "referencePrices.unitPrice",
         "referencePrices.currency",
+        "referencePrices.rateHash",
+        "referencePrices.rateVariant",
+        "referencePrices.schedule",
+        "referencePrices.schedule.timeZone",
+        "referencePrices.schedule.weeklyWindows",
+        "referencePrices.schedule.weeklyWindows.windowCode",
+        "referencePrices.schedule.weeklyWindows.daysOfWeek",
+        "referencePrices.schedule.weeklyWindows.startTime",
+        "referencePrices.schedule.weeklyWindows.endTime",
+        "referencePrices.schedule.weeklyWindows.endDayOffset",
+        "referencePrices.schedule.weeklyWindows.holidayOnly",
+        "referencePrices.schedule.includeDates",
+        "referencePrices.schedule.excludeDates",
+        "referencePrices.schedule.holidayDates",
         "unit",
         "currency",
         "status",
@@ -3821,7 +3815,23 @@
         "regionCode",
         "billingMeter",
         "unitPrice",
-        "currency"
+        "currency",
+        "rateHash",
+        "rateVariant",
+        "schedule",
+        "schedule.timeZone",
+        "schedule.weeklyWindows",
+        "schedule.weeklyWindows.windowCode",
+        "schedule.weeklyWindows.daysOfWeek",
+        "schedule.weeklyWindows.startTime",
+        "schedule.weeklyWindows.endTime",
+        "schedule.weeklyWindows.endDayOffset",
+        "schedule.weeklyWindows.holidayOnly",
+        "schedule.weeklyWindows.holidayOnly",
+        "schedule.includeDates",
+        "schedule.excludeDates",
+        "schedule.holidayDates",
+        "schedule.holidayDates"
       ],
       "file_targets": [],
       "interface": "ModelReferencePrice",
@@ -3965,6 +3975,9 @@
         "officialReferencePrices.billingMeter",
         "officialReferencePrices.unitPrice",
         "officialReferencePrices.currency",
+        "officialReferencePrices.rateHash",
+        "officialReferencePrices.rateVariant",
+        "officialReferencePrices.schedule",
         "priceAvailability"
       ],
       "file_targets": [],
@@ -3974,7 +3987,7 @@
     },
     {
       "data_sources": [
-        "ai_usage",
+        "ai_metering_usage",
         "ai_model",
         "ai_model_capability"
       ],
@@ -4018,7 +4031,7 @@
     },
     {
       "data_sources": [
-        "ai_usage"
+        "ai_metering_usage"
       ],
       "fields": [
         "id",
@@ -4111,7 +4124,8 @@
         "prices.regionCode",
         "prices.billingMeter",
         "prices.unitPrice",
-        "prices.currency"
+        "prices.currency",
+        "prices.variant"
       ],
       "file_targets": [],
       "interface": "CompareModel",
@@ -4126,7 +4140,8 @@
         "regionCode",
         "billingMeter",
         "unitPrice",
-        "currency"
+        "currency",
+        "variant"
       ],
       "file_targets": [],
       "interface": "CompareModelReferencePrice",

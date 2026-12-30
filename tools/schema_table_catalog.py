@@ -26,11 +26,8 @@ TABLE_DESCRIPTIONS = {
     "ai_upstream_account_group": "Routing and settlement group for one or more upstream accounts.",
     "ai_upstream_account_group_member": "Weighted membership of upstream accounts in an account group.",
 
-    "ai_upstream_account_group_metric_snapshot": "Rebuildable capacity and usage projection for an account group.",
     "ai_upstream_object_route": "Runtime object-storage route resolved through an upstream account.",
     "iam_gateway_api_key_account_group": "Authorized account-group binding for a gateway API key.",
-    "ai_request_trace": "Append-only request execution trace for routing and operations.",
-    "ai_usage": "Idempotent billable usage fact used for settlement and reconciliation.",
 }
 
 

@@ -45,7 +45,7 @@ DDL for upgrade paths.
 | `ai_runtime_invocation` | Runtime invocation authority referenced by Chat when present |
 | `ai_runtime_usage_link` | Traceability from Chat/runtime identifiers to usage facts |
 
-`ai_usage` remains the billing source of truth. A missing cost is stored as
+`ai_metering_usage` remains the billing source of truth. A missing cost is stored as
 `NULL`; it is not rewritten to zero, because unknown cost and zero cost have
 different commercial meaning.
 

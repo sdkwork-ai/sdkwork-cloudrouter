@@ -472,25 +472,47 @@ function collectTableConsistencyFacts() {
   const registryPath = "database/contract/table-registry.json";
   const schemaYamlPath = "database/contract/schema.yaml";
 
+  let registryCount = 0;
+  const registryTableNames = new Set();
+  if (fileExists(registryPath)) {
+    const registry = readJson(join(REPO_ROOT, registryPath));
+    registryCount = Array.isArray(registry.tables) ? registry.tables.length : 0;
+    for (const table of registry.tables || []) {
+      if (typeof table.table_name === "string") registryTableNames.add(table.table_name);
+    }
+  }
+
+  const moduleOwnedTables = new Set();
+  const modulesRoot = join(REPO_ROOT, "database", "modules");
+  if (existsSync(modulesRoot)) {
+    for (const entry of readdirSync(modulesRoot)) {
+      const moduleRegistryPath = join(modulesRoot, entry, "contract", "table-registry.json");
+      if (!existsSync(moduleRegistryPath)) continue;
+      const moduleRegistry = JSON.parse(readFileSync(moduleRegistryPath, "utf8"));
+      for (const table of moduleRegistry.tables || []) {
+        if (typeof table.table_name === "string" && !registryTableNames.has(table.table_name)) {
+          moduleOwnedTables.add(table.table_name);
+        }
+      }
+    }
+  }
+
   let ddlCount = 0;
   if (fileExists(ddlPath)) {
     const ddl = readText(ddlPath);
-    // Count CREATE TABLE IF NOT EXISTS <name> ( 锟??this regex already excludes
-    // PARTITION OF attachments because they end with DEFAULT; (no opening paren).
     const ddlWithoutComments = ddl
       .replace(/--[^\n]*/g, "")
       .replace(/\/\*[\s\S]*?\*\//g, "");
     ddlCount = (
       ddlWithoutComments.match(
-        /CREATE TABLE(?: IF NOT EXISTS)?\s+(?:"?[a-z0-9_]+"?\.)?"?[a-z0-9_]+"?\s*\(/gi,
+        /CREATE TABLE(?: IF NOT EXISTS)?\s+(?:"?[a-z0-9_]+"?\.)?"?([a-z0-9_]+)"?\s*\(/gi,
       ) || []
-    ).length;
-  }
-
-  let registryCount = 0;
-  if (fileExists(registryPath)) {
-    const registry = readJson(join(REPO_ROOT, registryPath));
-    registryCount = Array.isArray(registry.tables) ? registry.tables.length : 0;
+    ).filter((statement) => {
+      const match = statement.match(
+        /CREATE TABLE(?: IF NOT EXISTS)?\s+(?:"?[a-z0-9_]+"?\.)?"?([a-z0-9_]+)"?/i,
+      );
+      return !match || !moduleOwnedTables.has(match[1].toLowerCase());
+    }).length;
   }
 
   let schemaYamlCount = 0;
@@ -516,9 +538,9 @@ function collectTablePartitionFacts() {
   const migrationDir = "database/migrations/postgres";
   const strategyPath = "docs/architecture/tech/TECH-35-high-volume-ledger-evolution.md";
   const requiredTables = [
-    "ai_request_trace",
+    "ai_metering_request_trace",
     "ai_routing_decision_log",
-    "ai_usage",
+    "ai_metering_usage",
   ];
   const strategyDocumented = fileExists(strategyPath);
   if (!fileExists(ddlPath)) {
@@ -645,7 +667,7 @@ function buildP0Status(facts) {
 
   items.push({
     id: "p0-high-traffic-table-partition",
-    title: "High-traffic table partitioning (ai_request_trace / ai_routing_decision_log / ai_usage)",
+    title: "High-traffic table partitioning (ai_metering_request_trace / ai_routing_decision_log / ai_metering_usage)",
     status: facts.tablePartition.allPartitioned ? "done" : "pending",
     evidence: facts.tablePartition,
   });

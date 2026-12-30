@@ -37,7 +37,7 @@
 | 包 | 产品能力 | 后端域 |
 | --- | --- | --- |
 | `console-dashboard` | 用户仪表盘 | usage、billing、routing、monitor projection |
-| `console-usage` | 调用统计 | ai_usage、ai_request_trace |
+| `console-usage` | 调用统计 | ai_metering_usage、ai_metering_request_trace |
 | `console-gateway` | 网关地址、接入说明 | gateway metadata |
 | `console-routing` | 本地路由、策略、fallback、日志 | ai_routing、ai_channel |
 | `console-api-keys` | Key 创建、轮换、权限 | iam_gateway_api_key |

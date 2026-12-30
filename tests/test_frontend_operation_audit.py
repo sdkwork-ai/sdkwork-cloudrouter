@@ -1785,7 +1785,7 @@ class FrontendOperationAuditTest(unittest.TestCase):
                 """
                 routes:
                   - route: /demo
-                    required_tables: [ai_request_trace, ai_usage]
+                    required_tables: [ai_metering_request_trace, ai_metering_usage]
                 frontend_operations:
                   - route: /demo
                     source: apps/sdkwork-cloudrouter-pc/packages/demo/src/chatService.ts
@@ -1794,8 +1794,8 @@ class FrontendOperationAuditTest(unittest.TestCase):
                     api_surface: openai_v1
                     api_method: POST
                     api_path: /v1/chat/completions
-                    read_sources: [ai_request_trace]
-                    write_tables: [ai_request_trace, ai_usage]
+                    read_sources: [ai_metering_request_trace]
+                    write_tables: [ai_metering_request_trace, ai_metering_usage]
                 """,
             )
 
@@ -1822,7 +1822,7 @@ class FrontendOperationAuditTest(unittest.TestCase):
                 """
                 routes:
                   - route: /demo
-                    required_tables: [ai_request_trace, ai_usage]
+                    required_tables: [ai_metering_request_trace, ai_metering_usage]
                 frontend_operations:
                   - route: /demo
                     source: apps/sdkwork-cloudrouter-pc/packages/demo/src/chatService.ts
@@ -1831,8 +1831,8 @@ class FrontendOperationAuditTest(unittest.TestCase):
                     api_surface: openai_v1
                     api_method: POST
                     api_path: /v1/chat/completions
-                    read_sources: [ai_request_trace]
-                    write_tables: [ai_request_trace, ai_usage]
+                    read_sources: [ai_metering_request_trace]
+                    write_tables: [ai_metering_request_trace, ai_metering_usage]
                 """,
             )
 

@@ -31593,7 +31593,7 @@
     },
     "/backend/v3/api/datacenter/data_sources": {
       "get": {
-        "description": "List configured data sources with their last connectivity result. Credentials are write-only and never returned. Reads dc_data_source, dc_data_source_test_log. Writes none. File targets none.",
+        "description": "List configured data sources with their last connectivity result. Credentials are write-only and never returned. Reads dc_data_source. Writes none. File targets none.",
         "operationId": "dataSources.list",
         "parameters": [
           {
@@ -31695,8 +31695,7 @@
         "x-contract-kind": "read",
         "x-file-targets": [],
         "x-read-sources": [
-          "dc_data_source",
-          "dc_data_source_test_log"
+          "dc_data_source"
         ],
         "x-route-scope": "admin",
         "x-sdk-domain": "datacenter",
@@ -36762,7 +36761,7 @@
     },
     "/backend/v3/api/system/analytics/admin/overview": {
       "get": {
-        "description": "List overview. Reads ai_usage, ai_request_trace. Writes none. File targets none.",
+        "description": "List overview. Reads ai_metering_usage, ai_metering_request_trace. Writes none. File targets none.",
         "operationId": "analytics.admin.overview.retrieve",
         "parameters": [
           {
@@ -36883,8 +36882,8 @@
         "x-contract-kind": "read",
         "x-file-targets": [],
         "x-read-sources": [
-          "ai_usage",
-          "ai_request_trace"
+          "ai_metering_usage",
+          "ai_metering_request_trace"
         ],
         "x-route-scope": "admin",
         "x-sdk-domain": "system",
@@ -38383,7 +38382,7 @@
     },
     "/backend/v3/api/system/dashboard/admin/overview": {
       "get": {
-        "description": "List dashboard data. Reads ai_usage, ai_request_trace, ops_metric_snapshot, iam_user, iam_organization_membership. Writes none. File targets none.",
+        "description": "List dashboard data. Reads ai_metering_request_trace, ai_metering_usage, ai_model, cloudrouter_charge_line, cloudrouter_rating_decision, cloudrouter_usage_measurement, ops_gateway_instance, ops_notification_message, ops_notification_recipient. Writes none. File targets none.",
         "operationId": "dashboard.admin.overview.retrieve",
         "parameters": [],
         "responses": {
@@ -38451,11 +38450,15 @@
         "x-contract-kind": "read",
         "x-file-targets": [],
         "x-read-sources": [
-          "ai_usage",
-          "ai_request_trace",
-          "ops_metric_snapshot",
-          "iam_user",
-          "iam_organization_membership"
+          "ai_metering_request_trace",
+          "ai_metering_usage",
+          "ai_model",
+          "cloudrouter_charge_line",
+          "cloudrouter_rating_decision",
+          "cloudrouter_usage_measurement",
+          "ops_gateway_instance",
+          "ops_notification_message",
+          "ops_notification_recipient"
         ],
         "x-route-scope": "admin",
         "x-sdk-domain": "system",
@@ -38882,7 +38885,7 @@
     },
     "/backend/v3/api/system/monitor/alerts": {
       "get": {
-        "description": "List alerts. Reads ops_alert_event. Writes none. File targets none.",
+        "description": "List alerts. Reads ops_gateway_instance. Writes none. File targets none.",
         "operationId": "monitor.alerts.list",
         "parameters": [
           {
@@ -38986,14 +38989,14 @@
         "x-contract-kind": "read",
         "x-file-targets": [],
         "x-read-sources": [
-          "ops_alert_event"
+          "ops_gateway_instance"
         ],
         "x-route-scope": "admin",
-        "x-sdk-domain": "intelligence",
+        "x-sdk-domain": "system",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.backend",
         "x-sdkwork-api-surface": "backend-api",
         "x-sdkwork-auth-mode": "dual-token",
-        "x-sdkwork-domain": "intelligence",
+        "x-sdkwork-domain": "system",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "monitor.alerts",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-monitor/src/monitorService.ts",
@@ -39006,7 +39009,7 @@
     },
     "/backend/v3/api/system/monitor/nodes": {
       "get": {
-        "description": "List nodes. Reads ops_gateway_instance, ops_gateway_heartbeat. Writes none. File targets none.",
+        "description": "List nodes. Reads ops_gateway_instance. Writes none. File targets none.",
         "operationId": "monitor.nodes.list",
         "parameters": [
           {
@@ -39110,15 +39113,14 @@
         "x-contract-kind": "read",
         "x-file-targets": [],
         "x-read-sources": [
-          "ops_gateway_instance",
-          "ops_gateway_heartbeat"
+          "ops_gateway_instance"
         ],
         "x-route-scope": "admin",
-        "x-sdk-domain": "intelligence",
+        "x-sdk-domain": "system",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.backend",
         "x-sdkwork-api-surface": "backend-api",
         "x-sdkwork-auth-mode": "dual-token",
-        "x-sdkwork-domain": "intelligence",
+        "x-sdkwork-domain": "system",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "monitor.nodes",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-monitor/src/monitorService.ts",
@@ -39131,7 +39133,7 @@
     },
     "/backend/v3/api/system/monitor/performance": {
       "get": {
-        "description": "List performance data. Reads ops_metric_snapshot. Writes none. File targets none.",
+        "description": "List performance data. Reads ai_metering_request_trace. Writes none. File targets none.",
         "operationId": "monitor.performance.list",
         "parameters": [
           {
@@ -39235,14 +39237,14 @@
         "x-contract-kind": "read",
         "x-file-targets": [],
         "x-read-sources": [
-          "ops_metric_snapshot"
+          "ai_metering_request_trace"
         ],
         "x-route-scope": "admin",
-        "x-sdk-domain": "intelligence",
+        "x-sdk-domain": "system",
         "x-sdkwork-api-authority": "sdkwork-cloudrouter.backend",
         "x-sdkwork-api-surface": "backend-api",
         "x-sdkwork-auth-mode": "dual-token",
-        "x-sdkwork-domain": "intelligence",
+        "x-sdkwork-domain": "system",
         "x-sdkwork-owner": "sdkwork-cloudrouter",
         "x-sdkwork-resource": "monitor.performance",
         "x-source-file": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-monitor/src/monitorService.ts",
@@ -39928,7 +39930,7 @@
     },
     "/backend/v3/api/system/records": {
       "get": {
-        "description": "List gateway request attempts newest first with an opaque keyset cursor. Each retry attempt is an independent row, so a page never ranks or counts the whole tenant. Reads ai_request_trace, ai_usage, ai_routing_decision_log. Writes none. File targets none.",
+        "description": "List gateway request attempts newest first with an opaque keyset cursor. Each retry attempt is an independent row, so a page never ranks or counts the whole tenant. Reads ai_metering_request_trace, ai_metering_usage, ai_routing_decision_log. Writes none. File targets none.",
         "operationId": "records.list",
         "parameters": [
           {
@@ -40089,8 +40091,8 @@
         "x-contract-kind": "read",
         "x-file-targets": [],
         "x-read-sources": [
-          "ai_request_trace",
-          "ai_usage",
+          "ai_metering_request_trace",
+          "ai_metering_usage",
           "ai_routing_decision_log"
         ],
         "x-route-scope": "admin",
@@ -40111,7 +40113,7 @@
     },
     "/backend/v3/api/system/records/summaries": {
       "get": {
-        "description": "Summarize a bounded set of attributed membership team seat assignments in one batched read. Reads ai_request_trace, ai_usage, ai_routing_decision_log. Writes none. File targets none.",
+        "description": "Summarize a bounded set of attributed membership team seat assignments in one batched read. Reads ai_metering_request_trace, ai_metering_usage, ai_routing_decision_log. Writes none. File targets none.",
         "operationId": "records.seatSummaries.list",
         "parameters": [
           {
@@ -40208,8 +40210,8 @@
         "x-contract-kind": "read",
         "x-file-targets": [],
         "x-read-sources": [
-          "ai_request_trace",
-          "ai_usage",
+          "ai_metering_request_trace",
+          "ai_metering_usage",
           "ai_routing_decision_log"
         ],
         "x-route-scope": "admin",
@@ -40231,7 +40233,7 @@
     },
     "/backend/v3/api/system/records/summary": {
       "get": {
-        "description": "Summarize one attributed seat's request and consumption totals. Reads ai_request_trace, ai_usage, ai_routing_decision_log. Writes none. File targets none.",
+        "description": "Summarize one attributed seat's request and consumption totals. Reads ai_metering_request_trace, ai_metering_usage, ai_routing_decision_log. Writes none. File targets none.",
         "operationId": "records.summary.retrieve",
         "parameters": [
           {
@@ -40350,8 +40352,8 @@
         "x-contract-kind": "read",
         "x-file-targets": [],
         "x-read-sources": [
-          "ai_request_trace",
-          "ai_usage",
+          "ai_metering_request_trace",
+          "ai_metering_usage",
           "ai_routing_decision_log"
         ],
         "x-route-scope": "admin",

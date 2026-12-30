@@ -353,7 +353,7 @@
       "operation": "triggerModelRankingRefresh",
       "operation_scope": null,
       "read_sources": [
-        "ai_usage",
+        "ai_metering_usage",
         "ai_model"
       ],
       "route": "/admin/model",
@@ -663,8 +663,8 @@
       "operation": "fetchOverview",
       "operation_scope": null,
       "read_sources": [
-        "ai_usage",
-        "ai_request_trace"
+        "ai_metering_usage",
+        "ai_metering_request_trace"
       ],
       "route": "/admin/analytics",
       "sdk_operations": [],
@@ -2480,11 +2480,15 @@
       "operation": "fetchDashboardData",
       "operation_scope": null,
       "read_sources": [
-        "ai_usage",
-        "ai_request_trace",
-        "ops_metric_snapshot",
-        "iam_user",
-        "iam_organization_membership"
+        "ai_metering_request_trace",
+        "ai_metering_usage",
+        "ai_model",
+        "cloudrouter_charge_line",
+        "cloudrouter_rating_decision",
+        "cloudrouter_usage_measurement",
+        "ops_gateway_instance",
+        "ops_notification_message",
+        "ops_notification_recipient"
       ],
       "route": "/admin/dashboard",
       "sdk_operations": [],
@@ -2569,8 +2573,7 @@
       "operation": "listSources",
       "operation_scope": null,
       "read_sources": [
-        "dc_data_source",
-        "dc_data_source_test_log"
+        "dc_data_source"
       ],
       "route": "/admin/data/sources",
       "sdk_operations": [],
@@ -5401,14 +5404,14 @@
     },
     {
       "api_method": "GET",
-      "api_path": "/backend/v3/api/router/monitor/alerts",
+      "api_path": "/backend/v3/api/system/monitor/alerts",
       "api_surface": "backend",
       "file_targets": [],
       "kind": "read",
       "operation": "fetchAlerts",
       "operation_scope": null,
       "read_sources": [
-        "ops_alert_event"
+        "ops_gateway_instance"
       ],
       "route": "/admin/monitor",
       "sdk_operations": [],
@@ -5417,15 +5420,14 @@
     },
     {
       "api_method": "GET",
-      "api_path": "/backend/v3/api/router/monitor/nodes",
+      "api_path": "/backend/v3/api/system/monitor/nodes",
       "api_surface": "backend",
       "file_targets": [],
       "kind": "read",
       "operation": "fetchNodes",
       "operation_scope": null,
       "read_sources": [
-        "ops_gateway_instance",
-        "ops_gateway_heartbeat"
+        "ops_gateway_instance"
       ],
       "route": "/admin/monitor",
       "sdk_operations": [],
@@ -5434,14 +5436,14 @@
     },
     {
       "api_method": "GET",
-      "api_path": "/backend/v3/api/router/monitor/performance",
+      "api_path": "/backend/v3/api/system/monitor/performance",
       "api_surface": "backend",
       "file_targets": [],
       "kind": "read",
       "operation": "fetchPerformanceData",
       "operation_scope": null,
       "read_sources": [
-        "ops_metric_snapshot"
+        "ai_metering_request_trace"
       ],
       "route": "/admin/monitor",
       "sdk_operations": [],
@@ -7276,8 +7278,8 @@
       "operation": "fetchLogs",
       "operation_scope": null,
       "read_sources": [
-        "ai_request_trace",
-        "ai_usage",
+        "ai_metering_request_trace",
+        "ai_metering_usage",
         "ai_routing_decision_log"
       ],
       "route": "/admin/record",
@@ -7294,8 +7296,8 @@
       "operation": "fetchSeatSummary",
       "operation_scope": null,
       "read_sources": [
-        "ai_request_trace",
-        "ai_usage",
+        "ai_metering_request_trace",
+        "ai_metering_usage",
         "ai_routing_decision_log"
       ],
       "route": "/admin/record",
@@ -7888,6 +7890,8 @@
       "write_tables": [
         "ai_upstream_supplier",
         "ai_upstream_account",
+        "ai_upstream_account_group",
+        "ai_upstream_account_group_member",
         "ops_audit_log",
         "ops_config_snapshot"
       ]
@@ -8475,6 +8479,8 @@
       "write_tables": [
         "ai_upstream_supplier",
         "ai_upstream_account",
+        "ai_upstream_account_group",
+        "ai_upstream_account_group_member",
         "ops_audit_log",
         "ops_config_snapshot"
       ]
@@ -8846,7 +8852,6 @@
       "read_sources": [
         "iam_gateway_api_key",
         "ai_upstream_account_group",
-        "ai_upstream_account_group_metric_snapshot",
         "iam_gateway_access_policy",
         "ai_quota_policy",
         "ai_model_pricing",
@@ -8909,8 +8914,8 @@
       "operation": "fetchDashboardOverview",
       "operation_scope": null,
       "read_sources": [
-        "ai_usage",
-        "ai_request_trace",
+        "ai_metering_usage",
+        "ai_metering_request_trace",
         "ai_model_rank_snapshot",
         "ops_notification_message",
         "ops_gateway_instance"
@@ -8929,7 +8934,7 @@
       "operation": "fetchTraces",
       "operation_scope": null,
       "read_sources": [
-        "ai_request_trace"
+        "ai_metering_request_trace"
       ],
       "route": "/console/gateway",
       "sdk_operations": [],
@@ -9115,8 +9120,8 @@
       "operation": "fetchLogs",
       "operation_scope": null,
       "read_sources": [
-        "ai_request_trace",
-        "ai_usage",
+        "ai_metering_request_trace",
+        "ai_metering_usage",
         "ai_routing_decision_log"
       ],
       "route": "/console/usage",
@@ -9458,7 +9463,7 @@
       "sdk_operations": [],
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-playground/src/playgroundGenerationService.ts",
       "write_tables": [
-        "ai_usage"
+        "ai_metering_usage"
       ]
     },
     {
@@ -9534,7 +9539,7 @@
       "sdk_operations": [],
       "source": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-playground/src/playgroundService.ts",
       "write_tables": [
-        "ai_usage"
+        "ai_metering_usage"
       ]
     },
     {
@@ -9867,7 +9872,7 @@
         "iam_gateway_api_key",
         "iam_gateway_api_key_account_group",
         "ai_upstream_account_group",
-        "ai_usage"
+        "ai_metering_usage"
       ],
       "route": "/console/api-keys",
       "sdk_operations": [],
@@ -9883,7 +9888,7 @@
       "operation": "fetchRoutingRequestTraces",
       "operation_scope": "app_shell",
       "read_sources": [
-        "ai_request_trace",
+        "ai_metering_request_trace",
         "ai_routing_decision_log",
         "ai_upstream_account",
         "ai_upstream_account_group"
@@ -9902,8 +9907,8 @@
       "operation": "fetchRoutingUsage",
       "operation_scope": "app_shell",
       "read_sources": [
-        "ai_request_trace",
-        "ai_usage",
+        "ai_metering_request_trace",
+        "ai_metering_usage",
         "ai_routing_decision_log"
       ],
       "route": "/console/usage",
