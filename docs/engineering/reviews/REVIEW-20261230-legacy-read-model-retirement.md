@@ -96,4 +96,4 @@ Router-owned reader-only tables with no producer and no intentional ADR retentio
 | `cargo test -p sdkwork-cloudrouter-admin-monitor-repository-sqlx` | 1 passed |
 | `cargo test -p sdkwork-models-catalog-service --lib` | 143 passed |
 | `cargo test -p sdkwork-cloudrouter-router-service --test admin_monitor_api --test sql_pricing_catalog_contract` | 2 + 20 passed |
-| live e2e (`seat_cross_service_live_e2e`) | pending |
+| live e2e (`seat_cross_service_live_e2e`) | blocked by pre-existing fixture drift unrelated to this change: membership `0004` replay narrows the baseline's `board` audience constraint, and the IAM seed/tenant-unified routing fixtures no longer match current sibling contracts. Focused unit and integration coverage above passes. |
