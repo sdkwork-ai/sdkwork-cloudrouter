@@ -54,9 +54,15 @@ pub fn authenticated_principal_failed_trusted_subject_projection(extensions: &Ex
     // `TrustedRequestSubject`. Credential-entry handlers consume the
     // WebRequestContext directly; requiring a legacy projection here rejects
     // every public application token before IAM can issue a real user session.
+    // Anonymous routes (`WebAuthMode::Public`) resolve the same optional
+    // Access-Token purely as tenant context: the route stays anonymous, so it
+    // must never fail on a legacy subject projection it never required.
     // Keep the fail-closed projection requirement on every other auth mode so
     // legacy SQL handlers cannot run without the numeric subject they require.
-    if context.auth_mode == WebAuthMode::CredentialEntryBootstrap {
+    if matches!(
+        context.auth_mode,
+        WebAuthMode::CredentialEntryBootstrap | WebAuthMode::Public
+    ) {
         return false;
     }
     let Some(principal) = context.principal.as_ref() else {
@@ -441,5 +447,48 @@ mod tests {
         assert!(!authenticated_principal_failed_trusted_subject_projection(
             &extensions
         ));
+    }
+
+    #[test]
+    fn anonymous_route_optional_access_token_principal_skips_legacy_projection_requirement() {
+        let principal = WebRequestPrincipal::builder()
+            .tenant_id("100001")
+            .organization_id(Some("0".to_owned()))
+            .user_id("appbase")
+            .login_scope(WebLoginScope::Tenant)
+            .session_id(Some("application-public-session".to_owned()))
+            .app_id("appbase")
+            .environment(WebEnvironment::Prod)
+            .deployment_mode(WebDeploymentMode::Saas)
+            .auth_level(WebAuthLevel::Anonymous)
+            .build();
+        let context = WebRequestContext {
+            request_id: ServerRequestId("test-request".to_owned()),
+            trace_id: None,
+            api_surface: WebApiSurface::AppApi,
+            auth_mode: WebAuthMode::Public,
+            transport: WebTransportFacts {
+                path: "/app/v3/api/oauth/device_authorizations".to_owned(),
+                method: "POST".to_owned(),
+                auth_token_present: false,
+                access_token_present: true,
+                api_key_present: false,
+                ingress_token_present: false,
+                oauth_bearer_present: false,
+                agent_token_present: false,
+            },
+            principal: Some(principal),
+            locale: None,
+            client_kind: None,
+            operation: None,
+            idempotency_key: None,
+        };
+        let mut extensions = axum::http::Extensions::new();
+        extensions.insert(context);
+
+        assert!(
+            !authenticated_principal_failed_trusted_subject_projection(&extensions),
+            "anonymous routes must not fail on a legacy subject projection"
+        );
     }
 }
