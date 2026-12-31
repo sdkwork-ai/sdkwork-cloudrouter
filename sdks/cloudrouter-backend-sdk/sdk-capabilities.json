@@ -1,0 +1,2296 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.sdk.capabilities",
+  "templateVersion": "1",
+  "sourceFingerprint": "sha256:005d8aa22eebfb19a0ed3a77bde5b9f450fd305610cc2793ee4a8c4342c3cb8a",
+  "generatedBy": "sdkwork-specs/tools/sync-sdk-docs.mjs",
+  "sdkFamily": "cloudrouter-backend-sdk",
+  "sdkName": "cloudrouter-backend-sdk",
+  "title": "SDKWork Cloud Router backend API SDK",
+  "sdkOwner": "sdkwork-cloudrouter",
+  "apiAuthority": "sdkwork-cloudrouter.backend",
+  "apiPrefix": "/backend/v3/api",
+  "surface": "backend-api",
+  "protocol": "http-openapi",
+  "authModes": [
+    "dual-token"
+  ],
+  "primaryClient": "SdkworkBackendClient",
+  "packageName": "@sdkwork/cloudrouter-backend-sdk",
+  "languages": [
+    {
+      "language": "typescript",
+      "packageName": "@sdkwork/cloudrouter-backend-sdk",
+      "transportPackageName": "cloudrouter-backend-sdk-generated-typescript",
+      "workspace": "cloudrouter-backend-sdk-typescript",
+      "generatedOutput": "cloudrouter-backend-sdk-typescript/generated/server-openapi",
+      "generatedReadme": "cloudrouter-backend-sdk-typescript/generated/server-openapi/README.md",
+      "install": "npm install @sdkwork/cloudrouter-backend-sdk",
+      "status": "materialized",
+      "version": "0.1.6"
+    },
+    {
+      "language": "python",
+      "packageName": "sdkwork-cloudrouter-backend-sdk",
+      "transportPackageName": "cloudrouter-backend-sdk-generated-typescript",
+      "workspace": "cloudrouter-backend-sdk-python",
+      "generatedOutput": "cloudrouter-backend-sdk-python/generated/server-openapi",
+      "generatedReadme": "cloudrouter-backend-sdk-python/generated/server-openapi/README.md",
+      "install": "pip install sdkwork-cloudrouter-backend-sdk",
+      "status": "materialized",
+      "version": "0.1.6"
+    },
+    {
+      "language": "go",
+      "packageName": "github.com/sdkwork/cloudrouter-backend-sdk",
+      "transportPackageName": "cloudrouter-backend-sdk-generated-typescript",
+      "workspace": "cloudrouter-backend-sdk-go",
+      "generatedOutput": "cloudrouter-backend-sdk-go/generated/server-openapi",
+      "generatedReadme": "cloudrouter-backend-sdk-go/generated/server-openapi/README.md",
+      "install": "go get github.com/sdkwork/cloudrouter-backend-sdk",
+      "status": "materialized",
+      "version": "0.1.6"
+    },
+    {
+      "language": "java",
+      "packageName": "com.sdkwork.cloudrouter:cloudrouter-backend-sdk",
+      "transportPackageName": "cloudrouter-backend-sdk-generated-typescript",
+      "workspace": "cloudrouter-backend-sdk-java",
+      "generatedOutput": "cloudrouter-backend-sdk-java/generated/server-openapi",
+      "generatedReadme": "cloudrouter-backend-sdk-java/generated/server-openapi/README.md",
+      "install": "mvn dependency:get -Dartifact=com.sdkwork.cloudrouter:cloudrouter-backend-sdk:LATEST",
+      "status": "materialized",
+      "version": "0.1.6"
+    },
+    {
+      "language": "kotlin",
+      "packageName": "com.sdkwork.cloudrouter:cloudrouter-backend-sdk",
+      "transportPackageName": "cloudrouter-backend-sdk-generated-typescript",
+      "workspace": "cloudrouter-backend-sdk-kotlin",
+      "generatedOutput": "cloudrouter-backend-sdk-kotlin/generated/server-openapi",
+      "generatedReadme": "cloudrouter-backend-sdk-kotlin/generated/server-openapi/README.md",
+      "install": "implementation(\"com.sdkwork.cloudrouter:cloudrouter-backend-sdk:LATEST\")",
+      "status": "materialized",
+      "version": "0.1.6"
+    },
+    {
+      "language": "rust",
+      "packageName": "cloudrouter-backend-sdk",
+      "transportPackageName": "cloudrouter-backend-sdk-generated-typescript",
+      "workspace": "cloudrouter-backend-sdk-rust",
+      "generatedOutput": "cloudrouter-backend-sdk-rust/generated/server-openapi",
+      "generatedReadme": "cloudrouter-backend-sdk-rust/generated/server-openapi/README.md",
+      "install": "cargo add cloudrouter-backend-sdk",
+      "status": "materialized",
+      "version": "0.1.6"
+    },
+    {
+      "language": "csharp",
+      "packageName": "Sdkwork.CloudRouter.Backend.Sdk",
+      "transportPackageName": "cloudrouter-backend-sdk-generated-typescript",
+      "workspace": "cloudrouter-backend-sdk-csharp",
+      "generatedOutput": "cloudrouter-backend-sdk-csharp/generated/server-openapi",
+      "generatedReadme": "cloudrouter-backend-sdk-csharp/generated/server-openapi/README.md",
+      "install": "dotnet add package Sdkwork.CloudRouter.Backend.Sdk",
+      "status": "materialized",
+      "version": "0.1.6"
+    },
+    {
+      "language": "swift",
+      "packageName": "CloudRouterBackendSdk",
+      "transportPackageName": "cloudrouter-backend-sdk-generated-typescript",
+      "workspace": "cloudrouter-backend-sdk-swift",
+      "generatedOutput": "cloudrouter-backend-sdk-swift/generated/server-openapi",
+      "generatedReadme": "cloudrouter-backend-sdk-swift/generated/server-openapi/README.md",
+      "install": "# Add package dependency: CloudRouterBackendSdk",
+      "status": "materialized",
+      "version": "0.1.6"
+    },
+    {
+      "language": "flutter",
+      "packageName": "cloudrouter_backend_sdk",
+      "transportPackageName": "cloudrouter-backend-sdk-generated-typescript",
+      "workspace": "cloudrouter-backend-sdk-flutter",
+      "generatedOutput": "cloudrouter-backend-sdk-flutter/generated/server-openapi",
+      "generatedReadme": "cloudrouter-backend-sdk-flutter/generated/server-openapi/README.md",
+      "install": "flutter pub add cloudrouter_backend_sdk",
+      "status": "materialized",
+      "version": "0.1.6"
+    }
+  ],
+  "resources": [
+    {
+      "name": "ai.collectionCategories",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "collectionCategories.list",
+          "callPath": "ai.collectionCategories.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/ai/collection_categories",
+          "auth": "dual-token",
+          "summary": "List collection categories"
+        },
+        {
+          "operationId": "collectionCategories.create",
+          "callPath": "ai.collectionCategories.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/ai/collection_categories",
+          "auth": "dual-token",
+          "summary": "Create collection category"
+        },
+        {
+          "operationId": "collectionCategories.update",
+          "callPath": "ai.collectionCategories.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/ai/collection_categories/{categoryId}",
+          "auth": "dual-token",
+          "summary": "Update collection category"
+        },
+        {
+          "operationId": "collectionCategories.delete",
+          "callPath": "ai.collectionCategories.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/ai/collection_categories/{categoryId}",
+          "auth": "dual-token",
+          "summary": "Delete collection category"
+        }
+      ]
+    },
+    {
+      "name": "ai.collectionCategories.defaults",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "collectionCategories.defaults.create",
+          "callPath": "ai.collectionCategories.defaults.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/ai/collection_categories/defaults",
+          "auth": "dual-token",
+          "summary": "Initialize collection categories"
+        }
+      ]
+    },
+    {
+      "name": "ai.collections",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "collections.list",
+          "callPath": "ai.collections.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/ai/collections",
+          "auth": "dual-token",
+          "summary": "List collections"
+        },
+        {
+          "operationId": "collections.create",
+          "callPath": "ai.collections.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/ai/collections",
+          "auth": "dual-token",
+          "summary": "Create collection"
+        },
+        {
+          "operationId": "collections.retrieve",
+          "callPath": "ai.collections.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/ai/collections/{collectionId}",
+          "auth": "dual-token",
+          "summary": "Get collection"
+        },
+        {
+          "operationId": "collections.update",
+          "callPath": "ai.collections.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/ai/collections/{collectionId}",
+          "auth": "dual-token",
+          "summary": "Update collection"
+        },
+        {
+          "operationId": "collections.delete",
+          "callPath": "ai.collections.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/ai/collections/{collectionId}",
+          "auth": "dual-token",
+          "summary": "Delete collection"
+        }
+      ]
+    },
+    {
+      "name": "ai.collections.items",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "collections.items.update",
+          "callPath": "ai.collections.items.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/ai/collections/{collectionId}/items",
+          "auth": "dual-token",
+          "summary": "Replace collection items"
+        }
+      ]
+    },
+    {
+      "name": "ai.collections.releases",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "collections.releases.list",
+          "callPath": "ai.collections.releases.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/ai/collections/{collectionId}/releases",
+          "auth": "dual-token",
+          "summary": "List collection releases"
+        }
+      ]
+    },
+    {
+      "name": "ai.collections.status",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "collections.status.update",
+          "callPath": "ai.collections.status.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/ai/collections/{collectionId}/status",
+          "auth": "dual-token",
+          "summary": "Update collection status"
+        }
+      ]
+    },
+    {
+      "name": "ai.modelProviderSettings",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "modelProviderSettings.retrieve",
+          "callPath": "ai.modelProviderSettings.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/ai/model_provider_settings",
+          "auth": "dual-token",
+          "summary": "List model provider settings"
+        },
+        {
+          "operationId": "modelProviderSettings.update",
+          "callPath": "ai.modelProviderSettings.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/ai/model_provider_settings",
+          "auth": "dual-token",
+          "summary": "Update model provider settings"
+        }
+      ]
+    },
+    {
+      "name": "ai.upstreamAccountGroups",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "upstreamAccountGroups.list",
+          "callPath": "ai.upstreamAccountGroups.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/ai/upstream_account_groups",
+          "auth": "dual-token",
+          "summary": "List upstream account groups"
+        },
+        {
+          "operationId": "upstreamAccountGroups.create",
+          "callPath": "ai.upstreamAccountGroups.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/ai/upstream_account_groups",
+          "auth": "dual-token",
+          "summary": "Create upstream account group"
+        },
+        {
+          "operationId": "upstreamAccountGroups.initializationPreview",
+          "callPath": "ai.upstreamAccountGroups.initializationPreview",
+          "action": "initializationPreview",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/ai/upstream_account_groups/initialization_preview",
+          "auth": "dual-token",
+          "summary": "Preview upstream account group initialization"
+        },
+        {
+          "operationId": "upstreamAccountGroups.initializeOfficial",
+          "callPath": "ai.upstreamAccountGroups.initializeOfficial",
+          "action": "initializeOfficial",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/ai/upstream_account_groups/initialize_official",
+          "auth": "dual-token",
+          "summary": "Initialize official upstream account groups"
+        },
+        {
+          "operationId": "upstreamAccountGroups.retrieve",
+          "callPath": "ai.upstreamAccountGroups.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/ai/upstream_account_groups/{accountGroupId}",
+          "auth": "dual-token",
+          "summary": "Get upstream account group"
+        },
+        {
+          "operationId": "upstreamAccountGroups.update",
+          "callPath": "ai.upstreamAccountGroups.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/ai/upstream_account_groups/{accountGroupId}",
+          "auth": "dual-token",
+          "summary": "Update upstream account group"
+        },
+        {
+          "operationId": "upstreamAccountGroups.delete",
+          "callPath": "ai.upstreamAccountGroups.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/ai/upstream_account_groups/{accountGroupId}",
+          "auth": "dual-token",
+          "summary": "Delete upstream account group"
+        },
+        {
+          "operationId": "upstreamAccountGroups.explain",
+          "callPath": "ai.upstreamAccountGroups.explain",
+          "action": "explain",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/ai/upstream_account_groups/{accountGroupId}/route_explain",
+          "auth": "dual-token",
+          "summary": "Explain upstream account group route"
+        }
+      ]
+    },
+    {
+      "name": "ai.upstreamAccountGroups.members",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "upstreamAccountGroups.members.list",
+          "callPath": "ai.upstreamAccountGroups.members.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/ai/upstream_account_groups/{accountGroupId}/members",
+          "auth": "dual-token",
+          "summary": "List upstream account group members"
+        },
+        {
+          "operationId": "upstreamAccountGroups.members.update",
+          "callPath": "ai.upstreamAccountGroups.members.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/ai/upstream_account_groups/{accountGroupId}/members",
+          "auth": "dual-token",
+          "summary": "Update upstream account group members"
+        }
+      ]
+    },
+    {
+      "name": "ai.upstreamAccountGroups.prices",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "upstreamAccountGroups.prices.list",
+          "callPath": "ai.upstreamAccountGroups.prices.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/ai/upstream_account_groups/{accountGroupId}/prices",
+          "auth": "dual-token",
+          "summary": "List upstream account group prices"
+        },
+        {
+          "operationId": "upstreamAccountGroups.prices.update",
+          "callPath": "ai.upstreamAccountGroups.prices.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/ai/upstream_account_groups/{accountGroupId}/prices",
+          "auth": "dual-token",
+          "summary": "Update upstream account group prices"
+        }
+      ]
+    },
+    {
+      "name": "ai.upstreamAccountGroups.resources",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "upstreamAccountGroups.resources.list",
+          "callPath": "ai.upstreamAccountGroups.resources.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/ai/upstream_account_groups/{accountGroupId}/resources",
+          "auth": "dual-token",
+          "summary": "List upstream account group resources"
+        },
+        {
+          "operationId": "upstreamAccountGroups.resources.update",
+          "callPath": "ai.upstreamAccountGroups.resources.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/ai/upstream_account_groups/{accountGroupId}/resources",
+          "auth": "dual-token",
+          "summary": "Update upstream account group resources"
+        }
+      ]
+    },
+    {
+      "name": "ai.upstreamAccountGroupTags",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "upstreamAccountGroupTags.list",
+          "callPath": "ai.upstreamAccountGroupTags.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/ai/upstream_account_group_tags",
+          "auth": "dual-token",
+          "summary": "List upstream account group tags"
+        },
+        {
+          "operationId": "upstreamAccountGroupTags.create",
+          "callPath": "ai.upstreamAccountGroupTags.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/ai/upstream_account_group_tags",
+          "auth": "dual-token",
+          "summary": "Create upstream account group tag"
+        },
+        {
+          "operationId": "upstreamAccountGroupTags.update",
+          "callPath": "ai.upstreamAccountGroupTags.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/ai/upstream_account_group_tags/{accountGroupTagId}",
+          "auth": "dual-token",
+          "summary": "Update upstream account group tag"
+        },
+        {
+          "operationId": "upstreamAccountGroupTags.delete",
+          "callPath": "ai.upstreamAccountGroupTags.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/ai/upstream_account_group_tags/{accountGroupTagId}",
+          "auth": "dual-token",
+          "summary": "Delete upstream account group tag"
+        }
+      ]
+    },
+    {
+      "name": "ai.upstreamAccounts",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "upstreamAccounts.list",
+          "callPath": "ai.upstreamAccounts.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/ai/upstream_accounts",
+          "auth": "dual-token",
+          "summary": "List upstream accounts"
+        },
+        {
+          "operationId": "upstreamAccounts.create",
+          "callPath": "ai.upstreamAccounts.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/ai/upstream_accounts",
+          "auth": "dual-token",
+          "summary": "Create upstream account"
+        },
+        {
+          "operationId": "upstreamAccounts.discoverModels",
+          "callPath": "ai.upstreamAccounts.discoverModels",
+          "action": "discoverModels",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/ai/upstream_accounts/discover_models",
+          "auth": "dual-token",
+          "summary": "Discover upstream account models"
+        },
+        {
+          "operationId": "upstreamAccounts.initializeDefaults",
+          "callPath": "ai.upstreamAccounts.initializeDefaults",
+          "action": "initializeDefaults",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/ai/upstream_accounts/initialize_defaults",
+          "auth": "dual-token",
+          "summary": "Initialize default upstream accounts"
+        },
+        {
+          "operationId": "upstreamAccounts.retrieve",
+          "callPath": "ai.upstreamAccounts.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/ai/upstream_accounts/{accountId}",
+          "auth": "dual-token",
+          "summary": "Get upstream account"
+        },
+        {
+          "operationId": "upstreamAccounts.update",
+          "callPath": "ai.upstreamAccounts.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/ai/upstream_accounts/{accountId}",
+          "auth": "dual-token",
+          "summary": "Update upstream account"
+        },
+        {
+          "operationId": "upstreamAccounts.delete",
+          "callPath": "ai.upstreamAccounts.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/ai/upstream_accounts/{accountId}",
+          "auth": "dual-token",
+          "summary": "Delete upstream account"
+        },
+        {
+          "operationId": "upstreamAccounts.verify",
+          "callPath": "ai.upstreamAccounts.verify",
+          "action": "verify",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/ai/upstream_accounts/{accountId}/verify",
+          "auth": "dual-token",
+          "summary": "Verify upstream account"
+        }
+      ]
+    },
+    {
+      "name": "ai.upstreamAccounts.credentials",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "upstreamAccounts.credentials.list",
+          "callPath": "ai.upstreamAccounts.credentials.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/ai/upstream_accounts/{accountId}/credentials",
+          "auth": "dual-token",
+          "summary": "List upstream account credentials"
+        },
+        {
+          "operationId": "upstreamAccounts.credentials.create",
+          "callPath": "ai.upstreamAccounts.credentials.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/ai/upstream_accounts/{accountId}/credentials",
+          "auth": "dual-token",
+          "summary": "Create upstream account credential"
+        },
+        {
+          "operationId": "upstreamAccounts.credentials.delete",
+          "callPath": "ai.upstreamAccounts.credentials.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/ai/upstream_accounts/{accountId}/credentials/{credentialId}",
+          "auth": "dual-token",
+          "summary": "Delete upstream account credential"
+        },
+        {
+          "operationId": "upstreamAccounts.credentials.reactivate",
+          "callPath": "ai.upstreamAccounts.credentials.reactivate",
+          "action": "reactivate",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/ai/upstream_accounts/{accountId}/credentials/{credentialId}/reactivate",
+          "auth": "dual-token",
+          "summary": "Reactivate upstream account credential"
+        }
+      ]
+    },
+    {
+      "name": "ai.upstreamAccounts.credentials.secrets",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "upstreamAccounts.credentials.secrets.retrieve",
+          "callPath": "ai.upstreamAccounts.credentials.secrets.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/ai/upstream_accounts/{accountId}/credentials/{credentialId}/secret",
+          "auth": "dual-token",
+          "summary": "Reveal upstream account credential secret"
+        }
+      ]
+    },
+    {
+      "name": "ai.upstreamAccounts.resources",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "upstreamAccounts.resources.list",
+          "callPath": "ai.upstreamAccounts.resources.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/ai/upstream_accounts/{accountId}/resources",
+          "auth": "dual-token",
+          "summary": "List upstream account resources"
+        },
+        {
+          "operationId": "upstreamAccounts.resources.update",
+          "callPath": "ai.upstreamAccounts.resources.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/ai/upstream_accounts/{accountId}/resources",
+          "auth": "dual-token",
+          "summary": "Update upstream account resources"
+        }
+      ]
+    },
+    {
+      "name": "ai.upstreamResourceCatalog",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "upstreamResourceCatalog.retrieve",
+          "callPath": "ai.upstreamResourceCatalog.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/ai/upstream_resource_catalog",
+          "auth": "dual-token",
+          "summary": "List upstream resource catalog"
+        }
+      ]
+    },
+    {
+      "name": "ai.upstreamSuppliers",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "upstreamSuppliers.list",
+          "callPath": "ai.upstreamSuppliers.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/ai/upstream_suppliers",
+          "auth": "dual-token",
+          "summary": "List upstream suppliers"
+        },
+        {
+          "operationId": "upstreamSuppliers.create",
+          "callPath": "ai.upstreamSuppliers.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/ai/upstream_suppliers",
+          "auth": "dual-token",
+          "summary": "Create upstream supplier"
+        },
+        {
+          "operationId": "upstreamSuppliers.initialize",
+          "callPath": "ai.upstreamSuppliers.initialize",
+          "action": "initialize",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/ai/upstream_suppliers/initialize",
+          "auth": "dual-token",
+          "summary": "Initialize upstream suppliers"
+        },
+        {
+          "operationId": "upstreamSuppliers.retrieve",
+          "callPath": "ai.upstreamSuppliers.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/ai/upstream_suppliers/{supplierId}",
+          "auth": "dual-token",
+          "summary": "Get upstream supplier"
+        },
+        {
+          "operationId": "upstreamSuppliers.update",
+          "callPath": "ai.upstreamSuppliers.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/ai/upstream_suppliers/{supplierId}",
+          "auth": "dual-token",
+          "summary": "Update upstream supplier"
+        },
+        {
+          "operationId": "upstreamSuppliers.delete",
+          "callPath": "ai.upstreamSuppliers.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/ai/upstream_suppliers/{supplierId}",
+          "auth": "dual-token",
+          "summary": "Delete upstream supplier"
+        }
+      ]
+    },
+    {
+      "name": "ai.upstreamSuppliers.authMethods",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "upstreamSuppliers.authMethods.list",
+          "callPath": "ai.upstreamSuppliers.authMethods.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/ai/upstream_suppliers/{supplierId}/auth_methods",
+          "auth": "dual-token",
+          "summary": "List upstream supplier auth methods"
+        },
+        {
+          "operationId": "upstreamSuppliers.authMethods.update",
+          "callPath": "ai.upstreamSuppliers.authMethods.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/ai/upstream_suppliers/{supplierId}/auth_methods",
+          "auth": "dual-token",
+          "summary": "Update upstream supplier auth methods"
+        }
+      ]
+    },
+    {
+      "name": "ai.upstreamSuppliers.endpoints",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "upstreamSuppliers.endpoints.list",
+          "callPath": "ai.upstreamSuppliers.endpoints.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/ai/upstream_suppliers/{supplierId}/endpoints",
+          "auth": "dual-token",
+          "summary": "List upstream supplier endpoints"
+        },
+        {
+          "operationId": "upstreamSuppliers.endpoints.update",
+          "callPath": "ai.upstreamSuppliers.endpoints.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/ai/upstream_suppliers/{supplierId}/endpoints",
+          "auth": "dual-token",
+          "summary": "Update upstream supplier endpoints"
+        }
+      ]
+    },
+    {
+      "name": "ai.upstreamSuppliers.recharge",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "upstreamSuppliers.recharge.retrieve",
+          "callPath": "ai.upstreamSuppliers.recharge.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge",
+          "auth": "dual-token",
+          "summary": "Get upstream supplier recharge"
+        }
+      ]
+    },
+    {
+      "name": "ai.upstreamSuppliers.recharge.coupons",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "upstreamSuppliers.recharge.coupons.redeem",
+          "callPath": "ai.upstreamSuppliers.recharge.coupons.redeem",
+          "action": "redeem",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/coupons/redeem",
+          "auth": "dual-token",
+          "summary": "Redeem upstream supplier recharge coupon"
+        }
+      ]
+    },
+    {
+      "name": "ai.upstreamSuppliers.recharge.orders",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "upstreamSuppliers.recharge.orders.create",
+          "callPath": "ai.upstreamSuppliers.recharge.orders.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/orders",
+          "auth": "dual-token",
+          "summary": "Create upstream supplier recharge order"
+        },
+        {
+          "operationId": "upstreamSuppliers.recharge.orders.retrieve",
+          "callPath": "ai.upstreamSuppliers.recharge.orders.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/orders/{orderId}",
+          "auth": "dual-token",
+          "summary": "Get upstream supplier recharge order"
+        }
+      ]
+    },
+    {
+      "name": "ai.upstreamSuppliers.recharge.subscriptions.orders",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "upstreamSuppliers.recharge.subscriptions.orders.create",
+          "callPath": "ai.upstreamSuppliers.recharge.subscriptions.orders.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/subscriptions/orders",
+          "auth": "dual-token",
+          "summary": "Create upstream supplier recharge subscription order"
+        },
+        {
+          "operationId": "upstreamSuppliers.recharge.subscriptions.orders.retrieve",
+          "callPath": "ai.upstreamSuppliers.recharge.subscriptions.orders.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/subscriptions/orders/{orderId}",
+          "auth": "dual-token",
+          "summary": "Get upstream supplier recharge subscription order"
+        }
+      ]
+    },
+    {
+      "name": "ai.upstreamSuppliers.recharge.subscriptions.plans",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "upstreamSuppliers.recharge.subscriptions.plans.retrieve",
+          "callPath": "ai.upstreamSuppliers.recharge.subscriptions.plans.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/ai/upstream_suppliers/{supplierId}/recharge/subscriptions/plans",
+          "auth": "dual-token",
+          "summary": "List upstream supplier recharge subscription plans"
+        }
+      ]
+    },
+    {
+      "name": "ai.upstreamSuppliers.resources",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "upstreamSuppliers.resources.list",
+          "callPath": "ai.upstreamSuppliers.resources.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/ai/upstream_suppliers/{supplierId}/resources",
+          "auth": "dual-token",
+          "summary": "List upstream supplier resources"
+        },
+        {
+          "operationId": "upstreamSuppliers.resources.update",
+          "callPath": "ai.upstreamSuppliers.resources.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/ai/upstream_suppliers/{supplierId}/resources",
+          "auth": "dual-token",
+          "summary": "Update upstream supplier resources"
+        }
+      ]
+    },
+    {
+      "name": "billing.exchangeRules",
+      "tag": "billing",
+      "operations": [
+        {
+          "operationId": "exchangeRules.list",
+          "callPath": "billing.exchangeRules.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/billing/exchange_rules",
+          "auth": "dual-token",
+          "summary": "List"
+        },
+        {
+          "operationId": "exchangeRules.update",
+          "callPath": "billing.exchangeRules.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/billing/exchange_rules",
+          "auth": "dual-token",
+          "summary": "Update"
+        }
+      ]
+    },
+    {
+      "name": "billing.rechargeRecords",
+      "tag": "billing",
+      "operations": [
+        {
+          "operationId": "rechargeRecords.list",
+          "callPath": "billing.rechargeRecords.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/billing/recharges/records",
+          "auth": "dual-token",
+          "summary": "List recharge records"
+        },
+        {
+          "operationId": "rechargeRecords.retrieve",
+          "callPath": "billing.rechargeRecords.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/billing/recharges/records/{orderNo}",
+          "auth": "dual-token",
+          "summary": "List recharge record"
+        }
+      ]
+    },
+    {
+      "name": "billing.referralRelations",
+      "tag": "billing",
+      "operations": [
+        {
+          "operationId": "referralRelations.list",
+          "callPath": "billing.referralRelations.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/billing/referrals/relations",
+          "auth": "dual-token",
+          "summary": "List referral relations"
+        }
+      ]
+    },
+    {
+      "name": "billing.referralStats",
+      "tag": "billing",
+      "operations": [
+        {
+          "operationId": "referralStats.list",
+          "callPath": "billing.referralStats.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/billing/referrals/stats",
+          "auth": "dual-token",
+          "summary": "List referral stats"
+        }
+      ]
+    },
+    {
+      "name": "billing.referralStrategies",
+      "tag": "billing",
+      "operations": [
+        {
+          "operationId": "referralStrategies.list",
+          "callPath": "billing.referralStrategies.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/billing/referral_strategies",
+          "auth": "dual-token",
+          "summary": "List referral strategies"
+        },
+        {
+          "operationId": "referralStrategies.create",
+          "callPath": "billing.referralStrategies.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/billing/referral_strategies",
+          "auth": "dual-token",
+          "summary": "Create referral strategy"
+        },
+        {
+          "operationId": "referralStrategies.retrieve",
+          "callPath": "billing.referralStrategies.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/billing/referral_strategies/{strategyId}",
+          "auth": "dual-token",
+          "summary": "Retrieve referral strategy"
+        },
+        {
+          "operationId": "referralStrategies.update",
+          "callPath": "billing.referralStrategies.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/billing/referral_strategies/{strategyId}",
+          "auth": "dual-token",
+          "summary": "Update referral strategy"
+        },
+        {
+          "operationId": "referralStrategies.delete",
+          "callPath": "billing.referralStrategies.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/billing/referral_strategies/{strategyId}",
+          "auth": "dual-token",
+          "summary": "Delete referral strategy"
+        }
+      ]
+    },
+    {
+      "name": "datacenter.dataCenterAudits",
+      "tag": "datacenter",
+      "operations": [
+        {
+          "operationId": "dataCenterAudits.list",
+          "callPath": "datacenter.dataCenterAudits.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/datacenter/audits",
+          "auth": "dual-token",
+          "summary": "List audits"
+        }
+      ]
+    },
+    {
+      "name": "datacenter.dataCenterExports",
+      "tag": "datacenter",
+      "operations": [
+        {
+          "operationId": "dataCenterExports.list",
+          "callPath": "datacenter.dataCenterExports.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/datacenter/exports",
+          "auth": "dual-token",
+          "summary": "List exports"
+        }
+      ]
+    },
+    {
+      "name": "datacenter.dataCenterTables",
+      "tag": "datacenter",
+      "operations": [
+        {
+          "operationId": "dataCenterTables.list",
+          "callPath": "datacenter.dataCenterTables.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/datacenter/tables",
+          "auth": "dual-token",
+          "summary": "List tables"
+        }
+      ]
+    },
+    {
+      "name": "datacenter.dataSources",
+      "tag": "datacenter",
+      "operations": [
+        {
+          "operationId": "dataSources.list",
+          "callPath": "datacenter.dataSources.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/datacenter/data_sources",
+          "auth": "dual-token",
+          "summary": "List sources"
+        }
+      ]
+    },
+    {
+      "name": "datacenter.overview",
+      "tag": "datacenter",
+      "operations": [
+        {
+          "operationId": "overview.retrieve",
+          "callPath": "datacenter.overview.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/datacenter/overview",
+          "auth": "dual-token",
+          "summary": "List overview"
+        }
+      ]
+    },
+    {
+      "name": "payments.providers",
+      "tag": "payments",
+      "operations": [
+        {
+          "operationId": "providers.list",
+          "callPath": "payments.providers.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/payments/providers",
+          "auth": "dual-token",
+          "summary": "Backend payments providers list"
+        },
+        {
+          "operationId": "providers.update",
+          "callPath": "payments.providers.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/payments/providers/{providerId}",
+          "auth": "dual-token",
+          "summary": "Backend payment providers update"
+        }
+      ]
+    },
+    {
+      "name": "pricing.defaultRegions",
+      "tag": "pricing",
+      "operations": [
+        {
+          "operationId": "defaultRegions.list",
+          "callPath": "pricing.defaultRegions.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/pricing/default_regions",
+          "auth": "dual-token",
+          "summary": "List pricing default regions"
+        },
+        {
+          "operationId": "defaultRegions.create",
+          "callPath": "pricing.defaultRegions.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/pricing/default_regions",
+          "auth": "dual-token",
+          "summary": "Create pricing default region"
+        },
+        {
+          "operationId": "defaultRegions.update",
+          "callPath": "pricing.defaultRegions.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/pricing/default_regions/{defaultRegionId}",
+          "auth": "dual-token",
+          "summary": "Update pricing default region"
+        },
+        {
+          "operationId": "defaultRegions.delete",
+          "callPath": "pricing.defaultRegions.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/pricing/default_regions/{defaultRegionId}",
+          "auth": "dual-token",
+          "summary": "Delete pricing default region"
+        }
+      ]
+    },
+    {
+      "name": "pricing.officialProducts",
+      "tag": "pricing",
+      "operations": [
+        {
+          "operationId": "officialProducts.list",
+          "callPath": "pricing.officialProducts.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/pricing/official_products",
+          "auth": "dual-token",
+          "summary": "List admin official pricing products"
+        }
+      ]
+    },
+    {
+      "name": "pricing.officialRates",
+      "tag": "pricing",
+      "operations": [
+        {
+          "operationId": "officialRates.list",
+          "callPath": "pricing.officialRates.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/pricing/official_rates",
+          "auth": "dual-token",
+          "summary": "List admin official pricing rates"
+        },
+        {
+          "operationId": "officialRates.refresh",
+          "callPath": "pricing.officialRates.refresh",
+          "action": "refresh",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/pricing/official_refresh",
+          "auth": "dual-token",
+          "summary": "Refresh admin official pricing rates"
+        }
+      ]
+    },
+    {
+      "name": "pricing.plans",
+      "tag": "pricing",
+      "operations": [
+        {
+          "operationId": "plans.list",
+          "callPath": "pricing.plans.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/pricing/plans",
+          "auth": "dual-token",
+          "summary": "List pricing plans"
+        },
+        {
+          "operationId": "plans.create",
+          "callPath": "pricing.plans.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/pricing/plans",
+          "auth": "dual-token",
+          "summary": "Create pricing plan"
+        },
+        {
+          "operationId": "plans.retrieve",
+          "callPath": "pricing.plans.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/pricing/plans/{planId}",
+          "auth": "dual-token",
+          "summary": "List pricing plan"
+        },
+        {
+          "operationId": "plans.update",
+          "callPath": "pricing.plans.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/pricing/plans/{planId}",
+          "auth": "dual-token",
+          "summary": "Update pricing plan"
+        }
+      ]
+    },
+    {
+      "name": "pricing.priceSettings",
+      "tag": "pricing",
+      "operations": [
+        {
+          "operationId": "priceSettings.retrieve",
+          "callPath": "pricing.priceSettings.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/pricing/price_settings/resolve",
+          "auth": "dual-token",
+          "summary": "Resolve price setting"
+        },
+        {
+          "operationId": "priceSettings.upsert",
+          "callPath": "pricing.priceSettings.upsert",
+          "action": "upsert",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/pricing/price_settings/upsert",
+          "auth": "dual-token",
+          "summary": "Upsert price setting"
+        }
+      ]
+    },
+    {
+      "name": "pricing.rateCards",
+      "tag": "pricing",
+      "operations": [
+        {
+          "operationId": "rateCards.list",
+          "callPath": "pricing.rateCards.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/pricing/rate_cards",
+          "auth": "dual-token",
+          "summary": "List pricing rate cards"
+        },
+        {
+          "operationId": "rateCards.create",
+          "callPath": "pricing.rateCards.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/pricing/rate_cards",
+          "auth": "dual-token",
+          "summary": "Create pricing rate card"
+        },
+        {
+          "operationId": "rateCards.update",
+          "callPath": "pricing.rateCards.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/pricing/rate_cards/{rateCardId}",
+          "auth": "dual-token",
+          "summary": "Update pricing rate card"
+        },
+        {
+          "operationId": "rateCards.delete",
+          "callPath": "pricing.rateCards.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/pricing/rate_cards/{rateCardId}",
+          "auth": "dual-token",
+          "summary": "Delete pricing rate card"
+        }
+      ]
+    },
+    {
+      "name": "pricing.rules",
+      "tag": "pricing",
+      "operations": [
+        {
+          "operationId": "rules.list",
+          "callPath": "pricing.rules.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/pricing/rules",
+          "auth": "dual-token",
+          "summary": "List pricing rules"
+        },
+        {
+          "operationId": "rules.create",
+          "callPath": "pricing.rules.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/pricing/rules",
+          "auth": "dual-token",
+          "summary": "Create pricing rule"
+        },
+        {
+          "operationId": "rules.update",
+          "callPath": "pricing.rules.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/pricing/rules/{ruleId}",
+          "auth": "dual-token",
+          "summary": "Update pricing rule"
+        },
+        {
+          "operationId": "rules.delete",
+          "callPath": "pricing.rules.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/pricing/rules/{ruleId}",
+          "auth": "dual-token",
+          "summary": "Delete pricing rule"
+        }
+      ]
+    },
+    {
+      "name": "recharges.packages",
+      "tag": "recharges",
+      "operations": [
+        {
+          "operationId": "packages.list",
+          "callPath": "recharges.packages.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/recharges/packages",
+          "auth": "dual-token",
+          "summary": "List membership admin recharge packages"
+        },
+        {
+          "operationId": "packages.create",
+          "callPath": "recharges.packages.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/recharges/packages",
+          "auth": "dual-token",
+          "summary": "Create"
+        },
+        {
+          "operationId": "packages.update",
+          "callPath": "recharges.packages.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/recharges/packages/{packageId}",
+          "auth": "dual-token",
+          "summary": "Update membership admin recharge package"
+        },
+        {
+          "operationId": "packages.delete",
+          "callPath": "recharges.packages.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/recharges/packages/{packageId}",
+          "auth": "dual-token",
+          "summary": "Delete"
+        }
+      ]
+    },
+    {
+      "name": "recharges.settings",
+      "tag": "recharges",
+      "operations": [
+        {
+          "operationId": "settings.retrieve",
+          "callPath": "recharges.settings.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/recharges/settings",
+          "auth": "dual-token",
+          "summary": "Retrieve"
+        },
+        {
+          "operationId": "settings.update",
+          "callPath": "recharges.settings.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/recharges/settings",
+          "auth": "dual-token",
+          "summary": "Update membership admin recharge settings"
+        }
+      ]
+    },
+    {
+      "name": "storage.defaultBuckets",
+      "tag": "storage",
+      "operations": [
+        {
+          "operationId": "defaultBuckets.list",
+          "callPath": "storage.defaultBuckets.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/storage/default_buckets",
+          "auth": "dual-token",
+          "summary": "Backend storage default buckets list"
+        },
+        {
+          "operationId": "defaultBuckets.update",
+          "callPath": "storage.defaultBuckets.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/storage/default_buckets/{logicalScope}",
+          "auth": "dual-token",
+          "summary": "Backend storage default bucket update"
+        }
+      ]
+    },
+    {
+      "name": "storage.gcJobs",
+      "tag": "storage",
+      "operations": [
+        {
+          "operationId": "gcJobs.list",
+          "callPath": "storage.gcJobs.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/storage/gc_jobs",
+          "auth": "dual-token",
+          "summary": "Backend storage garbage collection jobs list"
+        },
+        {
+          "operationId": "gcJobs.create",
+          "callPath": "storage.gcJobs.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/storage/gc_jobs",
+          "auth": "dual-token",
+          "summary": "Backend storage garbage collection job create"
+        }
+      ]
+    },
+    {
+      "name": "storage.oss.quotas",
+      "tag": "storage",
+      "operations": [
+        {
+          "operationId": "oss.quotas.list",
+          "callPath": "storage.oss.quotas.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/storage/quotas",
+          "auth": "dual-token",
+          "summary": "Backend storage quotas list"
+        },
+        {
+          "operationId": "oss.quotas.create",
+          "callPath": "storage.oss.quotas.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/storage/quotas",
+          "auth": "dual-token",
+          "summary": "Backend storage quota create"
+        }
+      ]
+    },
+    {
+      "name": "storage.oss.storageReconciliationRuns",
+      "tag": "storage",
+      "operations": [
+        {
+          "operationId": "oss.storageReconciliationRuns.list",
+          "callPath": "storage.oss.storageReconciliationRuns.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/storage/reconciliation_runs",
+          "auth": "dual-token",
+          "summary": "Backend storage reconciliation runs list"
+        },
+        {
+          "operationId": "oss.storageReconciliationRuns.create",
+          "callPath": "storage.oss.storageReconciliationRuns.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/storage/reconciliation_runs",
+          "auth": "dual-token",
+          "summary": "Backend storage reconciliation run create"
+        }
+      ]
+    },
+    {
+      "name": "storage.oss.usage",
+      "tag": "storage",
+      "operations": [
+        {
+          "operationId": "oss.usage.list",
+          "callPath": "storage.oss.usage.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/storage/usage",
+          "auth": "dual-token",
+          "summary": "Backend storage usage list"
+        }
+      ]
+    },
+    {
+      "name": "system.analytics.admin.overview",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "analytics.admin.overview.retrieve",
+          "callPath": "system.analytics.admin.overview.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/system/analytics/admin/overview",
+          "auth": "dual-token",
+          "summary": "List overview"
+        }
+      ]
+    },
+    {
+      "name": "system.app.settings",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "app.settings.retrieve",
+          "callPath": "system.app.settings.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/system/app/settings",
+          "auth": "dual-token",
+          "summary": "Retrieve app settings"
+        },
+        {
+          "operationId": "app.settings.update",
+          "callPath": "system.app.settings.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/system/app/settings",
+          "auth": "dual-token",
+          "summary": "Update app settings"
+        }
+      ]
+    },
+    {
+      "name": "system.auth.settings",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "auth.settings.retrieve",
+          "callPath": "system.auth.settings.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/system/auth/settings",
+          "auth": "dual-token",
+          "summary": "List cloud router auth settings"
+        },
+        {
+          "operationId": "auth.settings.update",
+          "callPath": "system.auth.settings.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/system/auth/settings",
+          "auth": "dual-token",
+          "summary": "Update cloud router auth settings"
+        }
+      ]
+    },
+    {
+      "name": "system.cache",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "cache.refresh",
+          "callPath": "system.cache.refresh",
+          "action": "refresh",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/system/cache/refresh",
+          "auth": "dual-token",
+          "summary": "Refresh all"
+        }
+      ]
+    },
+    {
+      "name": "system.cache.instances",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "cache.instances.delete",
+          "callPath": "system.cache.instances.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/system/cache/instances/{instanceName}",
+          "auth": "dual-token",
+          "summary": "Delete instance"
+        },
+        {
+          "operationId": "cache.instances.refresh",
+          "callPath": "system.cache.instances.refresh",
+          "action": "refresh",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/system/cache/instances/{instanceName}/refresh",
+          "auth": "dual-token",
+          "summary": "Refresh instance"
+        }
+      ]
+    },
+    {
+      "name": "system.cache.namespaces",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "cache.namespaces.delete",
+          "callPath": "system.cache.namespaces.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/system/cache/namespaces/{namespace}",
+          "auth": "dual-token",
+          "summary": "Delete namespace"
+        },
+        {
+          "operationId": "cache.namespaces.refresh",
+          "callPath": "system.cache.namespaces.refresh",
+          "action": "refresh",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/system/cache/namespaces/{namespace}/refresh",
+          "auth": "dual-token",
+          "summary": "Refresh namespace"
+        }
+      ]
+    },
+    {
+      "name": "system.cache.namespaces.keys",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "cache.namespaces.keys.list",
+          "callPath": "system.cache.namespaces.keys.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/system/cache/namespaces/{namespace}/keys",
+          "auth": "dual-token",
+          "summary": "List keys"
+        },
+        {
+          "operationId": "cache.namespaces.keys.delete",
+          "callPath": "system.cache.namespaces.keys.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/system/cache/namespaces/{namespace}/keys/{key}",
+          "auth": "dual-token",
+          "summary": "Delete key"
+        }
+      ]
+    },
+    {
+      "name": "system.cache.overview",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "cache.overview.retrieve",
+          "callPath": "system.cache.overview.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/system/cache/overview",
+          "auth": "dual-token",
+          "summary": "List overview"
+        }
+      ]
+    },
+    {
+      "name": "system.chains.policy",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "chains.policy.retrieve",
+          "callPath": "system.chains.policy.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/system/chains/policy",
+          "auth": "dual-token",
+          "summary": "List chain policy"
+        },
+        {
+          "operationId": "chains.policy.update",
+          "callPath": "system.chains.policy.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/system/chains/policy",
+          "auth": "dual-token",
+          "summary": "Update chain policy"
+        }
+      ]
+    },
+    {
+      "name": "system.chains.policy.apiKey",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "chains.policy.apiKey.retrieve",
+          "callPath": "system.chains.policy.apiKey.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/system/chains/policy/keys/{apiKeyId}",
+          "auth": "dual-token",
+          "summary": "List API key chain policy"
+        }
+      ]
+    },
+    {
+      "name": "system.dashboard.admin.overview",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "dashboard.admin.overview.retrieve",
+          "callPath": "system.dashboard.admin.overview.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/system/dashboard/admin/overview",
+          "auth": "dual-token",
+          "summary": "List dashboard data"
+        }
+      ]
+    },
+    {
+      "name": "system.firewalls.rules",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "firewalls.rules.list",
+          "callPath": "system.firewalls.rules.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/system/firewalls/rules",
+          "auth": "dual-token",
+          "summary": "List firewalls"
+        },
+        {
+          "operationId": "firewalls.rules.create",
+          "callPath": "system.firewalls.rules.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/system/firewalls/rules",
+          "auth": "dual-token",
+          "summary": "Create firewall"
+        },
+        {
+          "operationId": "firewalls.rules.delete",
+          "callPath": "system.firewalls.rules.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/system/firewalls/rules/{ruleId}",
+          "auth": "dual-token",
+          "summary": "Delete firewall"
+        }
+      ]
+    },
+    {
+      "name": "system.installation.status",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "installation.status.retrieve",
+          "callPath": "system.installation.status.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/system/installation/status",
+          "auth": "dual-token",
+          "summary": "List installation status"
+        }
+      ]
+    },
+    {
+      "name": "system.monitor.alerts",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "monitor.alerts.list",
+          "callPath": "system.monitor.alerts.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/system/monitor/alerts",
+          "auth": "dual-token",
+          "summary": "List alerts"
+        }
+      ]
+    },
+    {
+      "name": "system.monitor.nodes",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "monitor.nodes.list",
+          "callPath": "system.monitor.nodes.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/system/monitor/nodes",
+          "auth": "dual-token",
+          "summary": "List nodes"
+        }
+      ]
+    },
+    {
+      "name": "system.monitor.performance",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "monitor.performance.list",
+          "callPath": "system.monitor.performance.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/system/monitor/performance",
+          "auth": "dual-token",
+          "summary": "List performance data"
+        }
+      ]
+    },
+    {
+      "name": "system.rateLimits.apiKeys",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "rateLimits.apiKeys.list",
+          "callPath": "system.rateLimits.apiKeys.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/system/rate_limits/api_keys",
+          "auth": "dual-token",
+          "summary": "List token limits"
+        },
+        {
+          "operationId": "rateLimits.apiKeys.create",
+          "callPath": "system.rateLimits.apiKeys.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/system/rate_limits/api_keys",
+          "auth": "dual-token",
+          "summary": "Create token limit"
+        }
+      ]
+    },
+    {
+      "name": "system.rateLimits.ip",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "rateLimits.ip.list",
+          "callPath": "system.rateLimits.ip.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/system/rate_limits/ip",
+          "auth": "dual-token",
+          "summary": "List IP limits"
+        },
+        {
+          "operationId": "rateLimits.ip.create",
+          "callPath": "system.rateLimits.ip.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/system/rate_limits/ip",
+          "auth": "dual-token",
+          "summary": "Create IP limit"
+        }
+      ]
+    },
+    {
+      "name": "system.rateLimits.models",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "rateLimits.models.list",
+          "callPath": "system.rateLimits.models.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/system/rate_limits/models",
+          "auth": "dual-token",
+          "summary": "List model limits"
+        },
+        {
+          "operationId": "rateLimits.models.create",
+          "callPath": "system.rateLimits.models.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/system/rate_limits/models",
+          "auth": "dual-token",
+          "summary": "Create model limit"
+        }
+      ]
+    },
+    {
+      "name": "system.records",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "records.list",
+          "callPath": "system.records.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/system/records",
+          "auth": "dual-token",
+          "summary": "List logs"
+        }
+      ]
+    },
+    {
+      "name": "system.records.seatSummaries",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "records.seatSummaries.list",
+          "callPath": "system.records.seatSummaries.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/system/records/summaries",
+          "auth": "dual-token",
+          "summary": "List seat summaries"
+        }
+      ]
+    },
+    {
+      "name": "system.records.summary",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "records.summary.retrieve",
+          "callPath": "system.records.summary.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/system/records/summary",
+          "auth": "dual-token",
+          "summary": "List seat summary"
+        }
+      ]
+    },
+    {
+      "name": "system.runtimeRegion.settings",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "runtimeRegion.settings.retrieve",
+          "callPath": "system.runtimeRegion.settings.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/system/runtime_region/settings",
+          "auth": "dual-token",
+          "summary": "List settings"
+        },
+        {
+          "operationId": "runtimeRegion.settings.update",
+          "callPath": "system.runtimeRegion.settings.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/system/runtime_region/settings",
+          "auth": "dual-token",
+          "summary": "Update settings"
+        }
+      ]
+    },
+    {
+      "name": "system.serviceNodes",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "serviceNodes.list",
+          "callPath": "system.serviceNodes.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/system/service_nodes",
+          "auth": "dual-token",
+          "summary": "List nodes"
+        },
+        {
+          "operationId": "serviceNodes.create",
+          "callPath": "system.serviceNodes.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/system/service_nodes",
+          "auth": "dual-token",
+          "summary": "Create node"
+        },
+        {
+          "operationId": "serviceNodes.update",
+          "callPath": "system.serviceNodes.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/system/service_nodes/{nodeId}",
+          "auth": "dual-token",
+          "summary": "Update node"
+        },
+        {
+          "operationId": "serviceNodes.delete",
+          "callPath": "system.serviceNodes.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/system/service_nodes/{nodeId}",
+          "auth": "dual-token",
+          "summary": "Delete node"
+        }
+      ]
+    },
+    {
+      "name": "system.serviceNodes.status",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "serviceNodes.status.update",
+          "callPath": "system.serviceNodes.status.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/system/service_nodes/{nodeId}/status",
+          "auth": "dual-token",
+          "summary": "Update node status"
+        }
+      ]
+    },
+    {
+      "name": "system.serviceRegistry",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "serviceRegistry.list",
+          "callPath": "system.serviceRegistry.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/system/service_registry/instances",
+          "auth": "dual-token",
+          "summary": "List instances"
+        }
+      ]
+    },
+    {
+      "name": "system.serviceRegistry.discover",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "serviceRegistry.discover.retrieve",
+          "callPath": "system.serviceRegistry.discover.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/system/service_registry/services/{serviceName}/discover",
+          "auth": "dual-token",
+          "summary": "Discover service"
+        }
+      ]
+    },
+    {
+      "name": "system.serviceRegistry.instances",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "serviceRegistry.instances.create",
+          "callPath": "system.serviceRegistry.instances.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/system/service_registry/instances",
+          "auth": "dual-token",
+          "summary": "Register instance"
+        },
+        {
+          "operationId": "serviceRegistry.instances.delete",
+          "callPath": "system.serviceRegistry.instances.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/system/service_registry/instances/{serviceName}/{instanceId}",
+          "auth": "dual-token",
+          "summary": "Deregister instance"
+        }
+      ]
+    },
+    {
+      "name": "system.serviceRegistry.instances.renew",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "serviceRegistry.instances.renew.update",
+          "callPath": "system.serviceRegistry.instances.renew.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/system/service_registry/instances/{serviceName}/{instanceId}/renew",
+          "auth": "dual-token",
+          "summary": "Renew instance"
+        }
+      ]
+    },
+    {
+      "name": "system.serviceRegistry.services",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "serviceRegistry.services.retrieve",
+          "callPath": "system.serviceRegistry.services.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/system/service_registry/services",
+          "auth": "dual-token",
+          "summary": "List services"
+        }
+      ]
+    },
+    {
+      "name": "system.site.settings",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "site.settings.retrieve",
+          "callPath": "system.site.settings.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/system/site/settings",
+          "auth": "dual-token",
+          "summary": "List settings"
+        },
+        {
+          "operationId": "site.settings.update",
+          "callPath": "system.site.settings.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/system/site/settings",
+          "auth": "dual-token",
+          "summary": "Update settings"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "workspace": "sdkwork-iam-backend-sdk",
+      "role": "appbase-backend-management-capability",
+      "required": true,
+      "apiAuthority": null,
+      "apiPrefix": "/backend/v3/api",
+      "packageByLanguage": {
+        "typescript": "@sdkwork/iam-backend-sdk",
+        "flutter": "sdkwork_iam_backend_sdk",
+        "rust": "sdkwork-iam-backend-sdk",
+        "java": "com.sdkwork:sdkwork-iam-backend-sdk",
+        "csharp": "SDKWork.Appbase.BackendSdk",
+        "swift": "sdkwork-iam-backend-sdk",
+        "kotlin": "com.sdkwork:sdkwork-iam-backend-sdk",
+        "go": "github.com/sdkwork/sdkwork-iam-backend-sdk",
+        "python": "sdkwork-iam-backend-sdk"
+      }
+    },
+    {
+      "workspace": "sdkwork-models-backend-sdk",
+      "role": "models-backend-catalog-capability",
+      "required": true,
+      "apiAuthority": null,
+      "apiPrefix": "/backend/v3/api",
+      "packageByLanguage": {
+        "typescript": "@sdkwork/models-backend-sdk",
+        "rust": "sdkwork-models-backend-sdk",
+        "java": "com.sdkwork:sdkwork-models-backend-sdk",
+        "go": "github.com/sdkwork/sdkwork-models-backend-sdk",
+        "python": "sdkwork-models-backend-sdk"
+      }
+    },
+    {
+      "workspace": "sdkwork-membership-backend-sdk",
+      "role": "membership-backend-management-capability",
+      "required": true,
+      "apiAuthority": null,
+      "apiPrefix": "/backend/v3/api",
+      "packageByLanguage": {
+        "typescript": "@sdkwork/membership-backend-sdk"
+      }
+    },
+    {
+      "workspace": "sdkwork-payment-backend-sdk",
+      "role": "payment-backend-management-capability",
+      "required": true,
+      "apiAuthority": null,
+      "apiPrefix": "/backend/v3/api",
+      "packageByLanguage": {
+        "typescript": "@sdkwork/payment-backend-sdk"
+      }
+    },
+    {
+      "workspace": "sdkwork-promotion-backend-sdk",
+      "role": "promotion-backend-management-capability",
+      "required": true,
+      "apiAuthority": null,
+      "apiPrefix": "/backend/v3/api",
+      "packageByLanguage": {
+        "typescript": "@sdkwork/promotion-backend-sdk"
+      }
+    },
+    {
+      "workspace": "sdkwork-partner-backend-sdk",
+      "role": "partner-backend-management-capability",
+      "required": true,
+      "apiAuthority": null,
+      "apiPrefix": "/backend/v3/api",
+      "packageByLanguage": {
+        "typescript": "@sdkwork/partner-backend-sdk"
+      }
+    },
+    {
+      "workspace": "sdkwork-community-backend-sdk",
+      "role": "community-backend-management-capability",
+      "required": true,
+      "apiAuthority": null,
+      "apiPrefix": "/backend/v3/api",
+      "packageByLanguage": {
+        "typescript": "@sdkwork/community-backend-sdk"
+      }
+    },
+    {
+      "workspace": "sdkwork-log-backend-sdk",
+      "role": "log-backend-management-capability",
+      "required": true,
+      "apiAuthority": null,
+      "apiPrefix": "/backend/v3/api",
+      "packageByLanguage": {
+        "typescript": "@sdkwork/log-backend-sdk"
+      }
+    },
+    {
+      "workspace": "sdkwork-drive-backend-sdk",
+      "role": "drive-backend-management-capability",
+      "required": true,
+      "apiAuthority": null,
+      "apiPrefix": "/backend/v3/api",
+      "packageByLanguage": {
+        "typescript": "@sdkwork/drive-backend-sdk"
+      }
+    },
+    {
+      "workspace": "sdkwork-messaging-backend-sdk",
+      "role": "messaging-backend-management-capability",
+      "required": true,
+      "apiAuthority": null,
+      "apiPrefix": "/backend/v3/api",
+      "packageByLanguage": {
+        "typescript": "@sdkwork/messaging-backend-sdk"
+      }
+    }
+  ],
+  "docs": {
+    "readme": "README.md",
+    "agents": "AGENTS.md",
+    "capabilities": "sdk-capabilities.json",
+    "skill": "skills/cloudrouter-backend-sdk-integration/SKILL.md",
+    "repoIndex": "sdks/README.md",
+    "generatedReadmes": [
+      "cloudrouter-backend-sdk-typescript/generated/server-openapi/README.md",
+      "cloudrouter-backend-sdk-python/generated/server-openapi/README.md",
+      "cloudrouter-backend-sdk-go/generated/server-openapi/README.md",
+      "cloudrouter-backend-sdk-java/generated/server-openapi/README.md",
+      "cloudrouter-backend-sdk-kotlin/generated/server-openapi/README.md",
+      "cloudrouter-backend-sdk-rust/generated/server-openapi/README.md",
+      "cloudrouter-backend-sdk-csharp/generated/server-openapi/README.md",
+      "cloudrouter-backend-sdk-swift/generated/server-openapi/README.md",
+      "cloudrouter-backend-sdk-flutter/generated/server-openapi/README.md"
+    ]
+  },
+  "regenerate": {
+    "generate": "node sdks/cloudrouter-backend-sdk/bin/generate-sdk.mjs",
+    "syncDocs": "node ../sdkwork-specs/tools/sync-sdk-docs.mjs --repo .",
+    "checkDocs": "node ../sdkwork-specs/tools/check-sdk-docs-standard.mjs --repo .",
+    "verify": [
+      "node ../sdkwork-specs/tools/check-component-port-bindings.mjs --root ."
+    ]
+  },
+  "constraints": [
+    "no-raw-http-for-missing-methods",
+    "no-generated-output-edits",
+    "no-local-dto-forks",
+    "no-manual-auth-headers",
+    "no-tenant-selector-parameters",
+    "no-client-generated-trace-id",
+    "no-dependency-api-regeneration",
+    "no-backend-sdk-outside-backend-admin",
+    "no-hardcoded-credentials"
+  ]
+}

@@ -1,0 +1,737 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.sdk.capabilities",
+  "templateVersion": "1",
+  "sourceFingerprint": "sha256:c8f7465cd89cd764576f5ab73d4faf374b21b6c085c2fbd4e3c2691a3c0ed2d4",
+  "generatedBy": "sdkwork-specs/tools/sync-sdk-docs.mjs",
+  "sdkFamily": "cloudrouter-app-sdk",
+  "sdkName": "cloudrouter-app-sdk",
+  "title": "SDKWork Cloud Router app API SDK",
+  "sdkOwner": "sdkwork-cloudrouter",
+  "apiAuthority": "sdkwork-cloudrouter.app",
+  "apiPrefix": "/app/v3/api",
+  "surface": "app-api",
+  "protocol": "http-openapi",
+  "authModes": [
+    "anonymous",
+    "dual-token",
+    "dual-token-or-anonymous"
+  ],
+  "primaryClient": "SdkworkAppClient",
+  "packageName": "@sdkwork/cloudrouter-app-sdk",
+  "languages": [
+    {
+      "language": "typescript",
+      "packageName": "@sdkwork/cloudrouter-app-sdk",
+      "transportPackageName": "cloudrouter-app-sdk-generated-typescript",
+      "workspace": "cloudrouter-app-sdk-typescript",
+      "generatedOutput": "cloudrouter-app-sdk-typescript/generated/server-openapi",
+      "generatedReadme": "cloudrouter-app-sdk-typescript/generated/server-openapi/README.md",
+      "install": "npm install @sdkwork/cloudrouter-app-sdk",
+      "status": "materialized",
+      "version": "0.1.5"
+    },
+    {
+      "language": "python",
+      "packageName": "sdkwork-cloudrouter-app-sdk",
+      "transportPackageName": "cloudrouter-app-sdk-generated-typescript",
+      "workspace": "cloudrouter-app-sdk-python",
+      "generatedOutput": "cloudrouter-app-sdk-python/generated/server-openapi",
+      "generatedReadme": "cloudrouter-app-sdk-python/generated/server-openapi/README.md",
+      "install": "pip install sdkwork-cloudrouter-app-sdk",
+      "status": "materialized",
+      "version": "0.1.5"
+    },
+    {
+      "language": "go",
+      "packageName": "github.com/sdkwork/cloudrouter-app-sdk",
+      "transportPackageName": "cloudrouter-app-sdk-generated-typescript",
+      "workspace": "cloudrouter-app-sdk-go",
+      "generatedOutput": "cloudrouter-app-sdk-go/generated/server-openapi",
+      "generatedReadme": "cloudrouter-app-sdk-go/generated/server-openapi/README.md",
+      "install": "go get github.com/sdkwork/cloudrouter-app-sdk",
+      "status": "materialized",
+      "version": "0.1.5"
+    },
+    {
+      "language": "java",
+      "packageName": "com.sdkwork.cloudrouter:cloudrouter-app-sdk",
+      "transportPackageName": "cloudrouter-app-sdk-generated-typescript",
+      "workspace": "cloudrouter-app-sdk-java",
+      "generatedOutput": "cloudrouter-app-sdk-java/generated/server-openapi",
+      "generatedReadme": "cloudrouter-app-sdk-java/generated/server-openapi/README.md",
+      "install": "mvn dependency:get -Dartifact=com.sdkwork.cloudrouter:cloudrouter-app-sdk:LATEST",
+      "status": "materialized",
+      "version": "0.1.5"
+    },
+    {
+      "language": "kotlin",
+      "packageName": "com.sdkwork.cloudrouter:cloudrouter-app-sdk",
+      "transportPackageName": "cloudrouter-app-sdk-generated-typescript",
+      "workspace": "cloudrouter-app-sdk-kotlin",
+      "generatedOutput": "cloudrouter-app-sdk-kotlin/generated/server-openapi",
+      "generatedReadme": "cloudrouter-app-sdk-kotlin/generated/server-openapi/README.md",
+      "install": "implementation(\"com.sdkwork.cloudrouter:cloudrouter-app-sdk:LATEST\")",
+      "status": "materialized",
+      "version": "0.1.5"
+    },
+    {
+      "language": "rust",
+      "packageName": "cloudrouter-app-sdk",
+      "transportPackageName": "cloudrouter-app-sdk-generated-typescript",
+      "workspace": "cloudrouter-app-sdk-rust",
+      "generatedOutput": "cloudrouter-app-sdk-rust/generated/server-openapi",
+      "generatedReadme": "cloudrouter-app-sdk-rust/generated/server-openapi/README.md",
+      "install": "cargo add cloudrouter-app-sdk",
+      "status": "materialized",
+      "version": "0.1.5"
+    },
+    {
+      "language": "csharp",
+      "packageName": "Sdkwork.CloudRouter.App.Sdk",
+      "transportPackageName": "cloudrouter-app-sdk-generated-typescript",
+      "workspace": "cloudrouter-app-sdk-csharp",
+      "generatedOutput": "cloudrouter-app-sdk-csharp/generated/server-openapi",
+      "generatedReadme": "cloudrouter-app-sdk-csharp/generated/server-openapi/README.md",
+      "install": "dotnet add package Sdkwork.CloudRouter.App.Sdk",
+      "status": "materialized",
+      "version": "0.1.5"
+    },
+    {
+      "language": "swift",
+      "packageName": "CloudRouterAppSdk",
+      "transportPackageName": "cloudrouter-app-sdk-generated-typescript",
+      "workspace": "cloudrouter-app-sdk-swift",
+      "generatedOutput": "cloudrouter-app-sdk-swift/generated/server-openapi",
+      "generatedReadme": "cloudrouter-app-sdk-swift/generated/server-openapi/README.md",
+      "install": "# Add package dependency: CloudRouterAppSdk",
+      "status": "materialized",
+      "version": "0.1.5"
+    },
+    {
+      "language": "flutter",
+      "packageName": "cloudrouter_app_sdk",
+      "transportPackageName": "cloudrouter-app-sdk-generated-typescript",
+      "workspace": "cloudrouter-app-sdk-flutter",
+      "generatedOutput": "cloudrouter-app-sdk-flutter/generated/server-openapi",
+      "generatedReadme": "cloudrouter-app-sdk-flutter/generated/server-openapi/README.md",
+      "install": "flutter pub add cloudrouter_app_sdk",
+      "status": "materialized",
+      "version": "0.1.5"
+    }
+  ],
+  "resources": [
+    {
+      "name": "ai.dashboard.overview",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "dashboard.overview.retrieve",
+          "callPath": "ai.dashboard.overview.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/ai/dashboard/overview",
+          "auth": "dual-token",
+          "summary": "List dashboard overview"
+        }
+      ]
+    },
+    {
+      "name": "ai.gateway.traces",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "gateway.traces.list",
+          "callPath": "ai.gateway.traces.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/ai/gateway/traces",
+          "auth": "dual-token",
+          "summary": "List traces"
+        }
+      ]
+    },
+    {
+      "name": "ai.modelProviderConfig",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "modelProviderConfig.retrieve",
+          "callPath": "ai.modelProviderConfig.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/ai/model_provider_config",
+          "auth": "dual-token",
+          "summary": "List model provider config"
+        }
+      ]
+    },
+    {
+      "name": "ai.pricing.rates",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "pricing.rates.list",
+          "callPath": "ai.pricing.rates.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/ai/pricing/rates",
+          "auth": "dual-token-or-anonymous",
+          "summary": "List official pricing rates"
+        }
+      ]
+    },
+    {
+      "name": "ai.routing.accountGroups",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "routing.accountGroups.list",
+          "callPath": "ai.routing.accountGroups.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/ai/routing/account_groups",
+          "auth": "dual-token-or-anonymous",
+          "summary": "List routing account groups"
+        }
+      ]
+    },
+    {
+      "name": "ai.routing.apiKeys",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "routing.apiKeys.list",
+          "callPath": "ai.routing.apiKeys.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/ai/routing/api_keys",
+          "auth": "dual-token",
+          "summary": "List routing API keys"
+        }
+      ]
+    },
+    {
+      "name": "ai.routing.modelGroupCatalog",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "routing.modelGroupCatalog.retrieve",
+          "callPath": "ai.routing.modelGroupCatalog.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/ai/routing/model_group_catalog",
+          "auth": "dual-token",
+          "summary": "List model group catalog"
+        }
+      ]
+    },
+    {
+      "name": "ai.routing.modelGroupDefaults",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "routing.modelGroupDefaults.retrieve",
+          "callPath": "ai.routing.modelGroupDefaults.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/ai/routing/model_group_defaults",
+          "auth": "dual-token",
+          "summary": "List model group defaults"
+        },
+        {
+          "operationId": "routing.modelGroupDefaults.update",
+          "callPath": "ai.routing.modelGroupDefaults.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/app/v3/api/ai/routing/model_group_defaults",
+          "auth": "dual-token",
+          "summary": "Set model group default"
+        }
+      ]
+    },
+    {
+      "name": "ai.routing.modelGroups",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "routing.modelGroups.retrieve",
+          "callPath": "ai.routing.modelGroups.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/ai/routing/model_groups",
+          "auth": "dual-token",
+          "summary": "List model groups"
+        }
+      ]
+    },
+    {
+      "name": "ai.routing.requestTraces",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "routing.requestTraces.list",
+          "callPath": "ai.routing.requestTraces.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/ai/routing/request_traces",
+          "auth": "dual-token",
+          "summary": "List routing request traces"
+        }
+      ]
+    },
+    {
+      "name": "ai.routing.usage",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "routing.usage.retrieve",
+          "callPath": "ai.routing.usage.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/ai/routing/usage",
+          "auth": "dual-token",
+          "summary": "List routing usage"
+        }
+      ]
+    },
+    {
+      "name": "ai.settlements.dashboard",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "settlements.dashboard.retrieve",
+          "callPath": "ai.settlements.dashboard.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/ai/settlements/dashboard",
+          "auth": "dual-token",
+          "summary": "List settlements dashboard"
+        }
+      ]
+    },
+    {
+      "name": "ai.usage.logs",
+      "tag": "ai",
+      "operations": [
+        {
+          "operationId": "usage.logs.list",
+          "callPath": "ai.usage.logs.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/ai/usage/logs",
+          "auth": "dual-token",
+          "summary": "List logs"
+        }
+      ]
+    },
+    {
+      "name": "iam.apiKeys",
+      "tag": "iam",
+      "operations": [
+        {
+          "operationId": "apiKeys.list",
+          "callPath": "iam.apiKeys.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/iam/api_keys",
+          "auth": "dual-token",
+          "summary": "List keys"
+        },
+        {
+          "operationId": "apiKeys.create",
+          "callPath": "iam.apiKeys.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/iam/api_keys",
+          "auth": "dual-token",
+          "summary": "Create key"
+        },
+        {
+          "operationId": "apiKeys.update",
+          "callPath": "iam.apiKeys.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/app/v3/api/iam/api_keys/{apiKeyId}",
+          "auth": "dual-token",
+          "summary": "Update key"
+        },
+        {
+          "operationId": "apiKeys.delete",
+          "callPath": "iam.apiKeys.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/app/v3/api/iam/api_keys/{apiKeyId}",
+          "auth": "dual-token",
+          "summary": "Delete key"
+        },
+        {
+          "operationId": "apiKeys.reveal",
+          "callPath": "iam.apiKeys.reveal",
+          "action": "reveal",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/iam/api_keys/{apiKeyId}/reveal",
+          "auth": "dual-token",
+          "summary": "Reveal key"
+        }
+      ]
+    },
+    {
+      "name": "iam.auth.runtime",
+      "tag": "iam",
+      "operations": [
+        {
+          "operationId": "auth.runtime.retrieve",
+          "callPath": "iam.auth.runtime.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/iam/auth/runtime",
+          "auth": "anonymous",
+          "summary": "List cloud router auth runtime config"
+        }
+      ]
+    },
+    {
+      "name": "iam.users.settings",
+      "tag": "iam",
+      "operations": [
+        {
+          "operationId": "users.settings.retrieve",
+          "callPath": "iam.users.settings.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/iam/users/settings",
+          "auth": "dual-token",
+          "summary": "List settings"
+        },
+        {
+          "operationId": "users.settings.update",
+          "callPath": "iam.users.settings.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/app/v3/api/iam/users/settings",
+          "auth": "dual-token",
+          "summary": "Update settings"
+        }
+      ]
+    },
+    {
+      "name": "notification.notifications",
+      "tag": "notification",
+      "operations": [
+        {
+          "operationId": "notifications.list",
+          "callPath": "notification.notifications.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/notification/notifications",
+          "auth": "dual-token",
+          "summary": "List notifications"
+        }
+      ]
+    },
+    {
+      "name": "notification.notifications.acknowledge",
+      "tag": "notification",
+      "operations": [
+        {
+          "operationId": "notifications.acknowledge.create",
+          "callPath": "notification.notifications.acknowledge.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/notification/notifications/{notificationId}/acknowledge",
+          "auth": "dual-token",
+          "summary": "Acknowledge"
+        }
+      ]
+    },
+    {
+      "name": "notification.notifications.popupSeen",
+      "tag": "notification",
+      "operations": [
+        {
+          "operationId": "notifications.popupSeen.create",
+          "callPath": "notification.notifications.popupSeen.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/notification/notifications/{notificationId}/popup_seen",
+          "auth": "dual-token",
+          "summary": "Mark popup seen"
+        }
+      ]
+    },
+    {
+      "name": "runtime.invocations",
+      "tag": "runtime",
+      "operations": [
+        {
+          "operationId": "invocations.list",
+          "callPath": "runtime.invocations.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/runtime/invocations",
+          "auth": "dual-token",
+          "summary": "List runtime invocations"
+        },
+        {
+          "operationId": "invocations.create",
+          "callPath": "runtime.invocations.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/runtime/invocations",
+          "auth": "dual-token",
+          "summary": "Create runtime invocation"
+        },
+        {
+          "operationId": "invocations.retrieve",
+          "callPath": "runtime.invocations.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/runtime/invocations/{invocationId}",
+          "auth": "dual-token",
+          "summary": "Retrieve runtime invocation"
+        }
+      ]
+    },
+    {
+      "name": "runtime.invocations.artifacts",
+      "tag": "runtime",
+      "operations": [
+        {
+          "operationId": "invocations.artifacts.list",
+          "callPath": "runtime.invocations.artifacts.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/runtime/invocations/{invocationId}/artifacts",
+          "auth": "dual-token",
+          "summary": "List runtime artifacts"
+        },
+        {
+          "operationId": "invocations.artifacts.create",
+          "callPath": "runtime.invocations.artifacts.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/runtime/invocations/{invocationId}/artifacts",
+          "auth": "dual-token",
+          "summary": "Create runtime artifact"
+        }
+      ]
+    },
+    {
+      "name": "runtime.invocations.completions",
+      "tag": "runtime",
+      "operations": [
+        {
+          "operationId": "invocations.completions.create",
+          "callPath": "runtime.invocations.completions.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/runtime/invocations/{invocationId}/completions",
+          "auth": "dual-token",
+          "summary": "Complete runtime invocation"
+        }
+      ]
+    },
+    {
+      "name": "runtime.invocations.events",
+      "tag": "runtime",
+      "operations": [
+        {
+          "operationId": "invocations.events.list",
+          "callPath": "runtime.invocations.events.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/runtime/invocations/{invocationId}/events",
+          "auth": "dual-token",
+          "summary": "List runtime events"
+        },
+        {
+          "operationId": "invocations.events.create",
+          "callPath": "runtime.invocations.events.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/runtime/invocations/{invocationId}/events",
+          "auth": "dual-token",
+          "summary": "Create runtime event"
+        }
+      ]
+    },
+    {
+      "name": "runtime.invocations.events.stream",
+      "tag": "runtime",
+      "operations": [
+        {
+          "operationId": "invocations.events.stream.retrieve",
+          "callPath": "runtime.invocations.events.stream.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/runtime/invocations/{invocationId}/events/stream",
+          "auth": "dual-token",
+          "summary": "Stream runtime events"
+        }
+      ]
+    },
+    {
+      "name": "system.app.runtime",
+      "tag": "system",
+      "operations": [
+        {
+          "operationId": "app.runtime.retrieve",
+          "callPath": "system.app.runtime.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/system/app/runtime",
+          "auth": "anonymous",
+          "summary": "List site branding"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "workspace": "sdkwork-iam-app-sdk",
+      "role": "appbase-app-capability",
+      "required": true,
+      "apiAuthority": null,
+      "apiPrefix": "/app/v3/api",
+      "packageByLanguage": {
+        "typescript": "@sdkwork/iam-app-sdk",
+        "flutter": "sdkwork_iam_app_sdk",
+        "rust": "sdkwork-iam-app-sdk",
+        "java": "com.sdkwork:sdkwork-iam-app-sdk",
+        "csharp": "SDKWork.Appbase.AppSdk",
+        "swift": "sdkwork-iam-app-sdk",
+        "kotlin": "com.sdkwork:sdkwork-iam-app-sdk",
+        "go": "github.com/sdkwork/sdkwork-iam-app-sdk",
+        "python": "sdkwork-iam-app-sdk"
+      }
+    },
+    {
+      "workspace": "sdkwork-messaging-app-sdk",
+      "role": "messaging-app-verification-capability",
+      "required": true,
+      "apiAuthority": null,
+      "apiPrefix": "/app/v3/api",
+      "packageByLanguage": {
+        "typescript": "@sdkwork/messaging-app-sdk"
+      }
+    },
+    {
+      "workspace": "sdkwork-account-app-sdk",
+      "role": "account-app-capability",
+      "required": true,
+      "apiAuthority": null,
+      "apiPrefix": "/app/v3/api",
+      "packageByLanguage": {
+        "typescript": "@sdkwork/account-app-sdk"
+      }
+    },
+    {
+      "workspace": "sdkwork-membership-app-sdk",
+      "role": "membership-app-capability",
+      "required": true,
+      "apiAuthority": null,
+      "apiPrefix": "/app/v3/api",
+      "packageByLanguage": {
+        "typescript": "@sdkwork/membership-app-sdk"
+      }
+    },
+    {
+      "workspace": "sdkwork-catalog-app-sdk",
+      "role": "catalog-app-capability",
+      "required": true,
+      "apiAuthority": null,
+      "apiPrefix": "/app/v3/api",
+      "packageByLanguage": {
+        "typescript": "@sdkwork/catalog-app-sdk"
+      }
+    },
+    {
+      "workspace": "sdkwork-order-app-sdk",
+      "role": "order-app-capability",
+      "required": true,
+      "apiAuthority": null,
+      "apiPrefix": "/app/v3/api",
+      "packageByLanguage": {
+        "typescript": "@sdkwork/order-app-sdk"
+      }
+    },
+    {
+      "workspace": "sdkwork-payment-app-sdk",
+      "role": "payment-app-capability",
+      "required": true,
+      "apiAuthority": null,
+      "apiPrefix": "/app/v3/api",
+      "packageByLanguage": {
+        "typescript": "@sdkwork/payment-app-sdk"
+      }
+    },
+    {
+      "workspace": "sdkwork-promotion-app-sdk",
+      "role": "promotion-app-capability",
+      "required": true,
+      "apiAuthority": null,
+      "apiPrefix": "/app/v3/api",
+      "packageByLanguage": {
+        "typescript": "@sdkwork/promotion-app-sdk"
+      }
+    },
+    {
+      "workspace": "sdkwork-models-app-sdk",
+      "role": "models-app-catalog-capability",
+      "required": true,
+      "apiAuthority": null,
+      "apiPrefix": "/app/v3/api",
+      "packageByLanguage": {
+        "typescript": "@sdkwork/models-app-sdk"
+      }
+    },
+    {
+      "workspace": "sdkwork-drive-app-sdk",
+      "role": "drive-app-storage-capability",
+      "required": true,
+      "apiAuthority": null,
+      "apiPrefix": "/app/v3/api",
+      "packageByLanguage": {
+        "typescript": "@sdkwork/drive-app-sdk"
+      }
+    }
+  ],
+  "docs": {
+    "readme": "README.md",
+    "agents": "AGENTS.md",
+    "capabilities": "sdk-capabilities.json",
+    "skill": "skills/cloudrouter-app-sdk-integration/SKILL.md",
+    "repoIndex": "sdks/README.md",
+    "generatedReadmes": [
+      "cloudrouter-app-sdk-typescript/generated/server-openapi/README.md",
+      "cloudrouter-app-sdk-python/generated/server-openapi/README.md",
+      "cloudrouter-app-sdk-go/generated/server-openapi/README.md",
+      "cloudrouter-app-sdk-java/generated/server-openapi/README.md",
+      "cloudrouter-app-sdk-kotlin/generated/server-openapi/README.md",
+      "cloudrouter-app-sdk-rust/generated/server-openapi/README.md",
+      "cloudrouter-app-sdk-csharp/generated/server-openapi/README.md",
+      "cloudrouter-app-sdk-swift/generated/server-openapi/README.md",
+      "cloudrouter-app-sdk-flutter/generated/server-openapi/README.md"
+    ]
+  },
+  "regenerate": {
+    "generate": "node sdks/cloudrouter-app-sdk/bin/generate-sdk.mjs",
+    "syncDocs": "node ../sdkwork-specs/tools/sync-sdk-docs.mjs --repo .",
+    "checkDocs": "node ../sdkwork-specs/tools/check-sdk-docs-standard.mjs --repo .",
+    "verify": [
+      "node ../sdkwork-specs/tools/check-component-port-bindings.mjs --root ."
+    ]
+  },
+  "constraints": [
+    "no-raw-http-for-missing-methods",
+    "no-generated-output-edits",
+    "no-local-dto-forks",
+    "no-manual-auth-headers",
+    "no-tenant-selector-parameters",
+    "no-client-generated-trace-id",
+    "no-dependency-api-regeneration",
+    "no-backend-sdk-outside-backend-admin",
+    "no-hardcoded-credentials"
+  ]
+}

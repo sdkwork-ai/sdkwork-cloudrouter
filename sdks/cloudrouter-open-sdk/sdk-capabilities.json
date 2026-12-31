@@ -1,0 +1,2621 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.sdk.capabilities",
+  "templateVersion": "1",
+  "sourceFingerprint": "sha256:b8aa618c46d0dab2867b1ab2acbe50f13989fe9305173c650152b00df108a508",
+  "generatedBy": "sdkwork-specs/tools/sync-sdk-docs.mjs",
+  "sdkFamily": "cloudrouter-open-sdk",
+  "sdkName": "cloudrouter-open-sdk",
+  "title": "SDKWork Cloud Router OpenAI-compatible gateway SDK",
+  "sdkOwner": "sdkwork-cloudrouter",
+  "apiAuthority": "sdkwork-cloudrouter.ai",
+  "apiPrefix": "/v1",
+  "surface": "open-api",
+  "protocol": "http-openapi",
+  "authModes": [
+    "api-key-or-dual-token"
+  ],
+  "primaryClient": "SdkworkAiClient",
+  "packageName": "@sdkwork/cloudrouter-open-sdk",
+  "languages": [
+    {
+      "language": "typescript",
+      "packageName": "@sdkwork/cloudrouter-open-sdk",
+      "transportPackageName": "cloudrouter-open-sdk-generated-typescript",
+      "workspace": "cloudrouter-open-sdk-typescript",
+      "generatedOutput": "cloudrouter-open-sdk-typescript/generated/server-openapi",
+      "generatedReadme": "cloudrouter-open-sdk-typescript/generated/server-openapi/README.md",
+      "install": "npm install @sdkwork/cloudrouter-open-sdk",
+      "status": "materialized",
+      "version": "0.1.6"
+    },
+    {
+      "language": "python",
+      "packageName": "sdkwork-cloudrouter-open-sdk",
+      "transportPackageName": "cloudrouter-open-sdk-generated-typescript",
+      "workspace": "cloudrouter-open-sdk-python",
+      "generatedOutput": "cloudrouter-open-sdk-python/generated/server-openapi",
+      "generatedReadme": "cloudrouter-open-sdk-python/generated/server-openapi/README.md",
+      "install": "pip install sdkwork-cloudrouter-open-sdk",
+      "status": "materialized",
+      "version": "0.1.6"
+    },
+    {
+      "language": "go",
+      "packageName": "github.com/sdkwork/cloudrouter-open-sdk",
+      "transportPackageName": "cloudrouter-open-sdk-generated-typescript",
+      "workspace": "cloudrouter-open-sdk-go",
+      "generatedOutput": "cloudrouter-open-sdk-go/generated/server-openapi",
+      "generatedReadme": "cloudrouter-open-sdk-go/generated/server-openapi/README.md",
+      "install": "go get github.com/sdkwork/cloudrouter-open-sdk",
+      "status": "materialized",
+      "version": "0.1.6"
+    },
+    {
+      "language": "java",
+      "packageName": "com.sdkwork.cloudrouter:cloudrouter-open-sdk",
+      "transportPackageName": "cloudrouter-open-sdk-generated-typescript",
+      "workspace": "cloudrouter-open-sdk-java",
+      "generatedOutput": "cloudrouter-open-sdk-java/generated/server-openapi",
+      "generatedReadme": "cloudrouter-open-sdk-java/generated/server-openapi/README.md",
+      "install": "mvn dependency:get -Dartifact=com.sdkwork.cloudrouter:cloudrouter-open-sdk:LATEST",
+      "status": "materialized",
+      "version": "0.1.6"
+    },
+    {
+      "language": "kotlin",
+      "packageName": "com.sdkwork.cloudrouter:cloudrouter-open-sdk",
+      "transportPackageName": "cloudrouter-open-sdk-generated-typescript",
+      "workspace": "cloudrouter-open-sdk-kotlin",
+      "generatedOutput": "cloudrouter-open-sdk-kotlin/generated/server-openapi",
+      "generatedReadme": "cloudrouter-open-sdk-kotlin/generated/server-openapi/README.md",
+      "install": "implementation(\"com.sdkwork.cloudrouter:cloudrouter-open-sdk:LATEST\")",
+      "status": "materialized",
+      "version": "0.1.6"
+    },
+    {
+      "language": "rust",
+      "packageName": "cloudrouter-open-sdk",
+      "transportPackageName": "cloudrouter-open-sdk-generated-typescript",
+      "workspace": "cloudrouter-open-sdk-rust",
+      "generatedOutput": "cloudrouter-open-sdk-rust/generated/server-openapi",
+      "generatedReadme": "cloudrouter-open-sdk-rust/generated/server-openapi/README.md",
+      "install": "cargo add cloudrouter-open-sdk",
+      "status": "materialized",
+      "version": "0.1.6"
+    },
+    {
+      "language": "csharp",
+      "packageName": "Sdkwork.CloudRouter.Open.Sdk",
+      "transportPackageName": "cloudrouter-open-sdk-generated-typescript",
+      "workspace": "cloudrouter-open-sdk-csharp",
+      "generatedOutput": "cloudrouter-open-sdk-csharp/generated/server-openapi",
+      "generatedReadme": "cloudrouter-open-sdk-csharp/generated/server-openapi/README.md",
+      "install": "dotnet add package Sdkwork.CloudRouter.Open.Sdk",
+      "status": "materialized",
+      "version": "0.1.6"
+    },
+    {
+      "language": "swift",
+      "packageName": "CloudRouterOpenSdk",
+      "transportPackageName": "cloudrouter-open-sdk-generated-typescript",
+      "workspace": "cloudrouter-open-sdk-swift",
+      "generatedOutput": "cloudrouter-open-sdk-swift/generated/server-openapi",
+      "generatedReadme": "cloudrouter-open-sdk-swift/generated/server-openapi/README.md",
+      "install": "# Add package dependency: CloudRouterOpenSdk",
+      "status": "materialized",
+      "version": "0.1.6"
+    },
+    {
+      "language": "flutter",
+      "packageName": "cloudrouter_open_sdk",
+      "transportPackageName": "cloudrouter-open-sdk-generated-typescript",
+      "workspace": "cloudrouter-open-sdk-flutter",
+      "generatedOutput": "cloudrouter-open-sdk-flutter/generated/server-openapi",
+      "generatedReadme": "cloudrouter-open-sdk-flutter/generated/server-openapi/README.md",
+      "install": "flutter pub add cloudrouter_open_sdk",
+      "status": "materialized",
+      "version": "0.1.6"
+    }
+  ],
+  "resources": [
+    {
+      "name": "Assistants",
+      "tag": "Assistants",
+      "operations": [
+        {
+          "operationId": "listAssistants",
+          "callPath": "Assistants.listAssistants",
+          "action": "listAssistants",
+          "httpMethod": "GET",
+          "path": "/v1/assistants",
+          "auth": "api-key-or-dual-token",
+          "summary": "List assistants"
+        },
+        {
+          "operationId": "createAssistant",
+          "callPath": "Assistants.createAssistant",
+          "action": "createAssistant",
+          "httpMethod": "POST",
+          "path": "/v1/assistants",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create assistant"
+        },
+        {
+          "operationId": "retrieveAssistant",
+          "callPath": "Assistants.retrieveAssistant",
+          "action": "retrieveAssistant",
+          "httpMethod": "GET",
+          "path": "/v1/assistants/{assistant_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Retrieve assistant"
+        },
+        {
+          "operationId": "modifyAssistant",
+          "callPath": "Assistants.modifyAssistant",
+          "action": "modifyAssistant",
+          "httpMethod": "POST",
+          "path": "/v1/assistants/{assistant_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Modify assistant"
+        },
+        {
+          "operationId": "deleteAssistant",
+          "callPath": "Assistants.deleteAssistant",
+          "action": "deleteAssistant",
+          "httpMethod": "DELETE",
+          "path": "/v1/assistants/{assistant_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Delete assistant"
+        },
+        {
+          "operationId": "createThread",
+          "callPath": "Assistants.createThread",
+          "action": "createThread",
+          "httpMethod": "POST",
+          "path": "/v1/threads",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create thread"
+        },
+        {
+          "operationId": "createThreadAndRun",
+          "callPath": "Assistants.createThreadAndRun",
+          "action": "createThreadAndRun",
+          "httpMethod": "POST",
+          "path": "/v1/threads/runs",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create thread and run"
+        },
+        {
+          "operationId": "retrieveThread",
+          "callPath": "Assistants.retrieveThread",
+          "action": "retrieveThread",
+          "httpMethod": "GET",
+          "path": "/v1/threads/{thread_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Retrieve thread"
+        },
+        {
+          "operationId": "modifyThread",
+          "callPath": "Assistants.modifyThread",
+          "action": "modifyThread",
+          "httpMethod": "POST",
+          "path": "/v1/threads/{thread_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Modify thread"
+        },
+        {
+          "operationId": "deleteThread",
+          "callPath": "Assistants.deleteThread",
+          "action": "deleteThread",
+          "httpMethod": "DELETE",
+          "path": "/v1/threads/{thread_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Delete thread"
+        },
+        {
+          "operationId": "listMessages",
+          "callPath": "Assistants.listMessages",
+          "action": "listMessages",
+          "httpMethod": "GET",
+          "path": "/v1/threads/{thread_id}/messages",
+          "auth": "api-key-or-dual-token",
+          "summary": "List thread messages"
+        },
+        {
+          "operationId": "createMessage",
+          "callPath": "Assistants.createMessage",
+          "action": "createMessage",
+          "httpMethod": "POST",
+          "path": "/v1/threads/{thread_id}/messages",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create thread message"
+        },
+        {
+          "operationId": "retrieveMessage",
+          "callPath": "Assistants.retrieveMessage",
+          "action": "retrieveMessage",
+          "httpMethod": "GET",
+          "path": "/v1/threads/{thread_id}/messages/{message_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Retrieve thread message"
+        },
+        {
+          "operationId": "modifyMessage",
+          "callPath": "Assistants.modifyMessage",
+          "action": "modifyMessage",
+          "httpMethod": "POST",
+          "path": "/v1/threads/{thread_id}/messages/{message_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Modify thread message"
+        },
+        {
+          "operationId": "deleteMessage",
+          "callPath": "Assistants.deleteMessage",
+          "action": "deleteMessage",
+          "httpMethod": "DELETE",
+          "path": "/v1/threads/{thread_id}/messages/{message_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Delete thread message"
+        },
+        {
+          "operationId": "listRuns",
+          "callPath": "Assistants.listRuns",
+          "action": "listRuns",
+          "httpMethod": "GET",
+          "path": "/v1/threads/{thread_id}/runs",
+          "auth": "api-key-or-dual-token",
+          "summary": "List thread runs"
+        },
+        {
+          "operationId": "createRun",
+          "callPath": "Assistants.createRun",
+          "action": "createRun",
+          "httpMethod": "POST",
+          "path": "/v1/threads/{thread_id}/runs",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create thread run"
+        },
+        {
+          "operationId": "retrieveRun",
+          "callPath": "Assistants.retrieveRun",
+          "action": "retrieveRun",
+          "httpMethod": "GET",
+          "path": "/v1/threads/{thread_id}/runs/{run_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Retrieve thread run"
+        },
+        {
+          "operationId": "modifyRun",
+          "callPath": "Assistants.modifyRun",
+          "action": "modifyRun",
+          "httpMethod": "POST",
+          "path": "/v1/threads/{thread_id}/runs/{run_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Modify thread run"
+        },
+        {
+          "operationId": "cancelRun",
+          "callPath": "Assistants.cancelRun",
+          "action": "cancelRun",
+          "httpMethod": "POST",
+          "path": "/v1/threads/{thread_id}/runs/{run_id}/cancel",
+          "auth": "api-key-or-dual-token",
+          "summary": "Cancel thread run"
+        },
+        {
+          "operationId": "listRunSteps",
+          "callPath": "Assistants.listRunSteps",
+          "action": "listRunSteps",
+          "httpMethod": "GET",
+          "path": "/v1/threads/{thread_id}/runs/{run_id}/steps",
+          "auth": "api-key-or-dual-token",
+          "summary": "List run steps"
+        },
+        {
+          "operationId": "retrieveRunStep",
+          "callPath": "Assistants.retrieveRunStep",
+          "action": "retrieveRunStep",
+          "httpMethod": "GET",
+          "path": "/v1/threads/{thread_id}/runs/{run_id}/steps/{step_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Retrieve run step"
+        },
+        {
+          "operationId": "submitRunToolOutputs",
+          "callPath": "Assistants.submitRunToolOutputs",
+          "action": "submitRunToolOutputs",
+          "httpMethod": "POST",
+          "path": "/v1/threads/{thread_id}/runs/{run_id}/submit_tool_outputs",
+          "auth": "api-key-or-dual-token",
+          "summary": "Submit run tool outputs"
+        }
+      ]
+    },
+    {
+      "name": "Audio",
+      "tag": "Audio",
+      "operations": [
+        {
+          "operationId": "createSpeech",
+          "callPath": "Audio.createSpeech",
+          "action": "createSpeech",
+          "httpMethod": "POST",
+          "path": "/v1/audio/speech",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create speech"
+        },
+        {
+          "operationId": "createTranscription",
+          "callPath": "Audio.createTranscription",
+          "action": "createTranscription",
+          "httpMethod": "POST",
+          "path": "/v1/audio/transcriptions",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create transcription"
+        },
+        {
+          "operationId": "createTranslation",
+          "callPath": "Audio.createTranslation",
+          "action": "createTranslation",
+          "httpMethod": "POST",
+          "path": "/v1/audio/translations",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create translation"
+        },
+        {
+          "operationId": "listVoiceConsents",
+          "callPath": "Audio.listVoiceConsents",
+          "action": "listVoiceConsents",
+          "httpMethod": "GET",
+          "path": "/v1/audio/voice_consents",
+          "auth": "api-key-or-dual-token",
+          "summary": "List voice consents"
+        },
+        {
+          "operationId": "createVoiceConsent",
+          "callPath": "Audio.createVoiceConsent",
+          "action": "createVoiceConsent",
+          "httpMethod": "POST",
+          "path": "/v1/audio/voice_consents",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create voice consent"
+        },
+        {
+          "operationId": "retrieveVoiceConsent",
+          "callPath": "Audio.retrieveVoiceConsent",
+          "action": "retrieveVoiceConsent",
+          "httpMethod": "GET",
+          "path": "/v1/audio/voice_consents/{consent_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Retrieve voice consent"
+        },
+        {
+          "operationId": "updateVoiceConsent",
+          "callPath": "Audio.updateVoiceConsent",
+          "action": "updateVoiceConsent",
+          "httpMethod": "POST",
+          "path": "/v1/audio/voice_consents/{consent_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Update voice consent"
+        },
+        {
+          "operationId": "deleteVoiceConsent",
+          "callPath": "Audio.deleteVoiceConsent",
+          "action": "deleteVoiceConsent",
+          "httpMethod": "DELETE",
+          "path": "/v1/audio/voice_consents/{consent_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Delete voice consent"
+        },
+        {
+          "operationId": "listVoices",
+          "callPath": "Audio.listVoices",
+          "action": "listVoices",
+          "httpMethod": "GET",
+          "path": "/v1/audio/voices",
+          "auth": "api-key-or-dual-token",
+          "summary": "List voices"
+        },
+        {
+          "operationId": "createVoice",
+          "callPath": "Audio.createVoice",
+          "action": "createVoice",
+          "httpMethod": "POST",
+          "path": "/v1/audio/voices",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create voice"
+        },
+        {
+          "operationId": "retrieveVoice",
+          "callPath": "Audio.retrieveVoice",
+          "action": "retrieveVoice",
+          "httpMethod": "GET",
+          "path": "/v1/audio/voices/{voice_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Retrieve voice"
+        }
+      ]
+    },
+    {
+      "name": "Audio/alibaba",
+      "tag": "Audio/alibaba",
+      "operations": [
+        {
+          "operationId": "alibabaCreateSpeech",
+          "callPath": "Audio/alibaba.alibabaCreateSpeech",
+          "action": "alibabaCreateSpeech",
+          "httpMethod": "POST",
+          "path": "/api/v1/services/aigc/multimodal-generation/generation",
+          "auth": "api-key-or-dual-token",
+          "summary": "Alibaba Qwen TTS speech synthesis"
+        }
+      ]
+    },
+    {
+      "name": "Audio/bytedance",
+      "tag": "Audio/bytedance",
+      "operations": [
+        {
+          "operationId": "bytedanceCreateSpeech",
+          "callPath": "Audio/bytedance.bytedanceCreateSpeech",
+          "action": "bytedanceCreateSpeech",
+          "httpMethod": "POST",
+          "path": "/api/v3/tts/unidirectional",
+          "auth": "api-key-or-dual-token",
+          "summary": "ByteDance Seed TTS speech synthesis"
+        }
+      ]
+    },
+    {
+      "name": "Audio/elevenlabs",
+      "tag": "Audio/elevenlabs",
+      "operations": [
+        {
+          "operationId": "elevenlabsCreateSoundGeneration",
+          "callPath": "Audio/elevenlabs.elevenlabsCreateSoundGeneration",
+          "action": "elevenlabsCreateSoundGeneration",
+          "httpMethod": "POST",
+          "path": "/v1/sound-generation",
+          "auth": "api-key-or-dual-token",
+          "summary": "Generate sound effect"
+        },
+        {
+          "operationId": "elevenlabsCreateTextToSpeech",
+          "callPath": "Audio/elevenlabs.elevenlabsCreateTextToSpeech",
+          "action": "elevenlabsCreateTextToSpeech",
+          "httpMethod": "POST",
+          "path": "/v1/text-to-speech/{voice_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Synthesize speech"
+        },
+        {
+          "operationId": "elevenlabsCreateVoiceClone",
+          "callPath": "Audio/elevenlabs.elevenlabsCreateVoiceClone",
+          "action": "elevenlabsCreateVoiceClone",
+          "httpMethod": "POST",
+          "path": "/v1/voices/add",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create an instant voice clone"
+        }
+      ]
+    },
+    {
+      "name": "Audio/kling",
+      "tag": "Audio/kling",
+      "operations": [
+        {
+          "operationId": "klingCreateTextToAudio",
+          "callPath": "Audio/kling.klingCreateTextToAudio",
+          "action": "klingCreateTextToAudio",
+          "httpMethod": "POST",
+          "path": "/v1/audio/text-to-audio",
+          "auth": "api-key-or-dual-token",
+          "summary": "Kling text to audio"
+        },
+        {
+          "operationId": "klingRetrieveTextToAudio",
+          "callPath": "Audio/kling.klingRetrieveTextToAudio",
+          "action": "klingRetrieveTextToAudio",
+          "httpMethod": "GET",
+          "path": "/v1/audio/text-to-audio/{task_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Kling retrieve text to audio task"
+        },
+        {
+          "operationId": "klingCreateVideoToAudio",
+          "callPath": "Audio/kling.klingCreateVideoToAudio",
+          "action": "klingCreateVideoToAudio",
+          "httpMethod": "POST",
+          "path": "/v1/audio/video-to-audio",
+          "auth": "api-key-or-dual-token",
+          "summary": "Kling video to audio"
+        }
+      ]
+    },
+    {
+      "name": "Audio/minimax",
+      "tag": "Audio/minimax",
+      "operations": [
+        {
+          "operationId": "minimaxCreateSpeech",
+          "callPath": "Audio/minimax.minimaxCreateSpeech",
+          "action": "minimaxCreateSpeech",
+          "httpMethod": "POST",
+          "path": "/v1/t2a_v2",
+          "auth": "api-key-or-dual-token",
+          "summary": "MiniMax speech synthesis"
+        }
+      ]
+    },
+    {
+      "name": "Audio/stability_ai",
+      "tag": "Audio/stability_ai",
+      "operations": [
+        {
+          "operationId": "stabilityAiCreateAudio",
+          "callPath": "Audio/stability_ai.stabilityAiCreateAudio",
+          "action": "stabilityAiCreateAudio",
+          "httpMethod": "POST",
+          "path": "/v2beta/audio/stable-audio-2/text-to-audio",
+          "auth": "api-key-or-dual-token",
+          "summary": "Stability AI text-to-audio (music and sound effects)"
+        }
+      ]
+    },
+    {
+      "name": "Audio/vidu",
+      "tag": "Audio/vidu",
+      "operations": [
+        {
+          "operationId": "viduCreateTextToAudio",
+          "callPath": "Audio/vidu.viduCreateTextToAudio",
+          "action": "viduCreateTextToAudio",
+          "httpMethod": "POST",
+          "path": "/ent/v2/text2audio",
+          "auth": "api-key-or-dual-token",
+          "summary": "Vidu text to audio"
+        },
+        {
+          "operationId": "viduCreateTimingToAudio",
+          "callPath": "Audio/vidu.viduCreateTimingToAudio",
+          "action": "viduCreateTimingToAudio",
+          "httpMethod": "POST",
+          "path": "/ent/v2/timing2audio",
+          "auth": "api-key-or-dual-token",
+          "summary": "Vidu timing to audio"
+        }
+      ]
+    },
+    {
+      "name": "Audio/volcengine",
+      "tag": "Audio/volcengine",
+      "operations": [
+        {
+          "operationId": "volcengineCreateSpeech",
+          "callPath": "Audio/volcengine.volcengineCreateSpeech",
+          "action": "volcengineCreateSpeech",
+          "httpMethod": "POST",
+          "path": "/api/v3/audio/speech",
+          "auth": "api-key-or-dual-token",
+          "summary": "Volcengine create speech"
+        }
+      ]
+    },
+    {
+      "name": "Batches",
+      "tag": "Batches",
+      "operations": [
+        {
+          "operationId": "listBatches",
+          "callPath": "Batches.listBatches",
+          "action": "listBatches",
+          "httpMethod": "GET",
+          "path": "/v1/batches",
+          "auth": "api-key-or-dual-token",
+          "summary": "List batches"
+        },
+        {
+          "operationId": "createBatch",
+          "callPath": "Batches.createBatch",
+          "action": "createBatch",
+          "httpMethod": "POST",
+          "path": "/v1/batches",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create batch"
+        },
+        {
+          "operationId": "retrieveBatch",
+          "callPath": "Batches.retrieveBatch",
+          "action": "retrieveBatch",
+          "httpMethod": "GET",
+          "path": "/v1/batches/{batch_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Retrieve batch"
+        },
+        {
+          "operationId": "cancelBatch",
+          "callPath": "Batches.cancelBatch",
+          "action": "cancelBatch",
+          "httpMethod": "POST",
+          "path": "/v1/batches/{batch_id}/cancel",
+          "auth": "api-key-or-dual-token",
+          "summary": "Cancel batch"
+        }
+      ]
+    },
+    {
+      "name": "Batches/anthropic",
+      "tag": "Batches/anthropic",
+      "operations": [
+        {
+          "operationId": "anthropicListMessageBatches",
+          "callPath": "Batches/anthropic.anthropicListMessageBatches",
+          "action": "anthropicListMessageBatches",
+          "httpMethod": "GET",
+          "path": "/v1/messages/batches",
+          "auth": "api-key-or-dual-token",
+          "summary": "Anthropic list message batches"
+        },
+        {
+          "operationId": "anthropicCreateMessageBatch",
+          "callPath": "Batches/anthropic.anthropicCreateMessageBatch",
+          "action": "anthropicCreateMessageBatch",
+          "httpMethod": "POST",
+          "path": "/v1/messages/batches",
+          "auth": "api-key-or-dual-token",
+          "summary": "Anthropic create message batch"
+        },
+        {
+          "operationId": "anthropicRetrieveMessageBatch",
+          "callPath": "Batches/anthropic.anthropicRetrieveMessageBatch",
+          "action": "anthropicRetrieveMessageBatch",
+          "httpMethod": "GET",
+          "path": "/v1/messages/batches/{batch_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Anthropic retrieve message batch"
+        },
+        {
+          "operationId": "anthropicCancelMessageBatch",
+          "callPath": "Batches/anthropic.anthropicCancelMessageBatch",
+          "action": "anthropicCancelMessageBatch",
+          "httpMethod": "POST",
+          "path": "/v1/messages/batches/{batch_id}/cancel",
+          "auth": "api-key-or-dual-token",
+          "summary": "Anthropic cancel message batch"
+        }
+      ]
+    },
+    {
+      "name": "Chat",
+      "tag": "Chat",
+      "operations": [
+        {
+          "operationId": "listChatCompletions",
+          "callPath": "Chat.listChatCompletions",
+          "action": "listChatCompletions",
+          "httpMethod": "GET",
+          "path": "/v1/chat/completions",
+          "auth": "api-key-or-dual-token",
+          "summary": "List stored chat completions"
+        },
+        {
+          "operationId": "createChatCompletion",
+          "callPath": "Chat.createChatCompletion",
+          "action": "createChatCompletion",
+          "httpMethod": "POST",
+          "path": "/v1/chat/completions",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create chat completion"
+        },
+        {
+          "operationId": "retrieveChatCompletion",
+          "callPath": "Chat.retrieveChatCompletion",
+          "action": "retrieveChatCompletion",
+          "httpMethod": "GET",
+          "path": "/v1/chat/completions/{completion_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Retrieve stored chat completion"
+        },
+        {
+          "operationId": "modifyChatCompletion",
+          "callPath": "Chat.modifyChatCompletion",
+          "action": "modifyChatCompletion",
+          "httpMethod": "POST",
+          "path": "/v1/chat/completions/{completion_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Modify stored chat completion"
+        },
+        {
+          "operationId": "deleteChatCompletion",
+          "callPath": "Chat.deleteChatCompletion",
+          "action": "deleteChatCompletion",
+          "httpMethod": "DELETE",
+          "path": "/v1/chat/completions/{completion_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Delete stored chat completion"
+        },
+        {
+          "operationId": "listChatCompletionMessages",
+          "callPath": "Chat.listChatCompletionMessages",
+          "action": "listChatCompletionMessages",
+          "httpMethod": "GET",
+          "path": "/v1/chat/completions/{completion_id}/messages",
+          "auth": "api-key-or-dual-token",
+          "summary": "List stored chat completion messages"
+        }
+      ]
+    },
+    {
+      "name": "Chat/anthropic",
+      "tag": "Chat/anthropic",
+      "operations": [
+        {
+          "operationId": "anthropicCreateMessage",
+          "callPath": "Chat/anthropic.anthropicCreateMessage",
+          "action": "anthropicCreateMessage",
+          "httpMethod": "POST",
+          "path": "/v1/messages",
+          "auth": "api-key-or-dual-token",
+          "summary": "Anthropic Claude message"
+        },
+        {
+          "operationId": "anthropicCountMessageTokens",
+          "callPath": "Chat/anthropic.anthropicCountMessageTokens",
+          "action": "anthropicCountMessageTokens",
+          "httpMethod": "POST",
+          "path": "/v1/messages/count_tokens",
+          "auth": "api-key-or-dual-token",
+          "summary": "Anthropic count message tokens"
+        }
+      ]
+    },
+    {
+      "name": "Chat/google",
+      "tag": "Chat/google",
+      "operations": [
+        {
+          "operationId": "googleCountTokens",
+          "callPath": "Chat/google.googleCountTokens",
+          "action": "googleCountTokens",
+          "httpMethod": "POST",
+          "path": "/v1beta/models/{model}:countTokens",
+          "auth": "api-key-or-dual-token",
+          "summary": "Google Gemini count tokens"
+        },
+        {
+          "operationId": "googleGenerateContent",
+          "callPath": "Chat/google.googleGenerateContent",
+          "action": "googleGenerateContent",
+          "httpMethod": "POST",
+          "path": "/v1beta/models/{model}:generateContent",
+          "auth": "api-key-or-dual-token",
+          "summary": "Google Gemini generate content"
+        },
+        {
+          "operationId": "googleStreamGenerateContent",
+          "callPath": "Chat/google.googleStreamGenerateContent",
+          "action": "googleStreamGenerateContent",
+          "httpMethod": "POST",
+          "path": "/v1beta/models/{model}:streamGenerateContent",
+          "auth": "api-key-or-dual-token",
+          "summary": "Google Gemini stream generate content"
+        }
+      ]
+    },
+    {
+      "name": "Chat/typesafe",
+      "tag": "Chat/typesafe",
+      "operations": [
+        {
+          "operationId": "typesafeCreateSystemOneDecision",
+          "callPath": "Chat/typesafe.typesafeCreateSystemOneDecision",
+          "action": "typesafeCreateSystemOneDecision",
+          "httpMethod": "POST",
+          "path": "/v1/systemone",
+          "auth": "api-key-or-dual-token",
+          "summary": "TypeSafe AI System One decision"
+        }
+      ]
+    },
+    {
+      "name": "Completions",
+      "tag": "Completions",
+      "operations": [
+        {
+          "operationId": "createCompletion",
+          "callPath": "Completions.createCompletion",
+          "action": "createCompletion",
+          "httpMethod": "POST",
+          "path": "/v1/completions",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create completion"
+        }
+      ]
+    },
+    {
+      "name": "Containers",
+      "tag": "Containers",
+      "operations": [
+        {
+          "operationId": "listContainers",
+          "callPath": "Containers.listContainers",
+          "action": "listContainers",
+          "httpMethod": "GET",
+          "path": "/v1/containers",
+          "auth": "api-key-or-dual-token",
+          "summary": "List containers"
+        },
+        {
+          "operationId": "createContainer",
+          "callPath": "Containers.createContainer",
+          "action": "createContainer",
+          "httpMethod": "POST",
+          "path": "/v1/containers",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create container"
+        },
+        {
+          "operationId": "retrieveContainer",
+          "callPath": "Containers.retrieveContainer",
+          "action": "retrieveContainer",
+          "httpMethod": "GET",
+          "path": "/v1/containers/{container_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Retrieve container"
+        },
+        {
+          "operationId": "deleteContainer",
+          "callPath": "Containers.deleteContainer",
+          "action": "deleteContainer",
+          "httpMethod": "DELETE",
+          "path": "/v1/containers/{container_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Delete container"
+        },
+        {
+          "operationId": "listContainerFiles",
+          "callPath": "Containers.listContainerFiles",
+          "action": "listContainerFiles",
+          "httpMethod": "GET",
+          "path": "/v1/containers/{container_id}/files",
+          "auth": "api-key-or-dual-token",
+          "summary": "List container files"
+        },
+        {
+          "operationId": "createContainerFile",
+          "callPath": "Containers.createContainerFile",
+          "action": "createContainerFile",
+          "httpMethod": "POST",
+          "path": "/v1/containers/{container_id}/files",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create container file"
+        },
+        {
+          "operationId": "retrieveContainerFile",
+          "callPath": "Containers.retrieveContainerFile",
+          "action": "retrieveContainerFile",
+          "httpMethod": "GET",
+          "path": "/v1/containers/{container_id}/files/{file_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Retrieve container file"
+        },
+        {
+          "operationId": "deleteContainerFile",
+          "callPath": "Containers.deleteContainerFile",
+          "action": "deleteContainerFile",
+          "httpMethod": "DELETE",
+          "path": "/v1/containers/{container_id}/files/{file_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Delete container file"
+        },
+        {
+          "operationId": "retrieveContainerFileContent",
+          "callPath": "Containers.retrieveContainerFileContent",
+          "action": "retrieveContainerFileContent",
+          "httpMethod": "GET",
+          "path": "/v1/containers/{container_id}/files/{file_id}/content",
+          "auth": "api-key-or-dual-token",
+          "summary": "Retrieve container file content"
+        }
+      ]
+    },
+    {
+      "name": "Conversations",
+      "tag": "Conversations",
+      "operations": [
+        {
+          "operationId": "listConversations",
+          "callPath": "Conversations.listConversations",
+          "action": "listConversations",
+          "httpMethod": "GET",
+          "path": "/v1/conversations",
+          "auth": "api-key-or-dual-token",
+          "summary": "List conversations"
+        },
+        {
+          "operationId": "createConversation",
+          "callPath": "Conversations.createConversation",
+          "action": "createConversation",
+          "httpMethod": "POST",
+          "path": "/v1/conversations",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create conversation"
+        },
+        {
+          "operationId": "retrieveConversation",
+          "callPath": "Conversations.retrieveConversation",
+          "action": "retrieveConversation",
+          "httpMethod": "GET",
+          "path": "/v1/conversations/{conversation_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Retrieve conversation"
+        },
+        {
+          "operationId": "modifyConversation",
+          "callPath": "Conversations.modifyConversation",
+          "action": "modifyConversation",
+          "httpMethod": "POST",
+          "path": "/v1/conversations/{conversation_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Modify conversation"
+        },
+        {
+          "operationId": "deleteConversation",
+          "callPath": "Conversations.deleteConversation",
+          "action": "deleteConversation",
+          "httpMethod": "DELETE",
+          "path": "/v1/conversations/{conversation_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Delete conversation"
+        },
+        {
+          "operationId": "listConversationItems",
+          "callPath": "Conversations.listConversationItems",
+          "action": "listConversationItems",
+          "httpMethod": "GET",
+          "path": "/v1/conversations/{conversation_id}/items",
+          "auth": "api-key-or-dual-token",
+          "summary": "List conversation items"
+        },
+        {
+          "operationId": "createConversationItem",
+          "callPath": "Conversations.createConversationItem",
+          "action": "createConversationItem",
+          "httpMethod": "POST",
+          "path": "/v1/conversations/{conversation_id}/items",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create conversation item"
+        },
+        {
+          "operationId": "retrieveConversationItem",
+          "callPath": "Conversations.retrieveConversationItem",
+          "action": "retrieveConversationItem",
+          "httpMethod": "GET",
+          "path": "/v1/conversations/{conversation_id}/items/{item_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Retrieve conversation item"
+        },
+        {
+          "operationId": "deleteConversationItem",
+          "callPath": "Conversations.deleteConversationItem",
+          "action": "deleteConversationItem",
+          "httpMethod": "DELETE",
+          "path": "/v1/conversations/{conversation_id}/items/{item_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Delete conversation item"
+        }
+      ]
+    },
+    {
+      "name": "Embeddings",
+      "tag": "Embeddings",
+      "operations": [
+        {
+          "operationId": "createEmbedding",
+          "callPath": "Embeddings.createEmbedding",
+          "action": "createEmbedding",
+          "httpMethod": "POST",
+          "path": "/v1/embeddings",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create embeddings"
+        }
+      ]
+    },
+    {
+      "name": "Embeddings/google",
+      "tag": "Embeddings/google",
+      "operations": [
+        {
+          "operationId": "googleBatchEmbedContents",
+          "callPath": "Embeddings/google.googleBatchEmbedContents",
+          "action": "googleBatchEmbedContents",
+          "httpMethod": "POST",
+          "path": "/v1beta/models/{model}:batchEmbedContents",
+          "auth": "api-key-or-dual-token",
+          "summary": "Google Gemini batch embed contents"
+        },
+        {
+          "operationId": "googleEmbedContent",
+          "callPath": "Embeddings/google.googleEmbedContent",
+          "action": "googleEmbedContent",
+          "httpMethod": "POST",
+          "path": "/v1beta/models/{model}:embedContent",
+          "auth": "api-key-or-dual-token",
+          "summary": "Google Gemini embed content"
+        }
+      ]
+    },
+    {
+      "name": "Files",
+      "tag": "Files",
+      "operations": [
+        {
+          "operationId": "listFiles",
+          "callPath": "Files.listFiles",
+          "action": "listFiles",
+          "httpMethod": "GET",
+          "path": "/v1/files",
+          "auth": "api-key-or-dual-token",
+          "summary": "List files"
+        },
+        {
+          "operationId": "uploadFile",
+          "callPath": "Files.uploadFile",
+          "action": "uploadFile",
+          "httpMethod": "POST",
+          "path": "/v1/files",
+          "auth": "api-key-or-dual-token",
+          "summary": "Upload file"
+        },
+        {
+          "operationId": "retrieveFile",
+          "callPath": "Files.retrieveFile",
+          "action": "retrieveFile",
+          "httpMethod": "GET",
+          "path": "/v1/files/{file_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Retrieve file"
+        },
+        {
+          "operationId": "deleteFile",
+          "callPath": "Files.deleteFile",
+          "action": "deleteFile",
+          "httpMethod": "DELETE",
+          "path": "/v1/files/{file_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Delete file"
+        },
+        {
+          "operationId": "retrieveFileContent",
+          "callPath": "Files.retrieveFileContent",
+          "action": "retrieveFileContent",
+          "httpMethod": "GET",
+          "path": "/v1/files/{file_id}/content",
+          "auth": "api-key-or-dual-token",
+          "summary": "Retrieve file content"
+        }
+      ]
+    },
+    {
+      "name": "Files/anthropic",
+      "tag": "Files/anthropic",
+      "operations": [
+        {
+          "operationId": "anthropicListFiles",
+          "callPath": "Files/anthropic.anthropicListFiles",
+          "action": "anthropicListFiles",
+          "httpMethod": "GET",
+          "path": "/anthropic/v1/files",
+          "auth": "api-key-or-dual-token",
+          "summary": "Anthropic list files"
+        },
+        {
+          "operationId": "anthropicUploadFile",
+          "callPath": "Files/anthropic.anthropicUploadFile",
+          "action": "anthropicUploadFile",
+          "httpMethod": "POST",
+          "path": "/anthropic/v1/files",
+          "auth": "api-key-or-dual-token",
+          "summary": "Anthropic upload file"
+        },
+        {
+          "operationId": "anthropicRetrieveFile",
+          "callPath": "Files/anthropic.anthropicRetrieveFile",
+          "action": "anthropicRetrieveFile",
+          "httpMethod": "GET",
+          "path": "/anthropic/v1/files/{file_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Anthropic retrieve file"
+        },
+        {
+          "operationId": "anthropicDeleteFile",
+          "callPath": "Files/anthropic.anthropicDeleteFile",
+          "action": "anthropicDeleteFile",
+          "httpMethod": "DELETE",
+          "path": "/anthropic/v1/files/{file_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Anthropic delete file"
+        },
+        {
+          "operationId": "anthropicRetrieveFileContent",
+          "callPath": "Files/anthropic.anthropicRetrieveFileContent",
+          "action": "anthropicRetrieveFileContent",
+          "httpMethod": "GET",
+          "path": "/anthropic/v1/files/{file_id}/content",
+          "auth": "api-key-or-dual-token",
+          "summary": "Anthropic retrieve file content"
+        }
+      ]
+    },
+    {
+      "name": "Files/google",
+      "tag": "Files/google",
+      "operations": [
+        {
+          "operationId": "googleListFiles",
+          "callPath": "Files/google.googleListFiles",
+          "action": "googleListFiles",
+          "httpMethod": "GET",
+          "path": "/v1beta/files",
+          "auth": "api-key-or-dual-token",
+          "summary": "Google Gemini list files"
+        },
+        {
+          "operationId": "googleUploadFile",
+          "callPath": "Files/google.googleUploadFile",
+          "action": "googleUploadFile",
+          "httpMethod": "POST",
+          "path": "/v1beta/files",
+          "auth": "api-key-or-dual-token",
+          "summary": "Google Gemini upload file"
+        },
+        {
+          "operationId": "googleRetrieveFile",
+          "callPath": "Files/google.googleRetrieveFile",
+          "action": "googleRetrieveFile",
+          "httpMethod": "GET",
+          "path": "/v1beta/files/{file_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Google Gemini retrieve file"
+        },
+        {
+          "operationId": "googleDeleteFile",
+          "callPath": "Files/google.googleDeleteFile",
+          "action": "googleDeleteFile",
+          "httpMethod": "DELETE",
+          "path": "/v1beta/files/{file_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Google Gemini delete file"
+        }
+      ]
+    },
+    {
+      "name": "Images",
+      "tag": "Images",
+      "operations": [
+        {
+          "operationId": "createImageEdit",
+          "callPath": "Images.createImageEdit",
+          "action": "createImageEdit",
+          "httpMethod": "POST",
+          "path": "/v1/images/edits",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create image edit"
+        },
+        {
+          "operationId": "createImage",
+          "callPath": "Images.createImage",
+          "action": "createImage",
+          "httpMethod": "POST",
+          "path": "/v1/images/generations",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create image"
+        },
+        {
+          "operationId": "createImageVariation",
+          "callPath": "Images.createImageVariation",
+          "action": "createImageVariation",
+          "httpMethod": "POST",
+          "path": "/v1/images/variations",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create image variation"
+        }
+      ]
+    },
+    {
+      "name": "Images/alibaba",
+      "tag": "Images/alibaba",
+      "operations": [
+        {
+          "operationId": "alibabaCreateImageGeneration",
+          "callPath": "Images/alibaba.alibabaCreateImageGeneration",
+          "action": "alibabaCreateImageGeneration",
+          "httpMethod": "POST",
+          "path": "/api/v1/services/aigc/text2image/image-synthesis",
+          "auth": "api-key-or-dual-token",
+          "summary": "Alibaba Wanx image generation"
+        }
+      ]
+    },
+    {
+      "name": "Images/black_forest_labs",
+      "tag": "Images/black_forest_labs",
+      "operations": [
+        {
+          "operationId": "blackForestLabsCreateImage",
+          "callPath": "Images/black_forest_labs.blackForestLabsCreateImage",
+          "action": "blackForestLabsCreateImage",
+          "httpMethod": "POST",
+          "path": "/v1/flux-{model}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Black Forest Labs FLUX image generation"
+        },
+        {
+          "operationId": "blackForestLabsRetrieveImageTask",
+          "callPath": "Images/black_forest_labs.blackForestLabsRetrieveImageTask",
+          "action": "blackForestLabsRetrieveImageTask",
+          "httpMethod": "GET",
+          "path": "/v1/get_result",
+          "auth": "api-key-or-dual-token",
+          "summary": "Black Forest Labs retrieve generation result"
+        }
+      ]
+    },
+    {
+      "name": "Images/bytedance",
+      "tag": "Images/bytedance",
+      "operations": [
+        {
+          "operationId": "bytedanceCreateImageGeneration",
+          "callPath": "Images/bytedance.bytedanceCreateImageGeneration",
+          "action": "bytedanceCreateImageGeneration",
+          "httpMethod": "POST",
+          "path": "/bytedance/api/v3/images/generations",
+          "auth": "api-key-or-dual-token",
+          "summary": "ByteDance Seedream image generation"
+        }
+      ]
+    },
+    {
+      "name": "Images/google",
+      "tag": "Images/google",
+      "operations": [
+        {
+          "operationId": "googleGenerateImages",
+          "callPath": "Images/google.googleGenerateImages",
+          "action": "googleGenerateImages",
+          "httpMethod": "POST",
+          "path": "/v1beta/models/{model}:predict",
+          "auth": "api-key-or-dual-token",
+          "summary": "Google Gemini image generation"
+        }
+      ]
+    },
+    {
+      "name": "Images/kling",
+      "tag": "Images/kling",
+      "operations": [
+        {
+          "operationId": "klingCreateImageGeneration",
+          "callPath": "Images/kling.klingCreateImageGeneration",
+          "action": "klingCreateImageGeneration",
+          "httpMethod": "POST",
+          "path": "/kling/v1/images/generations",
+          "auth": "api-key-or-dual-token",
+          "summary": "Kling image generation"
+        },
+        {
+          "operationId": "klingRetrieveImageGeneration",
+          "callPath": "Images/kling.klingRetrieveImageGeneration",
+          "action": "klingRetrieveImageGeneration",
+          "httpMethod": "GET",
+          "path": "/v1/images/generations/{task_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Kling retrieve image generation task"
+        }
+      ]
+    },
+    {
+      "name": "Images/minimax",
+      "tag": "Images/minimax",
+      "operations": [
+        {
+          "operationId": "minimaxCreateImageGeneration",
+          "callPath": "Images/minimax.minimaxCreateImageGeneration",
+          "action": "minimaxCreateImageGeneration",
+          "httpMethod": "POST",
+          "path": "/minimax/v1/image_generation",
+          "auth": "api-key-or-dual-token",
+          "summary": "MiniMax image generation"
+        }
+      ]
+    },
+    {
+      "name": "Images/runway",
+      "tag": "Images/runway",
+      "operations": [
+        {
+          "operationId": "runwayRetrieveImageTask",
+          "callPath": "Images/runway.runwayRetrieveImageTask",
+          "action": "runwayRetrieveImageTask",
+          "httpMethod": "GET",
+          "path": "/runway/v1/tasks/{task_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Runway retrieve task"
+        },
+        {
+          "operationId": "runwayCreateImage",
+          "callPath": "Images/runway.runwayCreateImage",
+          "action": "runwayCreateImage",
+          "httpMethod": "POST",
+          "path": "/v1/text_to_image",
+          "auth": "api-key-or-dual-token",
+          "summary": "Runway image generation"
+        }
+      ]
+    },
+    {
+      "name": "Images/stability_ai",
+      "tag": "Images/stability_ai",
+      "operations": [
+        {
+          "operationId": "stabilityAiCreateImage",
+          "callPath": "Images/stability_ai.stabilityAiCreateImage",
+          "action": "stabilityAiCreateImage",
+          "httpMethod": "POST",
+          "path": "/v2beta/stable-image/generate/{mode}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Stability AI image generation"
+        }
+      ]
+    },
+    {
+      "name": "Images/vidu",
+      "tag": "Images/vidu",
+      "operations": [
+        {
+          "operationId": "viduCreateReferenceToImage",
+          "callPath": "Images/vidu.viduCreateReferenceToImage",
+          "action": "viduCreateReferenceToImage",
+          "httpMethod": "POST",
+          "path": "/ent/v2/reference2image",
+          "auth": "api-key-or-dual-token",
+          "summary": "Vidu reference to image"
+        }
+      ]
+    },
+    {
+      "name": "Images/volcengine",
+      "tag": "Images/volcengine",
+      "operations": [
+        {
+          "operationId": "volcengineCreateImageGeneration",
+          "callPath": "Images/volcengine.volcengineCreateImageGeneration",
+          "action": "volcengineCreateImageGeneration",
+          "httpMethod": "POST",
+          "path": "/volcengine/api/v3/images/generations",
+          "auth": "api-key-or-dual-token",
+          "summary": "Volcengine Ark image generation"
+        }
+      ]
+    },
+    {
+      "name": "Images/xai",
+      "tag": "Images/xai",
+      "operations": [
+        {
+          "operationId": "xaiRetrieveImageGeneration",
+          "callPath": "Images/xai.xaiRetrieveImageGeneration",
+          "action": "xaiRetrieveImageGeneration",
+          "httpMethod": "GET",
+          "path": "/v1/images/{request_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "xAI Grok Imagine retrieve deferred image"
+        },
+        {
+          "operationId": "xaiCreateImageEdit",
+          "callPath": "Images/xai.xaiCreateImageEdit",
+          "action": "xaiCreateImageEdit",
+          "httpMethod": "POST",
+          "path": "/xai/v1/images/edits",
+          "auth": "api-key-or-dual-token",
+          "summary": "xAI Grok Imagine image edit"
+        },
+        {
+          "operationId": "xaiCreateImageGeneration",
+          "callPath": "Images/xai.xaiCreateImageGeneration",
+          "action": "xaiCreateImageGeneration",
+          "httpMethod": "POST",
+          "path": "/xai/v1/images/generations",
+          "auth": "api-key-or-dual-token",
+          "summary": "xAI Grok Imagine image generation"
+        }
+      ]
+    },
+    {
+      "name": "Images/zhipu",
+      "tag": "Images/zhipu",
+      "operations": [
+        {
+          "operationId": "zhipuCreateImageGeneration",
+          "callPath": "Images/zhipu.zhipuCreateImageGeneration",
+          "action": "zhipuCreateImageGeneration",
+          "httpMethod": "POST",
+          "path": "/api/paas/v4/images/generations",
+          "auth": "api-key-or-dual-token",
+          "summary": "Zhipu CogView image generation"
+        }
+      ]
+    },
+    {
+      "name": "Models",
+      "tag": "Models",
+      "operations": [
+        {
+          "operationId": "listModels",
+          "callPath": "Models.listModels",
+          "action": "listModels",
+          "httpMethod": "GET",
+          "path": "/v1/models",
+          "auth": "api-key-or-dual-token",
+          "summary": "List models"
+        },
+        {
+          "operationId": "retrieveModel",
+          "callPath": "Models.retrieveModel",
+          "action": "retrieveModel",
+          "httpMethod": "GET",
+          "path": "/v1/models/{model}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Retrieve model"
+        },
+        {
+          "operationId": "listModelGroups",
+          "callPath": "Models.listModelGroups",
+          "action": "listModelGroups",
+          "httpMethod": "GET",
+          "path": "/v1/models/{model}/groups",
+          "auth": "api-key-or-dual-token",
+          "summary": "List model account groups"
+        }
+      ]
+    },
+    {
+      "name": "Moderations",
+      "tag": "Moderations",
+      "operations": [
+        {
+          "operationId": "createModeration",
+          "callPath": "Moderations.createModeration",
+          "action": "createModeration",
+          "httpMethod": "POST",
+          "path": "/v1/moderations",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create moderation"
+        }
+      ]
+    },
+    {
+      "name": "Music/elevenlabs",
+      "tag": "Music/elevenlabs",
+      "operations": [
+        {
+          "operationId": "elevenlabsCreateMusicGeneration",
+          "callPath": "Music/elevenlabs.elevenlabsCreateMusicGeneration",
+          "action": "elevenlabsCreateMusicGeneration",
+          "httpMethod": "POST",
+          "path": "/v1/music",
+          "auth": "api-key-or-dual-token",
+          "summary": "ElevenLabs music generation"
+        }
+      ]
+    },
+    {
+      "name": "Music/minimax",
+      "tag": "Music/minimax",
+      "operations": [
+        {
+          "operationId": "minimaxCreateMusicGeneration",
+          "callPath": "Music/minimax.minimaxCreateMusicGeneration",
+          "action": "minimaxCreateMusicGeneration",
+          "httpMethod": "POST",
+          "path": "/v1/music_generation",
+          "auth": "api-key-or-dual-token",
+          "summary": "Minimax create music generation"
+        }
+      ]
+    },
+    {
+      "name": "Music/mureka",
+      "tag": "Music/mureka",
+      "operations": [
+        {
+          "operationId": "murekaCreateMusicGeneration",
+          "callPath": "Music/mureka.murekaCreateMusicGeneration",
+          "action": "murekaCreateMusicGeneration",
+          "httpMethod": "POST",
+          "path": "/v1/song/generate",
+          "auth": "api-key-or-dual-token",
+          "summary": "Mureka song generation"
+        },
+        {
+          "operationId": "murekaRetrieveMusicGeneration",
+          "callPath": "Music/mureka.murekaRetrieveMusicGeneration",
+          "action": "murekaRetrieveMusicGeneration",
+          "httpMethod": "GET",
+          "path": "/v1/song/query/{task_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Mureka retrieve song generation"
+        }
+      ]
+    },
+    {
+      "name": "Music/suno",
+      "tag": "Music/suno",
+      "operations": [
+        {
+          "operationId": "sunoCreateMusicGeneration",
+          "callPath": "Music/suno.sunoCreateMusicGeneration",
+          "action": "sunoCreateMusicGeneration",
+          "httpMethod": "POST",
+          "path": "/v1/music/generations",
+          "auth": "api-key-or-dual-token",
+          "summary": "Suno music generation"
+        },
+        {
+          "operationId": "sunoRetrieveMusicGeneration",
+          "callPath": "Music/suno.sunoRetrieveMusicGeneration",
+          "action": "sunoRetrieveMusicGeneration",
+          "httpMethod": "GET",
+          "path": "/v1/music/generations/{task_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Suno retrieve music generation"
+        }
+      ]
+    },
+    {
+      "name": "Realtime",
+      "tag": "Realtime",
+      "operations": [
+        {
+          "operationId": "createRealtimeCall",
+          "callPath": "Realtime.createRealtimeCall",
+          "action": "createRealtimeCall",
+          "httpMethod": "POST",
+          "path": "/v1/realtime/calls",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create realtime call"
+        },
+        {
+          "operationId": "acceptRealtimeCall",
+          "callPath": "Realtime.acceptRealtimeCall",
+          "action": "acceptRealtimeCall",
+          "httpMethod": "POST",
+          "path": "/v1/realtime/calls/{call_id}/accept",
+          "auth": "api-key-or-dual-token",
+          "summary": "Accept realtime call"
+        },
+        {
+          "operationId": "hangupRealtimeCall",
+          "callPath": "Realtime.hangupRealtimeCall",
+          "action": "hangupRealtimeCall",
+          "httpMethod": "POST",
+          "path": "/v1/realtime/calls/{call_id}/hangup",
+          "auth": "api-key-or-dual-token",
+          "summary": "Hang up realtime call"
+        },
+        {
+          "operationId": "referRealtimeCall",
+          "callPath": "Realtime.referRealtimeCall",
+          "action": "referRealtimeCall",
+          "httpMethod": "POST",
+          "path": "/v1/realtime/calls/{call_id}/refer",
+          "auth": "api-key-or-dual-token",
+          "summary": "Refer realtime call"
+        },
+        {
+          "operationId": "rejectRealtimeCall",
+          "callPath": "Realtime.rejectRealtimeCall",
+          "action": "rejectRealtimeCall",
+          "httpMethod": "POST",
+          "path": "/v1/realtime/calls/{call_id}/reject",
+          "auth": "api-key-or-dual-token",
+          "summary": "Reject realtime call"
+        },
+        {
+          "operationId": "createRealtimeClientSecret",
+          "callPath": "Realtime.createRealtimeClientSecret",
+          "action": "createRealtimeClientSecret",
+          "httpMethod": "POST",
+          "path": "/v1/realtime/client_secrets",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create realtime client secret"
+        },
+        {
+          "operationId": "createRealtimeSession",
+          "callPath": "Realtime.createRealtimeSession",
+          "action": "createRealtimeSession",
+          "httpMethod": "POST",
+          "path": "/v1/realtime/sessions",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create realtime session"
+        },
+        {
+          "operationId": "createRealtimeTranscriptionSession",
+          "callPath": "Realtime.createRealtimeTranscriptionSession",
+          "action": "createRealtimeTranscriptionSession",
+          "httpMethod": "POST",
+          "path": "/v1/realtime/transcription_sessions",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create realtime transcription session"
+        },
+        {
+          "operationId": "createRealtimeTranslationSession",
+          "callPath": "Realtime.createRealtimeTranslationSession",
+          "action": "createRealtimeTranslationSession",
+          "httpMethod": "POST",
+          "path": "/v1/realtime/translations",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create realtime translation session"
+        }
+      ]
+    },
+    {
+      "name": "Recharge",
+      "tag": "Recharge",
+      "operations": [
+        {
+          "operationId": "rechargeRetrieveBalance",
+          "callPath": "Recharge.rechargeRetrieveBalance",
+          "action": "rechargeRetrieveBalance",
+          "httpMethod": "GET",
+          "path": "/v1/recharge/balance",
+          "auth": "api-key-or-dual-token",
+          "summary": "Relay recharge balance"
+        },
+        {
+          "operationId": "rechargeRedeemCoupon",
+          "callPath": "Recharge.rechargeRedeemCoupon",
+          "action": "rechargeRedeemCoupon",
+          "httpMethod": "POST",
+          "path": "/v1/recharge/coupons/redeem",
+          "auth": "api-key-or-dual-token",
+          "summary": "Redeem a relay coupon code"
+        },
+        {
+          "operationId": "rechargeListOptions",
+          "callPath": "Recharge.rechargeListOptions",
+          "action": "rechargeListOptions",
+          "httpMethod": "GET",
+          "path": "/v1/recharge/options",
+          "auth": "api-key-or-dual-token",
+          "summary": "Relay recharge options"
+        },
+        {
+          "operationId": "rechargeCreateOrder",
+          "callPath": "Recharge.rechargeCreateOrder",
+          "action": "rechargeCreateOrder",
+          "httpMethod": "POST",
+          "path": "/v1/recharge/orders",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create a relay recharge order"
+        },
+        {
+          "operationId": "rechargeRetrieveOrder",
+          "callPath": "Recharge.rechargeRetrieveOrder",
+          "action": "rechargeRetrieveOrder",
+          "httpMethod": "GET",
+          "path": "/v1/recharge/orders/{order_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Retrieve a relay recharge order"
+        },
+        {
+          "operationId": "rechargeCreateSubscriptionOrder",
+          "callPath": "Recharge.rechargeCreateSubscriptionOrder",
+          "action": "rechargeCreateSubscriptionOrder",
+          "httpMethod": "POST",
+          "path": "/v1/recharge/subscriptions/orders",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create a relay subscription order"
+        },
+        {
+          "operationId": "rechargeRetrieveSubscriptionOrder",
+          "callPath": "Recharge.rechargeRetrieveSubscriptionOrder",
+          "action": "rechargeRetrieveSubscriptionOrder",
+          "httpMethod": "GET",
+          "path": "/v1/recharge/subscriptions/orders/{order_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Retrieve a relay subscription order"
+        },
+        {
+          "operationId": "rechargeListSubscriptionPlans",
+          "callPath": "Recharge.rechargeListSubscriptionPlans",
+          "action": "rechargeListSubscriptionPlans",
+          "httpMethod": "GET",
+          "path": "/v1/recharge/subscriptions/plans",
+          "auth": "api-key-or-dual-token",
+          "summary": "List relay subscription plans"
+        }
+      ]
+    },
+    {
+      "name": "Responses",
+      "tag": "Responses",
+      "operations": [
+        {
+          "operationId": "createResponse",
+          "callPath": "Responses.createResponse",
+          "action": "createResponse",
+          "httpMethod": "POST",
+          "path": "/v1/responses",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create response"
+        },
+        {
+          "operationId": "compactResponse",
+          "callPath": "Responses.compactResponse",
+          "action": "compactResponse",
+          "httpMethod": "POST",
+          "path": "/v1/responses/compact",
+          "auth": "api-key-or-dual-token",
+          "summary": "Compact response"
+        },
+        {
+          "operationId": "countResponseInputTokens",
+          "callPath": "Responses.countResponseInputTokens",
+          "action": "countResponseInputTokens",
+          "httpMethod": "POST",
+          "path": "/v1/responses/input_tokens",
+          "auth": "api-key-or-dual-token",
+          "summary": "Count response input tokens"
+        },
+        {
+          "operationId": "retrieveResponse",
+          "callPath": "Responses.retrieveResponse",
+          "action": "retrieveResponse",
+          "httpMethod": "GET",
+          "path": "/v1/responses/{response_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Retrieve response"
+        },
+        {
+          "operationId": "deleteResponse",
+          "callPath": "Responses.deleteResponse",
+          "action": "deleteResponse",
+          "httpMethod": "DELETE",
+          "path": "/v1/responses/{response_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Delete response"
+        },
+        {
+          "operationId": "cancelResponse",
+          "callPath": "Responses.cancelResponse",
+          "action": "cancelResponse",
+          "httpMethod": "POST",
+          "path": "/v1/responses/{response_id}/cancel",
+          "auth": "api-key-or-dual-token",
+          "summary": "Cancel response"
+        },
+        {
+          "operationId": "listResponseInputItems",
+          "callPath": "Responses.listResponseInputItems",
+          "action": "listResponseInputItems",
+          "httpMethod": "GET",
+          "path": "/v1/responses/{response_id}/input_items",
+          "auth": "api-key-or-dual-token",
+          "summary": "List response input items"
+        }
+      ]
+    },
+    {
+      "name": "Responses/google",
+      "tag": "Responses/google",
+      "operations": [
+        {
+          "operationId": "googleListCachedContents",
+          "callPath": "Responses/google.googleListCachedContents",
+          "action": "googleListCachedContents",
+          "httpMethod": "GET",
+          "path": "/v1beta/cachedContents",
+          "auth": "api-key-or-dual-token",
+          "summary": "Google Gemini list cached contents"
+        },
+        {
+          "operationId": "googleCreateCachedContent",
+          "callPath": "Responses/google.googleCreateCachedContent",
+          "action": "googleCreateCachedContent",
+          "httpMethod": "POST",
+          "path": "/v1beta/cachedContents",
+          "auth": "api-key-or-dual-token",
+          "summary": "Google Gemini create cached content"
+        },
+        {
+          "operationId": "googleRetrieveCachedContent",
+          "callPath": "Responses/google.googleRetrieveCachedContent",
+          "action": "googleRetrieveCachedContent",
+          "httpMethod": "GET",
+          "path": "/v1beta/cachedContents/{cached_content_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Google Gemini retrieve cached content"
+        },
+        {
+          "operationId": "googleDeleteCachedContent",
+          "callPath": "Responses/google.googleDeleteCachedContent",
+          "action": "googleDeleteCachedContent",
+          "httpMethod": "DELETE",
+          "path": "/v1beta/cachedContents/{cached_content_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Google Gemini cached content"
+        }
+      ]
+    },
+    {
+      "name": "Tools",
+      "tag": "Tools",
+      "operations": [
+        {
+          "operationId": "fetchWeb",
+          "callPath": "Tools.fetchWeb",
+          "action": "fetchWeb",
+          "httpMethod": "POST",
+          "path": "/v1/tools/fetch",
+          "auth": "api-key-or-dual-token",
+          "summary": "Fetch a web page"
+        },
+        {
+          "operationId": "searchWeb",
+          "callPath": "Tools.searchWeb",
+          "action": "searchWeb",
+          "httpMethod": "POST",
+          "path": "/v1/tools/search",
+          "auth": "api-key-or-dual-token",
+          "summary": "Search the web"
+        }
+      ]
+    },
+    {
+      "name": "Uploads",
+      "tag": "Uploads",
+      "operations": [
+        {
+          "operationId": "createUpload",
+          "callPath": "Uploads.createUpload",
+          "action": "createUpload",
+          "httpMethod": "POST",
+          "path": "/v1/uploads",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create upload"
+        },
+        {
+          "operationId": "cancelUpload",
+          "callPath": "Uploads.cancelUpload",
+          "action": "cancelUpload",
+          "httpMethod": "POST",
+          "path": "/v1/uploads/{upload_id}/cancel",
+          "auth": "api-key-or-dual-token",
+          "summary": "Cancel upload"
+        },
+        {
+          "operationId": "completeUpload",
+          "callPath": "Uploads.completeUpload",
+          "action": "completeUpload",
+          "httpMethod": "POST",
+          "path": "/v1/uploads/{upload_id}/complete",
+          "auth": "api-key-or-dual-token",
+          "summary": "Complete upload"
+        },
+        {
+          "operationId": "addUploadPartExplicit",
+          "callPath": "Uploads.addUploadPartExplicit",
+          "action": "addUploadPartExplicit",
+          "httpMethod": "POST",
+          "path": "/v1/uploads/{upload_id}/parts",
+          "auth": "api-key-or-dual-token",
+          "summary": "Add upload part"
+        }
+      ]
+    },
+    {
+      "name": "Vector Stores",
+      "tag": "Vector Stores",
+      "operations": [
+        {
+          "operationId": "listVectorStores",
+          "callPath": "Vector Stores.listVectorStores",
+          "action": "listVectorStores",
+          "httpMethod": "GET",
+          "path": "/v1/vector_stores",
+          "auth": "api-key-or-dual-token",
+          "summary": "List vector stores"
+        },
+        {
+          "operationId": "createVectorStore",
+          "callPath": "Vector Stores.createVectorStore",
+          "action": "createVectorStore",
+          "httpMethod": "POST",
+          "path": "/v1/vector_stores",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create vector store"
+        },
+        {
+          "operationId": "retrieveVectorStore",
+          "callPath": "Vector Stores.retrieveVectorStore",
+          "action": "retrieveVectorStore",
+          "httpMethod": "GET",
+          "path": "/v1/vector_stores/{vector_store_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Retrieve vector store"
+        },
+        {
+          "operationId": "modifyVectorStore",
+          "callPath": "Vector Stores.modifyVectorStore",
+          "action": "modifyVectorStore",
+          "httpMethod": "POST",
+          "path": "/v1/vector_stores/{vector_store_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Modify vector store"
+        },
+        {
+          "operationId": "deleteVectorStore",
+          "callPath": "Vector Stores.deleteVectorStore",
+          "action": "deleteVectorStore",
+          "httpMethod": "DELETE",
+          "path": "/v1/vector_stores/{vector_store_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Delete vector store"
+        },
+        {
+          "operationId": "createVectorStoreFileBatch",
+          "callPath": "Vector Stores.createVectorStoreFileBatch",
+          "action": "createVectorStoreFileBatch",
+          "httpMethod": "POST",
+          "path": "/v1/vector_stores/{vector_store_id}/file_batches",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create vector store file batch"
+        },
+        {
+          "operationId": "retrieveVectorStoreFileBatch",
+          "callPath": "Vector Stores.retrieveVectorStoreFileBatch",
+          "action": "retrieveVectorStoreFileBatch",
+          "httpMethod": "GET",
+          "path": "/v1/vector_stores/{vector_store_id}/file_batches/{batch_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Retrieve vector store file batch"
+        },
+        {
+          "operationId": "cancelVectorStoreFileBatch",
+          "callPath": "Vector Stores.cancelVectorStoreFileBatch",
+          "action": "cancelVectorStoreFileBatch",
+          "httpMethod": "POST",
+          "path": "/v1/vector_stores/{vector_store_id}/file_batches/{batch_id}/cancel",
+          "auth": "api-key-or-dual-token",
+          "summary": "Cancel vector store file batch"
+        },
+        {
+          "operationId": "listVectorStoreFileBatchFiles",
+          "callPath": "Vector Stores.listVectorStoreFileBatchFiles",
+          "action": "listVectorStoreFileBatchFiles",
+          "httpMethod": "GET",
+          "path": "/v1/vector_stores/{vector_store_id}/file_batches/{batch_id}/files",
+          "auth": "api-key-or-dual-token",
+          "summary": "List vector store file batch files"
+        },
+        {
+          "operationId": "listVectorStoreFiles",
+          "callPath": "Vector Stores.listVectorStoreFiles",
+          "action": "listVectorStoreFiles",
+          "httpMethod": "GET",
+          "path": "/v1/vector_stores/{vector_store_id}/files",
+          "auth": "api-key-or-dual-token",
+          "summary": "List vector store files"
+        },
+        {
+          "operationId": "createVectorStoreFile",
+          "callPath": "Vector Stores.createVectorStoreFile",
+          "action": "createVectorStoreFile",
+          "httpMethod": "POST",
+          "path": "/v1/vector_stores/{vector_store_id}/files",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create vector store file"
+        },
+        {
+          "operationId": "retrieveVectorStoreFile",
+          "callPath": "Vector Stores.retrieveVectorStoreFile",
+          "action": "retrieveVectorStoreFile",
+          "httpMethod": "GET",
+          "path": "/v1/vector_stores/{vector_store_id}/files/{file_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Retrieve vector store file"
+        },
+        {
+          "operationId": "modifyVectorStoreFile",
+          "callPath": "Vector Stores.modifyVectorStoreFile",
+          "action": "modifyVectorStoreFile",
+          "httpMethod": "POST",
+          "path": "/v1/vector_stores/{vector_store_id}/files/{file_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Modify vector store file"
+        },
+        {
+          "operationId": "deleteVectorStoreFile",
+          "callPath": "Vector Stores.deleteVectorStoreFile",
+          "action": "deleteVectorStoreFile",
+          "httpMethod": "DELETE",
+          "path": "/v1/vector_stores/{vector_store_id}/files/{file_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Delete vector store file"
+        },
+        {
+          "operationId": "searchVectorStore",
+          "callPath": "Vector Stores.searchVectorStore",
+          "action": "searchVectorStore",
+          "httpMethod": "POST",
+          "path": "/v1/vector_stores/{vector_store_id}/search",
+          "auth": "api-key-or-dual-token",
+          "summary": "Search vector store"
+        }
+      ]
+    },
+    {
+      "name": "Videos",
+      "tag": "Videos",
+      "operations": [
+        {
+          "operationId": "listVideos",
+          "callPath": "Videos.listVideos",
+          "action": "listVideos",
+          "httpMethod": "GET",
+          "path": "/v1/videos",
+          "auth": "api-key-or-dual-token",
+          "summary": "List videos"
+        },
+        {
+          "operationId": "createVideo",
+          "callPath": "Videos.createVideo",
+          "action": "createVideo",
+          "httpMethod": "POST",
+          "path": "/v1/videos",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create video"
+        },
+        {
+          "operationId": "createVideoCharacter",
+          "callPath": "Videos.createVideoCharacter",
+          "action": "createVideoCharacter",
+          "httpMethod": "POST",
+          "path": "/v1/videos/characters",
+          "auth": "api-key-or-dual-token",
+          "summary": "Create video character"
+        },
+        {
+          "operationId": "retrieveVideoCharacter",
+          "callPath": "Videos.retrieveVideoCharacter",
+          "action": "retrieveVideoCharacter",
+          "httpMethod": "GET",
+          "path": "/v1/videos/characters/{character_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Retrieve video character"
+        },
+        {
+          "operationId": "editVideo",
+          "callPath": "Videos.editVideo",
+          "action": "editVideo",
+          "httpMethod": "POST",
+          "path": "/v1/videos/edits",
+          "auth": "api-key-or-dual-token",
+          "summary": "Edit video"
+        },
+        {
+          "operationId": "extendVideo",
+          "callPath": "Videos.extendVideo",
+          "action": "extendVideo",
+          "httpMethod": "POST",
+          "path": "/v1/videos/extensions",
+          "auth": "api-key-or-dual-token",
+          "summary": "Extend video"
+        },
+        {
+          "operationId": "retrieveVideo",
+          "callPath": "Videos.retrieveVideo",
+          "action": "retrieveVideo",
+          "httpMethod": "GET",
+          "path": "/v1/videos/{video_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Retrieve video"
+        },
+        {
+          "operationId": "deleteVideo",
+          "callPath": "Videos.deleteVideo",
+          "action": "deleteVideo",
+          "httpMethod": "DELETE",
+          "path": "/v1/videos/{video_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Delete video"
+        },
+        {
+          "operationId": "retrieveVideoContent",
+          "callPath": "Videos.retrieveVideoContent",
+          "action": "retrieveVideoContent",
+          "httpMethod": "GET",
+          "path": "/v1/videos/{video_id}/content",
+          "auth": "api-key-or-dual-token",
+          "summary": "Retrieve video content"
+        },
+        {
+          "operationId": "remixVideo",
+          "callPath": "Videos.remixVideo",
+          "action": "remixVideo",
+          "httpMethod": "POST",
+          "path": "/v1/videos/{video_id}/remix",
+          "auth": "api-key-or-dual-token",
+          "summary": "Remix video"
+        }
+      ]
+    },
+    {
+      "name": "Videos/alibaba",
+      "tag": "Videos/alibaba",
+      "operations": [
+        {
+          "operationId": "alibabaCreateVideoGeneration",
+          "callPath": "Videos/alibaba.alibabaCreateVideoGeneration",
+          "action": "alibabaCreateVideoGeneration",
+          "httpMethod": "POST",
+          "path": "/api/v1/services/aigc/video-generation/video-synthesis",
+          "auth": "api-key-or-dual-token",
+          "summary": "Alibaba Wan and HappyWan video generation"
+        },
+        {
+          "operationId": "alibabaRetrieveVideoGenerationTask",
+          "callPath": "Videos/alibaba.alibabaRetrieveVideoGenerationTask",
+          "action": "alibabaRetrieveVideoGenerationTask",
+          "httpMethod": "GET",
+          "path": "/api/v1/tasks/{task_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Alibaba Wan retrieve video generation task"
+        }
+      ]
+    },
+    {
+      "name": "Videos/black_forest_labs",
+      "tag": "Videos/black_forest_labs",
+      "operations": [
+        {
+          "operationId": "blackForestLabsCreateVideo",
+          "callPath": "Videos/black_forest_labs.blackForestLabsCreateVideo",
+          "action": "blackForestLabsCreateVideo",
+          "httpMethod": "POST",
+          "path": "/v1/flux-3-video",
+          "auth": "api-key-or-dual-token",
+          "summary": "Black Forest Labs FLUX 3 video generation"
+        }
+      ]
+    },
+    {
+      "name": "Videos/bytedance",
+      "tag": "Videos/bytedance",
+      "operations": [
+        {
+          "operationId": "bytedanceCreateVideoGeneration",
+          "callPath": "Videos/bytedance.bytedanceCreateVideoGeneration",
+          "action": "bytedanceCreateVideoGeneration",
+          "httpMethod": "POST",
+          "path": "/bytedance/api/v3/contents/generations/tasks",
+          "auth": "api-key-or-dual-token",
+          "summary": "ByteDance Seedance video generation"
+        },
+        {
+          "operationId": "bytedanceRetrieveVideoGeneration",
+          "callPath": "Videos/bytedance.bytedanceRetrieveVideoGeneration",
+          "action": "bytedanceRetrieveVideoGeneration",
+          "httpMethod": "GET",
+          "path": "/bytedance/api/v3/contents/generations/tasks/{task_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "ByteDance retrieve video generation task"
+        }
+      ]
+    },
+    {
+      "name": "Videos/google",
+      "tag": "Videos/google",
+      "operations": [
+        {
+          "operationId": "googleRetrieveVideoOperation",
+          "callPath": "Videos/google.googleRetrieveVideoOperation",
+          "action": "googleRetrieveVideoOperation",
+          "httpMethod": "GET",
+          "path": "/v1beta/models/{model}/operations/{operation_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Google Gemini retrieve video operation (Veo)"
+        },
+        {
+          "operationId": "googleGenerateVideos",
+          "callPath": "Videos/google.googleGenerateVideos",
+          "action": "googleGenerateVideos",
+          "httpMethod": "POST",
+          "path": "/v1beta/models/{model}:predictLongRunning",
+          "auth": "api-key-or-dual-token",
+          "summary": "Google Gemini video generation (Veo)"
+        }
+      ]
+    },
+    {
+      "name": "Videos/jimeng",
+      "tag": "Videos/jimeng",
+      "operations": [
+        {
+          "operationId": "jimengRetrieveVideoGeneration",
+          "callPath": "Videos/jimeng.jimengRetrieveVideoGeneration",
+          "action": "jimengRetrieveVideoGeneration",
+          "httpMethod": "GET",
+          "path": "/jimeng/v1/tasks/{task_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Jimeng retrieve video generation task"
+        },
+        {
+          "operationId": "jimengCreateVideoGeneration",
+          "callPath": "Videos/jimeng.jimengCreateVideoGeneration",
+          "action": "jimengCreateVideoGeneration",
+          "httpMethod": "POST",
+          "path": "/jimeng/v1/videos/generations",
+          "auth": "api-key-or-dual-token",
+          "summary": "Jimeng video generation"
+        }
+      ]
+    },
+    {
+      "name": "Videos/kling",
+      "tag": "Videos/kling",
+      "operations": [
+        {
+          "operationId": "klingCreateMotionControl",
+          "callPath": "Videos/kling.klingCreateMotionControl",
+          "action": "klingCreateMotionControl",
+          "httpMethod": "POST",
+          "path": "/motion-control/kling-2.6",
+          "auth": "api-key-or-dual-token",
+          "summary": "Kling create motion control video"
+        },
+        {
+          "operationId": "klingCreateAvatar",
+          "callPath": "Videos/kling.klingCreateAvatar",
+          "action": "klingCreateAvatar",
+          "httpMethod": "POST",
+          "path": "/v1/videos/avatar/image2video",
+          "auth": "api-key-or-dual-token",
+          "summary": "Kling create avatar video"
+        },
+        {
+          "operationId": "klingCreateImageToVideo",
+          "callPath": "Videos/kling.klingCreateImageToVideo",
+          "action": "klingCreateImageToVideo",
+          "httpMethod": "POST",
+          "path": "/v1/videos/image2video",
+          "auth": "api-key-or-dual-token",
+          "summary": "Kling image to video"
+        },
+        {
+          "operationId": "klingRetrieveImageToVideo",
+          "callPath": "Videos/kling.klingRetrieveImageToVideo",
+          "action": "klingRetrieveImageToVideo",
+          "httpMethod": "GET",
+          "path": "/v1/videos/image2video/{task_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Kling retrieve image-to-video generation"
+        },
+        {
+          "operationId": "klingCreateVideoGeneration",
+          "callPath": "Videos/kling.klingCreateVideoGeneration",
+          "action": "klingCreateVideoGeneration",
+          "httpMethod": "POST",
+          "path": "/v1/videos/text2video",
+          "auth": "api-key-or-dual-token",
+          "summary": "Kling video generation"
+        },
+        {
+          "operationId": "klingRetrieveVideoGeneration",
+          "callPath": "Videos/kling.klingRetrieveVideoGeneration",
+          "action": "klingRetrieveVideoGeneration",
+          "httpMethod": "GET",
+          "path": "/v1/videos/text2video/{task_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Kling retrieve video generation"
+        }
+      ]
+    },
+    {
+      "name": "Videos/luma_ai",
+      "tag": "Videos/luma_ai",
+      "operations": [
+        {
+          "operationId": "lumaCreateVideoGeneration",
+          "callPath": "Videos/luma_ai.lumaCreateVideoGeneration",
+          "action": "lumaCreateVideoGeneration",
+          "httpMethod": "POST",
+          "path": "/dream-machine/v1/generations/video",
+          "auth": "api-key-or-dual-token",
+          "summary": "Luma Dream Machine video generation"
+        },
+        {
+          "operationId": "lumaRetrieveVideoGeneration",
+          "callPath": "Videos/luma_ai.lumaRetrieveVideoGeneration",
+          "action": "lumaRetrieveVideoGeneration",
+          "httpMethod": "GET",
+          "path": "/dream-machine/v1/generations/{generation_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Luma retrieve video generation"
+        }
+      ]
+    },
+    {
+      "name": "Videos/minimax",
+      "tag": "Videos/minimax",
+      "operations": [
+        {
+          "operationId": "minimaxRetrieveVideoFile",
+          "callPath": "Videos/minimax.minimaxRetrieveVideoFile",
+          "action": "minimaxRetrieveVideoFile",
+          "httpMethod": "GET",
+          "path": "/v1/files/retrieve",
+          "auth": "api-key-or-dual-token",
+          "summary": "MiniMax retrieve video file"
+        },
+        {
+          "operationId": "minimaxRetrieveVideoGeneration",
+          "callPath": "Videos/minimax.minimaxRetrieveVideoGeneration",
+          "action": "minimaxRetrieveVideoGeneration",
+          "httpMethod": "GET",
+          "path": "/v1/query/video_generation",
+          "auth": "api-key-or-dual-token",
+          "summary": "MiniMax retrieve video generation task"
+        },
+        {
+          "operationId": "minimaxCreateVideoGeneration",
+          "callPath": "Videos/minimax.minimaxCreateVideoGeneration",
+          "action": "minimaxCreateVideoGeneration",
+          "httpMethod": "POST",
+          "path": "/v1/video_generation",
+          "auth": "api-key-or-dual-token",
+          "summary": "MiniMax video generation"
+        }
+      ]
+    },
+    {
+      "name": "Videos/pixverse",
+      "tag": "Videos/pixverse",
+      "operations": [
+        {
+          "operationId": "pixverseRetrieveVideoGeneration",
+          "callPath": "Videos/pixverse.pixverseRetrieveVideoGeneration",
+          "action": "pixverseRetrieveVideoGeneration",
+          "httpMethod": "GET",
+          "path": "/openapi/v2/video/result/{video_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "PixVerse retrieve video generation"
+        },
+        {
+          "operationId": "pixverseCreateVideoGeneration",
+          "callPath": "Videos/pixverse.pixverseCreateVideoGeneration",
+          "action": "pixverseCreateVideoGeneration",
+          "httpMethod": "POST",
+          "path": "/openapi/v2/video/text/generate",
+          "auth": "api-key-or-dual-token",
+          "summary": "PixVerse text to video generation"
+        }
+      ]
+    },
+    {
+      "name": "Videos/runway",
+      "tag": "Videos/runway",
+      "operations": [
+        {
+          "operationId": "runwayCreateImageToVideo",
+          "callPath": "Videos/runway.runwayCreateImageToVideo",
+          "action": "runwayCreateImageToVideo",
+          "httpMethod": "POST",
+          "path": "/v1/image_to_video",
+          "auth": "api-key-or-dual-token",
+          "summary": "Runway image to video"
+        },
+        {
+          "operationId": "runwayCreateTextToVideo",
+          "callPath": "Videos/runway.runwayCreateTextToVideo",
+          "action": "runwayCreateTextToVideo",
+          "httpMethod": "POST",
+          "path": "/v1/text_to_video",
+          "auth": "api-key-or-dual-token",
+          "summary": "Runway text to video"
+        }
+      ]
+    },
+    {
+      "name": "Videos/vidu",
+      "tag": "Videos/vidu",
+      "operations": [
+        {
+          "operationId": "viduCreateImageToVideo",
+          "callPath": "Videos/vidu.viduCreateImageToVideo",
+          "action": "viduCreateImageToVideo",
+          "httpMethod": "POST",
+          "path": "/ent/v2/img2video",
+          "auth": "api-key-or-dual-token",
+          "summary": "Vidu image to video"
+        },
+        {
+          "operationId": "viduCreateReferenceToVideo",
+          "callPath": "Videos/vidu.viduCreateReferenceToVideo",
+          "action": "viduCreateReferenceToVideo",
+          "httpMethod": "POST",
+          "path": "/ent/v2/reference2video",
+          "auth": "api-key-or-dual-token",
+          "summary": "Vidu reference to video"
+        },
+        {
+          "operationId": "viduCreateStartEndToVideo",
+          "callPath": "Videos/vidu.viduCreateStartEndToVideo",
+          "action": "viduCreateStartEndToVideo",
+          "httpMethod": "POST",
+          "path": "/ent/v2/start-end2video",
+          "auth": "api-key-or-dual-token",
+          "summary": "Vidu start-end to video"
+        },
+        {
+          "operationId": "viduGetTaskCreations",
+          "callPath": "Videos/vidu.viduGetTaskCreations",
+          "action": "viduGetTaskCreations",
+          "httpMethod": "GET",
+          "path": "/ent/v2/tasks/{task_id}/creations",
+          "auth": "api-key-or-dual-token",
+          "summary": "Vidu get task creations"
+        },
+        {
+          "operationId": "viduCreateTemplate",
+          "callPath": "Videos/vidu.viduCreateTemplate",
+          "action": "viduCreateTemplate",
+          "httpMethod": "POST",
+          "path": "/ent/v2/template",
+          "auth": "api-key-or-dual-token",
+          "summary": "Vidu create template video"
+        },
+        {
+          "operationId": "viduCreateTextToVideo",
+          "callPath": "Videos/vidu.viduCreateTextToVideo",
+          "action": "viduCreateTextToVideo",
+          "httpMethod": "POST",
+          "path": "/ent/v2/text2video",
+          "auth": "api-key-or-dual-token",
+          "summary": "Vidu text to video"
+        }
+      ]
+    },
+    {
+      "name": "Videos/volcengine",
+      "tag": "Videos/volcengine",
+      "operations": [
+        {
+          "operationId": "volcengineCreateContentGenerationTask",
+          "callPath": "Videos/volcengine.volcengineCreateContentGenerationTask",
+          "action": "volcengineCreateContentGenerationTask",
+          "httpMethod": "POST",
+          "path": "/volcengine/api/v3/contents/generations/tasks",
+          "auth": "api-key-or-dual-token",
+          "summary": "Volcengine Ark content generation task"
+        },
+        {
+          "operationId": "volcengineRetrieveContentGenerationTask",
+          "callPath": "Videos/volcengine.volcengineRetrieveContentGenerationTask",
+          "action": "volcengineRetrieveContentGenerationTask",
+          "httpMethod": "GET",
+          "path": "/volcengine/api/v3/contents/generations/tasks/{task_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Volcengine Ark retrieve content generation task"
+        }
+      ]
+    },
+    {
+      "name": "Videos/xai",
+      "tag": "Videos/xai",
+      "operations": [
+        {
+          "operationId": "xaiCreateVideoEdit",
+          "callPath": "Videos/xai.xaiCreateVideoEdit",
+          "action": "xaiCreateVideoEdit",
+          "httpMethod": "POST",
+          "path": "/xai/v1/videos/edits",
+          "auth": "api-key-or-dual-token",
+          "summary": "xAI Grok Imagine video edit"
+        },
+        {
+          "operationId": "xaiCreateVideoExtension",
+          "callPath": "Videos/xai.xaiCreateVideoExtension",
+          "action": "xaiCreateVideoExtension",
+          "httpMethod": "POST",
+          "path": "/xai/v1/videos/extensions",
+          "auth": "api-key-or-dual-token",
+          "summary": "xAI Grok Imagine video extension"
+        },
+        {
+          "operationId": "xaiCreateVideoGeneration",
+          "callPath": "Videos/xai.xaiCreateVideoGeneration",
+          "action": "xaiCreateVideoGeneration",
+          "httpMethod": "POST",
+          "path": "/xai/v1/videos/generations",
+          "auth": "api-key-or-dual-token",
+          "summary": "xAI Grok Imagine video generation"
+        },
+        {
+          "operationId": "xaiRetrieveVideoGeneration",
+          "callPath": "Videos/xai.xaiRetrieveVideoGeneration",
+          "action": "xaiRetrieveVideoGeneration",
+          "httpMethod": "GET",
+          "path": "/xai/v1/videos/{request_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "xAI Grok Imagine retrieve video generation"
+        }
+      ]
+    },
+    {
+      "name": "Videos/zhipu",
+      "tag": "Videos/zhipu",
+      "operations": [
+        {
+          "operationId": "zhipuRetrieveVideoGeneration",
+          "callPath": "Videos/zhipu.zhipuRetrieveVideoGeneration",
+          "action": "zhipuRetrieveVideoGeneration",
+          "httpMethod": "GET",
+          "path": "/api/paas/v4/async-result/{task_id}",
+          "auth": "api-key-or-dual-token",
+          "summary": "Zhipu retrieve video generation task"
+        },
+        {
+          "operationId": "zhipuCreateVideoGeneration",
+          "callPath": "Videos/zhipu.zhipuCreateVideoGeneration",
+          "action": "zhipuCreateVideoGeneration",
+          "httpMethod": "POST",
+          "path": "/api/paas/v4/videos/generations",
+          "auth": "api-key-or-dual-token",
+          "summary": "Zhipu CogVideoX video generation"
+        }
+      ]
+    }
+  ],
+  "dependencies": [],
+  "docs": {
+    "readme": "README.md",
+    "agents": "AGENTS.md",
+    "capabilities": "sdk-capabilities.json",
+    "skill": "skills/cloudrouter-open-sdk-integration/SKILL.md",
+    "repoIndex": "sdks/README.md",
+    "generatedReadmes": [
+      "cloudrouter-open-sdk-typescript/generated/server-openapi/README.md",
+      "cloudrouter-open-sdk-python/generated/server-openapi/README.md",
+      "cloudrouter-open-sdk-go/generated/server-openapi/README.md",
+      "cloudrouter-open-sdk-java/generated/server-openapi/README.md",
+      "cloudrouter-open-sdk-kotlin/generated/server-openapi/README.md",
+      "cloudrouter-open-sdk-rust/generated/server-openapi/README.md",
+      "cloudrouter-open-sdk-csharp/generated/server-openapi/README.md",
+      "cloudrouter-open-sdk-swift/generated/server-openapi/README.md",
+      "cloudrouter-open-sdk-flutter/generated/server-openapi/README.md"
+    ]
+  },
+  "regenerate": {
+    "generate": "node sdks/cloudrouter-open-sdk/bin/generate-sdk.mjs",
+    "syncDocs": "node ../sdkwork-specs/tools/sync-sdk-docs.mjs --repo .",
+    "checkDocs": "node ../sdkwork-specs/tools/check-sdk-docs-standard.mjs --repo .",
+    "verify": [
+      "node ../sdkwork-specs/tools/check-component-port-bindings.mjs --root ."
+    ]
+  },
+  "constraints": [
+    "no-raw-http-for-missing-methods",
+    "no-generated-output-edits",
+    "no-local-dto-forks",
+    "no-manual-auth-headers",
+    "no-tenant-selector-parameters",
+    "no-client-generated-trace-id",
+    "no-dependency-api-regeneration",
+    "no-backend-sdk-outside-backend-admin",
+    "no-hardcoded-credentials"
+  ]
+}
