@@ -379,7 +379,9 @@ test("declared cloud build documents resolve to the matching deployment family m
   // domain and keep exactly one origin.
   const cloudProduction = JSON.parse(
     readPortalSource("./etc/browser/runtime-env.cloud.production.json"),
-  ) as Record<string, string>;
+  ) as Record<string, string> & { cloudApiBaseUrls?: string[] };
+  const primaryApiOrigin = cloudProduction.cloudApiBaseUrls?.[0];
+  assert.ok(primaryApiOrigin, "cloud production runtime document must declare its primary API origin");
   const document = {
     VITE_API_BASE_URL: cloudProduction.openApiBaseUrl,
     VITE_CLOUDROUTER_APP_API_BASE_URL: cloudProduction.appApiBaseUrl,
@@ -414,7 +416,7 @@ test("declared cloud build documents resolve to the matching deployment family m
   // Defensive: a page no declared candidate matches keeps the PRIMARY declared
   // origin instead of deriving the gateway dev port.
   withBrowserRuntimeDocument(document, () => {
-    assert.equal(resolveSharedDependencySurfaceBaseUrl("/app/v3/api"), "https://api.sdkwork.com/app/v3/api");
+    assert.equal(resolveSharedDependencySurfaceBaseUrl("/app/v3/api"), `${primaryApiOrigin}/app/v3/api`);
   });
 });
 
