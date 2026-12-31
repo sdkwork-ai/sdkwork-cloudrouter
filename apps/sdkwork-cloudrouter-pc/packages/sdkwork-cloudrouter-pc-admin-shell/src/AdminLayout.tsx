@@ -199,7 +199,15 @@ export function AdminLayout({ isDark, toggleTheme }: { isDark: boolean; toggleTh
   );
 
   useEffect(() => {
-    const syncPermissionScope = () => setPermissionScope(readPortalPermissionScope());
+    const syncPermissionScope = () => {
+      const nextScope = readPortalPermissionScope();
+      setPermissionScope((currentScope) => (
+        currentScope.length === nextScope.length
+        && currentScope.every((code, index) => code === nextScope[index])
+          ? currentScope
+          : nextScope
+      ));
+    };
     syncPermissionScope();
     return subscribePortalSessionChange(syncPermissionScope);
   }, []);

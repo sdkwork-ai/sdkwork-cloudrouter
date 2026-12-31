@@ -7,11 +7,14 @@ import {
 } from '@sdkwork/cloudroutes-pc-commons/components/PortalAccessState';
 import {
   buildPortalAuthLoginRedirect,
+  hasPortalAdminSurfaceAccess,
   isPortalAuthRoute,
   isPortalSignOutPath,
   isProtectedPortalPath,
   PROTECTED_PORTAL_ROUTE_PREFIXES,
+  readPortalPermissionScope,
   resolvePortalAuthenticatedAuthRouteRedirect,
+  subscribePortalSessionChange,
   verifyCurrentPortalAdminAccess,
   type PortalAdminAccessState,
 } from '@sdkwork/cloudroutes-pc-commons/runtime';
@@ -121,7 +124,24 @@ export function RequireAdminSession({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [adminAccessCheckAttempt, location.pathname]);
+  }, [adminAccessCheckAttempt]);
+
+  // The verification above runs once per admin shell mount instead of once per
+  // route change: route navigation must not unmount the shell, replay the
+  // session request, or blank the page behind a full-screen spinner. Later
+  // session changes (another tab, permission refresh, sign-out) update the
+  // decision synchronously from the stored server-projected scope.
+  useEffect(() => {
+    const syncAdminAccess = () => {
+      setAdminAccessState((current) => {
+        if (current === 'checking' || current === 'error' || current === 'anonymous') {
+          return current;
+        }
+        return hasPortalAdminSurfaceAccess(readPortalPermissionScope()) ? 'allowed' : 'forbidden';
+      });
+    };
+    return subscribePortalSessionChange(syncAdminAccess);
+  }, []);
 
   if ('redirectTo' in loginDecision) {
     return createElement(Navigate, { replace: true, to: loginDecision.redirectTo });

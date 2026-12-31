@@ -1,19 +1,70 @@
 import { loadStoredAppSessionToken } from './app-session-token.ts';
 
 const LEGACY_PERMISSION_CODE_REPLACEMENTS: Readonly<Record<string, string>> = {
+  'cloudrouter:admin': 'cloudrouter.admin.access',
   'cloudrouter:console': 'cloudrouter.console.access',
 };
 
+/**
+ * Server-projected standard role codes that imply the Cloud Router admin
+ * domain even when an existing session row was materialized before the
+ * Cloud Router IAM module catalog was federated into the IAM permission
+ * catalog. The backend remains the authority for every API call; these
+ * grants only keep the shell's permission hints from contradicting the
+ * signed-in operator's role.
+ */
+const ADMIN_ROLE_PERMISSION_FALLBACKS: Readonly<Record<string, readonly string[]>> = {
+  org_admin: ['cloudrouter.*'],
+  platform_developer: ['cloudrouter.*'],
+  platform_super_admin: ['*'],
+  platform_system_admin: ['cloudrouter.*'],
+};
+
+const EMPTY_PERMISSION_SCOPE: readonly string[] = Object.freeze([]);
+let cachedPermissionScope: readonly string[] = EMPTY_PERMISSION_SCOPE;
+
 export function normalizePortalPermissionCode(permissionCode: string): string {
-  return LEGACY_PERMISSION_CODE_REPLACEMENTS[permissionCode] ?? permissionCode;
+  const normalized = permissionCode.trim();
+  return LEGACY_PERMISSION_CODE_REPLACEMENTS[normalized] ?? normalized;
 }
 
 export function readPortalPermissionScope(): readonly string[] {
-  const permissionScope = loadStoredAppSessionToken()?.context?.permissionScope;
-  if (!permissionScope?.length) {
-    return [];
+  const context = loadStoredAppSessionToken()?.context;
+  const permissionScope = context?.permissionScope;
+  const roleCodes = context?.standardRoleCodes;
+  const codes = new Set<string>();
+  if (permissionScope?.length) {
+    for (const code of permissionScope) {
+      const normalized = normalizePortalPermissionCode(code);
+      if (normalized) {
+        codes.add(normalized);
+      }
+    }
   }
-  return permissionScope.map((code) => normalizePortalPermissionCode(code));
+  if (roleCodes?.length) {
+    for (const roleCode of roleCodes) {
+      const granted = ADMIN_ROLE_PERMISSION_FALLBACKS[roleCode.trim().toLowerCase()];
+      if (!granted) {
+        continue;
+      }
+      for (const code of granted) {
+        codes.add(code);
+      }
+    }
+  }
+  if (codes.size === 0) {
+    return cachedPermissionScope.length === 0 ? cachedPermissionScope : (cachedPermissionScope = EMPTY_PERMISSION_SCOPE);
+  }
+  const next = [...codes];
+  if (samePermissionScope(cachedPermissionScope, next)) {
+    return cachedPermissionScope;
+  }
+  cachedPermissionScope = Object.freeze(next);
+  return cachedPermissionScope;
+}
+
+function samePermissionScope(left: readonly string[], right: readonly string[]): boolean {
+  return left.length === right.length && left.every((code, index) => code === right[index]);
 }
 
 /**

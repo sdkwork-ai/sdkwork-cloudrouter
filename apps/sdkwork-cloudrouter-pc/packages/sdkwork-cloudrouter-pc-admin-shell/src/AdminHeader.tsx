@@ -145,7 +145,11 @@ export function AdminHeader({
     setVisibleModuleIds((currentIds) => {
       const allowedIds = new Set(allowedModules.map((mod) => mod.id));
       const filtered = currentIds.filter((id) => allowedIds.has(id));
-      return filtered.length > 0 ? filtered : allowedModules.map((mod) => mod.id);
+      const nextIds = filtered.length > 0 ? filtered : allowedModules.map((mod) => mod.id);
+      return nextIds.length === currentIds.length
+        && nextIds.every((id, index) => id === currentIds[index])
+        ? currentIds
+        : nextIds;
     });
   }, [allowedModules]);
 

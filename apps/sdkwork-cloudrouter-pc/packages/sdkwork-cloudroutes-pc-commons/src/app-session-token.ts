@@ -48,12 +48,28 @@ export function storeAppSessionFromResult(result: unknown): StoredAppSessionToke
   }
 
   const context = readPortalSessionContext(data);
+  const nextExpiresAt = Number.isFinite(expiresAt) ? expiresAt : undefined;
+
+  if (
+    previousToken
+    && previousToken.accessToken === accessToken
+    && previousToken.authToken === authToken
+    && (previousToken.refreshToken ?? '') === refreshToken
+    && (previousToken.sessionId ?? '') === sessionId
+    && previousToken.expiresAt === nextExpiresAt
+    && sessionContextKey(previousToken.context) === sessionContextKey(context)
+  ) {
+    // The session response repeated the same pair and scope. Re-dispatching
+    // here made every admin route check notify every session subscriber and
+    // triggered render/fetch cascades without any state change.
+    return previousToken;
+  }
 
   const stored: StoredAppSessionToken = {
     accessToken,
     authToken,
     ...(context ? { context } : {}),
-    ...(Number.isFinite(expiresAt) ? { expiresAt } : {}),
+    ...(nextExpiresAt !== undefined ? { expiresAt: nextExpiresAt } : {}),
     ...(refreshToken ? { refreshToken } : {}),
     ...(sessionId ? { sessionId } : {}),
     storedAt: currentUnixSeconds(),
@@ -65,6 +81,26 @@ export function storeAppSessionFromResult(result: unknown): StoredAppSessionToke
   dispatchPortalSessionChange();
   notifyStoredAppSessionChange();
   return stored;
+}
+
+function sessionContextKey(context: PortalSessionAppContext | undefined): string {
+  if (!context) {
+    return '';
+  }
+  return JSON.stringify([
+    context.appId ?? '',
+    context.authLevel ?? '',
+    context.dataScope ?? [],
+    context.deploymentMode ?? '',
+    context.environment ?? '',
+    context.loginScope ?? '',
+    context.organizationId ?? '',
+    context.permissionScope ?? [],
+    context.sessionId ?? '',
+    context.standardRoleCodes ?? [],
+    context.tenantId,
+    context.userId,
+  ]);
 }
 
 function normalizeSessionToken(value: string): string {
@@ -283,8 +319,12 @@ function readPortalSessionContext(record: Record<string, unknown>): PortalSessio
 
   const tenantId = readString(context, 'tenantId');
   const userId = readString(context, 'userId');
+  // `sessionId` is optional on the context type and older/partial IAM
+  // responses omit it. Requiring it here discarded the whole context —
+  // including permissionScope and standardRoleCodes — and left an otherwise
+  // valid administrator session with an empty permission scope.
   const sessionId = readString(context, 'sessionId');
-  if (!tenantId || !userId || !sessionId) {
+  if (!tenantId || !userId) {
     return undefined;
   }
 

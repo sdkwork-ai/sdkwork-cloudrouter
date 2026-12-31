@@ -236,6 +236,10 @@ const RtcAdminRouteContent = lazy(async () => {
   };
 });
 
+// ONE host component type shared by every RTC route record. Each route passes
+// its own stable `routePath`; the host must not be recreated inline per record
+// or React Router would remount the RTC workspace (and replay every list
+// request) whenever the host route table evaluates.
 function RtcAdminRouteHost({ routePath }: { routePath: string }) {
   return <RtcAdminRouteContent routePath={routePath} />;
 }

@@ -62,9 +62,15 @@ export async function refreshPortalSessionIfNeeded(): Promise<PortalSessionRespo
   if (currentRefreshPromise) {
     return currentRefreshPromise;
   }
+  const stored = loadStoredAppSessionToken();
+  if (!stored?.refreshToken) {
+    // Without a refresh token the best available action is re-reading the
+    // current session (which also refreshes RBAC scopes server-side).
+    return fetchCurrentPortalSession();
+  }
   const requestIdentity = readStoredAppSessionIdentity();
   currentRefreshPromise = getSdkworkAppbaseAppSdkClient()
-    .auth.sessions.current.retrieve()
+    .auth.sessions.refresh({ refreshToken: stored.refreshToken })
     .then((result) => applyCurrentPortalSessionResult(result, requestIdentity))
     .catch((error) => {
       if (isPortalSessionAuthError(error)) {
@@ -132,9 +138,12 @@ export async function revokeCurrentPortalSession(): Promise<void> {
 export async function verifyCurrentPortalAdminAccess(): Promise<PortalAdminAccessState> {
   const requestIdentity = readStoredAppSessionIdentity();
   try {
-    await refreshPortalSessionIfNeeded();
-
-    const session = await fetchCurrentPortalSession();
+    // One current-session read refreshes the signed-in operator's RBAC scope
+    // server-side. Only refresh the token pair when the stored expiry is near.
+    let session = await fetchCurrentPortalSession();
+    if (session && shouldRefreshStoredAppSession()) {
+      session = await refreshPortalSessionIfNeeded();
+    }
     if (!session) {
       return 'anonymous';
     }

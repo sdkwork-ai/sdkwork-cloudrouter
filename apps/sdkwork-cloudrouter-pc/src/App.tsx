@@ -491,13 +491,22 @@ function PortalRouteTree({
     };
   }, [consoleBusinessHost, isConsoleRoute]);
 
+  const adminHostRoutes = useMemo(
+    () => adminHost?.CloudRouterAdminHostRoutes() ?? [],
+    [adminHost],
+  );
+  const adminFullscreenHostRoutes = useMemo(
+    () => adminHost?.CloudRouterAdminFullscreenHostRoutes() ?? [],
+    [adminHost],
+  );
+  const consoleBusinessHostRoutes = useMemo(
+    () => consoleBusinessHost?.CloudRouterConsoleBusinessHostRoutes() ?? [],
+    [consoleBusinessHost],
+  );
+
   if ((isAdminRoute && !adminHost) || (isConsoleRoute && !consoleBusinessHost)) {
     return <RouteFallback />;
   }
-
-  const adminHostRoutes = adminHost?.CloudRouterAdminHostRoutes() ?? [];
-  const adminFullscreenHostRoutes = adminHost?.CloudRouterAdminFullscreenHostRoutes() ?? [];
-  const consoleBusinessHostRoutes = consoleBusinessHost?.CloudRouterConsoleBusinessHostRoutes() ?? [];
 
   return (
     <div className="min-h-screen flex flex-col selection:bg-lobster-500/30">
