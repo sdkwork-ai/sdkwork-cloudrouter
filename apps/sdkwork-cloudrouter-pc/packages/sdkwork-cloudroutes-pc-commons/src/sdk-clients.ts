@@ -3124,11 +3124,6 @@ export function getCloudRouterBootstrapAccessToken(): string | undefined {
 }
 
 export function prepareCloudRouterCredentialEntryTokens(): void {
-  const storedSession = loadStoredAppSessionToken();
-  if (storedSession?.authToken && storedSession.accessToken) {
-    return;
-  }
-
   prepareCredentialEntryTokens(getCloudRouterGlobalTokenManager(), readBootstrapAccessTokenFromProcessEnv);
   resetCloudRouterSdkClientCaches();
 }

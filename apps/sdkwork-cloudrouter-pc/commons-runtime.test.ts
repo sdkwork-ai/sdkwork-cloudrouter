@@ -1108,8 +1108,8 @@ test("credential entry token preparation restores bootstrap access token over st
     const tokenManager = getCloudRouterGlobalTokenManager();
     prepareCloudRouterCredentialEntryTokens();
 
-    assert.equal(tokenManager.getAccessToken(), "session-access-token");
-    assert.equal(tokenManager.getAuthToken(), "session-auth-token");
+    assert.equal(tokenManager.getAccessToken(), "bootstrap-access-token");
+    assert.equal(tokenManager.getAuthToken(), undefined);
   } finally {
     if (previousAccessToken === undefined) {
       delete process.env.SDKWORK_ACCESS_TOKEN;
