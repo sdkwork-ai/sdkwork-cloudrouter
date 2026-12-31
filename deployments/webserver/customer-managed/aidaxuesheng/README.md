@@ -12,8 +12,8 @@ selection.
 
 | Name | Role | Served by |
 | --- | --- | --- |
-| `https://platform.aidaxuesheng.com` | Page edge (maps the `router.*` role) | This kit: nginx adaptive PC/H5 static edge, HTTP **and** HTTPS, no redirect between them |
-| `https://api.aidaxuesheng.com` | Platform API gateway (maps the `api.*` role) | `sdkwork-api-cloud-gateway` production container (host port 3913); its nginx edge (`/etc/nginx/conf.d/api-aidaxuesheng.conf`, reference copy in `nginx/conf.d/`) is gateway-owned and only verified by this kit |
+| `https://platform.aidaxuesheng.com` | Page edge (maps the `router.*` role) | This kit: nginx adaptive PC/H5 static edge; HTTP 301-redirects to HTTPS (ACME webroot excepted), HTTPS carries HSTS |
+| `https://api.aidaxuesheng.com` | Platform API gateway (maps the `api.*` role) | `sdkwork-api-cloud-gateway` production container (host port 3913, verified only — never deployed by this kit); its nginx edge (`/etc/nginx/conf.d/api-aidaxuesheng.conf`) is installed by this kit for the HTTP->HTTPS redirect/HSTS and backed up before replacement |
 | `aidaxuesheng.com`, `www.aidaxuesheng.com` | Existing education site | Untouched by this kit (covered by the same wildcard certificate) |
 
 Device class on `platform.*` decides the surface (SDKWORK_DEPLOY_SPEC.md
@@ -81,7 +81,7 @@ nginx install map (additive; no other site on the edge is touched):
 | `nginx/conf.d/00-sdkwork-cloudrouter-adaptive.conf` | `/etc/nginx/conf.d/00-sdkwork-cloudrouter-adaptive.conf` |
 | `nginx/conf.d/cloudrouter-platform-aidaxuesheng.conf` | `/etc/nginx/sites-enabled/cloudrouter-platform-aidaxuesheng.conf` |
 | `nginx/snippets/sdkwork-cloudrouter/*.conf` | `/etc/nginx/snippets/sdkwork-cloudrouter/` |
-| `nginx/conf.d/api-aidaxuesheng.conf` | reference only (gateway-owned; verify at `/etc/nginx/conf.d/api-aidaxuesheng.conf`) |
+| `nginx/conf.d/api-aidaxuesheng.conf` | `/etc/nginx/conf.d/api-aidaxuesheng.conf` (previous file backed up under the rollback `web-pre-<stamp>/nginx/`; the gateway container/upstream is untouched) |
 
 ## Manual configuration (operator-owned)
 
@@ -117,11 +117,11 @@ deployment must allow the page origin, e.g. in the
 `sdkwork-api-cloud-gateway` production bundle environment:
 
 ```text
-SDKWORK_CORS_ALLOWED_ORIGINS=...,https://platform.aidaxuesheng.com,http://platform.aidaxuesheng.com
+SDKWORK_CORS_ALLOWED_ORIGINS=...,https://platform.aidaxuesheng.com
 ```
 
-(HTTP entry included because HTTP is a first-class entry point on this
-edge; HTTPS-only alternative: add `aidaxuesheng.com` to
+(HTTP now 301-redirects to HTTPS on both names, so the browser origin is
+always HTTPS; alternative: add `aidaxuesheng.com` to
 `SDKWORK_CORS_SUBDOMAIN_BASE_DOMAINS` per CORS_SPEC.md §5.2.) Apply through
 the gateway's own `bin/` config/deploy entrypoints and verify with a
 preflight (`OPTIONS` with `Origin: https://platform.aidaxuesheng.com`
@@ -132,9 +132,8 @@ must return `access-control-allow-origin`).
 ```bash
 IP=43.142.122.230
 for h in platform.aidaxuesheng.com api.aidaxuesheng.com; do
-  for p in "http 80" "https 443"; do set -- $p
-    curl -s -o /dev/null -w "$1://$h -> %{http_code}\n" --resolve "$h:$2:$IP" "$1://$h/healthz"
-  done
+  curl -s -o /dev/null -w "http://$h/healthz -> %{http_code} %{redirect_url}\n" --resolve "$h:80:$IP" "http://$h/healthz"   # expect 301 https://$h/healthz
+  curl -s -o /dev/null -w "https://$h/healthz -> %{http_code}\n" --resolve "$h:443:$IP" "https://$h/healthz"           # expect 200
 done
 curl -s --resolve platform.aidaxuesheng.com:443:$IP \
   -A 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120' \

@@ -2,13 +2,16 @@
 # Deploy Cloud Router cloud.production PC/H5 bundles + the platform page
 # edge to the aidaxuesheng server (platform.aidaxuesheng.com serves the
 # adaptive PC/H5 pages; api.aidaxuesheng.com is the platform gateway edge
-# owned by sdkwork-api-cloud-gateway and is verified here, not overwritten).
+# owned by sdkwork-api-cloud-gateway — this kit installs only its nginx
+# edge file (HTTP->HTTPS redirect + HSTS); it never deploys/replaces the
+# gateway container or its upstream on 127.0.0.1:3913).
 #
 # Geometry: NGINX_SPEC.md §7 (Adaptive Web), SDKWORK_DEPLOY_SPEC.md §8.1
 # (named-location dispatch), CERTIFICATE_SPEC.md §3.4/§3.5 (customer-managed
 # wildcard coverage key), OEM_DEPLOYMENT_SPEC.md §2.3 (customer-managed
-# domain: deployment data, never a family registry entry). Both HTTP (:80)
-# and HTTPS (:443) serve the app on the same names; there is no redirect.
+# domain: deployment data, never a family registry entry). HTTP (:80, ACME
+# webroot excepted) permanently redirects to HTTPS (:443) on both names;
+# HTTPS carries HSTS.
 #
 # Prerequisite: the Let's Encrypt wildcard pair for *.aidaxuesheng.com at
 # /etc/sdkwork/certs/aidaxuesheng.com/ (see README.md in this directory).
@@ -49,6 +52,7 @@ cp -R "${PC_DIST}/." "${RELEASE_DIR}/web/pc/"
 cp -R "${H5_DIST}/." "${RELEASE_DIR}/web/h5/"
 cp "${KIT}/nginx/conf.d/00-sdkwork-cloudrouter-adaptive.conf" "${RELEASE_DIR}/nginx/conf.d/"
 cp "${KIT}/nginx/conf.d/cloudrouter-platform-aidaxuesheng.conf" "${RELEASE_DIR}/nginx/conf.d/"
+cp "${KIT}/nginx/conf.d/api-aidaxuesheng.conf" "${RELEASE_DIR}/nginx/conf.d/"
 for f in edge-performance.conf adaptive-web.dispatch.conf adaptive-web.named-locations.conf; do
   cp "${KIT}/nginx/snippets/sdkwork-cloudrouter/${f}" "${RELEASE_DIR}/nginx/snippets/sdkwork-cloudrouter/${f}"
 done
@@ -83,7 +87,8 @@ case "\${SAN}" in
   *) echo "CERT_NOT_WILDCARD \${CERT} SAN=\${SAN}" >&2; exit 1 ;;
 esac
 
-# The api.* edge belongs to sdkwork-api-cloud-gateway; verify, never overwrite.
+# The gateway container/upstream is verified, never deployed here; only its
+# nginx edge file is installed below (backup first, rollback covers it).
 grep -qs 'server_name api.aidaxuesheng.com' /etc/nginx/conf.d/api-aidaxuesheng.conf \
   || { echo "API_EDGE_MISSING /etc/nginx/conf.d/api-aidaxuesheng.conf" >&2; exit 1; }
 curl -fs http://127.0.0.1:3913/healthz >/dev/null \
@@ -97,6 +102,10 @@ cd "\${STAGE}"
 sha256sum -c SHA256SUMS >/dev/null
 
 BACKUP="\${ROLLBACK_ROOT}/web-pre-\${STAMP}"
+# Back up the outgoing api edge file so the HTTP->HTTPS redirect is reversible.
+sudo install -d -m 0755 "\${BACKUP}/nginx"
+sudo cp -a /etc/nginx/conf.d/api-aidaxuesheng.conf "\${BACKUP}/nginx/api-aidaxuesheng.conf" 2>/dev/null || true
+sudo cp -a /etc/nginx/sites-enabled/cloudrouter-platform-aidaxuesheng.conf "\${BACKUP}/nginx/" 2>/dev/null || true
 for surface in pc h5; do
   if [ -d "\${WEB_ROOT}/\${surface}" ]; then
     sudo install -d -m 0755 "\${BACKUP}/\${surface}"
@@ -118,6 +127,8 @@ sudo install -m 0644 "\${STAGE}/nginx/conf.d/00-sdkwork-cloudrouter-adaptive.con
   /etc/nginx/conf.d/00-sdkwork-cloudrouter-adaptive.conf
 sudo install -m 0644 "\${STAGE}/nginx/conf.d/cloudrouter-platform-aidaxuesheng.conf" \\
   /etc/nginx/sites-enabled/cloudrouter-platform-aidaxuesheng.conf
+sudo install -m 0644 "\${STAGE}/nginx/conf.d/api-aidaxuesheng.conf" \\
+  /etc/nginx/conf.d/api-aidaxuesheng.conf
 for f in edge-performance.conf adaptive-web.dispatch.conf adaptive-web.named-locations.conf; do
   sudo install -m 0644 "\${STAGE}/nginx/snippets/sdkwork-cloudrouter/\${f}" \\
     "/etc/nginx/snippets/sdkwork-cloudrouter/\${f}"
@@ -132,17 +143,20 @@ printf '%s deploy=%s pc=%s h5=%s\n' "\$(date -Is)" "\${STAMP}" \\
 echo "REMOTE_INSTALL_OK \${STAMP}"
 REMOTE_SCRIPT
 
-echo "[5/6] smoke test http and https on both names (strict TLS, no -k)"
+echo "[5/6] smoke test http->https redirect and https on both names (strict TLS, no -k)"
 for host in platform.aidaxuesheng.com api.aidaxuesheng.com; do
-  for proto in http https; do
-    path="/"
-    [ "${host}" = "api.aidaxuesheng.com" ] && path="/healthz"
-    code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 \
-      --resolve "${host}:$( [ "${proto}" = https ] && echo 443 || echo 80 ):${PUBLIC_IP}" \
-      "${proto}://${host}${path}")
-    echo "${proto}://${host}${path} -> ${code}"
-    [ "${code}" = "200" ]
-  done
+  path="/"
+  [ "${host}" = "api.aidaxuesheng.com" ] && path="/healthz"
+  out=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 15 \
+    --resolve "${host}:80:${PUBLIC_IP}" "http://${host}${path}")
+  echo "http://${host}${path} -> ${out}"
+  [ "${out}" = "301 https://${host}${path}" ] || { echo "HTTP_REDIRECT_FAIL ${host}"; exit 1; }
+  code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 \
+    --resolve "${host}:443:${PUBLIC_IP}" "https://${host}${path}")
+  echo "https://${host}${path} -> ${code}"
+  [ "${code}" = "200" ]
+  curl -sS --max-time 15 --resolve "${host}:443:${PUBLIC_IP}" -D - -o /dev/null "https://${host}${path}" \
+    | grep -qi '^strict-transport-security:' || { echo "HSTS_MISSING ${host}"; exit 1; }
 done
 
 echo "[6/6] adaptive PC/H5 dispatch + runtime-env checks"
