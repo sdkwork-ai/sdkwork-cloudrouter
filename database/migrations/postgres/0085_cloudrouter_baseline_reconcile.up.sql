@@ -199,14 +199,25 @@ ANALYZE ai_metering_request_trace;
 
 --   ordered index instead of a tenant slice plus sort.
 --
---   `GET /backend/v3/api/billing/referral_strategies` orders
---   `ops_referral_strategy` by `(updated_at DESC, id DESC)` filtered on
---   `(tenant_id, organization_id, status)`. The table is low-write, so the
---   build is short.
+--   `GET /backend/v3/api/billing/referrals/stats` orders
+--   `ops_referral_stat_snapshot` by `(snapshot_at DESC, id DESC)` filtered on
+--   `(tenant_id, organization_id, status)`; `GET
+--   /backend/v3/api/billing/referral_strategies` does the same on
+--   `ops_referral_strategy` by `(updated_at DESC, id DESC)`. Neither table had
+--   an index whose trailing columns match that order, so PostgreSQL read the
+--   tenant slice and sorted it before applying LIMIT/OFFSET. `COUNT(*) OVER()`
+--   forces the whole filtered slice to be read regardless of the page, which
+--   makes the sort the dominant cost as snapshots accumulate.
+--   expect 1e5+ rows on a long-lived install.
+--   build; both tables are low-write, so the build is short.
+
+CREATE INDEX IF NOT EXISTS idx_ops_referral_stat_snapshot_list
+    ON ops_referral_stat_snapshot (tenant_id, organization_id, status, snapshot_at DESC, id DESC);
 
 CREATE INDEX IF NOT EXISTS idx_ops_referral_strategy_list
     ON ops_referral_strategy (tenant_id, organization_id, status, updated_at DESC, id DESC);
 
+ANALYZE ops_referral_stat_snapshot;
 ANALYZE ops_referral_strategy;
 
 CREATE INDEX IF NOT EXISTS idx_ai_upstream_supplier_supported_vendors
