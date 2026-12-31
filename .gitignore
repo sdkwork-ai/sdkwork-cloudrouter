@@ -153,6 +153,9 @@ tmp-openapi-*
 CHECK_*.md
 *.tmp.cjs
 
+# Temporary probe tests created during local investigation (never commit)
+**/__tests__/tmp-*.test.*
+
 # Runtime-generated env config (modified by local dev server)
 **/public/runtime-env.json
 # SDKWork baseline ignore patterns (auto-appended)
