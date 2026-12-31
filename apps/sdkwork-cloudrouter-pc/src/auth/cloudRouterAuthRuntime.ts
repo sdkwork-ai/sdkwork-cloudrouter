@@ -8,6 +8,8 @@ import {
 } from '@sdkwork/cloudroutes-pc-commons/runtime';
 import type {
   IamCreateRegistrationInput,
+  IamOauthPhoneBindingSessionCreateInput,
+  IamOauthPhoneBindingVerificationCodeRequestInput,
   IamRefreshSessionInput,
 } from '@sdkwork/iam-service';
 import { appendCloudRouterOAuthTargetQuery } from './cloudRouterAuthConfig.ts';
@@ -80,6 +82,19 @@ export function getCloudRouterAuthRuntime(): SdkworkIamRuntimeAuthRuntimeLike {
           ...runtime.service.oauth.deviceAuthorizations,
           create: (payload = {}) => runtime.service.oauth.deviceAuthorizations.create(payload),
         },
+        phoneBindingSessions: {
+          ...runtime.service.oauth.phoneBindingSessions,
+          create: (body) => runtime.service.oauth.phoneBindingSessions.create(
+            toIamOauthPhoneBindingSessionCreateInput(body),
+          ),
+          verificationCodeRequests: {
+            ...runtime.service.oauth.phoneBindingSessions.verificationCodeRequests,
+            create: (body) => runtime.service.oauth.phoneBindingSessions
+              .verificationCodeRequests.create(
+                toIamOauthPhoneBindingVerificationCodeRequestInput(body),
+              ),
+          },
+        },
       },
       system: runtime.service.system,
     },
@@ -124,6 +139,39 @@ function toIamRegistrationInput(body: Record<string, unknown>): IamCreateRegistr
     username,
     ...(verificationCode ? { verificationCode } : {}),
   } as IamCreateRegistrationInput;
+}
+
+function toIamOauthPhoneBindingSessionCreateInput(
+  body: Record<string, unknown>,
+): IamOauthPhoneBindingSessionCreateInput {
+  const channel = readOptionalString(body, 'channel');
+  const deviceId = readOptionalString(body, 'deviceId');
+  const phone = readOptionalString(body, 'phone');
+  const email = readOptionalString(body, 'email');
+  const surfaceCode = readOptionalString(body, 'surfaceCode');
+  return {
+    continuationToken: readRequiredString(body, 'continuationToken'),
+    verificationCode: readRequiredString(body, 'verificationCode'),
+    ...(channel === 'email' || channel === 'phone' ? { channel } : {}),
+    ...(deviceId ? { deviceId } : {}),
+    ...(phone ? { phone } : {}),
+    ...(email ? { email } : {}),
+    ...(surfaceCode ? { surfaceCode } : {}),
+  };
+}
+
+function toIamOauthPhoneBindingVerificationCodeRequestInput(
+  body: Record<string, unknown>,
+): IamOauthPhoneBindingVerificationCodeRequestInput {
+  const channel = readOptionalString(body, 'channel');
+  const phone = readOptionalString(body, 'phone');
+  const email = readOptionalString(body, 'email');
+  return {
+    continuationToken: readRequiredString(body, 'continuationToken'),
+    ...(channel === 'email' || channel === 'phone' ? { channel } : {}),
+    ...(phone ? { phone } : {}),
+    ...(email ? { email } : {}),
+  };
 }
 
 function toIamRefreshSessionInput(body: Record<string, unknown>): IamRefreshSessionInput {
