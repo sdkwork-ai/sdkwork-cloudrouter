@@ -134,10 +134,14 @@ export function RequireAdminSession({ children }: { children: ReactNode }) {
   useEffect(() => {
     const syncAdminAccess = () => {
       setAdminAccessState((current) => {
-        if (current === 'checking' || current === 'error' || current === 'anonymous') {
+        if (current === 'checking' || current === 'error') {
           return current;
         }
-        return hasPortalAdminSurfaceAccess(readPortalPermissionScope()) ? 'allowed' : 'forbidden';
+        const scope = readPortalPermissionScope();
+        if (hasPortalAdminSurfaceAccess(scope)) {
+          return 'allowed';
+        }
+        return scope.length === 0 && current === 'anonymous' ? 'anonymous' : 'forbidden';
       });
     };
     return subscribePortalSessionChange(syncAdminAccess);

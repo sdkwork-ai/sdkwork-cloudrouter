@@ -15,7 +15,9 @@ import {
 import { AdminHeader } from './AdminHeader.tsx';
 import {
   getFilteredAdminModuleMenu,
+  isAdminRouteAllowed,
   listVisibleAdminModuleIds,
+  resolveFirstAllowedAdminRoute,
 } from './admin-menu-permissions.ts';
 import { AdminRoutePermissionGuard } from './AdminRoutePermissionGuard.tsx';
 import { hasActiveSidebarGroupItem, isSidebarItemActive } from './adminSidebarActive.ts';
@@ -242,15 +244,35 @@ export function AdminLayout({ isDark, toggleTheme }: { isDark: boolean; toggleTh
     const isActiveModuleEnabled = adminModuleSettings.modules.some(
       (entry) => entry.id === activeModule && entry.enabled,
     );
-    if (isActiveModuleEnabled) {
+    if (!isActiveModuleEnabled) {
+      const fallbackId = allowedModules[0]?.id ?? getFirstAvailableAdminModuleId(adminModuleSettings);
+      const fallback = ADMIN_MODULES.find((module) => module.id === fallbackId);
+      if (fallback && fallback.defaultPath !== location.pathname) {
+        navigate(fallback.defaultPath, { replace: true });
+      }
       return;
     }
-    const fallbackId = allowedModules[0]?.id ?? getFirstAvailableAdminModuleId(adminModuleSettings);
-    const fallback = ADMIN_MODULES.find((module) => module.id === fallbackId);
-    if (fallback) {
-      navigate(fallback.defaultPath, { replace: true });
+    // `/admin` and the default landing page must not bounce an operator who is
+    // allowed into the shell but cannot open the dashboard (for example a
+    // `cloudrouter.system.read` operations account) into an access-denied dead
+    // end right after login.
+    if (
+      (location.pathname === '/admin' || location.pathname === '/admin/dashboard')
+      && !isAdminRouteAllowed(location.pathname, permissionScope)
+    ) {
+      const fallbackPath = resolveFirstAllowedAdminRoute(permissionScope);
+      if (fallbackPath && fallbackPath !== location.pathname) {
+        navigate(fallbackPath, { replace: true });
+      }
     }
-  }, [activeModule, adminModuleSettings, allowedModules, navigate]);
+  }, [
+    activeModule,
+    adminModuleSettings,
+    allowedModules,
+    location.pathname,
+    navigate,
+    permissionScope,
+  ]);
 
   const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), []);
   const toggleMobileMenu = useCallback(() => setMobileMenuOpen((open) => !open), []);

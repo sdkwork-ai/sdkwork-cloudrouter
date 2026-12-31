@@ -1837,15 +1837,148 @@ async fn has_postgres_admin_access(
     pool: &PgPool,
     subject: TrustedRequestSubject,
 ) -> Result<bool, sqlx::Error> {
-    let count: i64 = sqlx::query_scalar(
+    // Legacy (non-web-framework) admin boundary must authorize against the
+    // canonical RBAC permission scope, not a client-supplied organization
+    // membership kind. The previous membership_kind check both denied the
+    // bootstrap administrator on tenant-level logins (organization sentinel
+    // `0` never matches its organization `100001` membership) and granted
+    // organization admins without `cloudrouter.admin.access`.
+    let allowed = sqlx::query_scalar::<_, bool>(
         r#"
-        SELECT COUNT(1)
-        FROM iam_organization_membership
-        WHERE CAST(tenant_id AS TEXT) = $1
-          AND CAST(organization_id AS TEXT) = $2
-          AND CAST(user_id AS TEXT) = $3
-          AND status = 'active'
-          AND LOWER(COALESCE(membership_kind, '')) IN ('admin', 'owner')
+        SELECT EXISTS(
+            SELECT 1
+            FROM iam_role_binding b
+            JOIN iam_role r
+              ON r.id = b.role_id AND r.tenant_id = b.tenant_id AND r.status = 'active'
+            JOIN iam_role_permission rp
+              ON rp.role_id = r.id AND rp.tenant_id = b.tenant_id
+            JOIN iam_permission p
+              ON p.id = rp.permission_id AND COALESCE(p.status, 'active') <> 'retired'
+            WHERE b.tenant_id = $1
+              AND b.status = 'active'
+              AND b.effect = 'allow'
+              AND p.code IN ('cloudrouter.admin.access', 'cloudrouter.*', '*.access', '*')
+              AND (
+                b.scope_kind = 'tenant'
+                OR (
+                  $2 <> '' AND $2 <> '0'
+                  AND b.scope_kind = 'organization'
+                  AND b.scope_id = $2
+                )
+                OR (
+                  $2 <> '' AND $2 <> '0'
+                  AND b.scope_kind = 'department'
+                  AND b.organization_id = $2
+                  AND b.scope_id IN (
+                    SELECT da.department_id
+                    FROM iam_department_assignment da
+                    JOIN iam_department d
+                      ON d.tenant_id = da.tenant_id
+                     AND d.organization_id = da.organization_id
+                     AND d.id = da.department_id
+                     AND d.status = 'active'
+                    WHERE da.tenant_id = $1
+                      AND da.organization_id = $2
+                      AND da.user_id = $3
+                      AND da.status = 'active'
+                  )
+                )
+              )
+              AND (
+                (
+                  b.principal_kind = 'user'
+                  AND b.principal_id = $3
+                  AND (
+                    b.scope_kind = 'tenant'
+                    OR EXISTS (
+                      SELECT 1 FROM iam_organization_membership m
+                      WHERE m.tenant_id = $1
+                        AND m.organization_id = $2
+                        AND m.user_id = $3
+                        AND m.status = 'active'
+                    )
+                  )
+                )
+                OR (
+                  b.principal_kind = 'organization_membership'
+                  AND b.principal_id IN (
+                    SELECT m.id
+                    FROM iam_organization_membership m
+                    JOIN iam_user u
+                      ON u.tenant_id = m.tenant_id
+                     AND u.id = m.user_id
+                     AND u.status = 'active'
+                     AND COALESCE(u.is_deleted, 0) = 0
+                    WHERE m.tenant_id = $1
+                      AND m.user_id = $3
+                      AND m.status = 'active'
+                      AND (b.scope_kind = 'tenant' OR m.organization_id = $2)
+                  )
+                )
+                OR (
+                  b.principal_kind = 'group'
+                  AND b.principal_id IN (
+                    SELECT gm.group_id
+                    FROM iam_group_member gm
+                    JOIN iam_group g
+                      ON g.id = gm.group_id
+                     AND g.tenant_id = gm.tenant_id
+                     AND g.status = 'active'
+                     AND (b.scope_kind = 'tenant' OR g.organization_id = $2)
+                    WHERE gm.tenant_id = $1
+                      AND gm.principal_kind = 'user'
+                      AND gm.principal_id = $3
+                      AND gm.status = 'active'
+                  )
+                )
+              )
+              AND (b.effective_from IS NULL OR b.effective_from = ''
+                   OR (b.effective_from ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}'
+                       AND b.effective_from::timestamptz <= now()))
+              AND (b.effective_to IS NULL OR b.effective_to = ''
+                   OR (b.effective_to ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}'
+                       AND b.effective_to::timestamptz > now()))
+        )
+        AND NOT EXISTS(
+            SELECT 1
+            FROM iam_role_binding b
+            JOIN iam_role r
+              ON r.id = b.role_id AND r.tenant_id = b.tenant_id AND r.status = 'active'
+            JOIN iam_role_permission rp
+              ON rp.role_id = r.id AND rp.tenant_id = b.tenant_id
+            JOIN iam_permission p
+              ON p.id = rp.permission_id AND COALESCE(p.status, 'active') <> 'retired'
+            WHERE b.tenant_id = $1
+              AND b.status = 'active'
+              AND b.effect = 'deny'
+              AND p.code IN ('cloudrouter.admin.access', 'cloudrouter.*', '*.access', '*')
+              AND (
+                b.scope_kind = 'tenant'
+                OR ($2 <> '' AND $2 <> '0' AND b.scope_kind = 'organization' AND b.scope_id = $2)
+              )
+              AND (
+                (b.principal_kind = 'user' AND b.principal_id = $3)
+                OR (
+                  b.principal_kind = 'organization_membership'
+                  AND b.principal_id IN (
+                    SELECT m.id FROM iam_organization_membership m
+                    WHERE m.tenant_id = $1
+                      AND m.user_id = $3
+                      AND m.status = 'active'
+                      AND (b.scope_kind = 'tenant' OR m.organization_id = $2)
+                  )
+                )
+                OR (
+                  b.principal_kind = 'group'
+                  AND b.principal_id IN (
+                    SELECT gm.group_id FROM iam_group_member gm
+                    JOIN iam_group g ON g.id = gm.group_id AND g.tenant_id = gm.tenant_id AND g.status = 'active'
+                    WHERE gm.tenant_id = $1 AND gm.principal_kind = 'user'
+                      AND gm.principal_id = $3 AND gm.status = 'active'
+                  )
+                )
+              )
+        )
         "#,
     )
     .bind(subject.tenant_id.to_string())
@@ -1853,7 +1986,7 @@ async fn has_postgres_admin_access(
     .bind(subject.user_id.to_string())
     .fetch_one(pool)
     .await?;
-    Ok(count > 0)
+    Ok(allowed)
 }
 
 fn current_unix_seconds() -> i64 {

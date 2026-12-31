@@ -86,3 +86,42 @@ export function listVisibleAdminModuleIds(permissionScope: readonly string[]): A
     .filter((menu) => isAdminModuleVisible(menu.moduleId, permissionScope))
     .map((menu) => menu.moduleId);
 }
+
+function findFirstAdminMenuItemPath(menu: AdminModuleMenu): string | undefined {
+  const direct = menu.items?.[0]?.path;
+  if (direct) {
+    return direct;
+  }
+  for (const group of menu.groups) {
+    const nested = findFirstAdminMenuItemPath({
+      moduleId: menu.moduleId,
+      groups: group.groups ?? [],
+      items: group.items,
+    });
+    if (nested) {
+      return nested;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * First admin route the signed-in operator may actually open.
+ *
+ * A read-only operator (`cloudrouter.system.read`) is admitted to the admin
+ * shell but not to `/admin/dashboard`, so the hard-coded landing path would
+ * show "access denied" right after a successful login. Resolve the first
+ * permitted route from the already-filtered menus instead.
+ */
+export function resolveFirstAllowedAdminRoute(
+  permissionScope: readonly string[],
+): string | undefined {
+  for (const moduleId of listVisibleAdminModuleIds(permissionScope)) {
+    const menu = getFilteredAdminModuleMenu(moduleId, permissionScope);
+    const path = findFirstAdminMenuItemPath(menu);
+    if (path) {
+      return path;
+    }
+  }
+  return undefined;
+}

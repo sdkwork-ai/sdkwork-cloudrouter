@@ -71,6 +71,10 @@ import {
 } from "./packages/sdkwork-cloudroutes-pc-commons/src/sdk-request-boundary.ts";
 import { createAppSession, revokeAppSession } from "./packages/sdkwork-cloudroutes-pc-commons/src/sessionService.ts";
 import { verifyCurrentPortalAdminAccess } from "./packages/sdkwork-cloudroutes-pc-commons/src/portal-session.ts";
+import {
+  hasPortalAdminSurfaceAccess,
+  readPortalPermissionScope,
+} from "./packages/sdkwork-cloudroutes-pc-commons/src/portal-permission-scope.ts";
 import { API_BASE_URL } from "./packages/sdkwork-cloudroutes-pc-commons/src/utils/env.ts";
 import { syntaxHighlightJson } from "./packages/sdkwork-cloudroutes-pc-commons/src/utils/index.ts";
 import {
@@ -2519,6 +2523,90 @@ test("portal admin access check uses IAM session RBAC without a backend business
   assert.match(source, /auth\.sessions\.current\.retrieve\(\)/);
   assert.doesNotMatch(source, /getCloudRouterBackendSdkClient/);
   assert.doesNotMatch(source, /installation\.status\.retrieve/);
+});
+
+test("portal admin access keeps permission scope when context omits sessionId and honors admin role fallback", () => {
+  clearStoredAppSessionToken();
+  try {
+    storeAppSessionFromResult({
+      code: 0,
+      data: {
+        accessToken: "admin-access-no-session-id",
+        authToken: "admin-auth-no-session-id",
+        context: {
+          tenantId: "100001",
+          userId: "admin-user",
+          permissionScope: ["cloudrouter.admin.access"],
+        },
+      },
+    });
+    const stored = loadStoredAppSessionToken();
+    assert.deepEqual(stored?.context?.permissionScope, ["cloudrouter.admin.access"]);
+    assert.equal(hasPortalAdminSurfaceAccess(), true);
+
+    storeAppSessionFromResult({
+      code: 0,
+      data: {
+        accessToken: "admin-access-role-fallback",
+        authToken: "admin-auth-role-fallback",
+        context: {
+          tenantId: "100001",
+          userId: "admin-user",
+          permissionScope: ["cloudrouter.console.access"],
+          standardRoleCodes: ["platform_super_admin"],
+        },
+      },
+    });
+    const firstScope = readPortalPermissionScope();
+    const secondScope = readPortalPermissionScope();
+    assert.equal(firstScope, secondScope, "unchanged permission scopes must keep a stable array reference");
+    assert.ok(firstScope.includes("*"));
+    assert.equal(hasPortalAdminSurfaceAccess(firstScope), true);
+  } finally {
+    clearStoredAppSessionToken();
+  }
+});
+
+test("storing an identical app session does not emit another portal session change event", () => {
+  clearStoredAppSessionToken();
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  let dispatches = 0;
+  try {
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      enumerable: true,
+      value: {
+        dispatchEvent: () => {
+          dispatches += 1;
+          return true;
+        },
+      },
+    });
+    const payload = {
+      code: 0,
+      data: {
+        accessToken: "same-access",
+        authToken: "same-auth",
+        sessionId: "same-session",
+        context: {
+          tenantId: "100001",
+          userId: "same-user",
+          permissionScope: ["cloudrouter.admin.access"],
+        },
+      },
+    };
+    storeAppSessionFromResult(payload);
+    const afterFirst = dispatches;
+    storeAppSessionFromResult(payload);
+    assert.equal(dispatches, afterFirst, "an unchanged session response must not broadcast a session change");
+  } finally {
+    clearStoredAppSessionToken();
+    if (originalWindow) {
+      Object.defineProperty(globalThis, "window", originalWindow);
+    } else {
+      delete (globalThis as { window?: Window }).window;
+    }
+  }
 });
 
 test("BusinessStatePanel resolves invalid or missing kind before reading style metadata", () => {
