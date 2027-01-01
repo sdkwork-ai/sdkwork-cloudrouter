@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// open-libs-exception: development URL-shape self-test, see specs/open-libs-exceptions.json
 /**
  * Upstream dial-URL shape audit (the "eighth face").
  *
@@ -49,6 +48,17 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..', '..');
 const modelsRoot = process.env.SDKWORK_MODELS_ROOT ?? 'D:/sdkwork-space/sdkwork-models';
 const modelsDir = path.join(modelsRoot, 'models');
+
+// Expected vendor URLs for the self-test come from the generated open-libs catalog.
+const modelGatewayCatalogPath = path.join(repoRoot, 'apps', 'sdkwork-cloudrouter-pc', 'packages', 'sdkwork-cloudrouter-pc-admin-upstream', 'src', 'generated', 'modelGatewayEndpoints.ts');
+const modelGatewayEndpoints = Object.fromEntries(
+  [...fs.readFileSync(modelGatewayCatalogPath, 'utf8').matchAll(/^  ([A-Z0-9_]+): "([^"]+)",$/gmu)].map(([, name, value]) => [name, value]),
+);
+function modelGatewayUrl(constant, suffix) {
+  const base = modelGatewayEndpoints[constant];
+  if (typeof base !== 'string') throw new Error(`missing model gateway constant ${constant}`);
+  return base + suffix;
+}
 
 const args = process.argv.slice(2);
 const flag = (n) => args.includes(n);
@@ -228,14 +238,14 @@ function expectedUri(host, pathPrefix, protocol) {
 const MODEL_FIXTURES = [
   // [protocol, host, pathPrefix, documented URL]
   ['openai_compatible', 'api.openai.com', '/v1', 'https://api.openai.com/v1/chat/completions'],
-  ['openai_compatible', 'dashscope.aliyuncs.com', '/compatible-mode/v1', 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions'],
+  ['openai_compatible', 'dashscope.aliyuncs.com', '/compatible-mode/v1', modelGatewayUrl('DASHSCOPE_COMPATIBLE_BASE_URL', '/chat/completions')],
   ['openai_compatible', 'open.bigmodel.cn', '/api/paas/v4', 'https://open.bigmodel.cn/api/paas/v4/chat/completions'],
   ['openai_compatible', 'api.deepseek.com', '/v1', 'https://api.deepseek.com/v1/chat/completions'],
   ['openai_compatible', 'qianfan.baidubce.com', '/v2', 'https://qianfan.baidubce.com/v2/chat/completions'],
   ['anthropic_messages', 'api.anthropic.com', '', 'https://api.anthropic.com/v1/messages'],
   ['anthropic_messages', 'api.deepseek.com', '/anthropic', 'https://api.deepseek.com/anthropic/v1/messages'],
   ['anthropic_messages', 'open.bigmodel.cn', '/api/anthropic', 'https://open.bigmodel.cn/api/anthropic/v1/messages'],
-  ['anthropic_messages', 'dashscope.aliyuncs.com', '/apps/anthropic', 'https://dashscope.aliyuncs.com/apps/anthropic/v1/messages'],
+  ['anthropic_messages', 'dashscope.aliyuncs.com', '/apps/anthropic', modelGatewayUrl('DASHSCOPE_ANTHROPIC_BASE_URL', '/v1/messages')],
 ];
 
 function runSelfTest() {
