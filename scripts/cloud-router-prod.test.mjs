@@ -3,6 +3,7 @@ import path from 'node:path';
 import test from 'node:test';
 
 import {
+  assertOemOnlineDevArgsCompatible,
   parseCloudRouterProdArgs,
   resolveOemOnlineDevContext,
 } from './cloud-router-prod.mjs';
@@ -53,6 +54,32 @@ test('prod args keep the profile pin and capture only an explicit OEM domain', (
     () => parseCloudRouterProdArgs(['--environment', 'development'], {}),
     /environment production/u,
   );
+});
+
+test('OEM online dev rejects generic surface-selection and transport overrides', () => {
+  const compatible = parseCloudRouterProdArgs([
+    '--deployment-profile', 'cloud',
+    '--environment', 'production',
+    '--oem-domain', 'birdcoder.com',
+    '--dry-run',
+  ], {});
+  assert.doesNotThrow(() => assertOemOnlineDevArgsCompatible(compatible));
+  for (const extra of [
+    ['--architecture', 'h5'],
+    ['--same-origin-fanout'],
+    ['--api-origin', 'https://api.birdcoder.com'],
+  ]) {
+    const parsed = parseCloudRouterProdArgs([
+      '--deployment-profile', 'cloud',
+      '--environment', 'production',
+      '--oem-domain', 'birdcoder.com',
+      ...extra,
+    ], {});
+    assert.throws(
+      () => assertOemOnlineDevArgsCompatible(parsed),
+      /do not combine --oem-domain/u,
+    );
+  }
 });
 
 test('birdcoder OEM online dev uses the brand edge, surface env, and per-surface tokens', async () => {

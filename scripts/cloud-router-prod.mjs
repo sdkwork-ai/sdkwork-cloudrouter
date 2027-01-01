@@ -414,7 +414,7 @@ function formatOemPlan(context) {
     .map((renderer) => `${renderer.architecture}@127.0.0.1:${renderer.port} (${renderer.applicationRoot})`)
     .join(', ');
   return [
-    'OEM online dev plan (dry run; no process, credential, or network access)',
+    'OEM online dev plan (dry run; no process, mutation, or network access)',
     `  OEM: ${context.key} (${context.domain})`,
     `  profile: ${context.profileId}`,
     `  edge: ${context.edge} (browser API base: direct cross-origin)`,
@@ -424,6 +424,24 @@ function formatOemPlan(context) {
     `  entry: ${context.delivery.browserVisibleOrigin}`,
     `  renderers: ${renderers}`,
   ].join('\n');
+}
+
+/**
+ * OEM mode is the verified adaptive PC/H5 direct-edge session. Selecting one
+ * renderer, repointing the binding edge, or switching to fan-out would change
+ * that contract, so those generic-plan flags are rejected before verification.
+ */
+export function assertOemOnlineDevArgsCompatible(settings) {
+  const allowedFlags = new Set(['--deployment-profile', '--environment', '--dry-run']);
+  const disallowed = (settings.forwarded ?? [])
+    .filter((token) => String(token).startsWith('--'))
+    .filter((token) => !allowedFlags.has(token.split('=', 1)[0]));
+  if (disallowed.length > 0) {
+    throw new Error(
+      'OEM online dev starts the verified adaptive PC/H5 pair directly against the binding edge; '
+      + `do not combine --oem-domain with ${disallowed.join(', ')}.`,
+    );
+  }
 }
 
 function sessionPath() {
@@ -634,6 +652,7 @@ export async function runCloudRouterProd(argv = process.argv.slice(2), env = pro
     return runSdkworkAppDev(settings);
   }
   try {
+    assertOemOnlineDevArgsCompatible(settings);
     const context = resolveOemOnlineDevContext({
       rootDir: ROOT,
       domain: settings.oemDomain,
