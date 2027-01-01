@@ -19,8 +19,8 @@ use sdkwork_cloudrouter_provider_adapter_contract::{
 
 pub const ENDPOINT_KEY: &str = "text_generation.generate";
 pub const CAPABILITY: &str = "text_generation";
-pub const STANDARD_PATH: &str = "/api/v1/services/aigc/text-generation/generation";
-pub const HOST: &str = "dashscope.aliyuncs.com";
+pub const STANDARD_PATH: &str = sdkwork_open_aliyun::model_gateway::BAILIAN_TEXT_GENERATION_PATH;
+pub const HOST: &str = sdkwork_open_aliyun::model_gateway::DASHSCOPE_HOST;
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct AliCloudBailianTextGenerationAdapter;

@@ -17,7 +17,7 @@
     "identifiers": {
       "packageName": null,
       "bundleId": null,
-      "desktopAppId": "com.sdkwork.sdkwork.cloudrouter.pc.desktop",
+      "desktopAppId": "com.sdkwork.cloudrouter.pc",
       "containerImage": "registry.sdkwork.com/apps/sdkwork-cloudrouter-pc"
     }
   },

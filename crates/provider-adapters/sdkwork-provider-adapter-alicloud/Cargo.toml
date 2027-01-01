@@ -8,6 +8,7 @@ license-file.workspace = true
 name = "sdkwork_provider_adapter_alicloud"
 
 [dependencies]
+sdkwork-open-aliyun = { path = "../../../../sdkwork-open-libs/crates/sdkwork-open-aliyun" }
 sdkwork-cloudrouter-provider-adapter-contract.workspace = true
 sdkwork-cloudrouter-provider-adapter.workspace = true
 hex.workspace = true
