@@ -147,8 +147,15 @@ echo "[5/6] smoke test http->https redirect and https on both names (strict TLS,
 for host in platform.aidaxuesheng.com api.aidaxuesheng.com; do
   path="/"
   [ "${host}" = "api.aidaxuesheng.com" ] && path="/healthz"
-  out=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 15 \
-    --resolve "${host}:80:${PUBLIC_IP}" "http://${host}${path}")
+  # Retry briefly: a graceful nginx reload can still be drained by an old
+  # worker serving the previous (pre-redirect) configuration.
+  out=""
+  for attempt in 1 2 3 4 5; do
+    out=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 15 \
+      --resolve "${host}:80:${PUBLIC_IP}" "http://${host}${path}")
+    [ "${out}" = "301 https://${host}${path}" ] && break
+    sleep 2
+  done
   echo "http://${host}${path} -> ${out}"
   [ "${out}" = "301 https://${host}${path}" ] || { echo "HTTP_REDIRECT_FAIL ${host}"; exit 1; }
   code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 \
