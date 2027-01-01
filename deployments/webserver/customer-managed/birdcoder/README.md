@@ -6,7 +6,7 @@ bundles on the `api.birdcoder.com` host (OEM binding `birdcoder`,
 
 | Name | Role | Served by |
 | --- | --- | --- |
-| `platform.birdcoder.com`, `platform.sdkwork.com`, `platform.birdcoder.cn`, `platform.sdkwork.cn` | Page edge (maps the `router.*` role) | This kit: nginx adaptive PC/H5 static edge, HTTP **and** HTTPS, no redirect between them |
+| `platform.birdcoder.com`, `platform.sdkwork.com`, `platform.birdcoder.cn`, `platform.sdkwork.cn` | Page edge (maps the `router.*` role) | This kit: nginx adaptive PC/H5 static edge on HTTPS; HTTP 301-redirects to HTTPS (ACME/MP_verify excepted) |
 | `api.birdcoder.com`, `api.sdkwork.com`, `api.birdcoder.cn`, `api.sdkwork.cn` | Platform API gateway (maps the `api.*` role) | `sdkwork-api-cloud-gateway` production container (host port 3913); its nginx edges are gateway-owned and only verified by this kit |
 | `www.birdcoder.com`, `www.sdkwork.com` | Independent applications (birdcoder2-portal / sdkwork.com site) | **Not** this kit — the Cloud Router edge never claims `www.*` |
 
@@ -150,9 +150,8 @@ static deploy hostage.
 ```bash
 IP=<server-ip>
 for h in platform.birdcoder.com platform.sdkwork.com platform.birdcoder.cn platform.sdkwork.cn; do
-  for p in "http 80" "https 443"; do set -- $p
-    curl -s -o /dev/null -w "$1://$h/healthz -> %{http_code}\n" --resolve "$h:$2:$IP" "$1://$h/healthz"
-  done
+  curl -s -o /dev/null -w "https://$h/healthz -> %{http_code}\n" --resolve "$h:443:$IP" "https://$h/healthz"
+  curl -sI --resolve "$h:80:$IP" "http://$h/healthz" | head -3   # expect: 301 + Location: https://$h/healthz
 done
 curl -s --resolve platform.birdcoder.com:443:$IP \
   -A 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120' \
