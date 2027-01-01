@@ -1,14 +1,9 @@
 use std::fmt;
 use std::sync::Arc;
 
-use bytes::Bytes;
-use hmac::{Hmac, Mac};
-use http_body_util::Full;
-use hyper::header::{HeaderName, HeaderValue};
-use hyper::header::{AUTHORIZATION, CONTENT_TYPE};
-use hyper::{Method, Request, Uri};
+use hyper::Uri;
+use sdkwork_open_stripe::{StripeClient, STRIPE_API_BASE, STRIPE_WEBHOOK_TOLERANCE_SECONDS};
 use serde_json::{json, Value};
-use sha2::Sha256;
 
 use super::{
     PaymentAdapterFuture, PaymentAdapterOperation, PaymentCancelPaymentIntentRequest,
@@ -21,16 +16,9 @@ use super::{
     PaymentStatementParseOutcome, PaymentVerifyWebhookRequest, PaymentWebhookVerificationOutcome,
 };
 use crate::application::payment_adapter::STANDARD_PAYMENT_ADAPTER_OPERATIONS;
-use crate::application::payment_provider_http::{
-    build_payment_provider_http_client, ensure_payment_provider_target, send_bounded,
-    PaymentProviderHttpClient, PaymentProviderHttpError,
-};
-
-type HmacSha256 = Hmac<Sha256>;
-type StripeHttpClient = PaymentProviderHttpClient;
+use crate::application::payment_provider_http::ensure_payment_provider_target;
 
 const STRIPE_PROVIDER_CODE: &str = "stripe";
-const STRIPE_API_BASE_URL: &str = "https://api.stripe.com";
 
 static STRIPE_REAL_CAPABILITIES: PaymentProviderCapabilities = PaymentProviderCapabilities {
     supplier_code: STRIPE_PROVIDER_CODE,
@@ -339,14 +327,17 @@ impl PaymentProviderAdapter for StripePaymentProviderAdapter {
                 .duration_since(std::time::UNIX_EPOCH)
                 .map(|duration| duration.as_secs() as i64)
                 .unwrap_or(0);
-            let verified = verify_stripe_signature(
+            let verified = sdkwork_open_stripe::verify_webhook_signature_at(
                 webhook_secret,
                 signature_header,
                 &request.body,
                 now_unix_seconds,
+                STRIPE_WEBHOOK_TOLERANCE_SECONDS,
             );
             let provider_event_id = if verified {
-                parse_webhook_event_id(&request.body)?
+                sdkwork_open_stripe::webhook_event_id(&request.body).map_err(|error| {
+                    invalid_response(PaymentAdapterOperation::VerifyWebhook, error.to_string())
+                })?
             } else {
                 None
             };
@@ -493,13 +484,12 @@ impl PaymentProviderAdapter for StripePaymentProviderAdapter {
 #[derive(Clone)]
 pub struct StripeHyperPaymentHttpClient {
     api_base_url: String,
-    secret_key: String,
-    client: StripeHttpClient,
+    client: StripeClient,
 }
 
 impl StripeHyperPaymentHttpClient {
     pub fn new(secret_key: impl Into<String>) -> Result<Self, PaymentProviderRegistryError> {
-        Self::with_api_base_url(secret_key, STRIPE_API_BASE_URL)
+        Self::with_api_base_url(secret_key, STRIPE_API_BASE)
     }
 
     pub fn with_api_base_url(
@@ -509,10 +499,17 @@ impl StripeHyperPaymentHttpClient {
         let secret_key = secret_key.into();
         validate_secret_key(&secret_key)?;
         let api_base_url = normalize_api_base_url(api_base_url.into())?;
+        let client = StripeClient::with_reqwest(secret_key)
+            .map_err(|error| {
+                invalid_request(
+                    PaymentAdapterOperation::InvokeNativeOperation,
+                    format!("Stripe HTTP client could not be built: {error}"),
+                )
+            })?
+            .with_base_url(api_base_url.clone());
         Ok(Self {
             api_base_url,
-            secret_key,
-            client: build_stripe_http_client(),
+            client,
         })
     }
 }
@@ -522,7 +519,6 @@ impl fmt::Debug for StripeHyperPaymentHttpClient {
         formatter
             .debug_struct("StripeHyperPaymentHttpClient")
             .field("api_base_url", &self.api_base_url)
-            .field("secret_key", &"<redacted>")
             .finish_non_exhaustive()
     }
 }
@@ -535,90 +531,15 @@ impl StripePaymentHttpClient for StripeHyperPaymentHttpClient {
         form: Vec<(String, String)>,
     ) -> PaymentAdapterFuture<'a, Value> {
         Box::pin(async move {
-            let uri = stripe_uri(&self.api_base_url, path)?;
-            let encoded_body = encode_form(&form);
-            let mut builder = Request::builder()
-                .method(Method::POST)
-                .uri(uri)
-                .header(CONTENT_TYPE, "application/x-www-form-urlencoded")
-                .header(AUTHORIZATION, format!("Bearer {}", self.secret_key));
-            if let Some(idempotency_key) = normalized_optional(idempotency_key.map(str::to_owned)) {
-                builder = builder.header(
-                    HeaderName::from_static("idempotency-key"),
-                    HeaderValue::from_str(&idempotency_key).map_err(|error| {
-                        invalid_request(
-                            PaymentAdapterOperation::InvokeNativeOperation,
-                            format!("Stripe idempotency key is invalid: {error}"),
-                        )
-                    })?,
-                );
-            }
-            let request = builder
-                .body(Full::new(Bytes::from(encoded_body)))
-                .map_err(|error| {
-                    invalid_request(
-                        PaymentAdapterOperation::InvokeNativeOperation,
-                        format!("Stripe request could not be built: {error}"),
-                    )
-                })?;
-            let response = send_bounded(&self.client, request)
+            self.client
+                .post_form(path, form, idempotency_key)
                 .await
-                .map_err(stripe_http_error)?;
-            let status_code = response.status.as_u16();
-            let bytes = response.body;
-
-            if !(200..300).contains(&status_code) {
-                return Err(provider_failed(
-                    PaymentAdapterOperation::InvokeNativeOperation,
-                    stripe_error_message(status_code, &bytes),
-                    status_code == 429 || status_code >= 500,
-                ));
-            }
-
-            serde_json::from_slice::<Value>(&bytes).map_err(|error| {
-                invalid_response(
-                    PaymentAdapterOperation::InvokeNativeOperation,
-                    format!("Stripe returned invalid JSON: {error}"),
-                )
-            })
+                .map_err(stripe_open_libs_error)
         })
     }
 
     fn get<'a>(&'a self, path: &'a str) -> PaymentAdapterFuture<'a, Value> {
-        Box::pin(async move {
-            let uri = stripe_uri(&self.api_base_url, path)?;
-            let request = Request::builder()
-                .method(Method::GET)
-                .uri(uri)
-                .header(AUTHORIZATION, format!("Bearer {}", self.secret_key))
-                .body(Full::new(Bytes::new()))
-                .map_err(|error| {
-                    invalid_request(
-                        PaymentAdapterOperation::InvokeNativeOperation,
-                        format!("Stripe request could not be built: {error}"),
-                    )
-                })?;
-            let response = send_bounded(&self.client, request)
-                .await
-                .map_err(stripe_http_error)?;
-            let status_code = response.status.as_u16();
-            let bytes = response.body;
-
-            if !(200..300).contains(&status_code) {
-                return Err(provider_failed(
-                    PaymentAdapterOperation::InvokeNativeOperation,
-                    stripe_error_message(status_code, &bytes),
-                    status_code == 429 || status_code >= 500,
-                ));
-            }
-
-            serde_json::from_slice::<Value>(&bytes).map_err(|error| {
-                invalid_response(
-                    PaymentAdapterOperation::InvokeNativeOperation,
-                    format!("Stripe returned invalid JSON: {error}"),
-                )
-            })
-        })
+        Box::pin(async move { self.client.get(path).await.map_err(stripe_open_libs_error) })
     }
 }
 
@@ -766,86 +687,6 @@ fn find_header<'a>(headers: &'a [(String, String)], header_name: &str) -> Option
         .map(|(_, value)| value.as_str())
 }
 
-/// Maximum |now - t| for a Stripe signature timestamp, matching the official
-/// Stripe SDK default (~300s). Bounds the replay window for a captured valid
-/// delivery in addition to provider event dedupe.
-const STRIPE_WEBHOOK_MAX_TIMESTAMP_AGE_SECONDS: i64 = 300;
-
-fn verify_stripe_signature(
-    webhook_secret: &str,
-    signature_header: &str,
-    body: &[u8],
-    now_unix_seconds: i64,
-) -> bool {
-    let Some(timestamp) = stripe_signature_value(signature_header, "t") else {
-        return false;
-    };
-    let Ok(timestamp_seconds) = timestamp.parse::<i64>() else {
-        return false;
-    };
-    let timestamp_age = now_unix_seconds
-        .checked_sub(timestamp_seconds)
-        .map(i64::abs)
-        .unwrap_or(i64::MAX);
-    if timestamp_age > STRIPE_WEBHOOK_MAX_TIMESTAMP_AGE_SECONDS {
-        return false;
-    }
-    let signatures = stripe_signature_values(signature_header, "v1");
-    if signatures.is_empty() {
-        return false;
-    }
-    let signed_payload = format!("{timestamp}.");
-    let Ok(mut mac) = HmacSha256::new_from_slice(webhook_secret.as_bytes()) else {
-        return false;
-    };
-    mac.update(signed_payload.as_bytes());
-    mac.update(body);
-    let expected = hex::encode(mac.finalize().into_bytes());
-    signatures
-        .iter()
-        .any(|signature| constant_time_eq(expected.as_bytes(), signature.as_bytes()))
-}
-
-fn stripe_signature_value<'a>(signature_header: &'a str, key: &str) -> Option<&'a str> {
-    stripe_signature_values(signature_header, key)
-        .into_iter()
-        .next()
-}
-
-fn stripe_signature_values<'a>(signature_header: &'a str, key: &str) -> Vec<&'a str> {
-    signature_header
-        .split(',')
-        .filter_map(|part| {
-            let (name, value) = part.trim().split_once('=')?;
-            if name == key && !value.is_empty() {
-                Some(value)
-            } else {
-                None
-            }
-        })
-        .collect()
-}
-
-fn constant_time_eq(left: &[u8], right: &[u8]) -> bool {
-    if left.len() != right.len() {
-        return false;
-    }
-    left.iter()
-        .zip(right.iter())
-        .fold(0_u8, |acc, (left, right)| acc | (left ^ right))
-        == 0
-}
-
-fn parse_webhook_event_id(body: &[u8]) -> Result<Option<String>, PaymentProviderRegistryError> {
-    let payload = serde_json::from_slice::<Value>(body).map_err(|error| {
-        invalid_response(
-            PaymentAdapterOperation::VerifyWebhook,
-            format!("Stripe webhook JSON is invalid: {error}"),
-        )
-    })?;
-    Ok(payload.get("id").and_then(Value::as_str).map(str::to_owned))
-}
-
 fn statement_day_bounds(statement_date: &str) -> Result<(i64, i64), PaymentProviderRegistryError> {
     let (year, month, day) = parse_yyyy_mm_dd(statement_date)?;
     let start_days = days_from_civil(year, month, day);
@@ -927,27 +768,6 @@ fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
     era * 146_097 + doe - 719_468
 }
 
-fn encode_form(form: &[(String, String)]) -> String {
-    form.iter()
-        .map(|(key, value)| format!("{}={}", percent_encode(key), percent_encode(value)))
-        .collect::<Vec<_>>()
-        .join("&")
-}
-
-fn percent_encode(value: &str) -> String {
-    let mut encoded = String::new();
-    for byte in value.as_bytes() {
-        match byte {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-                encoded.push(*byte as char)
-            }
-            b' ' => encoded.push('+'),
-            _ => encoded.push_str(&format!("%{byte:02X}")),
-        }
-    }
-    encoded
-}
-
 fn normalize_api_base_url(api_base_url: String) -> Result<String, PaymentProviderRegistryError> {
     let api_base_url = api_base_url.trim().trim_end_matches('/').to_owned();
     if api_base_url.is_empty() {
@@ -969,32 +789,6 @@ fn normalize_api_base_url(api_base_url: String) -> Result<String, PaymentProvide
         )
     })?;
     Ok(api_base_url)
-}
-
-fn stripe_uri(api_base_url: &str, path: &str) -> Result<Uri, PaymentProviderRegistryError> {
-    let path = if path.starts_with('/') {
-        path.to_owned()
-    } else {
-        format!("/{path}")
-    };
-    format!("{api_base_url}{path}")
-        .parse::<Uri>()
-        .map_err(|error| {
-            invalid_request(
-                PaymentAdapterOperation::InvokeNativeOperation,
-                format!("Stripe request URI is invalid: {error}"),
-            )
-        })
-}
-
-fn stripe_error_message(status_code: u16, body: &[u8]) -> String {
-    let payload = serde_json::from_slice::<Value>(body).unwrap_or_else(|_| json!({}));
-    let message = payload
-        .get("error")
-        .and_then(|error| error.get("message"))
-        .and_then(Value::as_str)
-        .unwrap_or("Stripe request returned an error");
-    format!("Stripe returned HTTP {status_code}: {message}")
 }
 
 fn validate_secret_key(secret_key: &str) -> Result<(), PaymentProviderRegistryError> {
@@ -1046,6 +840,33 @@ fn provider_failed(
     }
 }
 
+fn stripe_open_libs_error(error: sdkwork_open_core::Error) -> PaymentProviderRegistryError {
+    match &error {
+        sdkwork_open_core::Error::Provider {
+            status: Some(status),
+            ..
+        } => provider_failed(
+            PaymentAdapterOperation::InvokeNativeOperation,
+            format!("Stripe request failed: {error}"),
+            *status == 429 || *status >= 500,
+        ),
+        sdkwork_open_core::Error::Transport(_) => provider_failed(
+            PaymentAdapterOperation::InvokeNativeOperation,
+            format!("Stripe request failed: {error}"),
+            true,
+        ),
+        sdkwork_open_core::Error::Serialization(_) => invalid_response(
+            PaymentAdapterOperation::InvokeNativeOperation,
+            error.to_string(),
+        ),
+        _ => provider_failed(
+            PaymentAdapterOperation::InvokeNativeOperation,
+            format!("Stripe request failed: {error}"),
+            false,
+        ),
+    }
+}
+
 fn invalid_response(
     operation: PaymentAdapterOperation,
     message: impl Into<String>,
@@ -1054,23 +875,5 @@ fn invalid_response(
         supplier_code: STRIPE_PROVIDER_CODE.to_owned(),
         operation,
         message: message.into(),
-    }
-}
-
-fn build_stripe_http_client() -> StripeHttpClient {
-    build_payment_provider_http_client()
-}
-
-fn stripe_http_error(error: PaymentProviderHttpError) -> PaymentProviderRegistryError {
-    match error {
-        PaymentProviderHttpError::ResponseTooLarge { limit_bytes } => invalid_response(
-            PaymentAdapterOperation::InvokeNativeOperation,
-            format!("Stripe response body exceeded the {limit_bytes} byte bound"),
-        ),
-        PaymentProviderHttpError::Transport(message) => provider_failed(
-            PaymentAdapterOperation::InvokeNativeOperation,
-            format!("Stripe request failed: {message}"),
-            true,
-        ),
     }
 }

@@ -7,6 +7,7 @@
 // Regenerate with: pnpm models:vendor-catalog:write
 // Verify with:     pnpm models:vendor-catalog:check
 
+import { MODEL_GATEWAY_ENDPOINTS } from './generated/modelGatewayEndpoints';
 import type { VendorCatalogMatrix } from './vendorProtocolCatalog.types';
 
 export const VENDOR_CATALOG_MATRIX: VendorCatalogMatrix = {
@@ -69,9 +70,9 @@ export const VENDOR_CATALOG_MATRIX: VendorCatalogMatrix = {
     regions: {
       "cn": {
         protocols: {
-          "anthropic_messages": "https://ark.cn-beijing.volces.com/api/compatible",
-          "openai_chat_completions": "https://ark.cn-beijing.volces.com/api/v3",
-          "openai_responses": "https://ark.cn-beijing.volces.com/api/v3",
+          "anthropic_messages": MODEL_GATEWAY_ENDPOINTS.VOLCENGINE_ARK_ANTHROPIC_BASE_URL,
+          "openai_chat_completions": MODEL_GATEWAY_ENDPOINTS.VOLCENGINE_ARK_OPENAI_BASE_URL,
+          "openai_responses": MODEL_GATEWAY_ENDPOINTS.VOLCENGINE_ARK_OPENAI_BASE_URL,
         },
       },
       "global": {
@@ -88,9 +89,9 @@ export const VENDOR_CATALOG_MATRIX: VendorCatalogMatrix = {
     regions: {
       "cn": {
         protocols: {
-          "anthropic_messages": "https://ark.cn-beijing.volces.com/api/compatible",
-          "openai_chat_completions": "https://ark.cn-beijing.volces.com/api/v3",
-          "openai_responses": "https://ark.cn-beijing.volces.com/api/v3",
+          "anthropic_messages": MODEL_GATEWAY_ENDPOINTS.VOLCENGINE_ARK_ANTHROPIC_BASE_URL,
+          "openai_chat_completions": MODEL_GATEWAY_ENDPOINTS.VOLCENGINE_ARK_OPENAI_BASE_URL,
+          "openai_responses": MODEL_GATEWAY_ENDPOINTS.VOLCENGINE_ARK_OPENAI_BASE_URL,
         },
       },
       "global": {
@@ -159,16 +160,16 @@ export const VENDOR_CATALOG_MATRIX: VendorCatalogMatrix = {
     regions: {
       "cn": {
         protocols: {
-          "anthropic_messages": "https://dashscope.aliyuncs.com/apps/anthropic",
-          "openai_chat_completions": "https://dashscope.aliyuncs.com/compatible-mode/v1",
-          "openai_responses": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+          "anthropic_messages": MODEL_GATEWAY_ENDPOINTS.DASHSCOPE_ANTHROPIC_BASE_URL,
+          "openai_chat_completions": MODEL_GATEWAY_ENDPOINTS.DASHSCOPE_COMPATIBLE_BASE_URL,
+          "openai_responses": MODEL_GATEWAY_ENDPOINTS.DASHSCOPE_COMPATIBLE_BASE_URL,
         },
       },
       "global": {
         protocols: {
-          "anthropic_messages": "https://dashscope-intl.aliyuncs.com/apps/anthropic",
-          "openai_chat_completions": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
-          "openai_responses": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+          "anthropic_messages": MODEL_GATEWAY_ENDPOINTS.DASHSCOPE_INTL_ANTHROPIC_BASE_URL,
+          "openai_chat_completions": MODEL_GATEWAY_ENDPOINTS.DASHSCOPE_INTL_COMPATIBLE_BASE_URL,
+          "openai_responses": MODEL_GATEWAY_ENDPOINTS.DASHSCOPE_INTL_COMPATIBLE_BASE_URL,
         },
       },
     },

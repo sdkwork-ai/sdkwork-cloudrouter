@@ -8,6 +8,10 @@ license-file.workspace = true
 name = "sdkwork_cloudrouter_router_service"
 
 [dependencies]
+sdkwork-open-alipay = { path = "../../../sdkwork-open-libs/crates/sdkwork-open-alipay" }
+sdkwork-open-paypal = { path = "../../../sdkwork-open-libs/crates/sdkwork-open-paypal" }
+sdkwork-open-stripe = { path = "../../../sdkwork-open-libs/crates/sdkwork-open-stripe" }
+sdkwork-open-core = { path = "../../../sdkwork-open-libs/crates/sdkwork-open-core" }
 async-trait.workspace = true
 sdkwork-discovery-client.workspace = true
 arc-swap.workspace = true

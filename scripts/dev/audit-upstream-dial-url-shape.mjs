@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// open-libs-exception: development URL-shape self-test, see specs/open-libs-exceptions.json
 /**
  * Upstream dial-URL shape audit (the "eighth face").
  *

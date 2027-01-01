@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -6,6 +7,7 @@ use bytes::Bytes;
 use http_body_util::Full;
 use hyper::header::CONTENT_TYPE;
 use hyper::{Method, Request, Uri};
+use sdkwork_open_alipay::{sign_request_content, verify_notify_content, ALIPAY_GATEWAY};
 use serde_json::{json, Value};
 
 use super::{
@@ -28,7 +30,6 @@ use sdkwork_utils_rust::datetime::civil_from_days;
 type AlipayHttpClient = PaymentProviderHttpClient;
 
 const ALIPAY_PROVIDER_CODE: &str = "alipay";
-const ALIPAY_GATEWAY_URL: &str = "https://openapi.alipay.com/gateway.do";
 
 static ALIPAY_REAL_CAPABILITIES: PaymentProviderCapabilities = PaymentProviderCapabilities {
     supplier_code: ALIPAY_PROVIDER_CODE,
@@ -304,7 +305,8 @@ impl PaymentProviderAdapter for AlipayPaymentProviderAdapter {
                     "Alipay webhook sign is required",
                 )
             })?;
-            let canonical = canonical_form_payload(&fields);
+            let canonical_params: BTreeMap<String, String> = fields.iter().cloned().collect();
+            let canonical = verify_notify_content(&canonical_params);
             let verified = self.signer.verify(&canonical, &signature)?;
             Ok(PaymentWebhookVerificationOutcome {
                 verified,
@@ -437,7 +439,7 @@ impl AlipayHyperOpenApiClient {
         config: AlipayPaymentProviderConfig,
         signer: Arc<dyn AlipaySigner>,
     ) -> Result<Self, PaymentProviderRegistryError> {
-        Self::with_gateway_url(config, signer, ALIPAY_GATEWAY_URL)
+        Self::with_gateway_url(config, signer, ALIPAY_GATEWAY)
     }
 
     pub fn with_gateway_url(
@@ -510,7 +512,8 @@ impl AlipayHyperOpenApiClient {
                 })?,
             ),
         ];
-        let canonical = canonical_gateway_payload(&params);
+        let canonical_params: BTreeMap<String, String> = params.iter().cloned().collect();
+        let canonical = sign_request_content(&canonical_params);
         let signature = self.signer.sign(&canonical)?;
         params.push(("sign".to_owned(), signature));
         let body = encode_form(&params);
@@ -609,20 +612,6 @@ fn form_value(fields: &[(String, String)], key: &str) -> Option<String> {
         .iter()
         .find(|(field_key, _)| field_key == key)
         .map(|(_, value)| value.to_owned())
-}
-
-fn canonical_form_payload(fields: &[(String, String)]) -> String {
-    let mut pairs = fields
-        .iter()
-        .filter(|(key, value)| key != "sign" && key != "sign_type" && !value.is_empty())
-        .map(|(key, value)| (key.as_str(), value.as_str()))
-        .collect::<Vec<_>>();
-    pairs.sort_unstable_by(|left, right| left.0.cmp(right.0));
-    pairs
-        .into_iter()
-        .map(|(key, value)| format!("{key}={value}"))
-        .collect::<Vec<_>>()
-        .join("&")
 }
 
 fn form_fields_to_json(fields: &[(String, String)]) -> Value {
@@ -776,20 +765,6 @@ fn validate_yyyy_mm_dd(statement_date: &str) -> Result<(), PaymentProviderRegist
         ));
     }
     Ok(())
-}
-
-fn canonical_gateway_payload(params: &[(String, String)]) -> String {
-    let mut pairs = params
-        .iter()
-        .filter(|(key, value)| key != "sign" && !value.is_empty())
-        .map(|(key, value)| (key.as_str(), value.as_str()))
-        .collect::<Vec<_>>();
-    pairs.sort_unstable_by(|left, right| left.0.cmp(right.0));
-    pairs
-        .into_iter()
-        .map(|(key, value)| format!("{key}={value}"))
-        .collect::<Vec<_>>()
-        .join("&")
 }
 
 fn encode_form(params: &[(String, String)]) -> String {

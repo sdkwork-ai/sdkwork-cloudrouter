@@ -338,7 +338,7 @@ fn external_usage_line_billing(meter: Option<BillingMeter>) -> InvocationBilling
 /// Volcengine has the mirror-image problem: the contract publishes Ark's own
 /// paths (`/api/v3/contents/generations/tasks`, `/api/v3/images/generations`)
 /// — which are what the seeded account actually serves, its base URL being
-/// `https://ark.cn-beijing.volces.com` — while only the OpenAI-shaped
+/// Volcengine Ark — while only the OpenAI-shaped
 /// `/v1/videos/generations` and `/v1/images/generations` were recognised. A
 /// vendor-native request is relayed verbatim (`provider_request`), so the
 /// OpenAI-shaped names reach Ark as 404 while the published Ark names never

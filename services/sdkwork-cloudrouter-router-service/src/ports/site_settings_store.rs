@@ -7,6 +7,14 @@ use serde_json::{json, Value};
 
 use crate::domain::DomainResult;
 
+fn social_default_url(code: &str) -> String {
+    sdkwork_open_core::social::SOCIAL_PLATFORM_DEFAULTS
+        .iter()
+        .find(|platform| platform.code == code)
+        .map(|platform| platform.default_url.to_owned())
+        .unwrap_or_default()
+}
+
 /// Locale-keyed overrides for the user-visible copy fields, keyed by canonical BCP 47 tag.
 ///
 /// Mirrors the established runtime-config convention
@@ -224,11 +232,11 @@ impl Default for SiteSettings {
             footer_social_enabled: true,
             footer_legal_enabled: true,
             footer_social_github_enabled: true,
-            footer_social_github_url: "https://github.com/sdkwork-ai".to_owned(),
+            footer_social_github_url: social_default_url("github"),
             footer_social_twitter_enabled: true,
-            footer_social_twitter_url: "https://twitter.com".to_owned(),
+            footer_social_twitter_url: social_default_url("twitter"),
             footer_social_linkedin_enabled: true,
-            footer_social_linkedin_url: "https://linkedin.com".to_owned(),
+            footer_social_linkedin_url: social_default_url("linkedin"),
             footer_social_youtube_enabled: false,
             footer_social_youtube_url: "".to_owned(),
             footer_social_weibo_enabled: false,
@@ -246,7 +254,7 @@ impl Default for SiteSettings {
             footer_social_discord_enabled: false,
             footer_social_discord_url: "".to_owned(),
             footer_social_email_enabled: true,
-            footer_social_email_url: "mailto:contact@sdkwork.com".to_owned(),
+            footer_social_email_url: social_default_url("email"),
             // "Nothing has been authored yet": the portal falls back to its built-in copy and
             // to the release catalog checked into the repository.
             homepage: json!({}),

@@ -1,12 +1,8 @@
 use std::fmt;
 use std::sync::Arc;
 
-use base64::{engine::general_purpose, Engine as _};
-use bytes::Bytes;
-use http_body_util::Full;
-use hyper::header::{HeaderName, HeaderValue};
-use hyper::header::{AUTHORIZATION, CONTENT_TYPE};
-use hyper::{Method, Request, Uri};
+use hyper::Uri;
+use sdkwork_open_paypal::{PayPalClient, PAYPAL_API_BASE};
 use serde_json::{json, Value};
 
 use super::{
@@ -20,15 +16,9 @@ use super::{
     PaymentStatementParseOutcome, PaymentVerifyWebhookRequest, PaymentWebhookVerificationOutcome,
 };
 use crate::application::payment_adapter::STANDARD_PAYMENT_ADAPTER_OPERATIONS;
-use crate::application::payment_provider_http::{
-    build_payment_provider_http_client, ensure_payment_provider_target, send_bounded,
-    PaymentProviderHttpClient, PaymentProviderHttpError,
-};
-
-type PayPalHttpClient = PaymentProviderHttpClient;
+use crate::application::payment_provider_http::ensure_payment_provider_target;
 
 const PAYPAL_PROVIDER_CODE: &str = "paypal";
-const PAYPAL_API_BASE_URL: &str = "https://api-m.paypal.com";
 
 static PAYPAL_REAL_CAPABILITIES: PaymentProviderCapabilities = PaymentProviderCapabilities {
     supplier_code: PAYPAL_PROVIDER_CODE,
@@ -468,9 +458,7 @@ impl PaymentProviderAdapter for PayPalPaymentProviderAdapter {
 #[derive(Clone)]
 pub struct PayPalHyperPaymentHttpClient {
     api_base_url: String,
-    client_id: String,
-    client_secret: String,
-    client: PayPalHttpClient,
+    client: PayPalClient,
 }
 
 impl PayPalHyperPaymentHttpClient {
@@ -478,7 +466,7 @@ impl PayPalHyperPaymentHttpClient {
         client_id: impl Into<String>,
         client_secret: impl Into<String>,
     ) -> Result<Self, PaymentProviderRegistryError> {
-        Self::with_api_base_url(client_id, client_secret, PAYPAL_API_BASE_URL)
+        Self::with_api_base_url(client_id, client_secret, PAYPAL_API_BASE)
     }
 
     pub fn with_api_base_url(
@@ -490,117 +478,18 @@ impl PayPalHyperPaymentHttpClient {
         let client_secret = client_secret.into();
         validate_config_secret("client_id", &client_id)?;
         validate_config_secret("client_secret", &client_secret)?;
-        Ok(Self {
-            api_base_url: normalize_api_base_url(api_base_url.into())?,
-            client_id,
-            client_secret,
-            client: build_paypal_http_client(),
-        })
-    }
-
-    async fn access_token(&self) -> Result<String, PaymentProviderRegistryError> {
-        let credentials =
-            general_purpose::STANDARD.encode(format!("{}:{}", self.client_id, self.client_secret));
-        let request = Request::builder()
-            .method(Method::POST)
-            .uri(paypal_uri(&self.api_base_url, "/v1/oauth2/token")?)
-            .header(AUTHORIZATION, format!("Basic {credentials}"))
-            .header(CONTENT_TYPE, "application/x-www-form-urlencoded")
-            .body(Full::new(Bytes::from("grant_type=client_credentials")))
+        let api_base_url = normalize_api_base_url(api_base_url.into())?;
+        let client = PayPalClient::with_reqwest(client_id.clone(), client_secret.clone())
             .map_err(|error| {
                 invalid_request(
                     PaymentAdapterOperation::InvokeNativeOperation,
-                    format!("PayPal OAuth request could not be built: {error}"),
+                    format!("PayPal HTTP client could not be built: {error}"),
                 )
-            })?;
-        let response = send_bounded(&self.client, request)
-            .await
-            .map_err(paypal_http_error)?;
-        let status_code = response.status.as_u16();
-        let bytes = response.body;
-        if !(200..300).contains(&status_code) {
-            return Err(provider_failed(
-                PaymentAdapterOperation::InvokeNativeOperation,
-                paypal_error_message(status_code, &bytes),
-                status_code == 429 || status_code >= 500,
-            ));
-        }
-        let payload = serde_json::from_slice::<Value>(&bytes).map_err(|error| {
-            invalid_response(
-                PaymentAdapterOperation::InvokeNativeOperation,
-                format!("PayPal OAuth returned invalid JSON: {error}"),
-            )
-        })?;
-        payload
-            .get("access_token")
-            .and_then(Value::as_str)
-            .map(str::to_owned)
-            .ok_or_else(|| {
-                invalid_response(
-                    PaymentAdapterOperation::InvokeNativeOperation,
-                    "PayPal OAuth response is missing access_token",
-                )
-            })
-    }
-
-    async fn send_json(
-        &self,
-        method: Method,
-        path: &str,
-        request_id: Option<&str>,
-        payload: Option<Value>,
-    ) -> Result<Value, PaymentProviderRegistryError> {
-        let access_token = self.access_token().await?;
-        let mut builder = Request::builder()
-            .method(method)
-            .uri(paypal_uri(&self.api_base_url, path)?)
-            .header(AUTHORIZATION, format!("Bearer {access_token}"));
-        if payload.is_some() {
-            builder = builder.header(CONTENT_TYPE, "application/json");
-        }
-        if let Some(request_id) = normalized_optional(request_id.map(str::to_owned)) {
-            builder = builder.header(
-                HeaderName::from_static("paypal-request-id"),
-                HeaderValue::from_str(&request_id).map_err(|error| {
-                    invalid_request(
-                        PaymentAdapterOperation::InvokeNativeOperation,
-                        format!("PayPal request id is invalid: {error}"),
-                    )
-                })?,
-            );
-        }
-        let body = match payload {
-            Some(payload) => Bytes::from(serde_json::to_vec(&payload).map_err(|error| {
-                invalid_request(
-                    PaymentAdapterOperation::InvokeNativeOperation,
-                    format!("PayPal request payload could not be serialized: {error}"),
-                )
-            })?),
-            None => Bytes::new(),
-        };
-        let request = builder.body(Full::new(body)).map_err(|error| {
-            invalid_request(
-                PaymentAdapterOperation::InvokeNativeOperation,
-                format!("PayPal request could not be built: {error}"),
-            )
-        })?;
-        let response = send_bounded(&self.client, request)
-            .await
-            .map_err(paypal_http_error)?;
-        let status_code = response.status.as_u16();
-        let bytes = response.body;
-        if !(200..300).contains(&status_code) {
-            return Err(provider_failed(
-                PaymentAdapterOperation::InvokeNativeOperation,
-                paypal_error_message(status_code, &bytes),
-                status_code == 429 || status_code >= 500,
-            ));
-        }
-        serde_json::from_slice::<Value>(&bytes).map_err(|error| {
-            invalid_response(
-                PaymentAdapterOperation::InvokeNativeOperation,
-                format!("PayPal returned invalid JSON: {error}"),
-            )
+            })?
+            .with_base_url(api_base_url.clone());
+        Ok(Self {
+            api_base_url,
+            client,
         })
     }
 }
@@ -610,8 +499,6 @@ impl fmt::Debug for PayPalHyperPaymentHttpClient {
         formatter
             .debug_struct("PayPalHyperPaymentHttpClient")
             .field("api_base_url", &self.api_base_url)
-            .field("client_id", &"<redacted>")
-            .field("client_secret", &"<redacted>")
             .finish_non_exhaustive()
     }
 }
@@ -624,13 +511,20 @@ impl PayPalPaymentHttpClient for PayPalHyperPaymentHttpClient {
         payload: Value,
     ) -> PaymentAdapterFuture<'a, Value> {
         Box::pin(async move {
-            self.send_json(Method::POST, path, request_id, Some(payload))
+            self.client
+                .send_json("POST", path, Some(payload), request_id)
                 .await
+                .map_err(paypal_open_libs_error)
         })
     }
 
     fn get<'a>(&'a self, path: &'a str) -> PaymentAdapterFuture<'a, Value> {
-        Box::pin(async move { self.send_json(Method::GET, path, None, None).await })
+        Box::pin(async move {
+            self.client
+                .send_json("GET", path, None, None)
+                .await
+                .map_err(paypal_open_libs_error)
+        })
     }
 }
 
@@ -899,32 +793,6 @@ fn normalize_api_base_url(api_base_url: String) -> Result<String, PaymentProvide
     Ok(api_base_url)
 }
 
-fn paypal_uri(api_base_url: &str, path: &str) -> Result<Uri, PaymentProviderRegistryError> {
-    let path = if path.starts_with('/') {
-        path.to_owned()
-    } else {
-        format!("/{path}")
-    };
-    format!("{api_base_url}{path}")
-        .parse::<Uri>()
-        .map_err(|error| {
-            invalid_request(
-                PaymentAdapterOperation::InvokeNativeOperation,
-                format!("PayPal request URI is invalid: {error}"),
-            )
-        })
-}
-
-fn paypal_error_message(status_code: u16, body: &[u8]) -> String {
-    let payload = serde_json::from_slice::<Value>(body).unwrap_or_else(|_| json!({}));
-    let message = payload
-        .get("message")
-        .and_then(Value::as_str)
-        .or_else(|| payload.get("error_description").and_then(Value::as_str))
-        .unwrap_or("PayPal request returned an error");
-    format!("PayPal returned HTTP {status_code}: {message}")
-}
-
 fn validate_config_secret(field: &str, value: &str) -> Result<(), PaymentProviderRegistryError> {
     if value.trim().is_empty() {
         return Err(invalid_request(
@@ -974,6 +842,33 @@ fn provider_failed(
     }
 }
 
+fn paypal_open_libs_error(error: sdkwork_open_core::Error) -> PaymentProviderRegistryError {
+    match &error {
+        sdkwork_open_core::Error::Provider {
+            status: Some(status),
+            ..
+        } => provider_failed(
+            PaymentAdapterOperation::InvokeNativeOperation,
+            format!("PayPal request failed: {error}"),
+            *status == 429 || *status >= 500,
+        ),
+        sdkwork_open_core::Error::Transport(_) => provider_failed(
+            PaymentAdapterOperation::InvokeNativeOperation,
+            format!("PayPal request failed: {error}"),
+            true,
+        ),
+        sdkwork_open_core::Error::Serialization(_) => invalid_response(
+            PaymentAdapterOperation::InvokeNativeOperation,
+            error.to_string(),
+        ),
+        _ => provider_failed(
+            PaymentAdapterOperation::InvokeNativeOperation,
+            format!("PayPal request failed: {error}"),
+            false,
+        ),
+    }
+}
+
 fn invalid_response(
     operation: PaymentAdapterOperation,
     message: impl Into<String>,
@@ -982,23 +877,5 @@ fn invalid_response(
         supplier_code: PAYPAL_PROVIDER_CODE.to_owned(),
         operation,
         message: message.into(),
-    }
-}
-
-fn build_paypal_http_client() -> PayPalHttpClient {
-    build_payment_provider_http_client()
-}
-
-fn paypal_http_error(error: PaymentProviderHttpError) -> PaymentProviderRegistryError {
-    match error {
-        PaymentProviderHttpError::ResponseTooLarge { limit_bytes } => invalid_response(
-            PaymentAdapterOperation::InvokeNativeOperation,
-            format!("PayPal response body exceeded the {limit_bytes} byte bound"),
-        ),
-        PaymentProviderHttpError::Transport(message) => provider_failed(
-            PaymentAdapterOperation::InvokeNativeOperation,
-            format!("PayPal request failed: {message}"),
-            true,
-        ),
     }
 }

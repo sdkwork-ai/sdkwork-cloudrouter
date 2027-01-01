@@ -1,3 +1,4 @@
+import { MODEL_GATEWAY_ENDPOINTS } from './generated/modelGatewayEndpoints';
 import { describe, expect, it } from 'vitest';
 import { VENDOR_CATALOG_MATRIX } from './vendor-catalog-matrix';
 import {
@@ -168,12 +169,12 @@ describe('vendor protocol catalog projection', () => {
     // which prefilled a mainland host into an international supplier (and the
     // vendors' own docs warn that a region/key mismatch returns 401).
     expect(resolveVendorProtocolDefaultUrl('alibaba', 'cn', 'openai_chat_completions')?.baseUrl)
-      .toBe('https://dashscope.aliyuncs.com/compatible-mode/v1');
+      .toBe(MODEL_GATEWAY_ENDPOINTS.DASHSCOPE_COMPATIBLE_BASE_URL);
     expect(resolveVendorProtocolDefaultUrl('alibaba', 'global', 'openai_chat_completions')?.baseUrl)
-      .toBe('https://dashscope-intl.aliyuncs.com/compatible-mode/v1');
+      .toBe(MODEL_GATEWAY_ENDPOINTS.DASHSCOPE_INTL_COMPATIBLE_BASE_URL);
 
     expect(resolveVendorProtocolDefaultUrl('bytedance', 'cn', 'openai_chat_completions')?.baseUrl)
-      .toBe('https://ark.cn-beijing.volces.com/api/v3');
+      .toBe(MODEL_GATEWAY_ENDPOINTS.VOLCENGINE_ARK_OPENAI_BASE_URL);
     expect(resolveVendorProtocolDefaultUrl('bytedance', 'global', 'openai_chat_completions')?.baseUrl)
       .toBe('https://ark.ap-southeast.bytepluses.com/api/v3');
 

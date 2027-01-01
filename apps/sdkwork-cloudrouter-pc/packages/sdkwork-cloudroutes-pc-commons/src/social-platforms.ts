@@ -1,6 +1,7 @@
 // Extension-qualified on purpose — see the note in `components/Footer.tsx`: this package keeps
 // stray in-place `tsc` emit (`*.js`) beside its sources and the bundler prefers `.js`.
 import { type SocialBrandIconCode } from './social-icons.generated.ts';
+import { SOCIAL_PLATFORM_DEFAULTS } from './generated/socialPlatformDefaults.generated.ts';
 
 /**
  * The footer's follow-us row is operator-configurable from `/admin/site`. This module is the
@@ -22,20 +23,20 @@ export const SOCIAL_PLATFORMS = [
     labelKey: 'footer.socialPlatform.github',
     color: '#181717',
     glyph: { kind: 'brand', brand: 'github' },
-    urlPlaceholder: 'https://github.com/your-org',
+    urlPlaceholder: SOCIAL_PLATFORM_DEFAULTS.github.urlPlaceholder,
     // Shipped defaults reproduce the links that used to be hardcoded in the footer, so an
     // untouched deployment does not change appearance when this became configurable.
-    defaultEnabled: true,
-    defaultUrl: 'https://github.com/sdkwork-ai',
+    defaultEnabled: SOCIAL_PLATFORM_DEFAULTS.github.defaultEnabled,
+    defaultUrl: SOCIAL_PLATFORM_DEFAULTS.github.defaultUrl,
   },
   {
     code: 'twitter',
     labelKey: 'footer.socialPlatform.twitter',
     color: '#000000',
     glyph: { kind: 'brand', brand: 'x' },
-    urlPlaceholder: 'https://x.com/your-handle',
-    defaultEnabled: true,
-    defaultUrl: 'https://twitter.com',
+    urlPlaceholder: SOCIAL_PLATFORM_DEFAULTS.twitter.urlPlaceholder,
+    defaultEnabled: SOCIAL_PLATFORM_DEFAULTS.twitter.defaultEnabled,
+    defaultUrl: SOCIAL_PLATFORM_DEFAULTS.twitter.defaultUrl,
   },
   {
     code: 'linkedin',
@@ -45,45 +46,45 @@ export const SOCIAL_PLATFORMS = [
     // icon dependency ships no brand marks at all. The row falls back to a generic glyph instead
     // of hand-drawing someone else's trademark.
     glyph: { kind: 'generic', icon: 'briefcase' },
-    urlPlaceholder: 'https://www.linkedin.com/company/your-org',
-    defaultEnabled: true,
-    defaultUrl: 'https://linkedin.com',
+    urlPlaceholder: SOCIAL_PLATFORM_DEFAULTS.linkedin.urlPlaceholder,
+    defaultEnabled: SOCIAL_PLATFORM_DEFAULTS.linkedin.defaultEnabled,
+    defaultUrl: SOCIAL_PLATFORM_DEFAULTS.linkedin.defaultUrl,
   },
   {
     code: 'youtube',
     labelKey: 'footer.socialPlatform.youtube',
     color: '#ff0000',
     glyph: { kind: 'brand', brand: 'youtube' },
-    urlPlaceholder: 'https://www.youtube.com/@your-channel',
-    defaultEnabled: false,
-    defaultUrl: '',
+    urlPlaceholder: SOCIAL_PLATFORM_DEFAULTS.youtube.urlPlaceholder,
+    defaultEnabled: SOCIAL_PLATFORM_DEFAULTS.youtube.defaultEnabled,
+    defaultUrl: SOCIAL_PLATFORM_DEFAULTS.youtube.defaultUrl,
   },
   {
     code: 'weibo',
     labelKey: 'footer.socialPlatform.weibo',
     color: '#e6162d',
     glyph: { kind: 'brand', brand: 'weibo' },
-    urlPlaceholder: 'https://weibo.com/your-account',
-    defaultEnabled: false,
-    defaultUrl: '',
+    urlPlaceholder: SOCIAL_PLATFORM_DEFAULTS.weibo.urlPlaceholder,
+    defaultEnabled: SOCIAL_PLATFORM_DEFAULTS.weibo.defaultEnabled,
+    defaultUrl: SOCIAL_PLATFORM_DEFAULTS.weibo.defaultUrl,
   },
   {
     code: 'xiaohongshu',
     labelKey: 'footer.socialPlatform.xiaohongshu',
     color: '#ff2442',
     glyph: { kind: 'brand', brand: 'xiaohongshu' },
-    urlPlaceholder: 'https://www.xiaohongshu.com/user/profile/your-id',
-    defaultEnabled: false,
-    defaultUrl: '',
+    urlPlaceholder: SOCIAL_PLATFORM_DEFAULTS.xiaohongshu.urlPlaceholder,
+    defaultEnabled: SOCIAL_PLATFORM_DEFAULTS.xiaohongshu.defaultEnabled,
+    defaultUrl: SOCIAL_PLATFORM_DEFAULTS.xiaohongshu.defaultUrl,
   },
   {
     code: 'bilibili',
     labelKey: 'footer.socialPlatform.bilibili',
     color: '#00a1d6',
     glyph: { kind: 'brand', brand: 'bilibili' },
-    urlPlaceholder: 'https://space.bilibili.com/your-id',
-    defaultEnabled: false,
-    defaultUrl: '',
+    urlPlaceholder: SOCIAL_PLATFORM_DEFAULTS.bilibili.urlPlaceholder,
+    defaultEnabled: SOCIAL_PLATFORM_DEFAULTS.bilibili.defaultEnabled,
+    defaultUrl: SOCIAL_PLATFORM_DEFAULTS.bilibili.defaultUrl,
   },
   {
     code: 'douyin',
@@ -92,36 +93,36 @@ export const SOCIAL_PLATFORMS = [
     // borrowed TikTok glyph, which would misidentify a different app.
     color: '#fe2c55',
     glyph: { kind: 'generic', icon: 'music' },
-    urlPlaceholder: 'https://www.douyin.com/user/your-id',
-    defaultEnabled: false,
-    defaultUrl: '',
+    urlPlaceholder: SOCIAL_PLATFORM_DEFAULTS.douyin.urlPlaceholder,
+    defaultEnabled: SOCIAL_PLATFORM_DEFAULTS.douyin.defaultEnabled,
+    defaultUrl: SOCIAL_PLATFORM_DEFAULTS.douyin.defaultUrl,
   },
   {
     code: 'zhihu',
     labelKey: 'footer.socialPlatform.zhihu',
     color: '#0084ff',
     glyph: { kind: 'brand', brand: 'zhihu' },
-    urlPlaceholder: 'https://www.zhihu.com/people/your-id',
-    defaultEnabled: false,
-    defaultUrl: '',
+    urlPlaceholder: SOCIAL_PLATFORM_DEFAULTS.zhihu.urlPlaceholder,
+    defaultEnabled: SOCIAL_PLATFORM_DEFAULTS.zhihu.defaultEnabled,
+    defaultUrl: SOCIAL_PLATFORM_DEFAULTS.zhihu.defaultUrl,
   },
   {
     code: 'telegram',
     labelKey: 'footer.socialPlatform.telegram',
     color: '#26a5e4',
     glyph: { kind: 'brand', brand: 'telegram' },
-    urlPlaceholder: 'https://t.me/your-channel',
-    defaultEnabled: false,
-    defaultUrl: '',
+    urlPlaceholder: SOCIAL_PLATFORM_DEFAULTS.telegram.urlPlaceholder,
+    defaultEnabled: SOCIAL_PLATFORM_DEFAULTS.telegram.defaultEnabled,
+    defaultUrl: SOCIAL_PLATFORM_DEFAULTS.telegram.defaultUrl,
   },
   {
     code: 'discord',
     labelKey: 'footer.socialPlatform.discord',
     color: '#5865f2',
     glyph: { kind: 'brand', brand: 'discord' },
-    urlPlaceholder: 'https://discord.gg/your-invite',
-    defaultEnabled: false,
-    defaultUrl: '',
+    urlPlaceholder: SOCIAL_PLATFORM_DEFAULTS.discord.urlPlaceholder,
+    defaultEnabled: SOCIAL_PLATFORM_DEFAULTS.discord.defaultEnabled,
+    defaultUrl: SOCIAL_PLATFORM_DEFAULTS.discord.defaultUrl,
   },
   {
     code: 'email',
@@ -129,9 +130,9 @@ export const SOCIAL_PLATFORMS = [
     color: '#475569',
     glyph: { kind: 'generic', icon: 'mail' },
     // The one platform whose link is not a web page; the backend accepts `mailto:` for it.
-    urlPlaceholder: 'mailto:contact@example.com',
-    defaultEnabled: true,
-    defaultUrl: 'mailto:contact@sdkwork.com',
+    urlPlaceholder: SOCIAL_PLATFORM_DEFAULTS.email.urlPlaceholder,
+    defaultEnabled: SOCIAL_PLATFORM_DEFAULTS.email.defaultEnabled,
+    defaultUrl: SOCIAL_PLATFORM_DEFAULTS.email.defaultUrl,
   },
 ] as const satisfies readonly SocialPlatformDefinition[];
 

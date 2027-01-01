@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "standard": "OPEN_LIBS_SPEC.md",
+  "repository": "sdkwork-cloudrouter",
+  "exceptions": [
+    {
+      "path": "apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-payments/package.json",
+      "capability": "stripe.browser-elements",
+      "providers": [
+        "stripe"
+      ],
+      "reason": "Stripe.js/Elements is a browser-only payment SDK; server-side Stripe protocol and signatures remain in sdkwork-open-stripe.",
+      "owner": "sdkwork-cloudrouter maintainers",
+      "expires": "2027-03-31",
+      "replacement": "Keep browser Elements isolated in the payments frontend; do not move server protocol there."
+    },
+    {
+      "path": "scripts/dev/audit-upstream-dial-url-shape.mjs",
+      "capability": "model.vendor.dial-audit",
+      "providers": [
+        "aliyun"
+      ],
+      "reason": "Development self-test embeds documented vendor URLs to verify the URL-shape model; it is not a production integration.",
+      "owner": "sdkwork-cloudrouter maintainers",
+      "expires": "2027-03-31",
+      "replacement": "Read expected vendor URLs from generated open-libs model gateway metadata when the audit tool grows a metadata source."
+    }
+  ]
+}

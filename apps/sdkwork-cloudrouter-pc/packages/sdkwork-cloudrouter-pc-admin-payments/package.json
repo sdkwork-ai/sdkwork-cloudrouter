@@ -1,4 +1,5 @@
 {
+  "_open-libs-exception": "see specs/open-libs-exceptions.json",
   "name": "@sdkwork/cloudrouter-pc-admin-payments",
   "version": "0.0.1",
   "private": true,

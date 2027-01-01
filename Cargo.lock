@@ -6011,6 +6011,10 @@ dependencies = [
  "sdkwork-models",
  "sdkwork-models-catalog-service",
  "sdkwork-models-contract-service",
+ "sdkwork-open-alipay",
+ "sdkwork-open-core",
+ "sdkwork-open-paypal",
+ "sdkwork-open-stripe",
  "sdkwork-payment-service",
  "sdkwork-sdk-generator-client",
  "sdkwork-utils-rust",
@@ -6233,6 +6237,8 @@ dependencies = [
 name = "sdkwork-communication-rtc-service"
 version = "0.1.0"
 dependencies = [
+ "sdkwork-open-core",
+ "sdkwork-open-livekit",
  "sdkwork-utils-rust",
  "serde",
  "serde_json",
@@ -6737,6 +6743,7 @@ dependencies = [
  "futures-util",
  "md-5 0.11.0",
  "sdkwork-drive-storage-contract",
+ "sdkwork-open-storage",
  "tokio",
 ]
 
@@ -7909,11 +7916,14 @@ dependencies = [
  "sdkwork-open-azure",
  "sdkwork-open-cloud",
  "sdkwork-open-core",
+ "sdkwork-open-github",
  "sdkwork-open-google",
+ "sdkwork-open-huawei",
  "sdkwork-open-livekit",
  "sdkwork-open-mailgun",
  "sdkwork-open-messaging",
  "sdkwork-open-meta",
+ "sdkwork-open-model",
  "sdkwork-open-payment",
  "sdkwork-open-paypal",
  "sdkwork-open-postmark",
@@ -8049,12 +8059,25 @@ version = "0.4.0"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
+ "hex",
+ "hmac 0.12.1",
  "rand 0.8.8",
  "reqwest 0.13.5",
  "serde",
  "serde_json",
  "sha2 0.10.9",
  "thiserror 2.0.20",
+ "url",
+]
+
+[[package]]
+name = "sdkwork-open-github"
+version = "0.4.0"
+dependencies = [
+ "percent-encoding",
+ "sdkwork-open-core",
+ "serde",
+ "serde_json",
  "url",
 ]
 
@@ -8071,6 +8094,15 @@ dependencies = [
  "sha2 0.10.9",
  "tokio",
  "url",
+]
+
+[[package]]
+name = "sdkwork-open-huawei"
+version = "0.4.0"
+dependencies = [
+ "percent-encoding",
+ "sdkwork-open-core",
+ "serde_json",
 ]
 
 [[package]]
@@ -8120,6 +8152,10 @@ dependencies = [
  "sha2 0.10.9",
  "url",
 ]
+
+[[package]]
+name = "sdkwork-open-model"
+version = "0.4.0"
 
 [[package]]
 name = "sdkwork-open-payment"
@@ -8244,6 +8280,7 @@ version = "0.4.0"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
+ "hex",
  "hmac 0.12.1",
  "sdkwork-open-core",
  "sdkwork-open-rtc",
@@ -9679,6 +9716,10 @@ dependencies = [
  "sdkwork-database-id",
  "sdkwork-iam-web-adapter",
  "sdkwork-messaging-delivery-service",
+ "sdkwork-open-aliyun",
+ "sdkwork-open-core",
+ "sdkwork-open-messaging",
+ "sdkwork-open-tencentcloud",
  "sdkwork-utils-rust",
  "sdkwork-web-axum",
  "sdkwork-web-core",
@@ -10057,6 +10098,7 @@ dependencies = [
  "sdkwork-drive-workspace-service",
  "sdkwork-iam-provider-account-service",
  "sdkwork-iam-web-adapter",
+ "sdkwork-open-storage",
  "sdkwork-utils-rust",
  "sdkwork-web-axum",
  "sdkwork-web-core",
