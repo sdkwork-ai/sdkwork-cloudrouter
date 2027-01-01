@@ -9,8 +9,9 @@
 # Geometry: NGINX_SPEC.md §7 (Adaptive Web), SDKWORK_DEPLOY_SPEC.md §8.1
 # (named-location dispatch), CERTIFICATE_SPEC.md §3.4/§3.5 (shared wildcard
 # coverage key per base domain), OEM_DEPLOYMENT_SPEC.md §2.3 (customer-managed
-# domain: deployment data, never a family registry entry). Both HTTP (:80)
-# and HTTPS (:443) serve the app on the same names; there is no redirect.
+# domain: deployment data, never a family registry entry). HTTPS (:443)
+# serves the app on the same names; HTTP (:80) 301-redirects to HTTPS (ACME
+# webroot and WeChat MP_verify files excepted).
 #
 # Prerequisites: the Let's Encrypt wildcard pairs for *.birdcoder.com,
 # *.sdkwork.com, *.birdcoder.cn, *.sdkwork.cn at
@@ -206,16 +207,22 @@ REMOTE_SCRIPT
 # Smoke checks run on the server itself (loopback --resolve): public DNS for
 # these names is operator-owned and may be intercepted upstream (e.g. DNSPod
 # webblock for sdkwork.cn), which must not fail an otherwise healthy edge.
-echo "[5/7] smoke test http and https on all platform names (strict TLS, no -k, server loopback)"
+echo "[5/7] smoke test https (200) and http->https redirect (301) on all platform names (strict TLS, no -k, server loopback)"
 for host in ${HOSTS}; do
-  for proto in http https; do
-    for path in "/" "/healthz"; do
-      code=$(ssh -o BatchMode=yes "${REMOTE}" curl -sS -o /dev/null -w '%{http_code}' --max-time 15 \
-        --resolve "${host}:$( [ "${proto}" = https ] && echo 443 || echo 80 ):127.0.0.1" \
-        "${proto}://${host}${path}")
-      echo "${proto}://${host}${path} -> ${code}"
-      [ "${code}" = "200" ]
-    done
+  for path in "/" "/healthz"; do
+    code=$(ssh -o BatchMode=yes "${REMOTE}" curl -sS -o /dev/null -w '%{http_code}' --max-time 15 \
+      --resolve "${host}:443:127.0.0.1" \
+      "https://${host}${path}")
+    echo "https://${host}${path} -> ${code}"
+    [ "${code}" = "200" ]
+    headers=$(ssh -o BatchMode=yes "${REMOTE}" curl -sS -I --max-time 15 \
+      --resolve "${host}:80:127.0.0.1" \
+      "http://${host}${path}")
+    code=$(printf '%s' "${headers}" | awk 'NR==1 {print $2}')
+    location=$(printf '%s' "${headers}" | grep -i '^location:' | tr -d '\r' | sed 's/^[Ll]ocation: *//')
+    echo "http://${host}${path} -> ${code} Location: ${location}"
+    [ "${code}" = "301" ]
+    [ "${location}" = "https://${host}${path}" ]
   done
 done
 
