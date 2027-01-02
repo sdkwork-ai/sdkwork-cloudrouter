@@ -26,6 +26,7 @@ sdkwork_iam_context_service.workspace = true
 sdkwork-iam-web-adapter.workspace = true
 sdkwork-iam-bootstrap.workspace = true
 sdkwork-utils-rust.workspace = true
+sdkwork-open-model = { path = "../../../sdkwork-open-libs/crates/sdkwork-open-model" }
 sdkwork-web-bootstrap.workspace = true
 sdkwork-web-core.workspace = true
 serde.workspace = true

@@ -40,54 +40,9 @@
 //! `generativelanguage.googleapis.com/v1beta/openai/v1/chat/completions`)
 //! while the published contract and every static gate stayed green.
 
-/// Whether an upstream base URL's path already carries the API version segment.
-///
-/// Recognised shapes:
-/// - the path ends with `/v1` (`/v1`, `/compatible-mode/v1`, `/openai/v1`);
-/// - the path ends with `/v1beta/openai` (Gemini's OpenAI-compatible face);
-/// - the final path segment is a bare version token (`/api/v3`, `/v2`,
-///   `/api/paas/v4`).
-///
-/// An empty path, or an opaque operator prefix such as `/dashscope-cn` or
-/// `/anthropic`, is *not* a version prefix: the inbound path must keep its
-/// `/v1`, which is what both the OpenAI SDK on a bare host and the Anthropic
-/// SDK on a surface prefix do.
-pub fn path_carries_version_prefix(path: &str) -> bool {
-    let path = path.trim_end_matches('/');
-    if path.is_empty() {
-        return false;
-    }
-    if path == "/v1" || path.ends_with("/v1") {
-        return true;
-    }
-    if path.ends_with("/v1beta/openai") {
-        return true;
-    }
-    let last = path.rsplit('/').next().unwrap_or_default();
-    let mut chars = last.chars();
-    matches!(chars.next(), Some('v'))
-        && chars.clone().count() > 0
-        && chars.all(|character| character.is_ascii_digit())
-}
-
-/// The path to dial for `inbound_path` when `base_url_path` is the base URL's
-/// path component.
-///
-/// Drops a leading `/v1` only when the base URL already carries the version
-/// prefix; otherwise the inbound path is returned unchanged. The caller still
-/// concatenates `base_url + returned path`.
-pub fn upstream_path_without_version_duplication<'a>(
-    base_url_path: &str,
-    inbound_path: &'a str,
-) -> &'a str {
-    if path_carries_version_prefix(base_url_path)
-        && (inbound_path == "/v1" || inbound_path.starts_with("/v1/"))
-    {
-        inbound_path.strip_prefix("/v1").unwrap_or(inbound_path)
-    } else {
-        inbound_path
-    }
-}
+pub use sdkwork_open_model::model_gateway::{
+    path_carries_version_prefix, upstream_path_without_version_duplication,
+};
 
 #[cfg(test)]
 mod tests {
