@@ -311,7 +311,7 @@ pub fn official_route_vendor_for_catalog_vendor(vendor: &str) -> Option<&'static
 /// request model. The request itself keeps its original path; only the
 /// classification path is namespaced.
 pub fn official_colliding_open_api_path(path: &str, route_vendors: &[&str]) -> Option<String> {
-    let has_vendor = |vendor: &str| route_vendors.iter().any(|value| *value == vendor);
+    let has_vendor = |vendor: &str| route_vendors.contains(&vendor);
 
     if path == "/v1/images/generations" {
         for vendor in ["kling", "xai", "jimeng", "minimax"] {
