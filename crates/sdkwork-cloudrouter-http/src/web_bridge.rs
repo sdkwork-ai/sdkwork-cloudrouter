@@ -128,13 +128,22 @@ pub fn inject_legacy_handler_context_from_web_context(
             return;
         }
     }
-    if let Some(principal) = context.principal.as_ref() {
-        tracing::warn!(
-            tenant_id = principal.tenant_id(),
-            organization_id = ?principal.organization_id(),
-            user_id = principal.user_id(),
-            "authenticated web-framework principal could not be projected to TrustedRequestSubject"
-        );
+    // Public and bootstrap routes authenticate the application's service
+    // principal purely to resolve tenant/access-token isolation; they never
+    // consume the numeric legacy TrustedRequestSubject, so a non-numeric
+    // service user such as `system` is expected there rather than a defect.
+    if !matches!(
+        context.auth_mode,
+        WebAuthMode::CredentialEntryBootstrap | WebAuthMode::Public
+    ) {
+        if let Some(principal) = context.principal.as_ref() {
+            tracing::warn!(
+                tenant_id = principal.tenant_id(),
+                organization_id = ?principal.organization_id(),
+                user_id = principal.user_id(),
+                "authenticated web-framework principal could not be projected to TrustedRequestSubject"
+            );
+        }
     }
 }
 

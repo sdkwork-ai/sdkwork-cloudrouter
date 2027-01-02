@@ -1842,8 +1842,18 @@ fn usage_payload_hash(
     command: &GatewayUsageRecordCommand,
     context: &GatewayAccountingRecordContext,
 ) -> Result<String, DomainError> {
+    // The raw user agent is converted to `context.user_agent_hash` before the
+    // fact is persisted and is never stored in the usage columns. The durable
+    // retry envelope also scrubs it before serialization. If it entered the
+    // fingerprint, a primary write that committed just after its timeout (the
+    // reason the envelope exists) carried the raw value while every replay
+    // carried `None`, so the already-settled fact rejected each replay as an
+    // idempotency conflict until the record was dead-lettered. Normalize both
+    // paths to the scrubbed command before hashing.
+    let mut normalized = command.clone();
+    normalized.user_agent = None;
     Ok(usage_payload_hash_of(
-        command,
+        &normalized,
         UsagePayloadContext {
             attribution: &context.attribution,
         },
@@ -2204,6 +2214,27 @@ mod tests {
         assert_eq!(
             usage_payload_hash(&command, &context).unwrap(),
             usage_payload_hash(&command, &changed_user_agent).unwrap()
+        );
+        // The raw user agent on the command is likewise scrubbed before a
+        // retry envelope is persisted; it must not enter the replay identity
+        // or a committed-timeout primary write conflicts with its own replay.
+        let raw_user_agent = GatewayUsageRecordCommand {
+            user_agent: Some("Mozilla/5.0 raw-client".to_owned()),
+            ..command.clone()
+        };
+        assert_eq!(
+            original,
+            usage_payload_hash(&raw_user_agent, &context).unwrap()
+        );
+        // The durable retry envelope scrubs `user_agent` before serialization
+        // (`GatewayAccountingRetryEnvelope::from_usage_with_context`), which is
+        // why a frozen-fact replay carries `None`; the normalized hash above
+        // must therefore equal the scrubbed replay identity.
+        let mut scrubbed_replay = raw_user_agent;
+        scrubbed_replay.user_agent = None;
+        assert_eq!(
+            original,
+            usage_payload_hash(&scrubbed_replay, &context).unwrap()
         );
     }
 

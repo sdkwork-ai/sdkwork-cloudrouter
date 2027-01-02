@@ -9,7 +9,7 @@
     "protocol": "http",
     "packageName": "@sdkwork/cloudrouter-open-sdk"
   },
-  "changeFingerprint": "53c75d507d1515412df0490a327ff453c4e2852ce0deef74b8edf488668023c2",
+  "changeFingerprint": "048f66ded74f22a17b28a30676220b9ee49931f4d4410631b00db610ae6291c2",
   "changes": {
     "createdGeneratedFiles": [
       "bin/publish-core.mjs",
