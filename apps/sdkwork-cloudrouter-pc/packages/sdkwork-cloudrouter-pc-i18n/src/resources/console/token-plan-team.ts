@@ -82,6 +82,8 @@ export const consoleTokenPlanTeamMessages: I18nMessageBundle = {
     'token_plan.board.giftQuota': 'Includes platform AI quota',
     'token_plan.board.noGiftQuota': 'No platform quota included',
     'token_plan.board.notIncluded': 'Not included',
+    'token_plan.board.scopeNotice':
+      'Private board membership covers operating decisions, peer groups, private coaching, and resource introductions. It carries no investment, financing, equity, exit, co-investment, repurchase, or platform-credit rights.',
 
     'token_plan.program.tierFull':
       'That tier is full; other tiers remain available. Contact the platform about the next intake.',
@@ -355,6 +357,8 @@ export const consoleTokenPlanTeamMessages: I18nMessageBundle = {
     'token_plan.board.giftQuota': '赠送平台 AI 额度',
     'token_plan.board.noGiftQuota': '不赠送平台额度',
     'token_plan.board.notIncluded': '不含',
+    'token_plan.board.scopeNotice':
+      '私董会会籍仅提供经营学习、同侪小组、私董教练与资源对接；不含投资、融资、股权、退出/跟投/回购等权益，也不赠送平台额度。',
 
     'token_plan.program.tierFull': '该等级名额已满，其他等级仍可购买。请联系平台了解后续批次。',
     'token_plan.program.disabled': '该项目当前未开放购买，请联系平台管理员。',
