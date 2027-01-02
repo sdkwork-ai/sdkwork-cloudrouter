@@ -1,6 +1,6 @@
 {
   "name": "@sdkwork/cloudrouter-open-sdk",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "SDKWork Cloud Router OpenAI-compatible gateway SDK",
   "author": "SDKWork Team",
   "license": "MIT",
