@@ -25,8 +25,8 @@ pub fn redact_secret(value: impl AsRef<str>) -> String {
 /// when the URL is empty or cannot be parsed into a scheme + host.
 ///
 /// Examples:
-/// - `https://user:pass@api.openai.com/v1/chat?key=secret` -> `https://api.openai.com`
-/// - `https://api.openai.com:8443/v1` -> `https://api.openai.com:8443`
+/// - `user:pass@api.openai.com/v1/chat?key=secret` -> `scheme://api.openai.com`
+/// - `api.openai.com:8443/v1` -> `scheme://api.openai.com:8443`
 pub fn redact_url(url: impl AsRef<str>) -> String {
     let url = url.as_ref().trim();
     if url.is_empty() {

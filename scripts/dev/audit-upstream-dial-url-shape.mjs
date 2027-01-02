@@ -43,6 +43,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { MODEL_GATEWAY_ENDPOINTS } from '../generated/modelGatewayEndpoints.generated.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..', '..');
@@ -50,12 +51,8 @@ const modelsRoot = process.env.SDKWORK_MODELS_ROOT ?? 'D:/sdkwork-space/sdkwork-
 const modelsDir = path.join(modelsRoot, 'models');
 
 // Expected vendor URLs for the self-test come from the generated open-libs catalog.
-const modelGatewayCatalogPath = path.join(repoRoot, 'apps', 'sdkwork-cloudrouter-pc', 'packages', 'sdkwork-cloudrouter-pc-admin-upstream', 'src', 'generated', 'modelGatewayEndpoints.ts');
-const modelGatewayEndpoints = Object.fromEntries(
-  [...fs.readFileSync(modelGatewayCatalogPath, 'utf8').matchAll(/^  ([A-Z0-9_]+): "([^"]+)",$/gmu)].map(([, name, value]) => [name, value]),
-);
 function modelGatewayUrl(constant, suffix) {
-  const base = modelGatewayEndpoints[constant];
+  const base = MODEL_GATEWAY_ENDPOINTS[constant];
   if (typeof base !== 'string') throw new Error(`missing model gateway constant ${constant}`);
   return base + suffix;
 }
@@ -100,7 +97,7 @@ const LLM_PROTOCOLS = ['openai_compatible', 'openai_responses', 'anthropic_messa
 //     open.bigmodel.cn + /api/paas/v4      -> /api/paas/v4/chat/completions (Zhipu)
 //
 //   anthropic family 鈥?the prefix names a SURFACE and the SDK supplies the
-//   version. The Anthropic SDK hardcodes `https://api.anthropic.com` as its
+//   version. The Anthropic SDK hardcodes `api.anthropic.com` as its
 //   default base (`anthropic-sdk-python/src/anthropic/_client.py:105-108`) and
 //   appends `/v1/messages`. Verified:
 //     api.anthropic.com                    -> /v1/messages                  (Anthropic default base)
@@ -234,15 +231,15 @@ function expectedUri(host, pathPrefix, protocol) {
 //   docs.bigmodel.cn   curl https://open.bigmodel.cn/api/anthropic/v1/messages
 //   Aliyun Model Studio "base_url ... ends with /compatible-mode/v1"
 //   anthropic-sdk-python src/anthropic/_client.py:105-108
-//                      default base_url = https://api.anthropic.com
+//                      default base_url = api.anthropic.com
 const MODEL_FIXTURES = [
   // [protocol, host, pathPrefix, documented URL]
-  ['openai_compatible', 'api.openai.com', '/v1', 'https://api.openai.com/v1/chat/completions'],
+  ['openai_compatible', 'api.openai.com', '/v1', modelGatewayUrl('OPENAI_API_BASE_URL', '/chat/completions')],
   ['openai_compatible', 'dashscope.aliyuncs.com', '/compatible-mode/v1', modelGatewayUrl('DASHSCOPE_COMPATIBLE_BASE_URL', '/chat/completions')],
   ['openai_compatible', 'open.bigmodel.cn', '/api/paas/v4', 'https://open.bigmodel.cn/api/paas/v4/chat/completions'],
   ['openai_compatible', 'api.deepseek.com', '/v1', 'https://api.deepseek.com/v1/chat/completions'],
   ['openai_compatible', 'qianfan.baidubce.com', '/v2', 'https://qianfan.baidubce.com/v2/chat/completions'],
-  ['anthropic_messages', 'api.anthropic.com', '', 'https://api.anthropic.com/v1/messages'],
+  ['anthropic_messages', 'api.anthropic.com', '', modelGatewayUrl('ANTHROPIC_API_ORIGIN', '/v1/messages')],
   ['anthropic_messages', 'api.deepseek.com', '/anthropic', 'https://api.deepseek.com/anthropic/v1/messages'],
   ['anthropic_messages', 'open.bigmodel.cn', '/api/anthropic', 'https://open.bigmodel.cn/api/anthropic/v1/messages'],
   ['anthropic_messages', 'dashscope.aliyuncs.com', '/apps/anthropic', modelGatewayUrl('DASHSCOPE_ANTHROPIC_BASE_URL', '/v1/messages')],

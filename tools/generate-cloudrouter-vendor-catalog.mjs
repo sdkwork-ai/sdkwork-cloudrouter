@@ -323,6 +323,21 @@ function buildMatrix(formVendorCodes, catalogEntries, problems) {
   return matrix;
 }
 
+// Map provider URLs to the matching open-libs constant names from the generated catalog.
+const MODEL_GATEWAY_CATALOG_PATH = path.join(
+  repoRoot,
+  'apps/sdkwork-cloudrouter-pc/packages/sdkwork-cloudrouter-pc-admin-upstream/src/generated/modelGatewayEndpoints.ts',
+);
+const MODEL_GATEWAY_URL_CONSTANTS = new Map(
+  [...fs.readFileSync(MODEL_GATEWAY_CATALOG_PATH, 'utf8').matchAll(/^  ([A-Z0-9_]+): "([^"]+)",$/gmu)]
+    .map(([, name, value]) => [value, name]),
+);
+
+function renderAddressExpression(address) {
+  const constant = MODEL_GATEWAY_URL_CONSTANTS.get(address);
+  return constant ? `MODEL_GATEWAY_ENDPOINTS.${constant}` : JSON.stringify(address);
+}
+
 /** Deterministic TypeScript, so `--check` is a byte comparison. */
 function renderModule(matrix) {
   const lines = [];
@@ -339,6 +354,7 @@ function renderModule(matrix) {
   // is sibling-relative. Keeping it correct here is what makes the generated
   // file compile after the move out of `src/generated/`.
   lines.push("import type { VendorCatalogMatrix } from './vendorProtocolCatalog.types';");
+  lines.push("import { MODEL_GATEWAY_ENDPOINTS } from './generated/modelGatewayEndpoints';");
   lines.push('');
   lines.push('export const VENDOR_CATALOG_MATRIX: VendorCatalogMatrix = {');
   for (const [vendorCode, entry] of Object.entries(matrix)) {
@@ -357,11 +373,11 @@ function renderModule(matrix) {
       lines.push(`      ${JSON.stringify(regionCode)}: {`);
       lines.push('        protocols: {');
       for (const [protocolCode, baseUrl] of Object.entries(region.protocols)) {
-        lines.push(`          ${JSON.stringify(protocolCode)}: ${JSON.stringify(baseUrl)},`);
+        lines.push(`          ${JSON.stringify(protocolCode)}: ${renderAddressExpression(baseUrl)},`);
       }
       lines.push('        },');
       if (region.nativeBaseUrl) {
-        lines.push(`        nativeBaseUrl: ${JSON.stringify(region.nativeBaseUrl)},`);
+        lines.push(`        nativeBaseUrl: ${renderAddressExpression(region.nativeBaseUrl)},`);
       }
       lines.push('      },');
     }

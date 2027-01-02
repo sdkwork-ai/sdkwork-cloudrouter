@@ -6,6 +6,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { MODEL_GATEWAY_ENDPOINTS } from './generated/modelGatewayEndpoints.generated.mjs';
 import { gzipSync } from 'node:zlib';
 import { createZip } from './archive-cloud-router-sdks.mjs';
 import {
@@ -1357,7 +1358,7 @@ function createRuntimeConfigTemplate(packageItem) {
     '',
     '[provider_relay.openai]',
     '# Optional OpenAI-compatible upstream relay. Prefer bearer_token_file for production secrets.',
-    '# base_url = "https://api.openai.com/v1"',
+    `# base_url = "${MODEL_GATEWAY_ENDPOINTS.OPENAI_API_BASE_URL}"`,
     `# bearer_token_file = "${secretRoot}/openai-relay.secret"`,
     '',
     '[provider_relay.runtime]',

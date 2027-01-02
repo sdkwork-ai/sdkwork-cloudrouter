@@ -7,8 +7,8 @@
 // Regenerate with: pnpm models:vendor-catalog:write
 // Verify with:     pnpm models:vendor-catalog:check
 
-import { MODEL_GATEWAY_ENDPOINTS } from './generated/modelGatewayEndpoints';
 import type { VendorCatalogMatrix } from './vendorProtocolCatalog.types';
+import { MODEL_GATEWAY_ENDPOINTS } from './generated/modelGatewayEndpoints';
 
 export const VENDOR_CATALOG_MATRIX: VendorCatalogMatrix = {
   "openai": {
@@ -16,8 +16,8 @@ export const VENDOR_CATALOG_MATRIX: VendorCatalogMatrix = {
     regions: {
       "global": {
         protocols: {
-          "openai_chat_completions": "https://api.openai.com/v1",
-          "openai_responses": "https://api.openai.com/v1",
+          "openai_chat_completions": MODEL_GATEWAY_ENDPOINTS.OPENAI_API_BASE_URL,
+          "openai_responses": MODEL_GATEWAY_ENDPOINTS.OPENAI_API_BASE_URL,
         },
       },
     },
@@ -31,7 +31,7 @@ export const VENDOR_CATALOG_MATRIX: VendorCatalogMatrix = {
     regions: {
       "global": {
         protocols: {
-          "anthropic_messages": "https://api.anthropic.com",
+          "anthropic_messages": MODEL_GATEWAY_ENDPOINTS.ANTHROPIC_API_ORIGIN,
         },
       },
     },
