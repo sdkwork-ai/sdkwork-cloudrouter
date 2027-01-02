@@ -5779,6 +5779,7 @@ dependencies = [
  "sdkwork-iam-bootstrap",
  "sdkwork-iam-context-service",
  "sdkwork-iam-web-adapter",
+ "sdkwork-open-model",
  "sdkwork-utils-rust",
  "sdkwork-web-bootstrap",
  "sdkwork-web-core",
@@ -6709,11 +6710,7 @@ dependencies = [
 name = "sdkwork-drive-storage-contract"
 version = "0.1.0"
 dependencies = [
- "anyhow",
- "async-trait",
- "sdkwork-drive-config",
- "serde",
- "tokio",
+ "sdkwork-open-storage-contract",
 ]
 
 [[package]]
@@ -6732,20 +6729,7 @@ dependencies = [
 name = "sdkwork-drive-storage-s3"
 version = "0.1.0"
 dependencies = [
- "async-trait",
- "aws-config",
- "aws-credential-types",
- "aws-sdk-s3",
- "aws-smithy-http-client",
- "aws-smithy-runtime-api",
- "aws-smithy-types",
- "aws-smithy-xml",
- "aws-types",
- "futures-util",
- "md-5 0.11.0",
- "sdkwork-drive-storage-contract",
- "sdkwork-open-storage",
- "tokio",
+ "sdkwork-open-storage-s3",
 ]
 
 [[package]]
@@ -6962,6 +6946,7 @@ dependencies = [
  "rand_core 0.6.4",
  "rsa",
  "sdkwork-database-id",
+ "sdkwork-database-lifecycle",
  "sdkwork-iam-context-service",
  "sdkwork-iam-module-registry",
  "sdkwork-utils-rust",
@@ -7744,6 +7729,8 @@ dependencies = [
  "async-trait",
  "reqwest 0.13.5",
  "sdkwork-memory-spi",
+ "sdkwork-open-model",
+ "sdkwork-open-openai",
  "serde",
  "serde_json",
  "thiserror 2.0.20",
@@ -7942,6 +7929,17 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "url",
+]
+
+[[package]]
+name = "sdkwork-open-adyen"
+version = "0.4.0"
+dependencies = [
+ "base64 0.22.1",
+ "hex",
+ "hmac 0.12.1",
+ "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -8159,6 +8157,15 @@ name = "sdkwork-open-model"
 version = "0.4.0"
 
 [[package]]
+name = "sdkwork-open-openai"
+version = "0.4.0"
+dependencies = [
+ "sdkwork-open-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "sdkwork-open-payment"
 version = "0.4.0"
 dependencies = [
@@ -8242,6 +8249,35 @@ dependencies = [
 ]
 
 [[package]]
+name = "sdkwork-open-storage-contract"
+version = "0.4.0"
+dependencies = [
+ "async-trait",
+ "serde",
+ "tokio",
+]
+
+[[package]]
+name = "sdkwork-open-storage-s3"
+version = "0.4.0"
+dependencies = [
+ "async-trait",
+ "aws-config",
+ "aws-credential-types",
+ "aws-sdk-s3",
+ "aws-smithy-http-client",
+ "aws-smithy-runtime-api",
+ "aws-smithy-types",
+ "aws-smithy-xml",
+ "aws-types",
+ "futures-util",
+ "md-5 0.11.0",
+ "sdkwork-open-storage",
+ "sdkwork-open-storage-contract",
+ "tokio",
+]
+
+[[package]]
 name = "sdkwork-open-stripe"
 version = "0.4.0"
 dependencies = [
@@ -8281,12 +8317,15 @@ version = "0.4.0"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
+ "chrono",
  "hex",
  "hmac 0.12.1",
  "sdkwork-open-core",
  "sdkwork-open-rtc",
+ "serde",
  "serde_json",
  "sha2 0.10.9",
+ "url",
 ]
 
 [[package]]
@@ -8567,11 +8606,14 @@ dependencies = [
  "ring",
  "rsa",
  "sdkwork-contract-service",
+ "sdkwork-open-adyen",
  "sdkwork-open-alipay",
  "sdkwork-open-paypal",
  "sdkwork-open-stripe",
  "sdkwork-payment-service",
  "sdkwork-utils-rust",
+ "sdkwork-wechat-payment",
+ "sdkwork-wechat-protocol",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -10561,6 +10603,7 @@ dependencies = [
  "sha2 0.10.9",
  "thiserror 2.0.20",
  "url",
+ "x509-parser",
 ]
 
 [[package]]
