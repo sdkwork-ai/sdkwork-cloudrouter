@@ -41,7 +41,7 @@ export const VENDOR_CATALOG_MATRIX: VendorCatalogMatrix = {
     regions: {
       "global": {
         protocols: {
-          "openai_chat_completions": "https://generativelanguage.googleapis.com/v1beta/openai",
+          "openai_chat_completions": MODEL_GATEWAY_ENDPOINTS.GEMINI_OPENAI_COMPATIBLE_BASE_URL,
         },
       },
     },

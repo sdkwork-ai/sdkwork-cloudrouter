@@ -1379,7 +1379,7 @@ function createRuntimeConfigTemplate(packageItem) {
     '# Add provider-native passthrough targets as [provider_relay.passthrough.<provider_code>].',
     '# Example:',
     '# [provider_relay.passthrough.google]',
-    '# base_url = "https://generativelanguage.googleapis.com"',
+    `# base_url = "${MODEL_GATEWAY_ENDPOINTS.GEMINI_API_ORIGIN}"`,
     '# auth_type = "header"',
     '# auth_name = "x-goog-api-key"',
     `# auth_value_file = "${secretRoot}/google-provider.secret"`,

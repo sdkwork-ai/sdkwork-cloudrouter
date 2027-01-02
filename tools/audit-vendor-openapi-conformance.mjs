@@ -26,7 +26,7 @@
  *   curl -s https://docs.dev.runwayml.com/openapi.json                > .tmp-vendor-specs/runway.json
  *   curl -s https://api.elevenlabs.io/openapi.json                    > .tmp-vendor-specs/elevenlabs.json
  *   curl -s https://api.bfl.ai/openapi.json                           > .tmp-vendor-specs/bfl.json
- *   curl -s 'https://generativelanguage.googleapis.com/$discovery/rest?version=v1beta' \
+ *   curl -s 'generativelanguage.googleapis.com/$discovery/rest?version=v1beta' \
  *                                                                      > .tmp-vendor-specs/google.json
  *
  * Usage:
