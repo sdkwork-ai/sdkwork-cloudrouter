@@ -946,9 +946,13 @@ test("navbar delegates popup queue and persisted acknowledgement state to the ap
 });
 
 test("app SDK message contract exposes popup display flag", () => {
-  const messageTypeSource = readPortalFile("../../sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-typescript/generated/server-openapi/src/types/notification-item.ts");
+  const appOpenApi = JSON.parse(readPortalFile("../../sdks/cloudrouter-app-sdk/openapi/cloudrouter-app-sdk.openapi.json")) as {
+    components?: { schemas?: Record<string, { properties?: Record<string, { type?: string }>; required?: string[] }> };
+  };
+  const notificationItem = appOpenApi.components?.schemas?.NotificationItem;
 
-  assert.match(messageTypeSource, /showAsPopup\??: boolean;/);
+  assert.equal(notificationItem?.properties?.showAsPopup?.type, "boolean");
+  assert.ok(notificationItem?.required?.includes("showAsPopup"));
 });
 
 test("console messages service fails closed when SDK message items omit required fields", async () => {

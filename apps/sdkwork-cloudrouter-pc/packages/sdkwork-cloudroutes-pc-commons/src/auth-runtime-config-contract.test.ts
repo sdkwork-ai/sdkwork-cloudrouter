@@ -23,9 +23,6 @@ function read(relativePath: string): string {
 }
 
 const ROUTE_MANIFEST = 'crates/sdkwork-routes-cloudrouter-app-api/src/http_route_manifest.rs';
-const APP_SDK_IAM = 'sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-typescript/generated/server-openapi/src/api/iam.ts';
-const APP_SDK_AI = 'sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-typescript/generated/server-openapi/src/api/ai.ts';
-const APP_SDK_SYSTEM = 'sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-typescript/generated/server-openapi/src/api/system.ts';
 const APP_SDK_OPENAPI = 'sdks/cloudrouter-app-sdk/openapi/cloudrouter-app-sdk.openapi.json';
 const RUNTIME_RESPONSE = 'sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-rust/generated/server-openapi/src/models/app_auth_runtime_settings_response.rs';
 const AUTH_CONFIG = 'apps/sdkwork-cloudrouter-pc/src/auth/cloudRouterAuthConfig.ts';
@@ -52,18 +49,20 @@ test('auth runtime route is declared public in the app-api route manifest', () =
  * whole auth page silently renders platform defaults instead of the operator's
  * settings.
  */
-test('generated app SDK requests auth runtime without credentials', () => {
-  const source = read(APP_SDK_IAM);
-  const runtimeCall = source
-    .split('\n')
-    .find((line) => line.includes('/iam/auth/runtime'));
-  assert.ok(runtimeCall, 'the generated app SDK must expose the auth runtime request');
-  assert.match(
-    runtimeCall,
-    /skipAuth:\s*true/u,
+test('auth runtime OpenAPI contract is anonymous', () => {
+  const openapi = JSON.parse(read(APP_SDK_OPENAPI)) as {
+    paths: Record<string, Record<string, { 'x-sdkwork-auth-mode'?: string; security?: unknown[] }>>;
+  };
+  const operation = openapi.paths?.['/app/v3/api/iam/auth/runtime']?.get;
+
+  assert.ok(operation, 'the app SDK contract must expose GET /app/v3/api/iam/auth/runtime');
+  assert.equal(
+    operation['x-sdkwork-auth-mode'],
+    'anonymous',
     'an anonymous route must never send Access-Token; the gateway rejects that combination '
       + 'with 40001 "anonymous routes must not receive credential header access-token"',
   );
+  assert.deepEqual(operation.security, [], 'an anonymous route must declare no credential requirement');
 });
 
 /**
@@ -95,29 +94,26 @@ test('optional-credential catalog reads keep sending the dual-token pair', () =>
     );
   }
 
-  const source = read(APP_SDK_AI);
   for (const needled of ['/ai/pricing/rates', '/ai/routing/account_groups']) {
-    const call = source.split('\n').find((line) => line.includes(needled));
-    assert.ok(call, `the generated app SDK must expose ${needled}`);
-    assert.doesNotMatch(
-      call,
-      /skipAuth:\s*true/u,
+    const operation = openapi.paths?.[`/app/v3/api${needled}`]?.get;
+    assert.ok(operation, `the app SDK contract must expose ${needled}`);
+    assert.notEqual(
+      operation['x-sdkwork-auth-mode'],
+      'anonymous',
       `${needled} resolves a signed-in principal; suppressing credentials would silently `
         + 'serve the anonymous scope to a signed-in caller',
     );
   }
 
   // ...while the genuinely anonymous reads keep suppressing every credential.
-  const systemSource = read(APP_SDK_SYSTEM);
-  const appRuntimeCall = systemSource
-    .split('\n')
-    .find((line) => line.includes('/system/app/runtime'));
-  assert.ok(appRuntimeCall, 'the generated app SDK must expose app.runtime.retrieve');
-  assert.match(
-    appRuntimeCall,
-    /skipAuth:\s*true/u,
+  const appRuntime = openapi.paths?.['/app/v3/api/system/app/runtime']?.get;
+  assert.ok(appRuntime, 'the app SDK contract must expose app.runtime.retrieve');
+  assert.equal(
+    appRuntime['x-sdkwork-auth-mode'],
+    'anonymous',
     'app.runtime.retrieve is anonymous and must not send stored credentials',
   );
+  assert.deepEqual(appRuntime.security, [], 'app.runtime.retrieve must declare no credential requirement');
 });
 
 test('runtime response carries every configurable auth option', () => {

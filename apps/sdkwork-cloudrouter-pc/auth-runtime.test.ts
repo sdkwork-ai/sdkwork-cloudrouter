@@ -1256,7 +1256,7 @@ test("auth runtime config fails closed when backend omits verification policy fl
   }
 });
 
-test("cloud router app auth composes the appbase IAM OAuth dependency SDK without regenerating dependency transport", () => {
+test("cloud router app auth composes the appbase IAM OAuth dependency SDK without regenerating dependency transport", async () => {
   const contractSource = readPortalFile("../../docs/schema-registry/frontend-field-contracts.yaml");
   const appOpenApiSource = readPortalFile("../../generated/openapi/cloudrouter-app-openapi.json");
   const backendOpenApiSource = readPortalFile("../../generated/openapi/cloudrouter-backend-openapi.json");
@@ -1264,19 +1264,17 @@ test("cloud router app auth composes the appbase IAM OAuth dependency SDK withou
   const appbaseAppOpenApiSource = readPortalFile("../../../sdkwork-iam/sdks/sdkwork-iam-app-sdk/openapi/sdkwork-iam-app-api.openapi.yaml");
   const appSdkAssemblySource = readPortalFile("../../sdks/cloudrouter-app-sdk/sdk-manifest.json");
   const appSdkComponentSource = readPortalFile("../../sdks/cloudrouter-app-sdk/specs/component.spec.json");
-  const appSdkSource = readPortalFile("../../sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-typescript/generated/server-openapi/src/sdk.ts");
-  const backendSdkSystemSource = readPortalFile("../../sdks/cloudrouter-backend-sdk/cloudrouter-backend-sdk-typescript/generated/server-openapi/src/api/system.ts");
-  const backendSdkIndexSource = readPortalFile("../../sdks/cloudrouter-backend-sdk/cloudrouter-backend-sdk-typescript/generated/server-openapi/src/sdk.ts");
-  const backendSdkAuthSettingsUpdateSource = readPortalFile("../../sdks/cloudrouter-backend-sdk/cloudrouter-backend-sdk-typescript/generated/server-openapi/src/types/admin-auth-settings-update-request.ts");
   const adminCoreSdkSource = readPortalFile("./packages/sdkwork-cloudrouter-pc-admin-core/src/sdk/index.ts");
-  const appSdkTypesSource = readPortalFile("../../sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-typescript/generated/server-openapi/src/types/index.ts");
-  const backendSdkTypesSource = readPortalFile("../../sdks/cloudrouter-backend-sdk/cloudrouter-backend-sdk-typescript/generated/server-openapi/src/types/index.ts");
   const appbaseAuthServiceSource = readPortalFile("../../../sdkwork-iam/apps/sdkwork-iam-pc/packages/sdkwork-auth-pc-react/src/auth-service.ts");
   const appbaseIamRuntimeSource = readPortalFile("../../../sdkwork-iam/apps/sdkwork-iam-pc/packages/sdkwork-auth-pc-react/src/auth-iam-runtime.ts");
   const appbaseIamSdkPortsSource = readPortalFile("../../../sdkwork-iam/apps/sdkwork-iam-common/packages/sdkwork-iam-sdk-ports/src/index.ts");
   const retiredProviderPlatformSnake = "open" + "_platform";
   const retiredProviderPlatformCamel = "open" + "Platform";
   const retiredQrNamespace = "qr" + "Auth";
+  const { createClient: createCloudRouterAppClient } = await import("@sdkwork/cloudrouter-app-sdk");
+  const { createClient: createCloudRouterBackendClient } = await import("@sdkwork/cloudrouter-backend-sdk");
+  const cloudRouterAppClient = createCloudRouterAppClient({ baseUrl: "http://localhost:18082" });
+  const cloudRouterBackendClient = createCloudRouterBackendClient({ baseUrl: "http://localhost:18082" });
 
   const iamAppbaseOperationIds = [
     "authorizationUrls.create",
@@ -1316,8 +1314,6 @@ test("cloud router app auth composes the appbase IAM OAuth dependency SDK withou
   assert.doesNotMatch(contractSource, /api_path:\s*\/app\/v3\/api\/auth\/verification_policy/);
   assert.match(adminCoreSdkSource, /emailRegistrationVerificationRequired:\s*boolean/);
   assert.match(adminCoreSdkSource, /phoneRegistrationVerificationRequired:\s*boolean/);
-  assert.match(backendSdkAuthSettingsUpdateSource, /qrLoginType/);
-  assert.match(backendSdkAuthSettingsUpdateSource, /wechat\?:/);
   assert.match(adminCoreSdkSource, /AdminAuthWechatOfficialAccount/);
   assert.match(adminCoreSdkSource, /AdminAuthWechatMiniProgram/);
   assert.match(appbaseAppOpenApiSource, /"\/app\/v3\/api\/auth\/password_reset_requests"/);
@@ -1339,7 +1335,10 @@ test("cloud router app auth composes the appbase IAM OAuth dependency SDK withou
   };
   const appSdkInput = JSON.parse(appSdkInputSource) as {
     paths?: Record<string, Record<string, { operationId?: string }>>;
+    components?: { schemas?: Record<string, unknown> };
   };
+  const appSdkSchemaNames = Object.keys(appSdkInput.components?.schemas ?? {});
+  const backendSchemaNames = Object.keys(backendOpenApi.components?.schemas ?? {});
   const appSdkAssembly = JSON.parse(appSdkAssemblySource) as {
     sdkDependencies?: Array<{
       workspace?: string;
@@ -1392,16 +1391,20 @@ test("cloud router app auth composes the appbase IAM OAuth dependency SDK withou
   }
 
   assert.equal(existsSync(new URL("../../sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-typescript/src/api/auth.ts", import.meta.url)), false);
-  assert.doesNotMatch(appSdkSource, /public readonly auth: AuthApi/);
-  assert.doesNotMatch(appSdkSource, new RegExp(`public readonly ${retiredProviderPlatformCamel}:`));
-  assert.doesNotMatch(appSdkSource, /@sdkwork\/appbase-app-sdk/);
+  assert.equal("auth" in cloudRouterAppClient, false, "CloudRouter app client must not expose a top-level auth resource");
+  assert.equal(retiredProviderPlatformCamel in cloudRouterAppClient, false, "CloudRouter app client must not expose the retired provider-platform resource");
+  assert.equal(
+    (appSdkAssembly.sdkDependencies ?? []).some((dependency) => dependency.workspace === "sdkwork-appbase-app-sdk"),
+    false,
+    "the composed app SDK must not depend on the retired appbase app SDK",
+  );
   // CloudRouter owns the anonymous app auth-runtime policy endpoint; the IAM
   // app SDK still owns the session/registration transport types.
-  assert.match(appSdkTypesSource, /app-auth-runtime-settings-response/);
-  assert.doesNotMatch(appSdkTypesSource, /iam-session-create-request/);
-  assert.doesNotMatch(appSdkTypesSource, /iam-registration-create-request/);
-  assert.doesNotMatch(appSdkTypesSource, /iam-verification-code/);
-  assert.doesNotMatch(appSdkTypesSource, new RegExp(`${retiredProviderPlatformSnake.replace("_", "-")}`));
+  assert.ok(appSdkSchemaNames.includes("AppAuthRuntimeSettingsResponse"));
+  assert.equal(appSdkSchemaNames.includes("IamSessionCreateRequest"), false);
+  assert.equal(appSdkSchemaNames.includes("IamRegistrationCreateRequest"), false);
+  assert.equal(appSdkSchemaNames.includes("AuthVerificationPolicy"), false);
+  assert.equal(appSdkSchemaNames.some((name) => /open.?platform/i.test(name)), false);
 
   for (const portContractFragment of [
     "oauth?:",
@@ -1428,10 +1431,10 @@ test("cloud router app auth composes the appbase IAM OAuth dependency SDK withou
   assert.doesNotMatch(appOpenApiSource, /\/app\/v3\/api\/oauth\//);
   // CloudRouter owns the anonymous app auth-runtime policy endpoint; the IAM
   // app SDK still owns the session/registration transport types.
-  assert.match(appSdkTypesSource, /app-auth-runtime-settings-response/);
-  assert.doesNotMatch(appSdkTypesSource, /auth-verification-policy/);
-  assert.doesNotMatch(appSdkTypesSource, /iam-registration-create-request/);
-  assert.doesNotMatch(appSdkTypesSource, /iam-session-create-request/);
+  assert.ok(appSdkSchemaNames.includes("AppAuthRuntimeSettingsResponse"));
+  assert.equal(appSdkSchemaNames.includes("AuthVerificationPolicy"), false);
+  assert.equal(appSdkSchemaNames.includes("IamRegistrationCreateRequest"), false);
+  assert.equal(appSdkSchemaNames.includes("IamSessionCreateRequest"), false);
   assert.doesNotMatch(appbaseAppOpenApiSource, /\/app\/v3\/api\/auth\/login/);
   assert.doesNotMatch(appbaseAppOpenApiSource, /\/app\/v3\/api\/auth\/session"/);
   assert.doesNotMatch(appbaseAppOpenApiSource, new RegExp(`"${retiredQrNamespace}\\.sessions\\.`));
@@ -1454,24 +1457,21 @@ test("cloud router app auth composes the appbase IAM OAuth dependency SDK withou
   assert.equal((backendOpenApi.components?.schemas?.AdminAuthSettingsUpdateRequest?.properties?.loginMethods as { minItems?: number } | undefined)?.minItems, 1);
   assert.equal((backendOpenApi.components?.schemas?.AdminAuthSettingsUpdateRequest?.properties?.registerMethods as { minItems?: number } | undefined)?.minItems, undefined);
   assert.equal((backendOpenApi.components?.schemas?.AdminAuthSettingsUpdateRequest?.properties?.recoveryMethods as { minItems?: number } | undefined)?.minItems, undefined);
-  assert.doesNotMatch(backendSdkIndexSource, /public readonly auth:/);
-  assert.match(backendSdkSystemSource, /public readonly auth: SystemAuthApi/);
-  assert.match(backendSdkSystemSource, /public readonly settings: SystemAuthSettingsApi/);
-  assert.match(
-    backendSdkSystemSource,
-    /async retrieve\(requestOptions\?: ApiRequestOptions\): Promise<AdminAuthSettingsResponse>/,
-  );
-  assert.match(backendSdkSystemSource, /async update\(body: AdminAuthSettingsUpdateRequest/);
-  assert.match(backendSdkAuthSettingsUpdateSource, /qrLoginType\?: 'web' \| 'official' \| 'mini'/);
-  assert.match(backendSdkAuthSettingsUpdateSource, /wechat\?: Record<string, JsonValue>/);
+  assert.equal("auth" in cloudRouterBackendClient, false, "backend client must keep auth settings under system.auth");
+  assert.equal(typeof cloudRouterBackendClient.system.auth.retrieve, "function");
+  assert.equal(typeof cloudRouterBackendClient.system.auth.update, "function");
+  const authSettingsUpdate = backendOpenApi.components?.schemas?.AdminAuthSettingsUpdateRequest as {
+    properties?: Record<string, { enum?: string[]; type?: string }>;
+  } | undefined;
+  assert.deepEqual(authSettingsUpdate?.properties?.qrLoginType?.enum, ["web", "official", "mini"]);
+  assert.equal(authSettingsUpdate?.properties?.wechat?.type, "object");
   assert.match(adminCoreSdkSource, /AdminAuthVerificationPolicy/);
   assert.match(adminCoreSdkSource, /officialAccount: AdminAuthWechatOfficialAccount \| null/);
   assert.match(adminCoreSdkSource, /miniProgram: AdminAuthWechatMiniProgram \| null/);
-  assert.doesNotMatch(appSdkTypesSource, /admin-auth-settings-response/);
-  assert.doesNotMatch(appSdkTypesSource, /admin-auth-verification-policy/);
-  assert.match(backendSdkTypesSource, /from '\.\/admin-auth-settings-response'/);
-  assert.match(backendSdkTypesSource, /from '\.\/admin-auth-settings-update-request'/);
-  assert.doesNotMatch(backendSdkTypesSource, /admin-auth-wechat-(settings|official|mini)/);
+  assert.equal(appSdkSchemaNames.some((name) => name.startsWith("AdminAuth")), false);
+  assert.ok(backendSchemaNames.includes("AdminAuthSettingsResponse"));
+  assert.ok(backendSchemaNames.includes("AdminAuthSettingsUpdateRequest"));
+  assert.equal(backendSchemaNames.some((name) => /^AdminAuthWechat(Settings|Official|Mini)/.test(name)), false);
 });
 
 test("appbase OAuth runtime uses canonical OAuth app resources", () => {
@@ -1973,13 +1973,14 @@ test("admin auth settings exposes the login credential lifetime with a 30-day de
 });
 
 test("generated appbase app SDK surface satisfies the IAM SDK port contract", async () => {
-  const productSdkSource = readPortalFile("../../sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-typescript/generated/server-openapi/src/sdk.ts");
   const iamSdkPortsSource = readPortalFile("../../../sdkwork-iam/apps/sdkwork-iam-common/packages/sdkwork-iam-sdk-ports/src/index.ts");
   const authServiceSource = readPortalFile("../../../sdkwork-iam/apps/sdkwork-iam-pc/packages/sdkwork-auth-pc-react/src/auth-service.ts");
   const iamRuntimeSource = readPortalFile("../../../sdkwork-iam/apps/sdkwork-iam-pc/packages/sdkwork-auth-pc-react/src/auth-iam-runtime.ts");
   const retiredProviderPlatformCamel = "open" + "Platform";
   const { createClient } = await import("@sdkwork/iam-app-sdk");
   const client = createClient({ baseUrl: "http://localhost:18082" });
+  const { createClient: createCloudRouterAppClient } = await import("@sdkwork/cloudrouter-app-sdk");
+  const cloudRouterAppClient = createCloudRouterAppClient({ baseUrl: "http://localhost:18082" });
 
   for (const portContractFragment of [
     "oauth?:",
@@ -2015,8 +2016,8 @@ test("generated appbase app SDK surface satisfies the IAM SDK port contract", as
   assert.equal(typeof client.iam.users.current.retrieve, "function");
   assert.equal(typeof client.system.iam.runtime.retrieve, "function");
   assert.equal(typeof client.system.iam.verificationPolicy.retrieve, "function");
-  assert.doesNotMatch(productSdkSource, /public readonly auth: AuthApi/);
-  assert.doesNotMatch(productSdkSource, new RegExp(`public readonly ${retiredProviderPlatformCamel}:`));
+  assert.equal("auth" in cloudRouterAppClient, false);
+  assert.equal(retiredProviderPlatformCamel in cloudRouterAppClient, false);
 
   assert.match(authServiceSource, /verificationCode\?: string/);
   assert.doesNotMatch(authServiceSource, /appClient\.auth\?\.loginQrCodeCallbacks/);

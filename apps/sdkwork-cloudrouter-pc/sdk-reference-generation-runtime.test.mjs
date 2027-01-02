@@ -14,15 +14,15 @@ function readSiblingWorkspaceFile(relativePath) {
   return readFileSync(new URL(`../../../${relativePath}`, import.meta.url), "utf8");
 }
 
-test("sdk reference generation calls generated app SDK routes", () => {
+test("sdk reference generation calls documents app SDK public routes", () => {
   const pageSource = readSiblingWorkspaceFile(
     "sdkwork-documents/apps/sdkwork-documents-pc/packages/sdkwork-documents-pc-sdk-reference/src/pages/SdkReference.tsx",
   );
   const serviceSource = readSiblingWorkspaceFile(
     "sdkwork-documents/apps/sdkwork-documents-pc/packages/sdkwork-documents-pc-sdk-reference/src/sdkReferenceGenerationService.ts",
   );
-  const appSdkSource = readWorkspaceFile(
-    "../sdkwork-documents/sdks/sdkwork-documents-app-sdk/sdkwork-documents-app-sdk-typescript/generated/server-openapi/src/api/documents.ts",
+  const documentsAppSdkInput = readWorkspaceFile(
+    "../sdkwork-documents/sdks/sdkwork-documents-app-sdk/openapi/documents-app-api.openapi.json",
   );
 
   for (const source of [pageSource, serviceSource]) {
@@ -33,8 +33,8 @@ test("sdk reference generation calls generated app SDK routes", () => {
   }
 
   assert.match(serviceSource, /getDocumentsAppSdkClient/u);
-  assert.match(serviceSource, /sdkReference\.documentation\.create/u);
-  assert.match(serviceSource, /sdkReference\.archives\.create/u);
-  assert.match(appSdkSource, /appApiPath\(`\/sdk_reference\/documentation`\)/u);
-  assert.match(appSdkSource, /appApiPath\(`\/sdk_reference\/archives`\)/u);
+  assert.match(serviceSource, /documents\.sdkReference\.documentationCreate/u);
+  assert.match(serviceSource, /documents\.sdkReference\.archivesCreate/u);
+  assert.match(documentsAppSdkInput, /"\/app\/v3\/api\/sdk_reference\/documentation"/u);
+  assert.match(documentsAppSdkInput, /"\/app\/v3\/api\/sdk_reference\/archives"/u);
 });

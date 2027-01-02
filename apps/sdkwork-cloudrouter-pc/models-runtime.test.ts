@@ -39,6 +39,7 @@ import {
 import { ModelService } from "./packages/sdkwork-cloudrouter-pc-models/src/modelService.ts";
 import type { Model } from "./packages/sdkwork-cloudrouter-pc-models/src/data/models.ts";
 import { formatModelPrice, modelPricingBadgeLabel, modelPricingUnitLabel } from "./packages/sdkwork-cloudrouter-pc-models/src/pricing.ts";
+import type { AppModelCatalogReferencePrice } from "@sdkwork/models-app-sdk";
 
 const originalFetch = globalThis.fetch;
 const originalWindowDescriptor = Object.getOwnPropertyDescriptor(globalThis, "window");
@@ -136,14 +137,11 @@ const TEST_ROUTE_MODELS: Model[] = [
 test("generated app model reference price contract includes regionCode", () => {
   const appOpenApi = JSON.parse(readFileSync(new URL("../../../sdkwork-models/apis/app-api/intelligence/openapi.json", import.meta.url), "utf8"));
   const referencePriceSchema = appOpenApi.components?.schemas?.AppModelCatalogReferencePrice;
-  const appSdkReferencePriceType = readFileSync(
-    new URL("../../../sdkwork-models/sdks/sdkwork-models-app-sdk/sdkwork-models-app-sdk-typescript/generated/server-openapi/src/types/app-model-catalog-reference-price.ts", import.meta.url),
-    "utf8",
-  );
+  const regionCode: AppModelCatalogReferencePrice["regionCode"] = "CN";
 
   assert.equal(referencePriceSchema?.properties?.regionCode?.type, "string");
   assert.equal(referencePriceSchema?.required?.includes("regionCode"), true);
-  assert.match(appSdkReferencePriceType, /regionCode:\s*string;/);
+  assert.equal(regionCode, "CN");
 });
 
 test("model catalog filter state has isolated defaults and full reset semantics", () => {

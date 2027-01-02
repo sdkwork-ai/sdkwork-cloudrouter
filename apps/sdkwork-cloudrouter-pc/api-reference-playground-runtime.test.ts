@@ -2678,14 +2678,14 @@ test("sdk reference language switching does not reload OpenAPI schema documents"
   assert.equal(source.includes("loadSdkReferenceSystems()"), true);
 });
 
-test("sdk reference generation uses app SDK instead of local tool API fetches", () => {
+test("sdk reference generation uses the documents app SDK instead of local tool API fetches", () => {
   const pageSource = sdkReferencePageSource();
   const serviceSource = readFileSync(
     new URL("../../../sdkwork-documents/apps/sdkwork-documents-pc/packages/sdkwork-documents-pc-sdk-reference/src/sdkReferenceGenerationService.ts", import.meta.url),
     "utf8",
   );
-  const appSdkSource = readFileSync(
-    new URL("../../sdks/cloudrouter-app-sdk/cloudrouter-app-sdk-typescript/generated/server-openapi/src/api/sdk-reference.ts", import.meta.url),
+  const documentsAppSdkInput = readFileSync(
+    new URL("../../../sdkwork-documents/sdks/sdkwork-documents-app-sdk/openapi/documents-app-api.openapi.json", import.meta.url),
     "utf8",
   );
 
@@ -2697,11 +2697,11 @@ test("sdk reference generation uses app SDK instead of local tool API fetches", 
   assert.equal(serviceSource.includes('fetch("/api/sdk-readme"'), false);
   assert.equal(serviceSource.includes("fetch('/api/generate-sdk'"), false);
   assert.equal(serviceSource.includes('fetch("/api/generate-sdk"'), false);
-  assert.match(serviceSource, /getCloudRouterAppSdkClient/u);
-  assert.match(serviceSource, /sdkReference\.documentation\.create/u);
-  assert.match(serviceSource, /sdkReference\.archives\.create/u);
-  assert.match(appSdkSource, /appApiPath\(`\/sdk_reference\/documentation`\)/u);
-  assert.match(appSdkSource, /appApiPath\(`\/sdk_reference\/archives`\)/u);
+  assert.match(serviceSource, /getDocumentsAppSdkClient/u);
+  assert.match(serviceSource, /documents\.sdkReference\.documentationCreate/u);
+  assert.match(serviceSource, /documents\.sdkReference\.archivesCreate/u);
+  assert.match(documentsAppSdkInput, /"\/app\/v3\/api\/sdk_reference\/documentation"/u);
+  assert.match(documentsAppSdkInput, /"\/app\/v3\/api\/sdk_reference\/archives"/u);
 });
 
 test("sdk endpoint view sends selected endpoint metadata to documentation generation", () => {

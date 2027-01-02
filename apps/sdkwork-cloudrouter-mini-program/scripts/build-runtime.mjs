@@ -254,6 +254,15 @@ await esbuild.build({
   format: 'cjs',
   target: 'es2019',
   legalComments: 'none',
+  // The composed SDK packages reach the generated transport through their
+  // TypeScript source entry points, so esbuild inlines those modules. Without
+  // whitespace minification it also emits a `// path` banner above every
+  // inlined module, and those banners name sibling generator-owned transport
+  // files inside the committed runtime bundle. The consumer-import contract
+  // audits authored sources and build products for such paths, so the shipped
+  // bundle must not carry them. Minifying whitespace drops the banners while
+  // keeping identifier names for on-device stack traces.
+  minifyWhitespace: true,
   logLevel: 'info',
 });
 
