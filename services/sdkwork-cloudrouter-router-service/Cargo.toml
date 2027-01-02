@@ -12,6 +12,7 @@ sdkwork-open-alipay = { path = "../../../sdkwork-open-libs/crates/sdkwork-open-a
 sdkwork-open-paypal = { path = "../../../sdkwork-open-libs/crates/sdkwork-open-paypal" }
 sdkwork-open-stripe = { path = "../../../sdkwork-open-libs/crates/sdkwork-open-stripe" }
 sdkwork-open-core = { path = "../../../sdkwork-open-libs/crates/sdkwork-open-core" }
+sdkwork-wechat-protocol = { path = "../../../sdkwork-open-libs/crates/sdkwork-wechat-protocol" }
 async-trait.workspace = true
 sdkwork-discovery-client.workspace = true
 arc-swap.workspace = true

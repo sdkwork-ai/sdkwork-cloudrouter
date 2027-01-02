@@ -7,6 +7,7 @@ use http_body_util::Full;
 use hyper::header::{AUTHORIZATION, CONTENT_TYPE};
 use hyper::{Method, Request, Uri};
 use serde_json::{json, Value};
+use sdkwork_wechat_protocol::config::DEFAULT_PAYMENT_BASE_URL;
 
 use super::{
     PaymentAdapterFuture, PaymentAdapterOperation, PaymentCancelPaymentIntentRequest,
@@ -27,7 +28,7 @@ use crate::application::payment_provider_http::{
 type WeChatPayHttpClient = PaymentProviderHttpClient;
 
 const WECHAT_PAY_PROVIDER_CODE: &str = "wechat_pay";
-const WECHAT_PAY_API_BASE_URL: &str = "https://api.mch.weixin.qq.com";
+const WECHAT_PAY_API_BASE_URL: &str = DEFAULT_PAYMENT_BASE_URL;
 
 static WECHAT_PAY_REAL_CAPABILITIES: PaymentProviderCapabilities = PaymentProviderCapabilities {
     supplier_code: WECHAT_PAY_PROVIDER_CODE,

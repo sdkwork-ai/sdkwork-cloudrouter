@@ -6021,6 +6021,7 @@ dependencies = [
  "sdkwork-web-chain",
  "sdkwork-web-core",
  "sdkwork-web-store-redis",
+ "sdkwork-wechat-protocol",
  "serde",
  "serde_json",
  "sha2 0.10.9",
