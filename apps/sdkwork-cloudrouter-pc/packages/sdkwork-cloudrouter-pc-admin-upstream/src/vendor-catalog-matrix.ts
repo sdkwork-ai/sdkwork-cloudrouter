@@ -129,8 +129,8 @@ export const VENDOR_CATALOG_MATRIX: VendorCatalogMatrix = {
       },
       "global": {
         protocols: {
-          "anthropic_messages": "https://api.minimax.io/anthropic",
-          "openai_chat_completions": "https://api.minimax.io/v1",
+          "anthropic_messages": MODEL_GATEWAY_ENDPOINTS.MINIMAX_ANTHROPIC_BASE_URL,
+          "openai_chat_completions": MODEL_GATEWAY_ENDPOINTS.MINIMAX_API_BASE_URL,
         },
       },
     },
@@ -179,8 +179,8 @@ export const VENDOR_CATALOG_MATRIX: VendorCatalogMatrix = {
     regions: {
       "cn": {
         protocols: {
-          "anthropic_messages": "https://qianfan.baidubce.com/anthropic",
-          "openai_chat_completions": "https://qianfan.baidubce.com/v2",
+          "anthropic_messages": MODEL_GATEWAY_ENDPOINTS.BAIDU_QIANFAN_ANTHROPIC_BASE_URL,
+          "openai_chat_completions": MODEL_GATEWAY_ENDPOINTS.BAIDU_QIANFAN_API_BASE_URL,
         },
       },
     },
@@ -200,16 +200,16 @@ export const VENDOR_CATALOG_MATRIX: VendorCatalogMatrix = {
     regions: {
       "cn": {
         protocols: {
-          "anthropic_messages": "https://api.deepseek.com/anthropic",
-          "openai_chat_completions": "https://api.deepseek.com/v1",
-          "openai_responses": "https://api.deepseek.com",
+          "anthropic_messages": MODEL_GATEWAY_ENDPOINTS.DEEPSEEK_ANTHROPIC_BASE_URL,
+          "openai_chat_completions": MODEL_GATEWAY_ENDPOINTS.DEEPSEEK_API_BASE_URL,
+          "openai_responses": MODEL_GATEWAY_ENDPOINTS.DEEPSEEK_API_ORIGIN,
         },
       },
       "global": {
         protocols: {
-          "anthropic_messages": "https://api.deepseek.com/anthropic",
-          "openai_chat_completions": "https://api.deepseek.com/v1",
-          "openai_responses": "https://api.deepseek.com",
+          "anthropic_messages": MODEL_GATEWAY_ENDPOINTS.DEEPSEEK_ANTHROPIC_BASE_URL,
+          "openai_chat_completions": MODEL_GATEWAY_ENDPOINTS.DEEPSEEK_API_BASE_URL,
+          "openai_responses": MODEL_GATEWAY_ENDPOINTS.DEEPSEEK_API_ORIGIN,
         },
       },
     },
@@ -240,8 +240,8 @@ export const VENDOR_CATALOG_MATRIX: VendorCatalogMatrix = {
     regions: {
       "cn": {
         protocols: {
-          "anthropic_messages": "https://api.moonshot.cn/anthropic",
-          "openai_chat_completions": "https://api.moonshot.cn/v1",
+          "anthropic_messages": MODEL_GATEWAY_ENDPOINTS.MOONSHOT_ANTHROPIC_BASE_URL,
+          "openai_chat_completions": MODEL_GATEWAY_ENDPOINTS.MOONSHOT_API_BASE_URL,
         },
       },
       "global": {
@@ -336,8 +336,8 @@ export const VENDOR_CATALOG_MATRIX: VendorCatalogMatrix = {
     regions: {
       "global": {
         protocols: {
-          "openai_chat_completions": "https://api.x.ai/v1",
-          "openai_responses": "https://api.x.ai/v1",
+          "openai_chat_completions": MODEL_GATEWAY_ENDPOINTS.XAI_API_BASE_URL,
+          "openai_responses": MODEL_GATEWAY_ENDPOINTS.XAI_API_BASE_URL,
         },
       },
     },
@@ -364,8 +364,8 @@ export const VENDOR_CATALOG_MATRIX: VendorCatalogMatrix = {
     regions: {
       "cn": {
         protocols: {
-          "anthropic_messages": "https://open.bigmodel.cn/api/anthropic",
-          "openai_chat_completions": "https://open.bigmodel.cn/api/paas/v4",
+          "anthropic_messages": MODEL_GATEWAY_ENDPOINTS.ZHIPU_ANTHROPIC_BASE_URL,
+          "openai_chat_completions": MODEL_GATEWAY_ENDPOINTS.ZHIPU_OPENAI_BASE_URL,
         },
       },
     },

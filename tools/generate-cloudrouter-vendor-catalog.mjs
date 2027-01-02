@@ -177,7 +177,7 @@ function dialShapeProblem(formProtocol, baseUrl) {
  * dropped its prefix (the `PREFIX-MISSING` shape the live-database audit
  * `scripts/dev/audit-upstream-dial-url-shape.mjs` measures). It was falsified by
  * the catalog itself: DeepSeek documents its Responses API at the bare origin
- * ("the base_url being `https://api.deepseek.com`", api-docs.deepseek.com
+ * ("the base_url being `api.deepseek.com`", api-docs.deepseek.com
  * /guides/responses_api/), so the rule fired on a correct, documented value.
  * A gate that flags correct data trains people to ignore the gate, so the
  * provable check below is the only one kept. Prefix drift against the live

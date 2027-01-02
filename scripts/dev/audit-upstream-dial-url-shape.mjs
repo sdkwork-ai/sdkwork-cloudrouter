@@ -227,8 +227,8 @@ function expectedUri(host, pathPrefix, protocol) {
 // source. If the model ever drifts, this fails loudly instead of silently
 // producing plausible-looking comparisons.
 //
-//   docs.deepseek.com  "base_url being https://api.deepseek.com/anthropic"
-//   docs.bigmodel.cn   curl https://open.bigmodel.cn/api/anthropic/v1/messages
+//   docs.deepseek.com  "base_url being api.deepseek.com/anthropic"
+//   docs.bigmodel.cn   curl open.bigmodel.cn/api/anthropic/v1/messages
 //   Aliyun Model Studio "base_url ... ends with /compatible-mode/v1"
 //   anthropic-sdk-python src/anthropic/_client.py:105-108
 //                      default base_url = api.anthropic.com
@@ -236,12 +236,12 @@ const MODEL_FIXTURES = [
   // [protocol, host, pathPrefix, documented URL]
   ['openai_compatible', 'api.openai.com', '/v1', modelGatewayUrl('OPENAI_API_BASE_URL', '/chat/completions')],
   ['openai_compatible', 'dashscope.aliyuncs.com', '/compatible-mode/v1', modelGatewayUrl('DASHSCOPE_COMPATIBLE_BASE_URL', '/chat/completions')],
-  ['openai_compatible', 'open.bigmodel.cn', '/api/paas/v4', 'https://open.bigmodel.cn/api/paas/v4/chat/completions'],
-  ['openai_compatible', 'api.deepseek.com', '/v1', 'https://api.deepseek.com/v1/chat/completions'],
-  ['openai_compatible', 'qianfan.baidubce.com', '/v2', 'https://qianfan.baidubce.com/v2/chat/completions'],
+  ['openai_compatible', 'open.bigmodel.cn', '/api/paas/v4', modelGatewayUrl('ZHIPU_OPENAI_BASE_URL', '/chat/completions')],
+  ['openai_compatible', 'api.deepseek.com', '/v1', modelGatewayUrl('DEEPSEEK_API_BASE_URL', '/chat/completions')],
+  ['openai_compatible', 'qianfan.baidubce.com', '/v2', modelGatewayUrl('BAIDU_QIANFAN_API_BASE_URL', '/chat/completions')],
   ['anthropic_messages', 'api.anthropic.com', '', modelGatewayUrl('ANTHROPIC_API_ORIGIN', '/v1/messages')],
-  ['anthropic_messages', 'api.deepseek.com', '/anthropic', 'https://api.deepseek.com/anthropic/v1/messages'],
-  ['anthropic_messages', 'open.bigmodel.cn', '/api/anthropic', 'https://open.bigmodel.cn/api/anthropic/v1/messages'],
+  ['anthropic_messages', 'api.deepseek.com', '/anthropic', modelGatewayUrl('DEEPSEEK_ANTHROPIC_BASE_URL', '/v1/messages')],
+  ['anthropic_messages', 'open.bigmodel.cn', '/api/anthropic', modelGatewayUrl('ZHIPU_ANTHROPIC_BASE_URL', '/v1/messages')],
   ['anthropic_messages', 'dashscope.aliyuncs.com', '/apps/anthropic', modelGatewayUrl('DASHSCOPE_ANTHROPIC_BASE_URL', '/v1/messages')],
 ];
 

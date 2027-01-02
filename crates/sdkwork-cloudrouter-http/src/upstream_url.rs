@@ -36,7 +36,7 @@
 //! Before this helper the transports recognised only bases whose path was
 //! exactly `/v1` (or ended with `/v1`). Every non-`/v1` OpenAI prefix above was
 //! therefore composed as `base + /v1 + op`, dialing a path the vendor does not
-//! serve (`https://qianfan.baidubce.com/v2/v1/chat/completions`,
+//! serve (`qianfan.baidubce.com/v2/v1/chat/completions`,
 //! `generativelanguage.googleapis.com/v1beta/openai/v1/chat/completions`)
 //! while the published contract and every static gate stayed green.
 

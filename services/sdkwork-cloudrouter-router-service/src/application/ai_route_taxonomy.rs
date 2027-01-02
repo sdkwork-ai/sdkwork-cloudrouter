@@ -417,7 +417,7 @@ const BUILTIN_AI_ROUTE_TAXONOMY: &[AiRouteTaxonomyEntry] = &[
     // These vendors publish an Anthropic-compatible endpoint at their own base
     // URL (the catalog records it under
     // `models/<vendor>/<region>/vendor.json -> protocolBaseUrls.anthropic_messages`),
-    // so a caller pointing Claude Code at `https://api.deepseek.com/anthropic`
+    // so a caller pointing Claude Code at `api.deepseek.com/anthropic`
     // reaches the same `/v1/messages` wire path. The gateway publishes that
     // through the `/anthropic/` namespace, and each vendor needs its own route
     // because the classification must land on a meter; without these entries
